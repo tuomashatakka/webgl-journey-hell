@@ -21,7 +21,7 @@ import type { ClosedCurve, Frame, Vec3 } from '@wjh/geometry/curve'
 import { BAYS, Theme } from './stations'
 import type { BaySpan, Circuits } from './stations'
 import { TIE_PITCH } from './geometry/units'
-import { HALL, portalFor } from './geometry/profiles'
+import { HALL, VIADUCT, portalFor } from './geometry/profiles'
 import type { SurfaceKey } from './geometry/surfaces'
 
 /** Floats per instance: (pos, sx), (fwd, sy), (up, sz), (s, bay, seed, tint). */
@@ -365,8 +365,8 @@ export function dressBay (c: Circuits, span: BaySpan, onAlt: boolean, seed: numb
       for (let s = s0 + 10; s < s1; s += 26) {
         const side = Math.round((s - s0) / 26) % 2 ? 1 : -1
         const lamp = d.lamp(s, side * 2.75, 6.1, SODIUM, 9, 26)
-        d.put('lampPost', s, side * 3.8, 1.15, { yaw: side > 0 ? 0 : Math.PI })
-        d.put('lampHead', s, side * 3.8, 1.15, { yaw: side > 0 ? 0 : Math.PI, seed: lamp.roll })
+        d.put('lampPost', s, side * 3.8, VIADUCT.coping, { yaw: side > 0 ? 0 : Math.PI })
+        d.put('lampHead', s, side * 3.8, VIADUCT.coping, { yaw: side > 0 ? 0 : Math.PI, seed: lamp.roll })
       }
       buildCity(d, c, span)
       break
@@ -497,15 +497,39 @@ function buildCity (d: Dresser, c: Circuits, span: BaySpan): void {
         if (!clearOfTracks(c, p, s, Math.max(w, dep) * 0.75 + 7))
           continue
 
-        const h = hMin + R() * R() * (hMax - hMin)
-        d.put(R() < 0.45 ? 'buildingBrick' : 'building', s, r, 0,
-              { y: street, sx: w, sy: h, sz: dep, yaw: (R() - 0.5) * 0.3, seed: R() })
+        const h     = hMin + R() * R() * (hMax - hMin)
+        const brick = R() < 0.45
+        const yaw   = (R() - 0.5) * 0.3
+        d.put(brick ? 'buildingBrick' : 'building', s, r, 0,
+              { y: street, sx: w, sy: h, sz: dep, yaw, seed: R(), tint: brick ? 1 : 0 })
+        dressRoof(d, s, r, street + h, w, dep, yaw, brick)
       }
 
   // Street lamps: two rows along the streets either side of the viaduct.
   for (let s = s0; s < s1; s += 22)
     for (const r of [ -9.5, 9.5, -46, 46 ])
       d.put('streetLamp', s, r, 0, { y: street + 6 })
+}
+
+/**
+ * What stands on a block's roof: a plant room or a lift overrun on most, a
+ * timber water tank on some of the brick ones. Kept inside the roof's middle
+ * half, so the small yaw a block is turned by cannot put one over its edge.
+ */
+function dressRoof (d: Dresser, s: number, r: number, roof: number,
+  w: number, dep: number, yaw: number, brick: boolean): void {
+  const R = d.rand
+  if (R() < 0.7) {
+    const sx = 2.2 + R() * Math.min(5, w * 0.3)
+    const sz = 2.2 + R() * Math.min(6, dep * 0.3)
+    d.put('roofPlant', s, r + (R() - 0.5) * (w - sx) * 0.5, 0,
+          { y: roof, sx, sy: 1.8 + R() * 2.4, sz, yaw, dz: (R() - 0.5) * (dep - sz) * 0.5, seed: 0.5 })
+  }
+  if (brick && R() < 0.5) {
+    const dia = 2.6 + R() * 1.2
+    d.put('waterTank', s, r + (R() - 0.5) * (w - dia) * 0.5, 0,
+          { y: roof, sx: dia, sy: 3.6 + R() * 1.2, sz: dia, yaw, dz: (R() - 0.5) * (dep - dia) * 0.5, seed: 0.5 })
+  }
 }
 
 /**
@@ -546,7 +570,7 @@ export function buildHeadwalls (c: Circuits): Headwall[] {
 
   wall(3, 4, [ -8.7, -0.38, 8.7, 11.7 ], 'brickCut')
   wall(4, 5, [ -10, -0.38, 22, 4.9 ], 'plasterDamp')
-  wall(5, 6, [ -26, -18, 26, 13 ], 'concreteDim')
+  wall(5, 6, [ -26, -18, 26, 13 ], 'cladding')
 
   // The turnback ends in a cliff, and the station is a hole in it.
   const cliff = wall(8, 0, [ -110, -80, 110, 70 ], 'rock')

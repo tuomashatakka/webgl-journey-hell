@@ -52,6 +52,7 @@
 import { MATERIAL_GLSL, SKY_GLSL, SURFACE_GLSL } from '@wjh/delta/glsl'
 import { HASH11, HASH12 } from '@wjh/glsl/hash'
 import { CARRIAGE_GLSL } from './carriage'
+import { FACADE_GLSL } from './facade'
 import { HEADER, MAX_HOLE, MAX_LAMPS, MAX_SCATTER } from './header'
 
 // --- vertex ---------------------------------------------------------------------
@@ -87,6 +88,7 @@ out vec3 vLocalN;
 out vec4 vFog;
 out vec4 vAmb;
 out vec3 vCamL;           // the camera in the prop's own frame, unscaled
+out vec3 vSize;           // the instance's scale: a building's width, height and depth
 out vec4 vInst;           // seed, tint, broken, s
 
 mat3 axisAngle (vec3 axis, float angle) {
@@ -165,6 +167,7 @@ void main () {
   vLocalN = aNormal;
   vec3 dc = uCamPos - iA.xyz;
   vCamL   = vec3(dot(dc, Lf), dot(dc, U), dot(dc, F));
+  vSize   = sc;
   vInst   = vec4(iD.z, iD.w, amount, s);
   gl_Position = uViewProj * vec4(world, 1.0);
 }
@@ -185,6 +188,7 @@ in vec3 vLocalN;
 in vec4 vFog;
 in vec4 vAmb;
 in vec3 vCamL;
+in vec3 vSize;
 in vec4 vInst;
 
 uniform vec3  uCamPos;
@@ -373,6 +377,8 @@ float stainNoise (vec2 p) {
 
 ${CARRIAGE_GLSL}
 
+${FACADE_GLSL}
+
 void main () {
   float bakedAo = clamp(length(vNormal), 0.05, 1.0);
   vec3 Ng = normalize(vNormal);
@@ -433,32 +439,11 @@ void main () {
     s.albedo = mix(s.albedo, vec3(0.04), 1.0 - alive);
   }
   else if (mode > 2.5 && mode < 3.5) {
-    // WINDOWS: a facade of lit and dark windows, drawn from the instance seed.
-    vec3 an = abs(vLocalN);
-    if (an.y < 0.5) {
-      vec2 f = an.x > an.z ? vLocal.zy : vLocal.xy;
-      vec2 cell = vec2(2.7, 3.4);
-      vec2 g = f / cell;
-      vec2 id = floor(g);
-      vec2 q = fract(g);
-      float fw = max(fwidth(g.x), fwidth(g.y));
-      vec2 lo = smoothstep(vec2(0.18), vec2(0.18) + fw, q);
-      vec2 hi = 1.0 - smoothstep(vec2(0.82, 0.78) - fw, vec2(0.82, 0.78), q);
-      float win = lo.x * lo.y * hi.x * hi.y;
-      float face = an.x > an.z ? sign(vLocalN.x) : 2.0 * sign(vLocalN.z);
-      float h = hash12(id + vec2(seed * 517.0, face * 31.0));
-      // The city goes dark one window at a time, and never comes back.
-      float litFrac = 0.46 * (1.0 - uRupture.y * 0.9);
-      float lit = step(h, litFrac) * step(1.0, id.y);
-      vec3 wc = mix(vec3(1.0, 0.66, 0.34), vec3(0.72, 0.84, 1.0), step(0.7, hash11(h * 91.0)));
-      wc *= 0.5 + hash11(h * 37.0) * 1.1;
-      // Far away the grid is sub-pixel: fade to its mean rather than shimmer.
-      float far = smoothstep(0.35, 0.9, fw);
-      float glowAmt = mix(win * lit, litFrac * 0.38, far);
-      emissive += wc * glowAmt * 1.9;
-      s.albedo = mix(s.albedo, vec3(0.015), mix(win, 0.38, far) * (1.0 - mix(lit, litFrac, far)));
-      s.rough = mix(s.rough, 0.12, mix(win, 0.38, far));
-    }
+    // WINDOWS: a city block, its facade drawn from its size and seed
+    // (facade.ts); tint 1 is brick. The city goes dark one window at a time,
+    // and never comes back.
+    float litFrac = 0.46 * (1.0 - uRupture.y * 0.9);
+    emissive += facade(s, vLocal, vLocalN, vSize, seed, step(0.5, tint), litFrac);
   }
   else if (mode > 3.5 && mode < 4.5) {
     // RACK: a cabinet. Its face is a door over 45 U of equipment in 4 U
@@ -597,6 +582,10 @@ void main () {
     s.rough = 0.35;
     // Shop signs are lit from inside.
     emissive += c * uGlow * alive * 0.8;
+  }
+  else if (mode > 10.5) {
+    // CLAD: the machine hall's gable in profiled sheet (facade.ts).
+    emissive += cladding(s, uvm, alive);
   }
   else if (mode > 9.5) {
     // SHED GLASS: works glazing in steel bars, 0.52 by 0.4 m panes, each lit

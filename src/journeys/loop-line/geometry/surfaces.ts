@@ -15,6 +15,7 @@ const enum Mode {
   RAIL = 8,
   STAINED = 9,
   SHED_GLASS = 10,
+  CLAD = 11,
 }
 
 export interface Surface {
@@ -107,4 +108,6 @@ export const SURF = {
   rack:         { ...tex(MAT.STEEL, [ 0.1, 0.1, 0.11 ], { pom: false }), mode: Mode.RACK },
   carriage:     { ...paint([ 0.62, 0.63, 0.64 ], 0.38, { metal: 0.35 }), mode: Mode.CARRIAGE },
   shedGlass:    { ...glow([ 0.62, 0.42, 0.2 ]), mode: Mode.SHED_GLASS },
+  // THE STACKS' gable, seen from THE VIADUCT: profiled sheet with its bands drawn on.
+  cladding:     { ...tex(MAT.CORRUGATED, [ 0.5, 0.52, 0.54 ], { pom: false }), mode: Mode.CLAD },
 } satisfies Record<string, Surface>

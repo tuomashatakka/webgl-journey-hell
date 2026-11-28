@@ -30,7 +30,7 @@ floor, no coordinate drift, and a track that could cross itself.
 | 3 | THE CONCOURSE | a vaulted hall, terrazzo walkways, mezzanine galleries, shuttered shops; **the points** | big pendant globes | the vault comes loose |
 | 4 | THE CUT | a ten-metre cutting under the day: battered brick retaining walls with counterforts, a drain and cable troughs along the cess, plate-girder overbridges, fences on the crest | the noon sky (Δ `DAY`) and its sun | the sky comes down |
 | 5 | THE ANNEX | a low flooded interchange, rows of columns, beams | flickering green tubes | the water rises a step per lap |
-| 6 | THE VIADUCT | a brick viaduct on arches over a city at dusk | sodium lamps on the parapets, a thousand windows | the city goes dark |
+| 6 | THE VIADUCT | a brick viaduct on arches over a city at dusk: shopfronts, storeys, roof plant and water tanks | sodium lamps on the parapets, a thousand windows | the city goes dark |
 | 7 | THE STACKS | a machine hall through a corrugated building, rows of 45 U cabinets under cable trays and roof beams | cold battens on drop rods, server LEDs, a beacon on every cabinet | the racks advance, and go dark |
 | 8 | THE DEPOT | a night yard: sidings, parked sets with lit windows, a shed | floodlight masts (Δ `NIGHT`) | the yard empties |
 | 9 | THE TURNBACK | a plate-girder trestle over nothing, ending in a cliff | red signal lamps, a deep-field sky | the structure leaves one member at a time |
@@ -193,6 +193,36 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
   yard side (mode `SHED_GLASS`: 0.52 by 0.4 m panes in steel bars, each lit a
   little differently, a few dark). A bay's glazing shares the lamps' failure
   roll and goes out with them. The other bays are pixel-identical on the probe.
+* **THE VIADUCT's parapets are dressed** (`VIADUCT` in `geometry/profiles.ts`):
+  brick 0.6 m thick, 3.5 to 4.1 m off the centre line, under a stone coping
+  at 1.22 m that overhangs both faces by 9 cm with a drip under it; a stone
+  string course 0.32 m deep stands 14 cm proud of the outside at deck level;
+  a concrete cess at -0.3 runs along each parapet's foot either side of a
+  ballast bed 4 m wide. The lamp posts stand on the coping; the lamps
+  themselves have not moved.
+* **The city's blocks are buildings** (`shader/facade.ts`, mode `WINDOWS`).
+  Each block is still one scaled box, but the box's size reaches the shader
+  (`vSize`), so a wall is laid out in metres: a pier at each corner and the
+  window grid centred between them, never cut by the edge; a ground floor
+  4.4 m tall (on blocks over 9 m) of shopfronts two bays wide, glazed over a
+  stall riser under a fascia, open and lit or shuttered by seed, closing with
+  the windows as the city goes dark; storeys above it; a darker parapet under
+  a coping. Brick blocks (tint 1) have punched windows with a stone sill and
+  lintel; panel blocks wide windows between pale slab edges. A lit room is
+  brighter under its ceiling, some have a blind drawn, dimmer and warmer, and
+  windows carry a mullion and a transom while they resolve. Roofs are dark
+  felt inside a coping, and on them stand plant rooms and lift overruns
+  (`roofPlant`) and timber water tanks on legs on some brick blocks
+  (`waterTank`), last in the unit table so no other prop's fracture seed
+  moves. Past about a pixel a cell, a facade shows its mean.
+* **THE STACKS' gable is clad** (surface `cladding`, mode `CLAD`): the
+  headwall THE VIADUCT runs into is profiled sheet over a concrete plinth at
+  street level, darker below 3.9 m, with a joint and flashing every 3.1 m, a
+  louvre band from 7.2 to 9.6 m with run-off streaked under it, flashings at
+  the corners and the eaves, and a red obstruction lamp blinking at each top
+  corner until the lamps die. Every probe frame that does not see the city
+  (through the annex's far mouth, or over the cut's coping) is
+  byte-identical.
 * The flood is a level plane, not a track-following one: the annex is the bottom
   of a dip, so the water lies only where the floor is below it.
 * A slim cab — a dashboard band and two pillars at the frame's edges — rides

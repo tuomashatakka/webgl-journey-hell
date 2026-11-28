@@ -407,6 +407,22 @@ export const UNITS: Record<string, UnitSpec> = {
       b.box(0, HALL.gallery - 0.05, 0, 0.34, 0.05, 0.34)
     },
   },
+
+  // THE VIADUCT's city, on its roofs: plant rooms and lift overruns, and a
+  // timber water tank on legs. Unit sized, standing on y = 0, scaled per
+  // instance. Last in the table, so no other prop's fracture seed moves.
+  roofPlant: { surface: 'corrugDark', cell: 0, build: b => b.box(0, 0.5, 0, 0.5, 0.5, 0.5) },
+  waterTank: {
+    surface: 'wood',
+    cell:    0,
+    build:   b => {
+      for (const x of [ -0.32, 0.32 ])
+        for (const z of [ -0.32, 0.32 ])
+          b.box(x, 0.15, z, 0.035, 0.15, 0.035)
+      cylY(b, 0, 0.3, 1, 0, 0.5, 14)
+      lid(b, 1, 0.5, 14)
+    },
+  },
 }
 
 /**
@@ -482,6 +498,18 @@ function prism (b: MeshBuilder, poly: [ number, number ][], z0: number, z1: numb
 }
 
 /** A cylinder along local y, capped, for posts, masts and pendants. */
+/** A flat disc facing up at height y: the lid on a vertical cylinder. */
+function lid (b: MeshBuilder, y: number, r: number, seg: number): void {
+  const centre = b.vertexCount
+  b.vertex(0, y, 0, 0, 1, 0, 0, 0)
+  for (let i = 0; i <= seg; i++) {
+    const a = i / seg * Math.PI * 2
+    b.vertex(Math.cos(a) * r, y, Math.sin(a) * r, 0, 1, 0, 0, 0)
+  }
+  for (let i = 0; i < seg; i++)
+    b.face(centre, centre + i + 2, centre + i + 1)
+}
+
 function cylY (b: MeshBuilder, x: number, y0: number, y1: number, z: number, r: number, seg = 10): void {
   const base = b.vertexCount
   for (let i = 0; i <= seg; i++) {

@@ -48,6 +48,27 @@ export const HALL = {
   floorEnd: JUNCTION_LEAD + 6,
 } as const
 
+/**
+ * THE VIADUCT's section, metres off the centre line and up from the track:
+ * the parapets' faces, the coping on them, the string course along the
+ * outside and the bed between them.
+ */
+export const VIADUCT = {
+  outer:  4.1,
+  inner:  3.5,
+  coping: 1.22,
+  under:  1.04,
+  drip:   0.09,
+  string: -0.5,
+  course: 0.32,
+  proud:  0.14,
+  cess:   -0.3,
+  bedTo:  2.3,
+  toe:    2,
+  bed:    -0.38,
+  soffit: -2.8,
+} as const
+
 // --- profiles ----------------------------------------------------------------
 
 /** One section point: right, up (metres), the surface of the edge leaving it, and options. */
@@ -79,6 +100,34 @@ function arc (cr: number, cu: number, rr: number, ru: number, a0: number, a1: nu
     out.push(pp(cr + Math.cos(a) * rr, cu + Math.sin(a) * ru, s, ao, true))
   }
   return out
+}
+
+/**
+ * The viaduct's open section: the left parapet from its outer foot up, over
+ * the coping and down to the cess and the bed, then the right one mirrored and
+ * walked back down to its outer foot. Mirrored and reversed, each point takes
+ * the surface of the edge that now leaves it, which is its predecessor's.
+ */
+function viaductSection (): PP[] {
+  const V          = VIADUCT
+  const left: PP[] = [
+    pp(-V.outer, V.soffit, 'brick'),
+    pp(-V.outer, V.string - V.course, 'coping'),
+    pp(-V.outer - V.proud, V.string - V.course, 'coping'),
+    pp(-V.outer - V.proud, V.string, 'coping'),
+    pp(-V.outer, V.string, 'brick'),
+    pp(-V.outer, V.under, 'coping'),
+    pp(-V.outer - V.drip, V.under, 'coping'),
+    pp(-V.outer - V.drip, V.coping, 'coping', 0.95),
+    pp(-V.inner + V.drip, V.coping, 'coping', 0.95),
+    pp(-V.inner + V.drip, V.under, 'coping', 0.85),
+    pp(-V.inner, V.under, 'brick', 0.85),
+    pp(-V.inner, V.cess, 'concreteDim', 0.5),
+    pp(-V.bedTo, V.cess, 'ballast', 0.7),
+    pp(-V.toe, V.bed, 'ballast', 0.55),
+  ]
+  const right = left.map((p, i) => pp(-p.r, p.u, i > 0 ? left[i - 1].s : 'brick', p.ao)).reverse()
+  return [ ...left, ...right ]
 }
 
 /** Where THE CUT's brick face stands at height `u`. */
@@ -215,18 +264,12 @@ export function profilesFor (theme: Theme): Profile[] {
     case Theme.VIADUCT:
       // The deck between two brick parapets, traced as an open section so the
       // parapets' outer faces look outward and their inner faces at the track.
+      // Walked over: a stone string course along the outer face at deck
+      // level, the parapet up to a coping that overhangs both faces, and a
+      // concrete cess either side of the ballast bed (VIADUCT).
       return [{
         closed: false,
-        points: [
-          pp(-4.1, -2.8, 'brick'),
-          pp(-4.1, 1.15, 'coping'),
-          pp(-3.5, 1.15, 'brick', 0.9),
-          pp(-3.5, -0.38, 'ballast', 0.55),
-          pp(3.5, -0.38, 'brick', 0.55),
-          pp(3.5, 1.15, 'coping', 0.9),
-          pp(4.1, 1.15, 'brick'),
-          pp(4.1, -2.8, 'brick'),
-        ],
+        points: viaductSection(),
       }, {
         // The soffit, for the arches seen from afar.
         closed: false,
