@@ -32,8 +32,11 @@ import { momentAt } from './timeline'
 const SKY     = 'FOG'
 const SKY_YAW = 0.27
 const FOV     = 1.12
-const SUN     = [ 1.9, 1.55, 1.25 ] as const
-const SWELL   = [ 1, 1.55, 2.6 ] as const
+
+/** Drawn after the flume, blended, without writing depth. */
+const CLEAR_KINDS: readonly number[] = [ KIND.glass, KIND.water, KIND.spray ]
+const SUN                            = [ 1.9, 1.55, 1.25 ] as const
+const SWELL                          = [ 1, 1.55, 2.6 ] as const
 
 /** Plates of the carousel the wet tile rides, metres and radians per second. */
 const CAROUSEL = { radius: 3.05, height: 1.37, speed: 0.21 } as const
@@ -89,7 +92,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
     build(stage)
 
   const batches = stage.upload(gl)
-  const opaque  = batches.filter(b => ![ KIND.glass, KIND.water, KIND.spray ].includes(b.material.kind))
+  const opaque  = batches.filter(b => !CLEAR_KINDS.includes(b.material.kind))
   const clear   = batches.filter(b => !opaque.includes(b))
   const trough  = buildFlume(gl)
   const seas    = [ makeSea(gl, 128), makeSea(gl, 224) ]

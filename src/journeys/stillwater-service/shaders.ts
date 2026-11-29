@@ -11,9 +11,7 @@ import { KIND } from './stage'
 const kinds    = Object.entries(KIND).map(([ name, id ]) => `const int K_${name.toUpperCase()} = ${id};`)
   .join('\n')
 
-const glslFloat = (x: number) => Number.isInteger(x) ? `${x}.0` : String(x)
-
-const breakwater = Object.entries(BREAKWATER).map(([ name, v ]) => `const float BW_${name.toUpperCase()} = ${glslFloat(v)};`)
+const breakwater = Object.entries(BREAKWATER).map(([ name, v ]) => `const float BW_${name.toUpperCase()} = ${Number.isInteger(v) ? `${v}.0` : v};`)
   .join('\n')
 
 const sections = Object.entries(SECTION).map(([ name, id ]) => `const float S_${name.toUpperCase()} = ${id}.0;`)

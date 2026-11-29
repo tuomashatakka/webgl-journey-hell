@@ -21,7 +21,37 @@ export const RIGS: Rig[] = [
 
 export const ROOM_COUNT = RIGS.length
 
+/**
+ * The breakwater beside the trestle, in plan a straight run along z: a crown
+ * wall on the west, a crest berm, then an armour slope of tetrapods falling
+ * east to a toe in the sea a few metres short of the trestle. The south end
+ * has slumped: the crest sinks, the wall's panels have gone over and the head
+ * is a scatter in the sea.
+ */
+export const BREAKWATER = {
+  north: 34,
+  south: -40,
+  wall:  49.6,
+  crest: 53.4,
+  toe:   62.8,
+  top:   5,
+  foot:  -1.8,
+
+  /** Where the armour meets sea level, the spray cells' pitch along z, and its lean downwind. */
+  surf:  60.3,
+  spray: 5,
+  drift: 0.7,
+} as const
+
+const BW = BREAKWATER
+
+const PANEL = 6
+
+const TETRAPOD = { leg: 1.25, hub: 0.5, tip: 0.3, sides: 8 } as const
+
 type V3 = [number, number, number]
+
+type M3 = [V3, V3, V3]
 
 interface Rig {
   min:   V3;
@@ -288,26 +318,6 @@ export function buildSpiral (stage: Stage): void {
   }
 }
 
-/**
- * The breakwater beside the trestle, in plan a straight run along z: a crown
- * wall on the west, a crest berm, then an armour slope of tetrapods falling
- * east to a toe in the sea a few metres short of the trestle. The south end
- * has slumped: the crest sinks, the wall's panels have gone over and the head
- * is a scatter in the sea.
- */
-export const BREAKWATER = {
-  north: 34, south: -40, wall: 49.6, crest: 53.4, toe: 62.8, top: 5, foot: -1.8,
-
-  /** Where the armour meets sea level, the spray cells' pitch along z, and its lean downwind. */
-  surf: 60.3, spray: 5, drift: 0.7,
-} as const
-
-const BW         = BREAKWATER
-
-const PANEL      = 6
-
-const TETRAPOD   = { leg: 1.25, hub: 0.5, tip: 0.3, sides: 8 } as const
-
 /** How far the crest has sunk at z: nothing at the root, metres at the head. */
 function slump (z: number): number {
   const t = clamp01((-z - 8) / (-BW.south - 8))
@@ -318,15 +328,13 @@ function clamp01 (x: number): number {
   return Math.min(1, Math.max(0, x))
 }
 
-type M3 = [V3, V3, V3]
-
 /** A uniform random rotation from three hashes (the columns of the matrix). */
 function randomRotation (seed: number): M3 {
-  const u1 = hash1(seed * 1.13 + 0.7)
-  const u2 = hash1(seed * 2.71 + 1.9) * Math.PI * 2
-  const u3 = hash1(seed * 3.97 + 4.1) * Math.PI * 2
-  const a  = Math.sqrt(1 - u1)
-  const b  = Math.sqrt(u1)
+  const u1             = hash1(seed * 1.13 + 0.7)
+  const u2             = hash1(seed * 2.71 + 1.9) * Math.PI * 2
+  const u3             = hash1(seed * 3.97 + 4.1) * Math.PI * 2
+  const a              = Math.sqrt(1 - u1)
+  const b              = Math.sqrt(u1)
   const [ x, y, z, w ] = [ a * Math.sin(u2), a * Math.cos(u2), b * Math.sin(u3), b * Math.cos(u3) ]
   return [
     [ 1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w) ],
@@ -357,13 +365,13 @@ function basis (d: V3): [V3, V3] {
  * tetrahedron, fat where they meet and blunt at the ends, each with a flat cap.
  */
 function tetrapod (stage: Stage, c: V3, seed: number, scale = 1): void {
-  const g                    = stage.geometry('concrete')
-  const rot                  = randomRotation(seed)
-  const { sides }            = TETRAPOD
-  const [ leg, hub, tip ]    = [ TETRAPOD.leg * scale, TETRAPOD.hub * scale, TETRAPOD.tip * scale ]
-  const lean                 = (hub - tip) / leg
-  const k                    = 1 / Math.hypot(1, lean)
-  const axes: V3[]           = [[ 0, 1, 0 ], [ 0.943, -0.333, 0 ], [ -0.471, -0.333, 0.816 ], [ -0.471, -0.333, -0.816 ]]
+  const g                 = stage.geometry('concrete')
+  const rot               = randomRotation(seed)
+  const { sides }         = TETRAPOD
+  const [ leg, hub, tip ] = [ TETRAPOD.leg * scale, TETRAPOD.hub * scale, TETRAPOD.tip * scale ]
+  const lean              = (hub - tip) / leg
+  const k                 = 1 / Math.hypot(1, lean)
+  const axes: V3[]        = [[ 0, 1, 0 ], [ 0.943, -0.333, 0 ], [ -0.471, -0.333, 0.816 ], [ -0.471, -0.333, -0.816 ]]
   for (const axis of axes) {
     const d        = apply(rot, axis)
     const [ a, b ] = basis(d)
@@ -386,6 +394,7 @@ function tetrapod (stage: Stage, c: V3, seed: number, scale = 1): void {
       g.face(base[i], base[j], end[j])
       g.face(base[i], end[j], end[i])
     }
+
     const cap = ring(tip, leg, false)
     for (let i = 1; i < sides - 1; i++)
       g.face(cap[0], cap[i], cap[i + 1])
@@ -445,7 +454,7 @@ function mound (stage: Stage): void {
     const p1 = profile(z - step)
     for (let i = 0; i < p0.length - 1; i++)
       g.quad([ p0[i][0], p0[i][1], z ], [ p0[i + 1][0], p0[i + 1][1], z ],
-        [ p1[i + 1][0], p1[i + 1][1], z - step ], [ p1[i][0], p1[i][1], z - step ])
+             [ p1[i + 1][0], p1[i + 1][1], z - step ], [ p1[i][0], p1[i][1], z - step ])
   }
   for (const [ z, sign ] of [[ BW.north, 1 ], [ BW.south, -1 ]] as const) {
     const p = profile(z)
@@ -467,18 +476,20 @@ function armour (stage: Stage): void {
     for (let z = BW.north - 1 - layer * pitch / 2; z > BW.south + 1; z -= pitch)
       for (let v = -1.6 - layer * pitch / 2; v < fall + 0.5; v += pitch * 0.86) {
         seed += 1
+
         const sink   = slump(z)
         const loose  = clamp01(sink / 3)
         const jitter = (hash1(seed * 1.7) - 0.5) * 0.7 + loose * hash1(seed * 5.1) * 3
         const along  = v + jitter
         const lift   = layer === 0 ? -0.95 : -0.3
-        let x        = BW.crest + down[0] * along + out[0] * lift
-        let y        = BW.top + down[1] * along + out[1] * lift
+        let x = BW.crest + down[0] * along + out[0] * lift
+        let y = BW.top + down[1] * along + out[1] * lift
         if (along < 0) {
           x = BW.crest + along * 0.9
           y = BW.top + lift
         }
         y -= sink * (1 - clamp01(along / fall) * 0.6)
+
         const zz = z + (hash1(seed * 2.3) - 0.5) * 0.8
         if (layer === 1 && hash1(seed * 7.9) < 0.12 + loose * 0.4)
           continue
@@ -540,7 +551,7 @@ function crownWall (stage: Stage): void {
   for (let k = 0; k < 5; k++) {
     const rot = tip(0.9 + hash1(k * 8.1) * 0.6, hash1(k * 3.1) * 2)
     turnedBox(stage, 'concrete', [ BW.crest + hash1(k * 2.2) * 5, -0.6 + hash1(k * 9.4), BW.south - 1 - hash1(k * 5.7) * 7 ],
-      [ 1, 1.8, 1.2 + hash1(k) * 1.4 ], rot)
+              [ 1, 1.8, 1.2 + hash1(k) * 1.4 ], rot)
   }
 }
 
@@ -557,7 +568,7 @@ function spray (stage: Stage): void {
   for (let z = BW.south + half; z < BW.north; z += BW.spray) {
     g.quad([ x0, -0.5, z ], [ x1, -0.5, z ], [ x1, 11, z ], [ x0, 11, z ])
     g.quad([ BW.surf, -0.5, z - half ], [ BW.surf, -0.5, z + half ],
-      [ BW.surf + BW.drift * 11, 11, z + half ], [ BW.surf + BW.drift * 11, 11, z - half ])
+           [ BW.surf + BW.drift * 11, 11, z + half ], [ BW.surf + BW.drift * 11, 11, z - half ])
   }
 }
 
