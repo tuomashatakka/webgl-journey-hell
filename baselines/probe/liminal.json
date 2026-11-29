@@ -35,9 +35,9 @@
   {
     "t": 24,
     "label": "SECTOR 3: CRYSTAL CAVE",
-    "mean": 34,
+    "mean": 34.1,
     "dark": 0.054,
-    "blown": 0.0001,
+    "blown": 0.0003,
     "uniforms": {
       "uPlayerZ": 196.79999999999552,
       "uIteration": 0
@@ -123,7 +123,7 @@
   {
     "t": 88,
     "label": "SECTOR 1: POOLROOMS",
-    "mean": 50.1,
+    "mean": 49.2,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -134,7 +134,7 @@
   {
     "t": 96,
     "label": "SECTOR 2: THE DESCENT",
-    "mean": 49.9,
+    "mean": 48.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -145,9 +145,9 @@
   {
     "t": 104,
     "label": "SECTOR 3: CRYSTAL CAVE",
-    "mean": 66.1,
-    "dark": 0.025,
-    "blown": 0.0001,
+    "mean": 65.3,
+    "dark": 0.026,
+    "blown": 0.0002,
     "uniforms": {
       "uPlayerZ": 638.6999999999215,
       "uIteration": 1
@@ -156,8 +156,8 @@
   {
     "t": 112,
     "label": "SECTOR 3: CRYSTAL CAVE",
-    "mean": 31.6,
-    "dark": 0.069,
+    "mean": 31.3,
+    "dark": 0.073,
     "blown": 0,
     "uniforms": {
       "uPlayerZ": 704.2999999999164,
@@ -167,8 +167,8 @@
   {
     "t": 120,
     "label": "SECTOR 4: IRON HYDRAULICS",
-    "mean": 31.4,
-    "dark": 0.068,
+    "mean": 30.9,
+    "dark": 0.071,
     "blown": 0,
     "uniforms": {
       "uPlayerZ": 769.8999999999113,

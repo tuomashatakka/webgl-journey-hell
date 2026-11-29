@@ -5,14 +5,28 @@ import { scene } from '𑁦/journey/render'
 import { createScenicRouteAudio } from './audio'
 import { createScenicRouteSimulation } from './kinematics'
 import { createScenicRouteScene } from './scene'
+import { scenicDashboard, scenicLens, scenicLook } from './look'
 import meta from './meta'
 
 
+const continuity = {
+  uRide:   'step', // piecewise constant per section (median step is zero)
+  uLoop:   'step', // resets at the lap boundary (3102 -> 0.018 at 180 s)
+  uCar:    'step', // resets at the lap boundary (0.12 -> 0.20 at 180 s)
+  uSignal: 'step', // piecewise constant per section (median step is zero)
+  uSun:    'step', // piecewise constant per section (median step is zero)
+  uEnv:    'step', // resets at the lap boundary (-54.6 -> 5.6 at 180 s)
+  uFogCol: 'step', // piecewise constant per section (median step is zero)
+  uFloat:  'step', // piecewise constant per section (median step is zero)
+  uFall:   'step', // piecewise constant per section (median step is zero)
+} as const
+
 const scenicRoute = defineJourney({
   meta,
-  render:           scene(createScenicRouteScene, { hdr: false }),
+  render:           scene(createScenicRouteScene, { hdr: false, msaa: true, effects: [ scenicLens, scenicDashboard ], look: scenicLook }),
   createAudio:      createScenicRouteAudio,
   createSimulation: createScenicRouteSimulation,
+  continuity,
 })
 
 export default scenicRoute

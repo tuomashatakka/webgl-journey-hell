@@ -326,12 +326,15 @@ like any other seam. eight seconds in, the signal starts to go (`src/packages/jo
 
 ## rendering and audio
 
-WebGL2. the scene is raymarched into a half-float target (encoded RGBA8 where
-float targets are unavailable), its mip chain is rebuilt, and the post pass takes
-bloom from the wider mips, applies the authored exposure (blended across each
-seam by camera position, half-and-half at the midline from either side), ACES, a
-light print curve, the rupture interference and the purgatory grade. the shared
-CRT pass goes over the top.
+WebGL2. the scene is raymarched into the pipeline's half-float scene target
+(encoded 8-bit where float targets are unavailable) and `look.ts` finishes it: a
+scene effect for the lens, the chromatic fringe and the interference (the fine
+tear and the red flash are `𑁦/glsl/interference`, shared with the liminal), then
+the shared film for bloom (threshold 1.0, in place of the old mip bloom), the
+authored exposure (blended across each seam by camera position, half-and-half at
+the midline from either side), ACES, the print curve, the corners, gamma and
+grain; the purgatory's drained colour and the finale's dimming are in the grade.
+the shared CRT pass goes over the top.
 
 the weather bridge's cloud volume is technically inspired by nimitz's
 [protean clouds](https://www.shadertoy.com/view/3l23Rh) (cc by-nc-sa 3.0); the

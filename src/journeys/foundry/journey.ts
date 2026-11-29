@@ -8,10 +8,26 @@ import { foundryEffects, foundryLook } from './look'
 import meta from './meta'
 
 
+const continuity = {
+  uWalk:   'step', // resets at the lap boundary (252 -> 0.016 at 114 s)
+  uGait:   'step', // piecewise constant per gait cycle (median step is zero)
+  uRide:   'step', // resets at the lap boundary (112 -> 0.008 at 122 s)
+  uCage:   'step', // piecewise constant per section (median step is zero)
+  uSim:    'step', // phase angle wraps (-0.99 -> 1.00 at 4 s)
+  uMech:   'step', // piecewise constant per section (median step is zero)
+  uFall:   'step', // piecewise constant per section (median step is zero)
+  uFold0:  'step', // fold snaps shut in one step at its section (0.61 -> 0.55); the plateau moves in float noise
+  uFold1:  'step', // fold snaps shut in one step at its section (0.61 -> 0.55); the plateau moves in float noise
+  uFold2:  'step', // fold snaps shut in one step at its section (0.61 -> 0.55); the plateau moves in float noise
+  uFold3:  'step', // fold snaps shut in one step at its section (0.61 -> 0.55); the plateau moves in float noise
+  uDebris: 'step', // debris piece set is re-seeded at each section (median step is zero)
+} as const
+
 const foundry = defineJourney({
   meta,
   render:           scene(createFoundryRenderer, { depth: false, effects: foundryEffects, look: foundryLook }),
   createSimulation: createFoundrySimulation,
+  continuity,
 })
 
 export default foundry

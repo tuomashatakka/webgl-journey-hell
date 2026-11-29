@@ -17,6 +17,9 @@ const LOOK_IDENTITY: Look = {
   bloom:               { threshold: 1, strength: 0, radius: 1 },
   vignette:            0,
   vignetteAfterEncode: false,
+  vignetteInner:       0.42,
+  vignetteOuter:       1.12,
+  vignetteFrame:       false,
   grain:               0,
 }
 
@@ -55,6 +58,13 @@ export interface Look {
    * default), or after it, on the encoded picture as a display would show it.
    */
   vignetteAfterEncode: boolean;
+
+  /** Where the darkening starts and where it is complete, as a distance from the centre. */
+  vignetteInner: number;
+  vignetteOuter: number;
+
+  /** Measure that distance in fractions of the frame (an ellipse) instead of in frame heights (a circle). */
+  vignetteFrame: boolean;
 
   /** Amplitude of the per-frame grain. */
   grain: number;

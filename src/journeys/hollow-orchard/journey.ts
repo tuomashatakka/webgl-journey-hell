@@ -5,14 +5,29 @@ import { raymarch } from '𑁦/journey/render'
 import { createHollowOrchardAudio } from './audio'
 import { createHollowOrchardSimulation } from './kinematics'
 import { hollowOrchardFrag } from './shader'
+import { hollowOrchardLook } from './look'
 import meta from './meta'
 
 
+const continuity = {
+  uStage:   'step', // resets at the lap boundary (100 -> 0.05 at 211 s)
+  uWalk:    'step', // resets at the lap boundary (660 -> 0.007 at 284 s)
+  uCam:     'step', // resets at the section boundary (-1.57 -> 0.0009 at 137 s)
+  uLook:    'step', // piecewise constant per section (median step is zero)
+  uPulse:   'step', // resets at the pulse boundary (0.004 -> 0.81 at 111 s)
+  uAisle:   'step', // piecewise constant per section (median step is zero)
+  uBg:      'step', // background colour steps at the section boundary (137 s); flat between
+  uKey:     'step', // piecewise constant per section (median step is zero)
+  uTint:    'step', // piecewise constant per section (median step is zero)
+  uLantern: 'step', // lantern colour steps at the section boundary (137 s); flat between
+} as const
+
 const hollowOrchard = defineJourney({
   meta,
-  render:           raymarch(hollowOrchardFrag, { hdr: false }),
+  render:           raymarch(hollowOrchardFrag, { look: hollowOrchardLook }),
   createAudio:      createHollowOrchardAudio,
   createSimulation: createHollowOrchardSimulation,
+  continuity,
 })
 
 export default hollowOrchard
