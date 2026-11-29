@@ -7,16 +7,9 @@
 
 import { readFileSync } from 'node:fs'
 
-interface Row {
-  t:         number
-  label:     string
-  mean:      number
-  dark:      number
-  blown:     number
-  uniforms?: Record<string, unknown>
-}
 
 const [ basePath, headPath ] = process.argv.slice(2)
+
 if (!basePath || !headPath) {
   console.error('usage: bun tools/probe-diff.ts <base.json> <head.json>')
   process.exit(2)
@@ -39,6 +32,15 @@ for (const t of instants) {
 
 console.log(changed ? `${changed} of ${instants.length} instants changed` : `all ${instants.length} instants identical`)
 process.exit(changed ? 1 : 0)
+
+interface Row {
+  t:         number
+  label:     string
+  mean:      number
+  dark:      number
+  blown:     number
+  uniforms?: Record<string, unknown>
+}
 
 function rowDiff (was: Row | undefined, now: Row | undefined): string[] {
   if (!was || !now)
