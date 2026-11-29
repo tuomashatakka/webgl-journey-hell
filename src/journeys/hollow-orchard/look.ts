@@ -6,7 +6,7 @@ import type { FrameUniforms } from '𑁦/gl/uniforms'
 
 
 /** The old shader's gamma: pow(col, 0.90), which is the film's 1 / gamma. */
-const GAMMA = 1 / 0.90
+const GAMMA = 1 / 0.9
 
 /**
  * The sickness grade (1.08 / 0.90 / 1.06 at full rot) and the breathing (0.94 to
@@ -24,9 +24,9 @@ export function hollowOrchardLook (frame: FrameUniforms) {
     exposure: (0.94 + 0.06 * breath) ** GAMMA,
     tone:     'none' as const,
     vignette: 0.55 + 0.25 * rot,
-    bloom:    { threshold: 1.0, strength: 0.15, radius: 1 },
+    bloom:    { threshold: 1, strength: 0.15, radius: 1 },
     gamma:    [ GAMMA, GAMMA, GAMMA ] as const,
-    gain:     [ grade(1.08), grade(0.90), grade(1.06) ] as const,
+    gain:     [ grade(1.08), grade(0.9), grade(1.06) ] as const,
     grain:    0.035,
   }
 }
