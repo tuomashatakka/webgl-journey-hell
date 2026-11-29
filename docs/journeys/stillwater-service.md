@@ -104,18 +104,35 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   3 cm shell, a bolted flange every 2.4 m, swept with `@wjh/geometry/sweep`.
   The lounge closes the profile to a full circle (the acrylic tube); the
   pool's is tiled; the lift's floor is a cleated belt. The water ribbon is a
-  separate sweep tilted to the rider's bank at that s.
+  separate sweep tilted to the rider's bank at that s, 0.55 rad either side
+  of it, widening by up to 0.32 rad where the channel slows below 2.6 m/s
+  and the water pools. The water is a film: a height field in (across,
+  along), combed by the flow, chopped finer over that, and kicked into a V
+  standing ripple 0.14 m behind every joint; it reflects through the same
+  light as everything else (`lit` on a mirror), lets the gelcoat through
+  tinted (16 % taken), and froths in broken lace against the walls and in
+  threads drawn out past the joints.
 * **Bank**: `-atan(v² κ / g)` with κ signed toward the frame's right,
   windowed over ±3 m, clamped to ±70°.
 * **Surfaces**: Δ library materials throughout (subway tile, quarry tile,
   terrazzo, shuttered and spalled concrete, weathered and corrugated steel,
-  timber, plaster, hazard plate) under GGX; gelcoat, carpet, ceiling tile,
-  glass and the sea's mosaic are procedural. The mosaic is 0.2 m square
+  timber, plaster, hazard plate) under GGX, their roughness raised by how
+  fast the normal map turns across the pixel (geometric specular
+  anti-aliasing), the corrugated sheet dull at 0.55; gelcoat, carpet,
+  ceiling tile, glass and the sea's mosaic are procedural. Every box is
+  bevelled up to 1.5 cm (never past 30 % of its thinnest side), its faces'
+  normals interpolating across the chamfer so every edge catches the light.
+  Standing water (the pool, the flood) is clear: the floor shows through,
+  30 % taken and tinted, under the room or sky reflected through `lit`. The mosaic is 0.2 m square
   tiles with 1.5 cm grout fading to its mean with range, wet below 4 m (more
   each lap), slimed green-black at the swell line, streaked with rust. The sky and every reflection are Δ's fog morning
-  under the pall. The gelcoat is a bleached aqua inside and a yellowed
-  white outside, stained and grimed; its panel joints are 1 cm sealant
-  lines.
+  under the pall. The gelcoat is hand-laid fibreglass, a bleached aqua
+  inside and a yellowed white outside: glossy where the water keeps it wet
+  (roughness 0.07), 0.2 above the waterline and 0.42 to 0.62 on the
+  weathered outside, with a faint orange peel, a chalky tide line where the
+  film's edge runs, fine scratches combed along the run, grime gathered at
+  the joints, and 1 cm sealant lines at the joints. The acrylic tube's
+  joints are thin clear collars.
 * **The pall**: every sky sample, reflection and skylight term goes through
   one grade (`pall` in `shaders.ts`): drained to 20 % of its colour, cast
   blue-grey (0.84, 0.95, 1), dimmed to 0.84 and its bright patch pressed
@@ -179,10 +196,28 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   surface in the tube is continuous; the exposure opens by up to 1.7x over the
   10 m before the tube and closes over the 10 m after it, by route position.
   Non-finite values are dropped before the bloom.
-* **Frame**: HDR scene with MSAA by tier, a bloom pyramid, the warp's image
-  effects, ACES, then the print (colour drained 30 % toward a grey-green,
-  blacks lifted to milk, a heavier vignette, grain at 3 %); the shared CRT
-  pass and signal loss follow.
+* **Depth and occlusion** (`depthShaders.ts`, all but the low tier, and only
+  where float targets render): before the colour pass, every opaque surface
+  (the sea kept out of the flume, the clear tube left out, the ending's
+  dissolve applied) writes its view normal and its linear depth, from the
+  rasterized and so warped depth, to a full-size RGBA32F target. Ambient
+  occlusion is gathered from it at half size, twelve cosine-weighted taps
+  within 0.7 m turned per pixel by interleaved gradient noise (no clock),
+  blurred 4 x 4 only across similar depths, and multiplied into the
+  resolved scene from the nearest half-size texel in depth, squared, never
+  below 0.15, faded out between 45 and 90 m where the fog has it.
+* **Frame** (`filmShaders.ts`): HDR scene with MSAA by tier, a bloom
+  pyramid, then the camera. Motion blur over a 1/120 s shutter: the ride is
+  a function of time, so the camera a shutter earlier is computed exactly,
+  and each pixel's world point (from the depth pass; the sky at 10 km) is
+  put back through that view and the picture smeared along the difference
+  in six taps, capped at 4 % of the frame; a replay of the same instant is
+  the same picture. The lens bends (barrel 0.03) and fringes (0.16 % at the
+  centre, growing to the corners) a little always, the warp much more, with
+  its ghost. ACES, then the print (colour drained 28 % toward a cold
+  blue-grey, blacks lifted a little, the corners closing in), then sensor
+  noise in display space, 1.2 % in the highlights to 4.7 % in the shadows,
+  with a little colour in it; the shared CRT pass and signal loss follow.
 
 ## Verification
 

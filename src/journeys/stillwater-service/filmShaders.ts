@@ -49,14 +49,27 @@ void main () {
 }
 `
 
-/** The film: exposure, bloom, ACES, and what the warp does to the picture. */
+/**
+ * The film: exposure, the shutter, the lens, ACES, the print and the sensor.
+ * Motion blur is the camera's own: each pixel's world point (from the depth
+ * pass) is put back through the view a shutter interval earlier and the
+ * picture is smeared along the difference, so it is the same on every replay
+ * of the same instant. The lens always bends and fringes a little toward the
+ * corners, the warp much more.
+ */
 export const compositeFrag = /* glsl */`${HEAD}
 uniform sampler2D uScene;
 uniform sampler2D uBloom;
+uniform sampler2D uGeom;
 uniform vec2 uResolution;
 uniform float uExposure;
 uniform float uWarp;
 uniform float uTime;
+uniform float uShutter;
+uniform mat4 uInverse;
+uniform mat4 uPrevious;
+uniform vec3 uEye;
+uniform vec3 uCamForward;
 out vec4 fragColor;
 ${ACES}
 
@@ -67,25 +80,54 @@ vec3 tap (vec2 uv) {
   return clamp(c, vec3(0.0), vec3(64.0)) + texture(uBloom, uv).rgb * 0.22;
 }
 
+/** How far this pixel's point has crossed the frame during the shutter, in uv. */
+vec2 travel (vec2 uv) {
+  vec4 far = uInverse * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
+  vec3 dir = normalize(far.xyz / far.w - uEye);
+  float d = texture(uGeom, uv).a;
+  vec3 world = uEye + dir * (d > 0.0 ? d / max(dot(dir, uCamForward), 1e-3) : 1e4);
+  vec4 before = uPrevious * vec4(world, 1.0);
+  if (before.w <= 1e-4)
+    return vec2(0.0);
+  vec2 v = uv - (before.xy / before.w * 0.5 + 0.5);
+  float len = length(v);
+  return len > 0.04 ? v * (0.04 / len) : v;
+}
+
 void main () {
   vec2 uv = gl_FragCoord.xy / uResolution;
   vec2 c = uv - 0.5;
   float r2 = dot(c, c);
   float w = uWarp;
-  vec2 bent = 0.5 + c * (1.0 + w * 0.22 * r2 * (1.0 + 0.5 * sin(uTime * 0.31)));
-  vec2 split = c * w * 0.012 * (1.0 + r2 * 4.0);
-  vec3 color = vec3(tap(bent + split).r, tap(bent).g, tap(bent - split).b);
+  float k = 0.03 + w * 0.22 * (1.0 + 0.5 * sin(uTime * 0.31));
+  vec2 bent = 0.5 + c * (1.0 + k * r2) / (1.0 + k * 0.5);
+  vec2 split = c * (0.0016 + w * 0.012) * (1.0 + r2 * 4.0);
+  vec2 v = uShutter > 0.5 ? travel(uv) : vec2(0.0);
+  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec3 color = vec3(0.0);
+  for (int i = 0; i < 6; i++) {
+    vec2 at = bent + v * ((float(i) + ign) / 6.0 - 0.5);
+    color += vec3(tap(at + split).r, tap(at).g, tap(at - split).b);
+  }
+  color /= 6.0;
   vec2 ghost = vec2(sin(uTime * 0.23), cos(uTime * 0.17)) * 0.035 * w;
   color = mix(color, tap(bent + ghost) * vec3(0.9, 1.0, 1.08), clamp(w * 0.32, 0.0, 0.45));
   color *= uExposure;
   color = aces(color);
-  // The print: colour drained toward a cold blue-grey, blacks gone milky, the
-  // corners closing in.
+  // The print: colour drained toward a cold blue-grey, blacks a little milky,
+  // the corners closing in.
   float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  color = mix(vec3(luma), color, 0.72) * vec3(0.92, 0.99, 1.0) * 0.93 + vec3(0.014, 0.019, 0.022);
-  color *= 1.0 - smoothstep(0.12, 0.6, r2) * (0.42 + 0.25 * w);
-  float grain = fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 91.7, vec2(12.9898, 78.233))) * 43758.5453);
-  color += (grain - 0.5) * 0.03;
-  fragColor = vec4(pow(max(color, 0.0), vec3(1.0 / 2.2)), 1.0);
+  color = mix(vec3(luma), color, 0.72) * vec3(0.92, 0.99, 1.0) * 0.94 + vec3(0.01, 0.014, 0.016);
+  color *= 1.0 - smoothstep(0.12, 0.6, r2) * (0.36 + 0.25 * w);
+  vec3 shown = pow(max(color, 0.0), vec3(1.0 / 2.2));
+  // The sensor: noise in the picture, not on it, heavier in the shadows, a
+  // little colour in it.
+  vec2 cell = gl_FragCoord.xy + fract(uTime * 7.31) * 113.0;
+  float n1 = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+  float n2 = fract(sin(dot(cell, vec2(39.3468, 11.135))) * 24634.6345);
+  float n3 = fract(sin(dot(cell, vec2(73.156, 52.235))) * 13579.2468);
+  float amount = 0.012 + 0.035 * (1.0 - smoothstep(0.0, 0.6, dot(shown, vec3(0.2126, 0.7152, 0.0722))));
+  shown += ((n1 + n2 - 1.0) + vec3(-0.15, 0.0, 0.15) * (n3 - 0.5)) * amount;
+  fragColor = vec4(shown, 1.0);
 }
 `

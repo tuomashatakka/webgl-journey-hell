@@ -545,10 +545,14 @@ void main () {
     float fresnel = 0.05 + 0.95 * pow(1.0 - abs(dot(N, V)), 4.0);
     vec3 env = mix(skyAt(reflect(-V, N), 2.0) * 0.5, DEEP * 1.5, smoothstep(0.4, -0.4, p.y)) * lapGrade();
     float scratch = noise2(vec2(angle * 80.0, s * 0.8)) * noise2(vec2(angle * 6.0, s * 9.0));
-    float ring = smoothstep(0.47, 0.49, abs(fract(s / ${PITCH}) - 0.5));
-    vec3 c = env * fresnel + vec3(0.6, 0.8, 0.85) * scratch * 0.08 + vec3(0.7) * ring * 0.2;
+    // The joint between two lengths of tube: a thin clear collar, seen mostly
+    // where it catches the light edge-on.
+    float aaRing = max(fwidth(s), 1e-4);
+    float seamRing = (0.5 - abs(fract(s / ${PITCH}) - 0.5)) * ${PITCH};
+    float ring = (1.0 - smoothstep(0.02, 0.02 + aaRing * 1.5, seamRing)) * min(1.0, 0.03 / aaRing);
+    vec3 c = env * fresnel + vec3(0.6, 0.8, 0.85) * scratch * 0.08 + env * ring * 0.25;
     float near = smoothstep(0.7, 3.0, vDist);
-    fragColor = vec4(fogged(c, p, vDist), clamp(0.03 + (fresnel * 0.22 + scratch * 0.12) * near + ring * 0.5, 0.0, 0.7));
+    fragColor = vec4(fogged(c, p, vDist), clamp(0.03 + (fresnel * 0.22 + scratch * 0.12) * near + ring * (0.08 + fresnel * 0.3), 0.0, 0.7));
     return;
   }
   else {

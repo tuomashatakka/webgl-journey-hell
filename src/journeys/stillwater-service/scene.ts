@@ -25,6 +25,7 @@ import { buildBreakwater } from './breakwater'
 import { aoApplyFrag, aoBlurFrag, CLIP, flumeDepthFrag, seaDepthFrag, ssaoFrag, worldDepthFrag } from './depthShaders'
 import { buildAnnex, buildLounge, buildPool, buildSorting, buildSpiral, insideness, rigUniforms } from './rooms'
 import { createPose, getRoute, SECTION, setPose } from './route'
+import type { Pose } from './route'
 import { seaFrag, seaVert } from './seaShaders'
 import { compositeFrag, downFrag, upFrag } from './filmShaders'
 import { flumeFrag, flumeVert, skyFrag, worldFrag, worldVert } from './shaders'
@@ -38,6 +39,9 @@ const SKY     = 'FOG'
 const SKY_YAW = 0.27
 const FOV     = 1.12
 
+/** The camera's shutter: open half of a 60 fps frame. */
+const SHUTTER = 1 / 120
+
 /** Drawn after the flume, blended, without writing depth. */
 const CLEAR_KINDS: readonly number[] = [ KIND.glass, KIND.water, KIND.spray ]
 const SUN                            = [ 0.62, 0.66, 0.66 ] as const
@@ -45,6 +49,18 @@ const SWELL                          = [ 1, 1.55, 2.6 ] as const
 
 /** Plates of the carousel the wet tile rides, metres and radians per second. */
 const CAROUSEL = { radius: 3.05, height: 1.37, speed: 0.21 } as const
+
+interface Camera {
+  pose: Pose;
+  proj: Float32Array;
+  view: Float32Array;
+  vp:   Float32Array;
+}
+
+interface Pointer {
+  x: number;
+  y: number;
+}
 
 function makeSea (gl: WebGL2RenderingContext, segments: number) {
   const mesh   = createMeshBuilder()
@@ -72,6 +88,24 @@ function floatTarget (gl: WebGL2RenderingContext): ColorFormat | null {
   if (!gl.getExtension('EXT_color_buffer_float'))
     return null
   return { internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT, hdr: true }
+}
+
+/** A camera: the rider's pose and the projection and view it gives. */
+function createCamera (): Camera {
+  return { pose: createPose(), proj: new Float32Array(16), view: new Float32Array(16), vp: new Float32Array(16) }
+}
+
+/** The camera at journey time `at`, where the rider is and how the lens is set then. */
+function aim (camera: Camera, at: number, aspect: number, pointer?: Pointer): void {
+  const cue                      = momentAt(Math.max(0, at))
+  const time                     = Math.max(0, at) - cue.signalAge
+  const { pose, proj, view, vp } = camera
+  setPose(pose, cue.within, cue.lap, time, cue.warp, pointer?.x ?? 0, pointer?.y ?? 0)
+
+  const look: [number, number, number] = [ pose.eye[0] + pose.forward[0], pose.eye[1] + pose.forward[1], pose.eye[2] + pose.forward[2] ]
+  perspective(proj, FOV * (1 - cue.warp * 0.16 * Math.sin(time * 0.19)), aspect, CLIP.near, CLIP.far)
+  lookAt(view, pose.eye, look, pose.up)
+  multiply(vp, proj, view)
 }
 
 export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRenderer | null {
@@ -138,12 +172,10 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
   const tubeFrom = tubeLegs[0].s0
   const tubeTo   = tubeLegs[tubeLegs.length - 1].s1
 
-  const proj                             = new Float32Array(16)
-  const view                             = new Float32Array(16)
-  const vp                               = new Float32Array(16)
+  const now                              = createCamera()
+  const before                           = createCamera()
+  const { proj, view, vp, pose }         = now
   const inverse                          = new Float32Array(16)
-  const pose                             = createPose()
-  const look: [number, number, number]   = [ 0, 0, 0 ]
   const tile: [number, number, number]   = [ 0, 0, 0 ]
   const ORIGIN: [number, number, number] = [ 0, 0, 0 ]
 
@@ -299,16 +331,11 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
       const height  = gl.drawingBufferHeight
       chain.resize(width, height, { msaa: quality.msaa, bloomLevels: Math.max(2, quality.bloomLevels) })
 
-      setPose(pose, cue.within, cue.lap, time, cue.warp, frame.pointer?.x ?? 0, frame.pointer?.y ?? 0)
+      aim(now, frame.time, width / height, frame.pointer)
+      aim(before, frame.time - SHUTTER, width / height, frame.pointer)
+      invert(inverse, vp)
 
       const tube = smoothstep(tubeFrom - 10, tubeFrom, pose.s) * (1 - smoothstep(tubeTo, tubeTo + 10, pose.s))
-      look[0]    = pose.eye[0] + pose.forward[0]
-      look[1]    = pose.eye[1] + pose.forward[1]
-      look[2]    = pose.eye[2] + pose.forward[2]
-      perspective(proj, FOV * (1 - cue.warp * 0.16 * Math.sin(time * 0.19)), width / height, CLIP.near, CLIP.far)
-      lookAt(view, pose.eye, look, pose.up)
-      multiply(vp, proj, view)
-      invert(inverse, vp)
 
       const angle = time * CAROUSEL.speed
       tile[0]     = -6 + Math.sin(angle) * CAROUSEL.radius
@@ -381,6 +408,18 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
       composite.uniform1f('uExposure', 0.85 * mix(1, 1.45, insideness(pose.eye)) * mix(1, 1.7, tube))
       composite.uniform1f('uWarp', cue.warp)
       composite.uniform1f('uTime', time)
+      composite.uniform1f('uShutter', deep ? 1 : 0)
+      composite.uniformMatrix4fv('uInverse', inverse)
+      composite.uniformMatrix4fv('uPrevious', before.vp)
+      composite.uniform3f('uEye', ...pose.eye)
+
+      const fl = Math.hypot(...pose.forward) || 1
+      composite.uniform3f('uCamForward', pose.forward[0] / fl, pose.forward[1] / fl, pose.forward[2] / fl)
+      if (deep) {
+        gl.activeTexture(gl.TEXTURE2)
+        gl.bindTexture(gl.TEXTURE_2D, deep[0].tex)
+        composite.uniform1i('uGeom', 2)
+      }
       quad.draw()
     },
 
