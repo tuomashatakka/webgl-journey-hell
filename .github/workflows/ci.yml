@@ -12,41 +12,147 @@ permissions:
 jobs:
   # tsc, eslint (src and tools), knip and the unit tests — `bun run check` —
   # then the static export (it used to run only on deploy, after the merge)
-  # and the geometry primitives' invariants.
+  # and the geometry primitives' invariants. The shader statistics are checked
+  # against perf/budgets.json, informationally for now.
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun run build
       - run: bun tools/verify-geometry.ts
+      - name: shader statistics against perf/budgets.json
+        continue-on-error: true
+        run: bun run wjh stats --check
 
-  # Every journey's shaders compiled and drawn once in a headless browser, at
-  # the full build and as a tier-0 device (its lite builds: liminal's LITE,
-  # skybridges' ladder), and every index channel's preview and the CRT room: a
-  # broken shader still builds, so the build alone never catches one.
-  shaders:
+  # The journeys' slugs, read from src/journeys, for the matrices below.
+  slugs:
     runs-on: ubuntu-latest
+    outputs:
+      journeys: ${{ steps.list.outputs.journeys }}
+      shaders:  ${{ steps.list.outputs.shaders }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: |
+          journeys=$(for dir in src/journeys/*/; do
+            slug=$(basename "$dir")
+            [ -f "$dir/journey.ts" ] && echo "$slug"
+          done | jq -Rsc 'split("\n") | map(select(length > 0))')
+          shaders=$(echo "$journeys" | jq -c '. + ["previews"]')
+          echo "journeys=$journeys" >> "$GITHUB_OUTPUT"
+          echo "shaders=$shaders" >> "$GITHUB_OUTPUT"
+
+  # Every journey's shaders compiled in a headless browser, at the full build and
+  # as a tier-0 device (its lite builds: liminal's LITE, skybridges' ladder), and
+  # every index channel's preview: a broken shader still builds, so the build
+  # alone never catches one. One job per journey, and one for the previews.
+  shaders:
+    needs: slugs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        slug: ${{ fromJSON(needs.slugs.outputs.shaders) }}
     env:
-      JOURNEY_CHROMIUM: /usr/bin/google-chrome
       JOURNEY_GL: swiftshader
+      SLUG: ${{ matrix.slug }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-node@v7
+      - uses: actions/cache@v4
         with:
-          node-version: 22
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
       - run: bun install --frozen-lockfile
+      - name: Playwright's pinned Chromium
+        run: bunx playwright-core install chromium
       - name: glsl gate
         run: |
-          status=0
-          for dir in src/journeys/*/; do
-            slug=$(basename "$dir")
-            [ -f "$dir/journey.ts" ] || continue
-            node tools/journey.mjs glsl "$slug" --bare || status=1
-            node tools/journey.mjs glsl "$slug" --bare --tier=0 || status=1
-          done
-          node tools/journey.mjs glsl previews --bare || status=1
-          exit $status
+          bun run wjh glsl "$SLUG"
+          if [ "$SLUG" != previews ]; then
+            bun run wjh glsl "$SLUG" --tier=0
+          fi
+
+  # Renders each journey's probe (the same instants, the same browser) at the
+  # merge-base and at HEAD, and fails when the two differ. A pull request
+  # labelled `pixels` may change pixels on purpose: its diff is reported and
+  # does not fail. On a push to main the diff is against the parent commit and
+  # only reported.
+  probe-diff:
+    needs: slugs
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        slug: ${{ fromJSON(needs.slugs.outputs.journeys) }}
+    env:
+      JOURNEY_GL: swiftshader
+      SLUG: ${{ matrix.slug }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - run: bun install --frozen-lockfile
+      - name: Playwright's pinned Chromium
+        run: bunx playwright-core install chromium
+      - name: The base commit
+        id: base
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base=$(git merge-base "$PR_BASE" "$PR_HEAD")
+          else
+            base=$(git rev-parse --verify -q HEAD~1 || true)
+          fi
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+          if [ -n "$base" ]; then
+            git worktree add "$RUNNER_TEMP/base" "$base"
+          fi
+      - name: Render the base
+        if: steps.base.outputs.sha != ''
+        run: |
+          cd "$RUNNER_TEMP/base"
+          bun install --frozen-lockfile
+          # A base from before wjh has the old journey.mjs, which takes the same
+          # probe flags and prints the same rows.
+          if [ -f tools/wjh/cli.ts ]; then
+            bun run wjh probe "$SLUG" --bare --json --from=0 --to=120 --step=8 > "$RUNNER_TEMP/base-$SLUG.json"
+          else
+            node tools/journey.mjs probe "$SLUG" --bare --json --from=0 --to=120 --step=8 > "$RUNNER_TEMP/base-$SLUG.json"
+          fi
+      - name: Render HEAD
+        if: steps.base.outputs.sha != ''
+        run: bun run wjh probe "$SLUG" --bare --json --from=0 --to=120 --step=8 > "$RUNNER_TEMP/head-$SLUG.json"
+      - name: Diff
+        if: steps.base.outputs.sha != ''
+        continue-on-error: ${{ github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'pixels') }}
+        run: bun tools/probe-diff.ts "$RUNNER_TEMP/base-$SLUG.json" "$RUNNER_TEMP/head-$SLUG.json"
