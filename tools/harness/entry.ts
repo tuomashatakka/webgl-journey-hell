@@ -51,6 +51,7 @@ type JourneyType = (typeof JOURNEY_DEFINITIONS)[string]
 /** What a held page answers to: another instant, where a film ends, the frame again. */
 interface HeldPage {
   frame: NonNullable<Window['__harnessFrame']>;
+  seek:  NonNullable<Window['__harnessSeek']>;
   onset: NonNullable<Window['__harnessOnset']>;
   again: () => void;
 }
@@ -61,6 +62,13 @@ declare global {
 
     /** Draw another instant on the held page; the pixels come back as base64 RGBA. */
     __harnessFrame?: (time: number) => { label: string, rgba: string };
+
+    /**
+     * Draw another instant on the held page and publish it as `__journeyDebug`,
+     * exactly as a fresh page at `?t=time` would: one bundle and one compile
+     * for a whole probe instead of one per instant.
+     */
+    __harnessSeek?: (time: number) => void;
 
     /** The instant the journey's signal starts to go, or `limit`. */
     __harnessOnset?: (limit: number) => number;
@@ -171,8 +179,9 @@ function readRgba (gl: WebGLRenderingContext | WebGL2RenderingContext, canvas: H
  * and the page idles at the display's rate whatever the shader costs, so this
  * is what makes counting ticks a measurement (journey.mjs fps).
  */
-function holdPage ({ frame, onset, again }: HeldPage): void {
+function holdPage ({ frame, seek, onset, again }: HeldPage): void {
   window.__harnessFrame = frame
+  window.__harnessSeek  = seek
   window.__harnessOnset = onset
 
   if (new URLSearchParams(location.search).get('loop') !== '1')
@@ -244,33 +253,46 @@ async function main (): Promise<void> {
     gl.finish()
   }
   draw(t, custom)
+  publish(t, frame.label, custom)
 
-  publishDebugState({
-    journey:  slug,
-    time:     t,
-    label:    frame.label,
-    seeking:  true,
-    ready:    true,
-    width:    canvas.width,
-    height:   canvas.height,
-    fps:      0,
-    paused:   false,
-    speed:    1,
-    pan:      [ 0, 0 ],
-    uniforms: custom,
-  })
+  // Replayed from zero like any ?t=, which makes it the frame that URL shows.
+  const replay = (time: number) => {
+    const fresh = journey.createSimulation?.() ?? null
+    seekSimulation(fresh, time, d.dt)
+
+    const at       = evaluateFrame(journey, fresh, time)
+    const uniforms = withOverrides(at.custom ?? {})
+    draw(time, uniforms)
+    return { label: at.label, uniforms }
+  }
 
   holdPage({
-    // Replayed from zero like any ?t=, which makes it the frame that URL shows.
     frame: time => {
-      const fresh = journey.createSimulation?.() ?? null
-      seekSimulation(fresh, time, d.dt)
-
-      const at = evaluateFrame(journey, fresh, time)
-      draw(time, withOverrides(at.custom ?? {}))
-      return { label: at.label, rgba: readRgba(gl, canvas) }
+      const { label } = replay(time)
+      return { label, rgba: readRgba(gl, canvas) }
+    },
+    seek: time => {
+      const { label, uniforms } = replay(time)
+      publish(time, label, uniforms)
     },
     onset: limit => signalOnset(journey, d.dt, limit),
     again: () => draw(t, custom),
   })
+
+  function publish (time: number, label: string, uniforms: typeof custom): void {
+    publishDebugState({
+      journey: slug,
+      time,
+      label,
+      seeking: true,
+      ready:   true,
+      width:   canvas.width,
+      height:  canvas.height,
+      fps:     0,
+      paused:  false,
+      speed:   1,
+      pan:     [ 0, 0 ],
+      uniforms,
+    })
+  }
 }
