@@ -1,0 +1,125 @@
+// The one pixel reader. The two page functions here run inside the journey's
+// page (page.evaluate serialises them), so they must stay self-contained: no
+// imports, no closures over this module. greyPlate is the node-side twin of the
+// plate statsFn publishes, for a frame that arrived as bytes.
+
+/** The side of a plate: a 48 by 48 grey thumbnail of the frame. */
+export const PLATE = 48
+
+export interface PixelStats {
+  mean: number
+  r:    number
+  g:    number
+  b:    number
+
+  /** Fraction of pixels below luminance 4. */
+  dark: number
+
+  /** Fraction of pixels above luminance 250. */
+  blown: number
+
+  /** A PLATE x PLATE grey thumbnail, row by row, for frame-to-frame comparison. */
+  plate: number[]
+}
+
+export interface UvStats {
+  hDetail: number
+  vDetail: number
+  ratio:   number
+}
+
+/** Mean luminance, clipping counts and a small plate of the canvas. Read with readPixels. */
+export function pixelStats (): PixelStats {
+  const c = document.querySelector('canvas')!
+  // A canvas hands back only the context it was created with, so asking for
+  // 'webgl' on a WebGL2 journey returns null. Try the newer one first.
+  const gl = (c.getContext('webgl2') || c.getContext('webgl'))!
+  const w  = c.width,
+    h      = c.height
+  const px = new Uint8Array(w * h * 4)
+  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px)
+
+  let sum = 0,
+    dark  = 0,
+    blown = 0,
+    rSum  = 0,
+    gSum  = 0,
+    bSum  = 0
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i],
+      g     = px[i + 1],
+      b     = px[i + 2]
+    rSum += r; gSum += g; bSum += b
+
+    const l = (r + g + b) / 3
+    sum += l
+    if (l < 4)
+      dark++
+    if (l > 250)
+      blown++
+  }
+
+  const n   = w * h
+  const S   = 48
+  const out = new Uint8Array(S * S)
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      const sx       = Math.floor(x * w / S),
+        sy           = Math.floor(y * h / S)
+      const i        = (sy * w + sx) * 4
+      out[y * S + x] = (px[i] + px[i + 1] + px[i + 2]) / 3
+    }
+  return {
+    mean:  sum / n,
+    r:     rSum / n,
+    g:     gSum / n,
+    b:     bSum / n,
+    dark:  dark / n,
+    blown: blown / n,
+    plate: Array.from(out),
+  }
+}
+
+/**
+ * Local contrast in narrow horizontal and vertical bands. A healthy surface has
+ * comparable detail on both axes; one projected onto the wrong plane smears into
+ * stripes and one of the two collapses. The ratio is the tell.
+ */
+export function uvStats (): UvStats {
+  const c  = document.querySelector('canvas')!
+  const gl = (c.getContext('webgl2') || c.getContext('webgl'))!
+  const w  = c.width,
+    h      = c.height
+  const px = new Uint8Array(w * h * 4)
+  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px)
+
+  const L = (x: number, y: number) => {
+    const i = (y * w + x) * 4; return (px[i] + px[i + 1] + px[i + 2]) / 3
+  }
+  let hAcc = 0,
+    vAcc   = 0,
+    n      = 0
+  for (let y = 2; y < h - 2; y += 2)
+    for (let x = 2; x < w - 2; x += 2) {
+      hAcc += Math.abs(L(x + 1, y) - L(x - 1, y))
+      vAcc += Math.abs(L(x, y + 1) - L(x, y - 1))
+      n++
+    }
+  return { hDetail: hAcc / n, vDetail: vAcc / n, ratio: hAcc / n / Math.max(vAcc / n, 1e-6) }
+}
+
+/**
+ * The plate of an RGBA frame (rows top first), the same downsampling statsFn
+ * does on the canvas: nearest sample per cell, grey by the channel mean.
+ */
+export function greyPlate (rgba: Uint8Array, w: number, h: number): Uint8Array {
+  const out = new Uint8Array(PLATE * PLATE)
+  for (let y = 0; y < PLATE; y++)
+    for (let x = 0; x < PLATE; x++) {
+      const sx           = Math.floor(x * w / PLATE),
+        sy               = Math.floor(y * h / PLATE)
+      const i            = (sy * w + sx) * 4
+      out[y * PLATE + x] = (rgba[i] + rgba[i + 1] + rgba[i + 2]) / 3
+    }
+  return out
+}

@@ -63,8 +63,8 @@ export async function findChromium () {
  * and deterministic, which is all a plate comparison needs. JOURNEY_GL=gpu|swiftshader
  * overrides the guess.
  */
-export function glArgs () {
-  const mode = process.env.JOURNEY_GL ?? (process.platform === 'linux' ? 'swiftshader' : 'gpu')
+export function glArgs (requested) {
+  const mode = requested ?? process.env.JOURNEY_GL ?? (process.platform === 'linux' ? 'swiftshader' : 'gpu')
   return mode === 'swiftshader'
     ? [ '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist' ]
     : [ '--use-gl=angle', '--enable-gpu', '--ignore-gpu-blocklist' ]

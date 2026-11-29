@@ -1,0 +1,55 @@
+#!/usr/bin/env bun
+// wjh: the one command line for driving the journeys, measuring them, filming
+// them and checking their shaders. Run it as `bun run wjh <command> …`.
+//
+//   bun run wjh shot loop-line --t=30 --out=/tmp/a.png
+//   bun run wjh probe loop-line --check       # against baselines/probe; exit 1 on change
+//   bun run wjh glsl previews                 # every preview shader compiles
+//
+// --bare is the default: the journey's own renderer and simulation, served by
+// tools/harness/serve.mjs with no dev server. --dev seeks the Next dev server
+// (`bun run dev` first). docs/tooling.md has every command.
+
+import { parseCli, UsageError } from './args'
+import type { Command } from './command'
+import { contact } from './commands/contact'
+import { film } from './commands/film'
+import { fps } from './commands/fps'
+import { glsl } from './commands/glsl'
+import { hud } from './commands/hud'
+import { probe } from './commands/probe'
+import { scan } from './commands/scan'
+import { shot } from './commands/shot'
+import { uv } from './commands/uv'
+
+
+const COMMANDS: Command[] = [ shot, film, probe, scan, uv, hud, fps, contact, glsl ]
+
+const cli     = parseCli(process.argv.slice(2))
+
+const command = COMMANDS.find(c => c.name === cli.command)
+function usage (): string {
+  const width = Math.max(...COMMANDS.map(c => c.name.length))
+  return [
+    'usage: wjh <command> [args] [--flags]',
+    '',
+    ...COMMANDS.map(c => `  ${c.name.padEnd(width)}  ${c.summary}`),
+    '',
+    'every journey command: --bare (default) | --dev, --gl=gpu|swiftshader, --mobile, --w= --h=',
+  ].join('\n')
+}
+
+if (!command) {
+  console.error(usage())
+  process.exit(cli.command === undefined || cli.command === 'help' ? 0 : 1)
+}
+
+try {
+  await command.run(cli)
+}
+catch (error) {
+  if (!(error instanceof UsageError))
+    throw error
+  console.error(`wjh ${command.name}: ${error.message}\n${command.usage}`)
+  process.exit(2)
+}
