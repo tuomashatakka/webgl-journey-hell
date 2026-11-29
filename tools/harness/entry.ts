@@ -27,6 +27,10 @@ import { JOURNEYS } from '✦/journeys/catalog'
 
 import { publishDebugState, readDebugParams } from '@wjh/web/debugParams'
 
+import type { DebugParams } from '@wjh/web/debugParams'
+
+import type { FrameUniforms } from '@wjh/gl/uniforms'
+
 import { createContext } from '@wjh/gl/context'
 
 import { createShaderQuad } from '@wjh/gl/shaderQuad'
@@ -38,6 +42,8 @@ import { evaluateFrame } from '@wjh/journey/frame'
 import { seekSimulation } from '@wjh/journey/seek'
 
 import { CONFIG } from '@wjh/config/config'
+
+import { qualityForTier } from '@wjh/quality/tiers'
 
 
 const errors: string[] = []
@@ -109,7 +115,7 @@ function checkPreviews (): void {
       errors.push(`preview ${j.slug} failed to compile`)
       continue
     }
-    quad.draw({ time: 1.5, pointer: { x: 0, y: 0 }, heavy: 1 })
+    quad.draw({ time: 1.5, pointer: { x: 0, y: 0 }, heavy: 1, quality: qualityForTier(2) })
     quad.dispose()
   }
   gl.finish()
@@ -158,6 +164,19 @@ function signalOnset (journey: JourneyDefinition, dt: number, limit: number): nu
       return time
   }
   return limit
+}
+
+/**
+ * What every frame is drawn with besides time and uniforms. heavyEffects
+ * defaults on for a desktop (@wjh/quality/settings), so the harness does too;
+ * ?heavy=0 renders the cheap branches and ?tier=0 a phone's budgets.
+ */
+function frameInputs (d: DebugParams): Omit<FrameUniforms, 'time' | 'custom'> {
+  return {
+    heavy:   new URLSearchParams(location.search).get('heavy') === '0' ? 0 : 1,
+    pointer: d.pointer ? { x: d.pointer[0], y: d.pointer[1] } : { x: 0, y: 0 },
+    quality: qualityForTier(d.tier ?? 2),
+  }
 }
 
 /** The canvas's pixels as base64 RGBA, bottom row first, the way readPixels hands them over. */
@@ -245,12 +264,9 @@ async function main (): Promise<void> {
   const custom = withOverrides(frame.custom ?? {})
   await whenReady(renderer)
 
-  // heavyEffects defaults on for a desktop in lib/settings, so the harness
-  // does too; ?heavy=0 renders the phone path.
-  const heavy   = new URLSearchParams(location.search).get('heavy') === '0' ? 0 : 1
-  const pointer = d.pointer ? { x: d.pointer[0], y: d.pointer[1] } : { x: 0, y: 0 }
-  const draw    = (time: number, uniforms: typeof custom) => {
-    renderer.draw({ time, pointer, heavy, custom: uniforms })
+  const { heavy, pointer, quality } = frameInputs(d)
+  const draw                        = (time: number, uniforms: typeof custom) => {
+    renderer.draw({ time, pointer, heavy, custom: uniforms, quality })
     gl.finish()
   }
   draw(t, custom)

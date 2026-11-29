@@ -48,31 +48,39 @@ function glslText (dir) {
     .join('\n')
 }
 
+/** What is wrong with one instant's marks, given the instant before. */
+function breachesOf (m, prev) {
+  const out = []
+  if (!Number.isInteger(m.section) || m.section < 0 || m.section >= m.sectionCount)
+    out.push('section')
+  if (!(m.progress >= 0 && m.progress <= 1))
+    out.push('progress')
+  if (!prev)
+    return out
+  if (m.loop < prev.loop)
+    out.push('loop backwards')
+  if (m.loop > prev.loop + 1)
+    out.push('loop')
+  if ((m.signalAge ?? 0) < (prev.signalAge ?? 0))
+    out.push('signal backwards')
+  if (prev.terminal && !m.terminal)
+    out.push('terminal')
+  return out
+}
+
 /** Walk a journey to past its ending; the contract breaches seen, by kind. */
 function walk (definition) {
   const sim      = definition.createSimulation?.() ?? null
   const breaches = new Set()
-  let prev       = null
-  let ended      = null
+  let prev  = null
+  let ended = null
   for (let i = 1; i * DT <= LIMIT; i++) {
     const t = i * DT
     sim?.step(DT, t)
 
     const m = sim?.marks?.() ?? definition.marksAt?.(t)
-    if (!m)
-      break
-    if (!Number.isInteger(m.section) || m.section < 0 || m.section >= m.sectionCount)
-      breaches.add('section')
-    if (!(m.progress >= 0 && m.progress <= 1))
-      breaches.add('progress')
-    if (prev && m.loop < prev.loop)
-      breaches.add('loop backwards')
-    if (prev && m.loop > prev.loop + 1)
-      breaches.add('loop')
-    if (prev && (m.signalAge ?? 0) < (prev.signalAge ?? 0))
-      breaches.add('signal backwards')
-    if (prev?.terminal && !m.terminal)
-      breaches.add('terminal')
+    for (const b of breachesOf(m, prev))
+      breaches.add(b)
     if (ended === null && (m.signalAge ?? 0) > 0)
       ended = t
     if (ended !== null && t > ended + PAST_END)
@@ -124,6 +132,7 @@ for (const [ meta, definition ] of DEFINITIONS)
     test('every uniform a raymarcher uploads is declared by a shader', () => {
       if (!definition.createSimulation || definition.renderer.attributes?.depth)
         return
+
       const declared = new Set([ ...glslText(path.join(import.meta.dir, meta.slug)).matchAll(/uniform\s+\w+\s+(\w+)/g) ].map(m => m[1]))
       const sim      = definition.createSimulation()
       seekSimulation(sim, 30, DT)

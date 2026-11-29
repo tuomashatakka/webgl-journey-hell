@@ -198,7 +198,7 @@ function drawPicture (g: Gpu, channels: CrtChannel[], m: Moves): void {
   if (!prog)
     return
   prog.use()
-  prog.frame({ time: m.time, pointer: { x: 0, y: 0 }}, g.picture.width, g.picture.height)
+  prog.frame({ time: m.time, pointer: { x: 0, y: 0 }, heavy: 0 }, g.picture.width, g.picture.height)
   g.quad.draw()
 }
 
@@ -222,7 +222,7 @@ function drawRoom (g: Gpu, channels: CrtChannel[], m: Moves): void {
   room.uniform1f('uGlitch', smoothstep(0.45, 1, m.zoom))
   room.uniform1f('uCamDist', cameraDistance(canvas.clientWidth / Math.max(1, canvas.clientHeight)))
   room.uniform3f('uGlow', glow[0] * lit + m.snow * 0.3, glow[1] * lit + m.snow * 0.3, glow[2] * lit + m.snow * 0.3)
-  room.frame({ time: m.time }, canvas.width, canvas.height)
+  room.frame({ time: m.time, pointer: { x: 0, y: 0 }, heavy: 0 }, canvas.width, canvas.height)
   g.quad.draw()
 }
 

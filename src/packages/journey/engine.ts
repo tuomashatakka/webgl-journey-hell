@@ -209,9 +209,11 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   // out the same is not drawn again.
   const drawn = { x: NaN, y: NaN, time: NaN, w: 0, h: 0, held: false, settings: null as GraphicsSettings | null }
 
-  const device                = detectDevice()
-  const quality: QualityHints = qualityForTier(device.tier)
-  const governor: Governor    = createGovernor({ ...scaleRange(device), targetFps: host.settings().maxFrameRate || 60 })
+  const device   = detectDevice()
+  // `?tier=` renders as another device; a frozen frame is tier 2 unless told,
+  // so the same URL is the same pixels on a phone and on a desktop.
+  const qualityOf          = (d: DebugParams): QualityHints => qualityForTier(d.tier ?? (d.t === null ? device.tier : 2))
+  const governor: Governor = createGovernor({ ...scaleRange(device), targetFps: host.settings().maxFrameRate || 60 })
 
   // --- transport -------------------------------------------------------------
   const transport: JourneyTransport = createJourneyTransport({
@@ -486,7 +488,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       host.pan.hold(d.pointer[0], d.pointer[1])
 
     const frame = evaluateFrame(definition, sim, t)
-    r.draw({ time: t, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, custom: frame.custom })
+    r.draw({ time: t, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, custom: frame.custom, quality: qualityOf(d) })
     composite(t, 0, 0, frame.marks?.signalAge ?? 0)
 
     debugUniforms = frame.custom ?? {}
@@ -581,7 +583,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     if (ts.mode === 'play' && !paused)
       host.audio()?.update?.(iTime, frame.custom)
 
-    r.draw({ time: iTime, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, custom: frame.custom, quality })
+    r.draw({ time: iTime, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, custom: frame.custom, quality: qualityOf(d) })
     composite(iTime, ts.scrub, ts.scrubMix, frame.marks?.signalAge ?? 0)
     Object.assign(drawn, { x: pan.x, y: pan.y, time: iTime, w: target.width, h: target.height, held: paused, settings: s })
     if (!load.done)

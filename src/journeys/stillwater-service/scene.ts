@@ -199,11 +199,11 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
     progress: () => (Number(materials.ready) + Number(skyMap.ready)) / 2,
 
     draw (frame) {
-      const cue     = momentAt(frame.time)
-      const time    = frame.time - cue.signalAge
-      const quality = frame.quality ?? { tier: 2, msaa: 4, bloomLevels: 5 }
-      const width   = gl.drawingBufferWidth
-      const height  = gl.drawingBufferHeight
+      const cue         = momentAt(frame.time)
+      const time        = frame.time - cue.signalAge
+      const { quality } = frame
+      const width       = gl.drawingBufferWidth
+      const height      = gl.drawingBufferHeight
       chain.resize(width, height, { msaa: quality.msaa, bloomLevels: Math.max(2, quality.bloomLevels) })
 
       setPose(pose, cue.within, cue.lap, time, cue.warp, frame.pointer?.x ?? 0, frame.pointer?.y ?? 0)

@@ -10,7 +10,7 @@
 // GLSL convention for array uniforms.
 
 import type { AnyGl } from './context'
-import type { CustomUniforms, FrameUniforms } from './uniforms'
+import type { CustomUniforms, ProgramFrame } from './uniforms'
 import { uploadCustomUniforms } from './uniforms'
 
 
@@ -43,11 +43,9 @@ export interface GlProgram {
 
   /**
    * The frame inputs every full-screen journey shader reads: iResolution,
-   * iTime, uPointer, uHeavy, then the custom map. `heavyDefault` is what an
-   * unset `heavy` means — the shader quad has always read it as off, the
-   * WebGL 2 renderers as on.
+   * iTime, uPointer, uHeavy, then the custom map.
    */
-  frame(frame: FrameUniforms, width: number, height: number, heavyDefault?: number): void;
+  frame(frame: ProgramFrame, width: number, height: number): void;
 
   /** Cached getAttribLocation. */
   attrib(name: string): number;
@@ -217,11 +215,11 @@ export function createGlProgram (
     uniforms (custom) {
       uploadCustomUniforms(gl, loc, custom, scratch)
     },
-    frame (f, width, height, heavyDefault = 0) {
+    frame (f, width, height) {
       self.uniform2f('iResolution', width, height)
       self.uniform1f('iTime', f.time)
-      self.uniform2f('uPointer', f.pointer?.x ?? 0, f.pointer?.y ?? 0)
-      self.uniform1f('uHeavy', f.heavy ?? heavyDefault)
+      self.uniform2f('uPointer', f.pointer.x, f.pointer.y)
+      self.uniform1f('uHeavy', f.heavy)
       uploadCustomUniforms(gl, loc, f.custom, scratch)
     },
     attrib (name) {

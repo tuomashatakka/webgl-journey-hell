@@ -16,6 +16,7 @@ centrally by the journey shell (`JourneyShell`), that let you ask for one exact 
 | `?w=1600&h=900` | exact backing-store size, ignoring dpr and the resolution setting |
 | `?res=1` | resolution scale override |
 | `?pointer=0.3,-0.2` | hold the pan offset, to look somewhere other than straight ahead |
+| `?tier=0` | render as a device tier (0 phone, 1 mid, 2 desktop): its MSAA, bloom depth and the renderers' tier branches. A frozen `?t=` frame is tier 2 unless this says otherwise, so a URL is the same pixels on every machine |
 
 ```
 /journeys/natatorium?t=30&w=1200&h=760          # the frame 7m before a join

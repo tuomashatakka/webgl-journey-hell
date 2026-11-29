@@ -34,7 +34,6 @@
 // crossfades two night skies across sixty metres.
 
 import type { JourneyRenderer } from '@wjh/journey/types'
-import { HIGH_QUALITY } from '@wjh/gl/uniforms'
 import { createFullscreenQuad } from '@wjh/gl/quad'
 import { createGlProgram } from '@wjh/gl/program'
 import { createPostChain } from '@wjh/gl/targets'
@@ -162,7 +161,7 @@ export function createLoopLineScene (
     draw ({ time, pointer, custom, heavy, quality }: FrameUniforms) {
       const w = canvas.width
       const h = canvas.height
-      const q = quality ?? HIGH_QUALITY
+      const q = quality
       chain.resize(w, h, { msaa: q.msaa, bloomLevels: Math.max(2, q.bloomLevels) })
 
       const camPos   = (custom?.uCamPos as number[]) ?? [ 0, 2, 0 ]
@@ -173,7 +172,7 @@ export function createLoopLineScene (
       const ride     = (custom?.uRide as number[]) ?? [ 0, 0, 0, 0 ]
       const decay    = (custom?.uDecay as number[]) ?? [ 0, 0, 0, 0 ]
       const loop     = (custom?.uLoop as number[]) ?? [ 0, 0, 0, 0 ]
-      const hv       = heavy ?? 1
+      const hv       = heavy
 
       const onAlt = ride[3] > 0.5
       const curve = onAlt ? circuits.alt : circuits.main

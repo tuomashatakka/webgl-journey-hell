@@ -18,6 +18,8 @@
 //   ?w=1600&h=900    exact backing-store size, ignoring dpr and the res setting
 //   ?res=1           resolution scale override, 0.1..2
 //   ?pointer=0.3,-0.2  hold the pan offset, to look somewhere other than ahead
+//   ?tier=0          render as a device tier (0 phone, 1 mid, 2 desktop); a
+//                    frozen ?t= frame is tier 2 unless this says otherwise
 //
 // The fixed timestep is the load-bearing part. A journey that integrates
 // (natatorium advances `dist += speed * dt`, and speed depends on where you
@@ -34,6 +36,7 @@ export const NO_DEBUG: DebugParams = {
   h:       null,
   res:     null,
   pointer: null,
+  tier:    null,
 }
 export interface DebugParams {
 
@@ -58,6 +61,9 @@ export interface DebugParams {
 
   /** Held pan offset, in the same units usePanControl produces. */
   pointer: [ number, number ] | null;
+
+  /** Device tier to render as, overriding the detected one. */
+  tier: 0 | 1 | 2 | null;
 }
 
 /** What a frozen journey publishes for whatever is driving the browser. */
@@ -86,6 +92,10 @@ function num (raw: string | null, min: number, max: number): number | null {
 
   const v = Number(raw)
   return Number.isFinite(v) && v >= min && v <= max ? v : null
+}
+
+function tierOf (raw: string | null): 0 | 1 | 2 | null {
+  return raw === '0' || raw === '1' || raw === '2' ? Number(raw) as 0 | 1 | 2 : null
 }
 
 function bool (raw: string | null, fallback: boolean): boolean {
@@ -125,6 +135,7 @@ export function readDebugParams (search?: string): DebugParams {
     h:     num(q.get('h'), 16, 8192),
     res:   num(q.get('res'), 0.1, 2),
     pointer,
+    tier:  tierOf(q.get('tier')),
   }
 }
 

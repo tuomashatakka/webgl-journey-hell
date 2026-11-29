@@ -1,10 +1,6 @@
 // The per-frame inputs every renderer receives, and the one place that knows
 // how to upload an arbitrary uniform map.
 
-import { CONFIG } from '@wjh/config/config'
-
-/** The default when nothing has been measured: desktop behaviour. */
-export const HIGH_QUALITY: QualityHints = { tier: 2, ...CONFIG.quality.tiers[2] }
 
 /**
  * Extra per-frame uniforms, keyed by GLSL name. The value's length picks the
@@ -33,19 +29,30 @@ export interface QualityHints {
   bloomLevels: number;
 }
 
+/**
+ * One frame's inputs, the same for every renderer and every path: the live
+ * frame, a frozen `?t=` frame and the bare harness all fill every field, so no
+ * renderer keeps a default of its own.
+ */
 export interface FrameUniforms {
-  time:     number;
-  pointer?: { x: number; y: number };
+  time:    number;
+  pointer: { x: number; y: number };
 
   /** 1.0 enables heavyEffects-gated branches (dispersion, deep marches); 0.0 keeps them cheap. */
-  heavy?: number;
+  heavy: number;
 
   /** Simulation-driven uniforms; see CustomUniforms for the size dispatch. */
   custom?: CustomUniforms;
 
-  /** What the device can afford this frame. Absent means HIGH_QUALITY. */
-  quality?: QualityHints;
+  /**
+   * What the device can afford this frame (lib/quality). A frozen `?t=` frame
+   * uses tier 2 unless `?tier=` says otherwise, so it is the same on every machine.
+   */
+  quality: QualityHints;
 }
+
+/** What a full-screen program reads of a frame (`GlProgram.frame`). */
+export type ProgramFrame = Pick<FrameUniforms, 'time' | 'pointer' | 'heavy' | 'custom'>
 
 /** Resolves a uniform location by name; null when the shader has none. */
 export type UniformLocator = (name: string) => WebGLUniformLocation | null
