@@ -34,7 +34,27 @@ export const MATERIALS: readonly MaterialAsset[] = [
   { id: 'PLASTER', asset: 'PaintedPlaster016', label: 'failed plaster', metres: 2.4, depth: 0.02 },
   { id: 'HAZARD', asset: 'PaintedMetal016', label: 'hazard plate', metres: 0.9, depth: 0.003 },
   { id: 'DIRT', asset: 'Ground110', label: 'spoil', metres: 2.1, depth: 0.08 },
+  // Page 1 (materials/*-1.jpg).
+  { id: 'ASPHALT', asset: 'Asphalt033', label: 'worn asphalt', metres: 3, depth: 0.004 },
+  { id: 'RUST', asset: 'Rust009', label: 'rusted plate', metres: 1.8, depth: 0.003 },
+  { id: 'GRATE', asset: 'MetalWalkway011', label: 'slotted walkway grating', metres: 1.2, depth: 0.012 },
+  { id: 'MOSAIC', asset: 'Tiles132A', label: 'pool mosaic', metres: 0.6, depth: 0.003 },
+  { id: 'GLOSS', asset: 'Plastic010', label: 'gloss gelcoat', metres: 1.5, depth: 0.001 },
+  { id: 'COBBLE', asset: 'PavingStones150', label: 'fan cobbles', metres: 2.2, depth: 0.03 },
+  { id: 'GRASS', asset: 'Grass004', label: 'rough grass', metres: 2.4, depth: 0.05 },
+  { id: 'SAND', asset: 'Ground054', label: 'pitted sand', metres: 2.6, depth: 0.04 },
+  { id: 'PLANKS', asset: 'Planks037A', label: 'weathered planks', metres: 2, depth: 0.012 },
+  { id: 'RIVETED', asset: 'MetalPlates013', label: 'riveted plate', metres: 1.6, depth: 0.006 },
+  { id: 'MARBLE', asset: 'Marble012', label: 'veined marble', metres: 1.8, depth: 0.001 },
 ]
+
+/**
+ * How many layers one strip page holds. Each map is shipped as pages of this
+ * many layers (`materials/color.jpg`, then `color-1.jpg`, ...) and the loader
+ * stacks them into one array, so a material added to the table is a new page
+ * or a page grown, and the layers before it keep their bytes.
+ */
+export const MATERIALS_PER_PAGE = 14
 
 /**
  * Sky maps. The B variants of ambientCG's sky series are sky-only, with an

@@ -30,6 +30,9 @@ export interface QualityHints {
 
   /** Edge of a shadow map, in texels: a 2048² depth texture rendered every frame is a desktop's. */
   shadowMap: number;
+
+  /** Edge one Δ material layer is uploaded at (@wjh/delta/gl): half the strip's on a phone. */
+  materialSize: number;
 }
 
 /**

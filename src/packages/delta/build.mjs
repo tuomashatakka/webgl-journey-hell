@@ -1,6 +1,7 @@
 // Δ — rebuild the asset files from ambientCG.
 //
 //   bun delta/build.mjs              # download (cached) and rebuild everything
+//   bun delta/build.mjs --pages=1    # only these material pages; no skies
 //   bun delta/build.mjs --size=256   # smaller material strips, for a quick test
 //
 // Needs `unzip` and ImageMagick (`convert`). Run with bun: it imports the table
@@ -12,6 +13,8 @@
 //   materials/color.jpg   Color                                    one layer per 512 rows
 //   materials/normal.jpg  NormalGL.r, NormalGL.g, Roughness
 //   materials/detail.jpg  Displacement, AmbientOcclusion, Metalness
+//   materials/*-<n>.jpg   the same for page n: MATERIALS_PER_PAGE layers a page,
+//                         so adding a material never re-encodes the pages before it
 //   skies/<asset>.jpg     the HDRI's tonemapped equirectangular, 2048x1024
 //   urls.ts               generated static imports for all of the above
 //
@@ -32,7 +35,7 @@ import path from 'node:path'
 
 import { fileURLToPath } from 'node:url'
 
-import { MATERIALS, MATERIAL_SIZE, SKIES, SKY_WIDTH } from './manifest'
+import { MATERIALS, MATERIALS_PER_PAGE, MATERIAL_SIZE, SKIES, SKY_WIDTH } from './manifest'
 
 
 const HERE  = path.dirname(fileURLToPath(import.meta.url))
@@ -40,6 +43,15 @@ const HERE  = path.dirname(fileURLToPath(import.meta.url))
 const CACHE = process.env.TEXTURE_CACHE ?? path.join(os.tmpdir(), 'ambientcg-cache')
 
 const size  = Number((/--size=(\d+)/).exec(process.argv.join(' '))?.[1] ?? MATERIAL_SIZE)
+
+const pageCount = Math.ceil(MATERIALS.length / MATERIALS_PER_PAGE)
+
+// --pages=1,2 rebuilds only those pages and leaves the skies alone.
+const only = (/--pages=([\d,]+)/).exec(process.argv.join(' '))?.[1].split(',').map(Number)
+
+const every = Array.from({ length: pageCount }, (_, p) => p)
+
+const pages = only ?? every
 
 const jpeg = [ '-sampling-factor', '4:4:4', '-strip', '-interlace', 'none' ]
 
@@ -51,56 +63,60 @@ await mkdir(work, { recursive: true })
 
 await mkdir(path.join(HERE, 'materials'), { recursive: true })
 
-const strips = { color: [], normal: [], detail: []}
+for (const page of pages) {
+  const strips = { color: [], normal: [], detail: []}
+  const first  = page * MATERIALS_PER_PAGE
+  for (const [ k, m ] of MATERIALS.slice(first, first + MATERIALS_PER_PAGE).entries()) {
+    const i     = first + k
+    const dir   = await fetchZip(m.asset, '1K-JPG', /Color\.jpg$/i)
+    const color = await mapOf(dir, 'Color')
+    const nrm   = await mapOf(dir, 'NormalGL')
+    const rough = await mapOf(dir, 'Roughness')
+    const disp  = await mapOf(dir, 'Displacement')
+    const ao    = await mapOf(dir, 'AmbientOcclusion')
+    const metal = await mapOf(dir, 'Metalness')
+    if (!color || !nrm || !rough)
+      throw new Error(`${m.asset}: missing Color/NormalGL/Roughness`)
 
-for (const [ i, m ] of MATERIALS.entries()) {
-  const dir   = await fetchZip(m.asset, '1K-JPG', /Color\.jpg$/i)
-  const color = await mapOf(dir, 'Color')
-  const nrm   = await mapOf(dir, 'NormalGL')
-  const rough = await mapOf(dir, 'Roughness')
-  const disp  = await mapOf(dir, 'Displacement')
-  const ao    = await mapOf(dir, 'AmbientOcclusion')
-  const metal = await mapOf(dir, 'Metalness')
-  if (!color || !nrm || !rough)
-    throw new Error(`${m.asset}: missing Color/NormalGL/Roughness`)
+    const geo  = `${size}x${size}!`
+    const grey = (file, fallback) => file
+      ? [ '(', file, '-resize', geo, '-colorspace', 'Gray', ')' ]
+      : [ '(', '-size', `${size}x${size}`, `xc:${fallback}`, '-colorspace', 'Gray', ')' ]
+    // `-channel` is a *setting* in ImageMagick 6 and outlives its parentheses, so
+    // it is reset with +channel each time, or -combine writes one channel only.
+    const channel = (file, c) => [ '(', file, '-resize', geo, '-channel', c, '-separate', '+channel', ')' ]
 
-  const geo  = `${size}x${size}!`
-  const grey = (file, fallback) => file
-    ? [ '(', file, '-resize', geo, '-colorspace', 'Gray', ')' ]
-    : [ '(', '-size', `${size}x${size}`, `xc:${fallback}`, '-colorspace', 'Gray', ')' ]
-  // `-channel` is a *setting* in ImageMagick 6 and outlives its parentheses, so
-  // it is reset with +channel each time, or -combine writes one channel only.
-  const channel = (file, c) => [ '(', file, '-resize', geo, '-channel', c, '-separate', '+channel', ')' ]
+    const out = { color: path.join(work, `${i}-c.png`), normal: path.join(work, `${i}-n.png`), detail: path.join(work, `${i}-d.png`) }
+    run('convert', [ color, '-resize', geo, out.color ])
+    run('convert', [
+      ...channel(nrm, 'R'), ...channel(nrm, 'G'), ...grey(rough, 'gray50'),
+      '+channel', '-set', 'colorspace', 'sRGB', '-combine', '-type', 'TrueColor', out.normal,
+    ])
+    run('convert', [
+      ...grey(disp, 'gray50'), ...grey(ao, 'white'), ...grey(metal, 'black'),
+      '+channel', '-set', 'colorspace', 'sRGB', '-combine', '-type', 'TrueColor', out.detail,
+    ])
+    for (const key of Object.keys(strips))
+      strips[key].push(out[key])
 
-  const out = { color: path.join(work, `${i}-c.png`), normal: path.join(work, `${i}-n.png`), detail: path.join(work, `${i}-d.png`) }
-  run('convert', [ color, '-resize', geo, out.color ])
-  run('convert', [
-    ...channel(nrm, 'R'), ...channel(nrm, 'G'), ...grey(rough, 'gray50'),
-    '+channel', '-set', 'colorspace', 'sRGB', '-combine', '-type', 'TrueColor', out.normal,
-  ])
-  run('convert', [
-    ...grey(disp, 'gray50'), ...grey(ao, 'white'), ...grey(metal, 'black'),
-    '+channel', '-set', 'colorspace', 'sRGB', '-combine', '-type', 'TrueColor', out.detail,
-  ])
-  for (const k of Object.keys(strips))
-    strips[k].push(out[k])
+    const missing = [ !disp && 'displacement', !ao && 'AO', !metal && 'metalness' ].filter(Boolean)
+    console.log(`  ${String(i).padStart(2)}  ${m.id.padEnd(11)} ${m.asset.padEnd(20)} ${missing.length ? `(no ${missing.join(', ')})` : ''}`)
+  }
 
-  const missing = [ !disp && 'displacement', !ao && 'AO', !metal && 'metalness' ].filter(Boolean)
-  console.log(`  ${String(i).padStart(2)}  ${m.id.padEnd(11)} ${m.asset.padEnd(20)} ${missing.length ? `(no ${missing.join(', ')})` : ''}`)
+  const file = name => path.join(HERE, 'materials', page === 0 ? `${name}.jpg` : `${name}-${page}.jpg`)
+  run('convert', [ ...strips.color, '-append', ...jpeg, '-quality', '84', file('color') ])
+
+  // The other two strips are data, not pictures: a higher quality, no profile.
+  run('convert', [ ...strips.normal, '-append', ...jpeg, '-quality', '90', file('normal') ])
+
+  run('convert', [ ...strips.detail, '-append', ...jpeg, '-quality', '90', file('detail') ])
 }
-
-run('convert', [ ...strips.color, '-append', ...jpeg, '-quality', '84', path.join(HERE, 'materials/color.jpg') ])
-
-// The other two strips are data, not pictures: a higher quality, no profile.
-run('convert', [ ...strips.normal, '-append', ...jpeg, '-quality', '90', path.join(HERE, 'materials/normal.jpg') ])
-
-run('convert', [ ...strips.detail, '-append', ...jpeg, '-quality', '90', path.join(HERE, 'materials/detail.jpg') ])
 
 // --- skies -----------------------------------------------------------------
 
 await mkdir(path.join(HERE, 'skies'), { recursive: true })
 
-for (const sky of SKIES) {
+for (const sky of only ? [] : SKIES) {
   const dir = await fetchZip(sky.asset, '2K', /_TONEMAPPED\.jpg$/i)
   const src = (await readdir(dir)).find(f => (/_TONEMAPPED\.jpg$/i).test(f))
   if (!src)
@@ -122,15 +138,14 @@ const lines = [
   '// is all `staticUrl` exists to paper over.',
   '',
   'import { staticUrl } from \'@wjh/web/assetUrl\'',
-  'import colorStrip from \'./materials/color.jpg\'',
-  'import normalStrip from \'./materials/normal.jpg\'',
-  'import detailStrip from \'./materials/detail.jpg\'',
+  ...every.flatMap(p => [ 'color', 'normal', 'detail' ].map(map =>
+    `import ${map}Page${p} from './materials/${p === 0 ? map : `${map}-${p}`}.jpg'`)),
   ...SKIES.map(s => `import sky_${ident(s.asset)} from './skies/${s.asset}.jpg'`),
   '',
+  '/** Each map\'s strip pages, in layer order. */',
   'export const MATERIAL_URLS = {',
-  '  color:  staticUrl(colorStrip),',
-  '  normal: staticUrl(normalStrip),',
-  '  detail: staticUrl(detailStrip),',
+  ...[ 'color', 'normal', 'detail' ].map(map =>
+    `  ${`${map}:`.padEnd(7)} [ ${every.map(p => `staticUrl(${map}Page${p})`).join(', ')} ],`),
   '}',
   '',
   '/** Sky URL by ambientCG asset id. */',

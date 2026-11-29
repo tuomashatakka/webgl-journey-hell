@@ -47,8 +47,10 @@
       "name": "@wjh/delta",
       "version": "1.0.0",
       "dependencies": {
+        "@wjh/config": "workspace:*",
         "@wjh/gl": "workspace:*",
         "@wjh/glsl": "workspace:*",
+        "@wjh/quality": "workspace:*",
         "@wjh/web": "workspace:*",
       },
     },
