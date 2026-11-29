@@ -86,6 +86,7 @@ bun run wjh film-diff loop-line [--since=20261112eve]
 bun run wjh posters [slug…] [--dev]               # assets/posters/<slug>.jpg
 bun run wjh ui                                    # assets/screenshots/app-*.png (needs bun run dev)
 bun run wjh gifs    [slug…] [--all] [--stamp=…]   # the archive, see below
+bun run wjh sweep   <slug> [--to=300] [--dt=1/60] [--json]   # uniforms and marks over time, see below
 ```
 
 `node tools/journey.mjs <same arguments>` still works: it forwards to `wjh`.
@@ -159,6 +160,40 @@ switch, scan it at a fine step (`--step=0.01`): a pop is a fixed amount of
 change while motion shrinks with the step, so a pop that hides at 0.1 s stands
 out at 10 ms. Note that `scan` rebuilds the bundle per frame in `--bare` mode —
 do not edit while one runs.
+
+## Sweep: uniforms and marks over time
+
+`wjh sweep <slug>` steps a journey's simulation headless, with no browser and no
+bundle: the definition under bun, walked exactly as the continuity test walks it
+(`step(dt, (k + 1) * dt)`). It runs `--to` seconds (default 300) at `--dt` (default
+1/60, or a plain number of seconds), and writes one self-contained HTML page to
+the OS temp directory as `wjh-sweep-<slug>.html` (or `--out=`), printing its path.
+`--json` prints the summary instead: per channel its min and max, its kind, its
+verdict, and the worst step and its time.
+
+* **Channels** are every numeric component of every uniform (`uCam.x`, `uCam.y`
+  for a vec; `uSecA[3]` for a longer array), and the marks: `mark.section`,
+  `mark.loop`, `mark.progress`, `mark.signalAge`, `mark.terminal`. The marks are
+  shown as `info` and not judged.
+* **Verdicts** are the shared rule in `src/packages/journey/continuity.ts`, read
+  from the journey's `continuity` record: `ok`, `jump` (red, with its worst time),
+  or `step` (declared discrete, not judged). A smooth channel is bounded by
+  `CONFIG.tools.continuity.bound` (400), a `C0` channel by `kinkBound` (4000).
+* **The page** has one row per channel, a min/max envelope per column (so a
+  one-step spike survives the downsampling), the section bands behind every row
+  labelled with their index, dashed lines at each lap boundary and a solid line
+  where the signal is lost. Pages are 40 KB to 1.3 MB; the plot's width and row
+  height are `CONFIG.tools.sweep`.
+* **Marks only** for a journey with `marksAt` and no simulation (skybridges,
+  stillwater-service): the page has the marks and no uniform rows.
+* `--from` and `--to` set the window that is plotted and judged. The walk always
+  starts at zero, since that is the only way to reach an instant.
+
+The 2 cm `|df|/ds` rule (`gotchas.md`) is not applied to a camera position
+channel. Its `|df|/ds` against its own arc length is 1 by construction, so the
+rule needs a derived function of arc length (grade, bank, curvature), and those
+are swept in each journey's own tests (`docs/journeys/switchback.md`,
+`docs/journeys/scenic-route.md`).
 
 ## Shader statistics and budgets
 
@@ -320,7 +355,7 @@ no triangle may straddle two fracture shards.
 
 * **`glsl:lint`** (`tools/glsl-lint.ts`, under bun, no browser, about a tenth of a second) reads the programs `tools/shader-digest.ts` hashes (collected once in `tools/programs.ts`) and checks what a compiler does not. `pow(x, y)` must have its first argument wrapped in `abs`, `max` or `clamp`, or be a non-negative literal (a negative base is a NaN and a black frame). The hits that predate the rule are an allowlist in `baselines/glsl-lint.json`: only a hit beyond it fails, and `bun tools/glsl-lint.ts --write` regenerates it, so write it only after a fix or a deliberate review. A preview (`meta.preview`) may declare only `iTime`, `iResolution`, `uPointer`, `uHeavy`, `uLod`; the one journey whose preview predates that rule (skybridges, `uEnv` and `uEnvLoaded`) is allowlisted under `preview`. A `#version` must open its shader and appear once.
 * **`shader-digest --check`** stays a separate byte-identity gate, not part of `check`.
-* **Continuity** (`src/journeys/continuity.test.mjs`, in `check`) steps every journey with a simulation for five minutes at 1/60 s and bounds each uniform's worst per-step change against its median (floored at 1e-6 of the channel's range, so float plateaus do not read as motion) at 400. Discrete channels (section tables, counters, flags, resets at a lap boundary) are named per journey in `EXEMPT`, each with its reason; a new discrete channel is added there, a new jump is fixed.
+* **Continuity** (`src/journeys/continuity.test.mjs`, in `check`) walks every journey with a simulation for five minutes at 1/60 s through `walk` in `src/packages/journey/continuity.ts`, and holds each uniform's worst per-step change to its median (floored at 1e-6 of the channel's range, so float plateaus do not read as motion) at 400, or 4000 for a `C0` channel that may kink. A discrete channel (a section table, a counter, a flag, a reset at a lap boundary) is declared in the journey's definition as `continuity: { uSection: 'step' }`, with its reason as a comment beside the entry; a new discrete channel is declared there, and a new jump is fixed. The bounds are `CONFIG.tools.continuity`. `wjh sweep` judges the same way, and draws it.
 
 ## Doctor and the pre-commit hook
 

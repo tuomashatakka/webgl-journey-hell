@@ -29,6 +29,7 @@ export default defineJourney({
   render:           raymarch(frag),                // or scene(createRenderer)
   createSimulation: createMySimulation,             // optional
   createAudio:      createMyAudio,                  // optional: renders the mute button
+  continuity:       { uSection: 'step' },           // optional: channels that are discrete by design (their reason beside each)
 })
 ```
 
