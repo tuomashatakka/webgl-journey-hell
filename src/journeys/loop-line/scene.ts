@@ -36,7 +36,6 @@
 import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
 import { createFullscreenQuad } from '𑁦/gl/quad'
 import { createProgramSet } from '𑁦/gl/program'
-import { createPostChain } from '𑁦/gl/targets'
 import type { GlProgram } from '𑁦/gl/program'
 import { invert, lookAt, multiply, perspective } from '𑁦/math/mat4'
 import type { Mat4 } from '𑁦/math/mat4'
@@ -48,14 +47,12 @@ import { BAYS, CHORD_BAY, Theme, getCircuits, spanIndexAt } from './stations'
 import type { Circuits } from './stations'
 import { SURF } from './geometry/surfaces'
 import { MAX_SCATTER } from './shader/header'
-import { bloomDownFrag, bloomUpFrag, compositeFrag, postVert } from './shader/post'
 import { loopLineFrag, loopLineVert, skyFrag, skyVert } from './shader/world'
 
 import { mediumAt, buildBays } from './scene/bays'
 import type { BayRender } from './scene/bays'
 import { buildCab, buildFlood, buildWalls } from './scene/fixtures'
-import { exposureAt, gatherScatter, skyCrossfade } from './scene/lighting'
-import { composite, runBloom } from './scene/post'
+import { gatherScatter, skyCrossfade } from './scene/lighting'
 import { SKY_YAW, createBayUniforms, setFrame } from './scene/uniforms'
 import type { FrameType } from './scene/uniforms'
 
@@ -69,9 +66,6 @@ interface Programs {
   wallProg:  GlProgram;
   waterProg: GlProgram;
   skyProg:   GlProgram;
-  downProg:  GlProgram;
-  upProg:    GlProgram;
-  compProg:  GlProgram;
 }
 
 /**
@@ -84,9 +78,6 @@ function createPrograms (gl: WebGL2RenderingContext): Programs | null {
     wallProg:  [ loopLineVert, loopLineFrag('headwall') ],
     waterProg: [ loopLineVert, loopLineFrag('water') ],
     skyProg:   [ skyVert, skyFrag ],
-    downProg:  [ postVert, bloomDownFrag ],
-    upProg:    [ postVert, bloomUpFrag ],
-    compProg:  [ postVert, compositeFrag ],
   })
 }
 
@@ -113,14 +104,11 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
   const cabInstance = cab.instance
   const cabDraws    = cab.draws
 
-  // --- post targets ------------------------------------------------------------
-  // MSAA on the scene, because geometry edges are the only aliased thing in the
-  // frame; resolved by blit so the result can be sampled, then a bloom chain.
-  // The quality tier decides the sample count and the chain's depth.
+  // The scene target is the pipeline's: multisampled at the quality tier's
+  // samples (geometry edges are the only aliased thing in the frame), half-float,
+  // resolved before the effect and the film (look.ts) take it from there.
   const quad     = createFullscreenQuad(gl)
-  const chain    = createPostChain(gl, { hdr: true, msaa: 4, bloomLevels: 5 })
   const drawQuad = () => quad.draw()
-  const encoded  = () => chain.format.hdr ? 0 : 1
 
   // --- per-frame scratch -----------------------------------------------------------
   const proj: Mat4                         = new Float32Array(16)
@@ -137,10 +125,8 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
   const { setBay, setSurface } = createBayUniforms()
   const shared                 = { viewProj, camMed, scatPos, scatCol, encode: 0 }
   const bind                   = (prog: GlProgram, frame: FrameType) => {
-    shared.encode = encoded()
     setFrame(prog, frame, shared)
   }
-  const postProgs = { down: programs.downProg, up: programs.upProg, comp: programs.compProg }
 
   return {
     ready () {
@@ -152,11 +138,9 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       return done / (skies.size + 1)
     },
 
-    draw ({ time, pointer, custom, heavy, quality }: FrameUniforms, out: SceneTarget) {
+    draw ({ time, pointer, custom, heavy }: FrameUniforms, out: SceneTarget) {
       const w = out.width
       const h = out.height
-      const q = quality
-      chain.resize(w, h, { msaa: q.msaa, bloomLevels: Math.max(2, q.bloomLevels) })
 
       const camPos   = (custom?.uCamPos as number[]) ?? [ 0, 2, 0 ]
       const camFwd   = (custom?.uCamFwd as number[]) ?? [ 0, 0, 1 ]
@@ -225,8 +209,6 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
         ? [ ...sunDirection(assetA, SKY_YAW), 2.6 * (1 - decay[2] * 0.5) ]
         : [ 0, 1, 0, 0 ]
 
-      const exposure = exposureAt(spans, s, L)
-
       const sc = gatherScatter(bays, eye, time, decay, scatPos, scatCol)
 
       const headPos = [
@@ -251,7 +233,8 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       }
 
       // --- geometry ---
-      chain.bindScene()
+      out.bind()
+      shared.encode = out.encoded ? 1 : 0
       gl.clearColor(camMed[0], camMed[1], camMed[2], 1)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 
@@ -350,16 +333,9 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
           d.mesh.drawInstanced(gl, 1)
         }
       }
-
-      // --- resolve ---
-      chain.resolve()
-
-      runBloom(gl, chain, postProgs, encoded(), drawQuad)
-      composite(gl, chain, postProgs, drawQuad, out, { w, h, time, heavy: hv, exposure, decay, ride, encode: encoded() })
     },
 
     dispose () {
-      chain.dispose()
       quad.dispose()
       for (const br of bays)
         for (const d of br.draws)
