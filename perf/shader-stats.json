@@ -76,6 +76,15 @@
       "raymarch": false
     },
     {
+      "id": "src/journeys/liminal/renderer.ts#LIMINAL_BUILDS[1]",
+      "journey": "liminal",
+      "bytes": 107458,
+      "lines": 2343,
+      "loops": 16,
+      "mapCallSites": 10,
+      "raymarch": true
+    },
+    {
       "id": "src/journeys/liminal/shaders.ts#fsPost",
       "journey": "liminal",
       "bytes": 7367,
@@ -94,46 +103,19 @@
       "raymarch": true
     },
     {
-      "id": "src/journeys/loop-line/preview.ts#loopLinePreviewFrag",
+      "id": "src/journeys/loop-line/look.ts#loopLineStreak.fragment",
       "journey": "loop-line",
-      "bytes": 2405,
-      "lines": 63,
-      "loops": 0,
-      "mapCallSites": 0,
-      "raymarch": false
-    },
-    {
-      "id": "src/journeys/loop-line/shader/post.ts#bloomDownFrag",
-      "journey": "loop-line",
-      "bytes": 1456,
-      "lines": 45,
-      "loops": 0,
-      "mapCallSites": 0,
-      "raymarch": false
-    },
-    {
-      "id": "src/journeys/loop-line/shader/post.ts#bloomUpFrag",
-      "journey": "loop-line",
-      "bytes": 682,
-      "lines": 23,
-      "loops": 0,
-      "mapCallSites": 0,
-      "raymarch": false
-    },
-    {
-      "id": "src/journeys/loop-line/shader/post.ts#compositeFrag",
-      "journey": "loop-line",
-      "bytes": 2196,
-      "lines": 82,
+      "bytes": 1483,
+      "lines": 52,
       "loops": 1,
       "mapCallSites": 0,
       "raymarch": false
     },
     {
-      "id": "src/journeys/loop-line/shader/post.ts#postVert",
+      "id": "src/journeys/loop-line/preview.ts#loopLinePreviewFrag",
       "journey": "loop-line",
-      "bytes": 191,
-      "lines": 11,
+      "bytes": 2405,
+      "lines": 63,
       "loops": 0,
       "mapCallSites": 0,
       "raymarch": false
@@ -834,10 +816,19 @@
     {
       "id": "src/journeys/switchback/glsl/main.ts#mainGlsl",
       "journey": "switchback",
-      "bytes": 9777,
-      "lines": 206,
+      "bytes": 8877,
+      "lines": 189,
       "loops": 2,
       "mapCallSites": 2,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/switchback/look.ts#switchbackLift.fragment",
+      "journey": "switchback",
+      "bytes": 367,
+      "lines": 13,
+      "loops": 0,
+      "mapCallSites": 0,
       "raymarch": false
     },
     {
@@ -852,8 +843,8 @@
     {
       "id": "src/journeys/switchback/shader.ts#switchbackFrag",
       "journey": "switchback",
-      "bytes": 152610,
-      "lines": 3313,
+      "bytes": 150787,
+      "lines": 3276,
       "loops": 14,
       "mapCallSites": 9,
       "raymarch": true
@@ -877,9 +868,9 @@
       "raymarch": false
     },
     {
-      "id": "src/packages/gl/quad.ts#QUAD_UV_VS_100",
+      "id": "src/packages/gl/quad.ts#QUAD_UV_VS_300",
       "journey": null,
-      "bytes": 133,
+      "bytes": 158,
       "lines": 8,
       "loops": 0,
       "mapCallSites": 0,
