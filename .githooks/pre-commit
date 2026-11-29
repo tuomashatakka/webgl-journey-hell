@@ -1,0 +1,13 @@
+#!/bin/sh
+# Installed by `bun run hooks` (git config core.hooksPath .githooks). Fast checks on every commit;
+# the shader digest is informational, so its exit status does not stop a commit.
+set -e
+
+bun run typecheck
+bun run glsl:lint
+bun tools/shader-digest.ts --check || true
+
+files=$(git diff --cached --name-only --diff-filter=ACM | grep -E "\.(ts|tsx|mjs)$" || true)
+if [ -n "$files" ]; then
+  printf "%s\n" "$files" | tr "\n" "\0" | xargs -0 bunx eslint
+fi

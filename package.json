@@ -8,10 +8,14 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint src tools",
+    "lint:css": "stylelint \"src/app/styles/**/*.css\"",
+    "glsl:lint": "bun tools/glsl-lint.ts",
+    "doctor": "node tools/doctor.mjs",
+    "hooks": "git config core.hooksPath .githooks",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "knip": "knip",
-    "check": "tsc --noEmit && eslint src tools && knip && bun test",
+    "check": "tsc --noEmit && eslint src tools && bun run lint:css && bun run glsl:lint && knip && bun test",
     "clean": "next clean",
     "delta:build": "bun src/packages/delta/build.mjs"
   },
@@ -29,6 +33,7 @@
     "eslint": "^10.14.0",
     "knip": "^6.45.1",
     "playwright-core": "^1.65.0",
+    "stylelint": "^18.1.0",
     "typescript": "5.9.3"
   }
 }

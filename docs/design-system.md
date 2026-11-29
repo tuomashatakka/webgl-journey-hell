@@ -8,8 +8,8 @@ Small on purpose: tokens, a handful of rules, and the tooling that enforces them
 | --- | --- |
 | Follow the shared lint config (`@tuomashatakka/eslint-config`): no semicolons, single quotes, a space before function parens, aligned assignments, ordered top-level definitions | `bun run lint` (0 errors; warnings are style debt, fix when touching a file) |
 | No dead code: no unused file, export, type, dependency or local | `knip`, `tsc` (`noUnusedLocals`) |
-| No barrel files: no `index.ts`, no `export *`; import from the defining module | convention; `grep -rn "export \*" src` is the check |
-| `src/packages/**` never imports react, react-dom or next | convention; `grep -rnE "from '(react\|next)" src/packages` is the check |
+| No barrel files: no `index.ts`, no `export *`; import from the defining module | `no-restricted-syntax` (`ExportAllDeclaration`) in `eslint.config.mjs` |
+| `src/packages/**` never imports react, react-dom, next or `✦/*` | `no-restricted-imports` in `eslint.config.mjs` |
 | One config file: tunables go in `CONFIG`, content stays beside its owner | convention; boundary stated in `config.ts` |
 | Package modules are addressed as `𑁦/<pkg>/<module>`, app code as `✦/<path>` | `tsconfig` paths (`𑁦/*`, `✦/*`) |
 | Shaders and simulations that matter have a probe baseline | `tools/journey.mjs probe --bare --json` diffed byte for byte |
@@ -17,7 +17,7 @@ Small on purpose: tokens, a handful of rules, and the tooling that enforces them
 
 ### State and effects
 
-* A component has no `useState` and no `useEffect`. Put them in a hook named `use-<thing>.ts` in `src/hooks/`, or in a provider.
+* A component has no `useState`, `useEffect`, `useLayoutEffect` or `useReducer` (`*Provider.tsx` excepted). Put them in a hook named `use-<thing>.ts` in `src/hooks/`, or in a provider. `no-restricted-imports` enforces it.
 * A hook does one job and returns what the view needs: `useOpening` (the opening flags), `useJourneyKeys` (the keyboard), `useTooltip`, `useDialogFocus`, `useMounted`, `useSampled` (a slow readout), `useAssetCanvas`, `useJourneyRuntime`.
 * `useEffect` is for subscribing to something outside React (a listener, an interval, a ResizeObserver) and must return its cleanup. If an effect only derives a value, compute the value instead.
 * `useLatestRef` mirrors a changing value for long-lived callbacks (the engine is created once and reads settings through a ref).
@@ -44,8 +44,9 @@ Small on purpose: tokens, a handful of rules, and the tooling that enforces them
 | `--line` | `#2d3139` | hairlines and control borders |
 | `--hud-row` | `84px` | height reserved for the bottom transport row |
 | `--font-ui` | Montserrat Light (300), self-hosted from `src/app/fonts/` | the only typeface, light throughout, no bold; the canvases set type in `CONFIG.ui.typeface` |
+| `--black`, `--white`, `--sheet`, `--asset-ground`, `--mint`, `--mint-ink` | `#000`, `#fff`, `#0d0e12`, `#25242a`, `#9dffd4`, `#021` | neutrals and the index's highlight; the only place these literals are written is here |
 
-Add a token before adding a literal colour. Spacing is multiples of 4 px; the HUD uses 8, 12, 18.
+Add a token before adding a literal colour: `stylelint` (`color-no-hex`, `bun run lint:css`) rejects a hex literal in any stylesheet but `base.css`. Spacing is multiples of 4 px; the HUD uses 8, 12, 18.
 
 ### Stylesheets (`src/app/styles/`)
 
@@ -77,8 +78,9 @@ One file per concern, imported in cascade order by `layout.tsx`: `base` (page, c
 * Controls are real `<button>` and `<a>` elements, with an accessible name, a visible `:focus-visible` ring and a hit area a finger can reach.
 * Fullscreen is the picture alone; keyboard focus brings a control back; Esc brings everything back.
 
-## Tooling to add if the rules need teeth
+## Tooling that gives the rules teeth
 
-* `eslint-plugin-boundaries` or `no-restricted-imports` on `src/packages/**` for react and next, and on `src/components/**` for `useState`/`useEffect` (the shared config already warns via `react-strict/prefer-no-use-effect`).
-* A CI step running `bun run check` and `node tools/journey.mjs probe <slug> --bare --json` against a committed baseline.
-* A stylelint rule against hex literals outside `base.css`.
+* `no-restricted-imports` and `no-restricted-syntax` in `eslint.config.mjs`: react, react-dom, next and `✦/*` out of `src/packages/**`; `useState`, `useEffect`, `useLayoutEffect`, `useReducer` out of `src/components/**` (`*Provider.tsx` excepted); `export *` everywhere; `Math.random`, `Date.now` and `performance.now` in simulation files (`kinematics*`, `physics*`, `route*`, `timeline*`).
+* `stylelint` (`bun run lint:css`): `color-no-hex` everywhere but `base.css`.
+
+Still a convention: a CI step running `bun run check` and `probe --bare --json` against a committed baseline.

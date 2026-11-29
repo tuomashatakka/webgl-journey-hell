@@ -36,7 +36,7 @@
 import { createRoomReverb } from '𑁦/audio/room'
 import type { RoomReverb, RoomTone } from '𑁦/audio/room'
 import { JourneyAudio } from '𑁦/audio/engine'
-import { driftingChord } from '𑁦/audio/nodes'
+import { bandpass, driftingChord, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 import { PHASE_WRAP } from './kinematics/route'
 
@@ -90,18 +90,6 @@ export class SwitchbackAudioEngine extends JourneyAudio {
   private motorGain: GainNode | null = null
   private muzakGain: GainNode | null = null
   private naveGain:  GainNode | null = null
-  // Last-written values, so a 60 Hz update only touches what actually moved.
-  private lastRoll = -1
-  private lastRollCut = -1
-
-
-  private lastSqueal = -1
-  private lastWind = -1
-  private lastWindCut = -1
-  private lastMotor = -1
-  private lastMuzak = -1
-  private lastNave = -1
-  private lastRoom = -1
   // Driven from the shader uniforms each frame.
   private phase = -1
   private travel = 0
@@ -143,15 +131,8 @@ export class SwitchbackAudioEngine extends JourneyAudio {
     if (!src)
       return
 
-    const now = this.ctx.currentTime
-
-    this.rollLP      = this.ctx.createBiquadFilter()
-    this.rollLP.type = 'lowpass'
-    this.rollLP.frequency.setValueAtTime(300, now)
-    this.rollLP.Q.setValueAtTime(1.4, now)
-
-    this.rollGain = this.ctx.createGain()
-    this.rollGain.gain.setValueAtTime(0, now)
+    this.rollLP   = lowpass(this.ctx, 300, 1.4)
+    this.rollGain = gainAt(this.ctx, 0)
 
     src.connect(this.rollLP)
     this.rollLP.connect(this.rollGain)
@@ -173,27 +154,13 @@ export class SwitchbackAudioEngine extends JourneyAudio {
     if (!src)
       return
 
-    const now = this.ctx.currentTime
-
-    this.squealBP      = this.ctx.createBiquadFilter()
-    this.squealBP.type = 'bandpass'
-    this.squealBP.frequency.setValueAtTime(2100, now)
-    this.squealBP.Q.setValueAtTime(26, now)
+    this.squealBP = bandpass(this.ctx, 2100, 26)
 
     // Two slow wobbles at incommensurate rates, so it never settles into a tone.
-    for (const [ rate, amt ] of [[ 3.1, 120 ], [ 7.7, 60 ]]) {
-      const lfo = this.ctx.createOscillator()
-      lfo.frequency.setValueAtTime(rate, now)
+    for (const [ rate, amt ] of [[ 3.1, 120 ], [ 7.7, 60 ]])
+      lfo(this.ctx, rate, amt, this.squealBP.frequency)
 
-      const g = this.ctx.createGain()
-      g.gain.setValueAtTime(amt, now)
-      lfo.connect(g)
-      g.connect(this.squealBP.frequency)
-      lfo.start()
-    }
-
-    this.squeal = this.ctx.createGain()
-    this.squeal.gain.setValueAtTime(0, now)
+    this.squeal = gainAt(this.ctx, 0)
 
     src.connect(this.squealBP)
     this.squealBP.connect(this.squeal)
@@ -211,15 +178,8 @@ export class SwitchbackAudioEngine extends JourneyAudio {
     if (!src)
       return
 
-    const now = this.ctx.currentTime
-
-    this.windLP      = this.ctx.createBiquadFilter()
-    this.windLP.type = 'lowpass'
-    this.windLP.frequency.setValueAtTime(700, now)
-    this.windLP.Q.setValueAtTime(0.6, now)
-
-    this.windGain = this.ctx.createGain()
-    this.windGain.gain.setValueAtTime(0, now)
+    this.windLP   = lowpass(this.ctx, 700, 0.6)
+    this.windGain = gainAt(this.ctx, 0)
 
     src.connect(this.windLP)
     this.windLP.connect(this.windGain)
@@ -232,26 +192,17 @@ export class SwitchbackAudioEngine extends JourneyAudio {
     if (!this.ctx || !this.dry)
       return
 
-    const now      = this.ctx.currentTime
-    this.motorGain = this.ctx.createGain()
-    this.motorGain.gain.setValueAtTime(0, now)
+    this.motorGain = gainAt(this.ctx, 0)
 
     for (const [ f, a ] of [[ 47, 1 ], [ 94, 0.34 ], [ 141, 0.16 ]]) {
-      const osc = this.ctx.createOscillator()
-      osc.type  = 'sawtooth'
-      osc.frequency.setValueAtTime(f, now)
+      const saw = osc(this.ctx, 'sawtooth', f)
+      const lp  = lowpass(this.ctx, 260)
+      const g   = gainAt(this.ctx, a)
 
-      const lp = this.ctx.createBiquadFilter()
-      lp.type  = 'lowpass'
-      lp.frequency.setValueAtTime(260, now)
-
-      const g = this.ctx.createGain()
-      g.gain.setValueAtTime(a, now)
-
-      osc.connect(lp)
+      saw.connect(lp)
       lp.connect(g)
       g.connect(this.motorGain)
-      osc.start()
+      saw.start()
     }
 
     this.motorGain.connect(this.dry)
@@ -266,9 +217,7 @@ export class SwitchbackAudioEngine extends JourneyAudio {
     if (!this.ctx || !this.dry)
       return
 
-    const now      = this.ctx.currentTime
-    this.muzakGain = this.ctx.createGain()
-    this.muzakGain.gain.setValueAtTime(0, now)
+    this.muzakGain = gainAt(this.ctx, 0)
 
     // F, A, C, E — and every voice detuned by a different amount, so the chord
     // beats against itself instead of sounding played.
@@ -289,30 +238,16 @@ export class SwitchbackAudioEngine extends JourneyAudio {
     if (!this.ctx || !this.dry)
       return
 
-    const now     = this.ctx.currentTime
-    this.naveGain = this.ctx.createGain()
-    this.naveGain.gain.setValueAtTime(0, now)
+    this.naveGain = gainAt(this.ctx, 0)
 
     for (const [ f, a ] of [[ 55, 1 ], [ 82.4, 0.7 ], [ 110, 0.45 ], [ 164.8, 0.2 ]]) {
-      const osc = this.ctx.createOscillator()
-      osc.type  = 'sine'
-      osc.frequency.setValueAtTime(f, now)
+      const tone = osc(this.ctx, 'sine', f)
+      const g    = gainAt(this.ctx, a * 0.5)
+      lfo(this.ctx, 0.041 + a * 0.017, a * 0.4, g.gain)
 
-      const g = this.ctx.createGain()
-      g.gain.setValueAtTime(a * 0.5, now)
-
-      const swell = this.ctx.createOscillator()
-      swell.frequency.setValueAtTime(0.041 + a * 0.017, now)
-
-      const swellAmt = this.ctx.createGain()
-      swellAmt.gain.setValueAtTime(a * 0.4, now)
-      swell.connect(swellAmt)
-      swellAmt.connect(g.gain)
-      swell.start()
-
-      osc.connect(g)
+      tone.connect(g)
       g.connect(this.naveGain)
-      osc.start()
+      tone.start()
     }
 
     this.naveGain.connect(this.dry)
@@ -321,35 +256,24 @@ export class SwitchbackAudioEngine extends JourneyAudio {
 
   /** The void, complaining about the weight. Rare, and it does not need to be more. */
   private scheduleGroans (): void {
-    const tick = () => {
-      if (!this.ctx || !this.wet)
-        return
-      if (!this.isMuted && this.secType === 2) {
-        const now = this.ctx.currentTime
-        const osc = this.ctx.createOscillator()
-        osc.type  = 'sawtooth'
-        osc.frequency.setValueAtTime(38 + Math.random() * 22, now)
-        osc.frequency.exponentialRampToValueAtTime(26, now + 2.4)
+    this.every(() => 4000 + Math.random() * 9000, () => {
+      if (this.ctx && this.wet && !this.isMuted && this.secType === 2) {
+        const now  = this.ctx.currentTime
+        const tone = osc(this.ctx, 'sawtooth', 38 + Math.random() * 22)
+        tone.frequency.exponentialRampToValueAtTime(26, now + 2.4)
 
-        const bp = this.ctx.createBiquadFilter()
-        bp.type  = 'bandpass'
-        bp.frequency.setValueAtTime(180, now)
-        bp.Q.setValueAtTime(8, now)
-
-        const env = this.ctx.createGain()
-        env.gain.setValueAtTime(0, now)
+        const bp  = bandpass(this.ctx, 180, 8)
+        const env = gainAt(this.ctx, 0)
         env.gain.linearRampToValueAtTime(0.09, now + 0.6)
         env.gain.exponentialRampToValueAtTime(0.0001, now + 2.6)
 
-        osc.connect(bp)
+        tone.connect(bp)
         bp.connect(env)
         env.connect(this.wet)
-        osc.start(now)
-        osc.stop(now + 2.7)
+        tone.start(now)
+        tone.stop(now + 2.7)
       }
-      this.after(4000 + Math.random() * 9000, tick)
-    }
-    this.after(3000, tick)
+    }, 3000)
   }
 
   // ---- events -------------------------------------------------------------
@@ -393,42 +317,8 @@ export class SwitchbackAudioEngine extends JourneyAudio {
    * turns a reverb into a chorus.
    */
   private setRoom (now: number): void {
-    if (this.secType === this.lastRoom)
-      return
-
-    const i       = Math.max(0, Math.min(ROOMS.length - 1, Math.round(this.secType)))
-    const r       = ROOMS[i]
-    this.lastRoom = this.secType
-
-    this.room?.tune(r, now, ROOM_GLIDE)
-  }
-
-  private ramp (
-    param: AudioParam | undefined,
-    value: number,
-    now: number,
-    key: 'lastRoll' | 'lastSqueal' | 'lastWind' | 'lastMotor' | 'lastMuzak' | 'lastNave',
-  ): void {
-    if (!param)
-      return
-    if (Math.abs(value - this[key]) < EPS)
-      return
-    this[key] = value
-    param.setTargetAtTime(value, now, GLIDE)
-  }
-
-  private rampCut (
-    param: AudioParam | undefined,
-    value: number,
-    now: number,
-    key: 'lastRollCut' | 'lastWindCut',
-  ): void {
-    if (!param)
-      return
-    if (Math.abs(value - this[key]) < 8)
-      return
-    this[key] = value
-    param.setTargetAtTime(value, now, GLIDE)
+    const i = Math.max(0, Math.min(ROOMS.length - 1, Math.round(this.secType)))
+    this.room?.tuneIfChanged(this.secType, ROOMS[i], now, ROOM_GLIDE)
   }
 
   /** Distance travelled since the last frame, and the rail joints it crosses. */
@@ -522,26 +412,26 @@ export class SwitchbackAudioEngine extends JourneyAudio {
     // in mid-air, and it is the one thing that would give the section away.
     const onRail = 1 - inFall
 
-    this.ramp(this.rollGain?.gain, (0.03 + v * v * 0.16) * onRail, now, 'lastRoll')
-    this.rampCut(this.rollLP?.frequency, 240 + v * 1600, now, 'lastRollCut')
+    this.glide(this.rollGain?.gain, (0.03 + v * v * 0.16) * onRail, GLIDE, EPS)
+    this.glide(this.rollLP?.frequency, 240 + v * 1600, GLIDE, 8)
 
     // Bank is v^2 * curvature, so this is the flange loading, near enough.
     const load = Math.min(Math.abs(atm[3]) / 0.45, 1)
-    this.ramp(this.squeal?.gain, load * load * 0.075 * v * onRail, now, 'lastSqueal')
+    this.glide(this.squeal?.gain, load * load * 0.075 * v * onRail, GLIDE, EPS)
 
     // Wind: speed, and how little building there is around it.
     // Wind: speed, and how little building there is around it. In the shaft it
     // is the only thing left, so it opens all the way and stays there.
     const open = this.secType === 2 || this.secType === 5 || inFall > 0.5 ? 1 : 0.22
-    this.ramp(this.windGain?.gain, (v * v * 0.13 + inFall * 0.17) * open, now, 'lastWind')
-    this.rampCut(this.windLP?.frequency, 420 + v * 1400 + inFall * 900, now, 'lastWindCut')
+    this.glide(this.windGain?.gain, (v * v * 0.13 + inFall * 0.17) * open, GLIDE, EPS)
+    this.glide(this.windLP?.frequency, 420 + v * 1400 + inFall * 900, GLIDE, 8)
 
     // A brake run is a chain that is slower than you are. It gets no motor.
     const lifting = this.chain > 0.01 && this.chain > this.speed - 0.4
-    this.ramp(this.motorGain?.gain, lifting ? 0.055 : 0, now, 'lastMotor')
+    this.glide(this.motorGain?.gain, lifting ? 0.055 : 0, GLIDE, EPS)
 
-    this.ramp(this.muzakGain?.gain, this.secType === 3 ? 0.055 : 0, now, 'lastMuzak')
-    this.ramp(this.naveGain?.gain, this.secType === 4 ? 0.1 : 0, now, 'lastNave')
+    this.glide(this.muzakGain?.gain, this.secType === 3 ? 0.055 : 0, GLIDE, EPS)
+    this.glide(this.naveGain?.gain, this.secType === 4 ? 0.1 : 0, GLIDE, EPS)
 
     this.setRoom(now)
 

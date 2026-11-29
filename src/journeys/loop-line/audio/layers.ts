@@ -2,7 +2,7 @@
 // context and where to connect, wires its nodes, and returns the gain the
 // per-frame update rides. They hold no state: the engine owns what they return.
 
-import { driftingChord } from '𑁦/audio/nodes'
+import { bandpass, driftingChord, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
 
 /** Glide for slow-moving continuous parameters. */
 export const GLIDE = 0.45
@@ -30,32 +30,6 @@ export interface FormantVoice {
   chime: GainNode;
 }
 
-/** A bandpass filter at `f` with quality `q`. */
-function bandpass (ctx: Ctx, f: number, q: number): BiquadFilterNode {
-  const bp = ctx.createBiquadFilter()
-  bp.type  = 'bandpass'
-  bp.frequency.setValueAtTime(f, ctx.currentTime)
-  bp.Q.setValueAtTime(q, ctx.currentTime)
-  return bp
-}
-
-/** A lowpass filter at `f`, with a resonance where it matters. */
-function lowpass (ctx: Ctx, f: number, q?: number): BiquadFilterNode {
-  const lp = ctx.createBiquadFilter()
-  lp.type  = 'lowpass'
-  lp.frequency.setValueAtTime(f, ctx.currentTime)
-  if (q !== undefined)
-    lp.Q.setValueAtTime(q, ctx.currentTime)
-  return lp
-}
-
-/** A gain node starting at `value`. */
-function gainAt (ctx: Ctx, value: number): GainNode {
-  const g = ctx.createGain()
-  g.gain.setValueAtTime(value, ctx.currentTime)
-  return g
-}
-
 /**
  * THE MOTOR. Three detuned sawtooth oscillators through a resonant lowpass,
  * pitch tracking speed. The Q on the filter is what makes it read as a
@@ -64,19 +38,15 @@ function gainAt (ctx: Ctx, value: number): GainNode {
  * sounds like.
  */
 export function buildMotor (ctx: Ctx, dry: Out): GainNode {
-  const now       = ctx.currentTime
   const motorGain = gainAt(ctx, 0)
   const lp        = lowpass(ctx, 600, 5)
 
   for (const [ f, a ] of [[ 55, 1 ], [ 82, 0.38 ], [ 110, 0.18 ]]) {
-    const osc = ctx.createOscillator()
-    osc.type  = 'sawtooth'
-    osc.frequency.setValueAtTime(f, now)
-
-    const g = gainAt(ctx, a)
-    osc.connect(g)
+    const tone = osc(ctx, 'sawtooth', f)
+    const g    = gainAt(ctx, a)
+    tone.connect(g)
     g.connect(lp)
-    osc.start()
+    tone.start()
   }
 
   lp.connect(motorGain)
@@ -91,7 +61,6 @@ export function buildMotor (ctx: Ctx, dry: Out): GainNode {
  * rate.
  */
 export function buildConcourse (ctx: Ctx, dry: Out, wet: Out): GainNode {
-  const now       = ctx.currentTime
   const muzakGain = gainAt(ctx, 0)
 
   // F, A, B, E — wrong-sounding intervals that read as a muzak recording
@@ -105,9 +74,7 @@ export function buildConcourse (ctx: Ctx, dry: Out, wet: Out): GainNode {
   })
 
   // Escalator rumble — a fixed mechanical rate.
-  const rumble = ctx.createOscillator()
-  rumble.type  = 'sawtooth'
-  rumble.frequency.setValueAtTime(38, now)
+  const rumble = osc(ctx, 'sawtooth', 38)
 
   const rumbleLP = lowpass(ctx, 200)
   const rumbleG  = gainAt(ctx, 0.06)
@@ -135,20 +102,13 @@ export function buildWind (ctx: Ctx, dry: Out, wet: Out, src: AudioBufferSourceN
 }
 
 export function buildWater (ctx: Ctx, dry: Out, wet: Out, water: AudioBufferSourceNode | null): BuildWaterReturnType {
-  const now        = ctx.currentTime
   const waterGain  = gainAt(ctx, 0)
   const splashGain = gainAt(ctx, 0)
 
   // Lapping water: AM-modulated filtered noise.
   if (water) {
     const waterBP = bandpass(ctx, 400, 1.2)
-    const lfo     = ctx.createOscillator()
-    lfo.frequency.setValueAtTime(0.6, now)
-
-    const lfoAmt = gainAt(ctx, 0.08)
-    lfo.connect(lfoAmt)
-    lfoAmt.connect(waterGain.gain)
-    lfo.start()
+    lfo(ctx, 0.6, 0.08, waterGain.gain)
     water.connect(waterBP)
     waterBP.connect(waterGain)
     water.start()
@@ -174,20 +134,10 @@ export function buildStacks (ctx: Ctx, dry: Out, wet: Out, noise: AudioBufferSou
     noise.start()
   }
 
-  const now = ctx.currentTime
-  const osc = ctx.createOscillator()
-  osc.type  = 'triangle'
-  osc.frequency.setValueAtTime(7800, now)
-
-  const lfo = ctx.createOscillator()
-  lfo.frequency.setValueAtTime(3.5, now)
-
-  const lfoAmt = gainAt(ctx, 25)
-  lfo.connect(lfoAmt)
-  lfoAmt.connect(osc.frequency)
-  lfo.start()
-  osc.connect(coil)
-  osc.start()
+  const coilOsc = osc(ctx, 'triangle', 7800)
+  lfo(ctx, 3.5, 25, coilOsc.frequency)
+  coilOsc.connect(coil)
+  coilOsc.start()
 
   fan.connect(dry)
   fan.connect(wet)
@@ -247,11 +197,7 @@ export function buildShimmer (ctx: Ctx, wet: Out): void {
  * here too.
  */
 export function buildFormant (ctx: Ctx, dry: Out, wet: Out): FormantVoice {
-  const now = ctx.currentTime
-
-  const src = ctx.createOscillator()
-  src.type  = 'sawtooth'
-  src.frequency.setValueAtTime(1, now)
+  const src = osc(ctx, 'sawtooth', 1)
 
   const f1  = bandpass(ctx, 400, 8)
   const f2  = bandpass(ctx, 2200, 12)

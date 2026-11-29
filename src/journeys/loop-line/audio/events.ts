@@ -1,6 +1,7 @@
 // The loop line's one-shot sounds, and the plan of an announcement. Each takes
 // the context and where to connect; none hold state.
 
+import { bandpass, gainAt, osc } from '𑁦/audio/nodes'
 import { clamp01 } from '𑁦/math/scalar'
 import { SYLLABLES } from './patches'
 
@@ -19,13 +20,9 @@ export function relayClick (ctx: Ctx, buffer: AudioBuffer, to: Out): void {
   const src  = ctx.createBufferSource()
   src.buffer = buffer
 
-  const bp = ctx.createBiquadFilter()
-  bp.type  = 'bandpass'
-  bp.frequency.setValueAtTime(2200, now)
-  bp.Q.setValueAtTime(12, now)
+  const bp = bandpass(ctx, 2200, 12)
 
-  const g = ctx.createGain()
-  g.gain.setValueAtTime(0, now)
+  const g = gainAt(ctx, 0)
   g.gain.linearRampToValueAtTime(0.12, now + 0.001)
   g.gain.exponentialRampToValueAtTime(0.0001, now + 0.02)
   src.connect(bp)
@@ -37,23 +34,19 @@ export function relayClick (ctx: Ctx, buffer: AudioBuffer, to: Out): void {
 
 /** A bird in THE CUT: a short sine chirp. */
 export function birdChirp (ctx: Ctx, to: Out): void {
-  const now = ctx.currentTime
-  const osc = ctx.createOscillator()
-  osc.type  = 'sine'
-
+  const now  = ctx.currentTime
   const base = 1800 + Math.random() * 1600
-  osc.frequency.setValueAtTime(base, now)
-  osc.frequency.linearRampToValueAtTime(base * 1.15, now + 0.04)
-  osc.frequency.linearRampToValueAtTime(base * 0.88, now + 0.1)
+  const bird = osc(ctx, 'sine', base)
+  bird.frequency.linearRampToValueAtTime(base * 1.15, now + 0.04)
+  bird.frequency.linearRampToValueAtTime(base * 0.88, now + 0.1)
 
-  const g = ctx.createGain()
-  g.gain.setValueAtTime(0, now)
+  const g = gainAt(ctx, 0)
   g.gain.linearRampToValueAtTime(0.015, now + 0.01)
   g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12)
-  osc.connect(g)
+  bird.connect(g)
   g.connect(to)
-  osc.start(now)
-  osc.stop(now + 0.15)
+  bird.start(now)
+  bird.stop(now + 0.15)
 }
 
 /** One water splash — a short burst of filtered noise. */
@@ -62,13 +55,9 @@ export function splash (ctx: Ctx, buffer: AudioBuffer, dry: Out, wet: Out): void
   const src  = ctx.createBufferSource()
   src.buffer = buffer
 
-  const bp = ctx.createBiquadFilter()
-  bp.type  = 'bandpass'
-  bp.frequency.setValueAtTime(600 + Math.random() * 400, now)
-  bp.Q.setValueAtTime(2, now)
+  const bp  = bandpass(ctx, 600 + Math.random() * 400, 2)
 
-  const env = ctx.createGain()
-  env.gain.setValueAtTime(0, now)
+  const env = gainAt(ctx, 0)
   env.gain.linearRampToValueAtTime(0.04, now + 0.008)
   env.gain.exponentialRampToValueAtTime(0.0001, now + 0.06)
   src.connect(bp)

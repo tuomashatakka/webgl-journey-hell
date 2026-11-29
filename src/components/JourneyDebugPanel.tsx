@@ -10,7 +10,7 @@
 // are for reading, and nobody can read sixty updates a second anyway.
 
 import { CONFIG } from '𑁦/config/config'
-import { useState } from 'react'
+import { useDebugPanel } from '✦/hooks/use-debug-panel'
 import { useSampled } from '✦/hooks/use-sampled'
 import type { JourneyDebugState } from '𑁦/web/debugParams'
 
@@ -47,8 +47,8 @@ function fmtValue (v: number | number[]): string {
 }
 
 export default function JourneyDebugPanel ({ getState }: Props) {
-  const state             = useSampled(getState, CONFIG.ui.debugPanelSampleMs)
-  const [ open, setOpen ] = useState(true)
+  const state            = useSampled(getState, CONFIG.ui.debugPanelSampleMs)
+  const { open, toggle } = useDebugPanel()
 
   if (!state)
     return null
@@ -56,7 +56,7 @@ export default function JourneyDebugPanel ({ getState }: Props) {
   const entries = Object.entries(state.uniforms)
 
   return <aside className="journey-debug" id="journey-debug" data-open={ open ? '1' : '0' }>
-    <button className="journey-debug-toggle" id="journey-debug-toggle" type="button" onClick={ () => setOpen(v => !v) }>
+    <button className="journey-debug-toggle" id="journey-debug-toggle" type="button" onClick={ toggle }>
       {open ? '▾' : '▸'} DEBUG
     </button>
 

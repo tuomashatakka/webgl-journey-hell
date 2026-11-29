@@ -1,0 +1,227 @@
+{
+  "pow": {
+    "src/journeys/foundry/preview.ts#foundryPreviewFrag": [
+      "0.04 + dl * dl"
+    ],
+    "src/journeys/foundry/shader.ts#foundryFrag": [
+      "1.0 - vdh",
+      "1.0 - ndv",
+      "c"
+    ],
+    "src/journeys/hollow-orchard/shader.ts#hollowOrchardFrag": [
+      "1.0 - clamp(dot(n, -rd), 0.0, 1.0)",
+      "ridge(p * 3.2 + vec3(0.0, 0.0, iTime * 0.06))"
+    ],
+    "src/journeys/liminal/glsl/shading.ts#shadingGlsl": [
+      "1.0 - max(dot(nt, -rd), 0.0)",
+      "t",
+      "1.0 - max(dot(waterNormal, -rd), 0.0)",
+      "1.0 - max(dot(n, -rd), 0.0)"
+    ],
+    "src/journeys/liminal/preview.ts#liminalPreviewFrag": [
+      "rings * spokes"
+    ],
+    "src/journeys/liminal/shaders.ts#fsScene": [
+      "1.0 - max(dot(nt, -rd), 0.0)",
+      "t",
+      "1.0 - max(dot(waterNormal, -rd), 0.0)",
+      "1.0 - max(dot(n, -rd), 0.0)"
+    ],
+    "src/journeys/loop-line/preview.ts#loopLinePreviewFrag": [
+      "0.5 + 0.5 * cos(fract(depth * 0.32) * 6.2831)",
+      "col"
+    ],
+    "src/journeys/loop-line/shader/post.ts#compositeFrag": [
+      "col"
+    ],
+    "src/journeys/loop-line/shader/world.ts#skyFrag": [
+      "1.0 - vdh",
+      "1.0 - ndv",
+      "d / range"
+    ],
+    "src/journeys/natatorium/glsl/preview.ts#previewGlsl": [
+      "rl",
+      "1.0 - cosT",
+      "col"
+    ],
+    "src/journeys/natatorium/shader.ts#natatoriumFrag": [
+      "1.0 - cosT",
+      "col"
+    ],
+    "src/journeys/scenic-route/shader/cutting.ts#cutFrag": [
+      "1.0 - vdh",
+      "1.0 - ndv"
+    ],
+    "src/journeys/scenic-route/shader/maw.ts#roadFrag": [
+      "1.0 - vdh",
+      "1.0 - ndv",
+      "(abs(r) - 1.55) * 2.2"
+    ],
+    "src/journeys/scenic-route/shader/maw.ts#tubeFrag": [
+      "1.0 - abs(vnoise(cq) * 2.0 - 1.0)",
+      "1.0 - abs(vnoise(cq * 1.7 + 4.0) * 2.0 - 1.0)",
+      "0.5 + 0.5 * sin(uTime * (1.0 + ah * 2.0) + ah * 40.0)"
+    ],
+    "src/journeys/scenic-route/shader/maw.ts#waterFrag": [
+      "1.0 - NoV"
+    ],
+    "src/journeys/scenic-route/shader/sky.ts#skyLutFrag": [
+      "1.0 + gg - 2.0 * mu * G_M"
+    ],
+    "src/journeys/scenic-route/shader/towers.ts#towerFrag": [
+      "1.0 - vdh",
+      "1.0 - ndv"
+    ],
+    "src/journeys/scenic-route/shader/world.ts#propFrag": [
+      "1.0 - vdh",
+      "1.0 - ndv"
+    ],
+    "src/journeys/scenic-route/shader/world.ts#terrainFrag": [
+      "1.0 - vdh",
+      "1.0 - ndv"
+    ],
+    "src/journeys/skybridges/glsl/camera.ts#cameraGlsl": [
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesFrag": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesLastResort[0]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesLastResort[1]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesLighter[0]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesLighter[1]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesLighter[2]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesLighter[3]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesPreviewFrag": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesProbe[-all]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesProbe[-crack]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesProbe[-map]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesProbe[-shade-sky]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesProbe[-shade]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesProbe[-sky]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesProbe[-storm]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesProbe[-three]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesProbe[-view]": [
+      "c",
+      "col"
+    ],
+    "src/journeys/stairwell/shaders.ts#fsPost": [
+      "color"
+    ],
+    "src/journeys/stairwell/shaders.ts#fsScene": [
+      "1.0 - vdh",
+      "1.0 - ndv",
+      "g",
+      "g",
+      "g"
+    ],
+    "src/journeys/stillwater-service/depthShaders.ts#flumeDepthFrag": [
+      "1.0 - vdh",
+      "1.0 - ndv"
+    ],
+    "src/journeys/stillwater-service/depthShaders.ts#seaDepthFrag": [
+      "1.0 - vdh",
+      "1.0 - ndv"
+    ],
+    "src/journeys/stillwater-service/depthShaders.ts#worldDepthFrag": [
+      "1.0 - vdh",
+      "1.0 - ndv"
+    ],
+    "src/journeys/stillwater-service/preview.ts#stillwaterPreview": [
+      "c"
+    ],
+    "src/journeys/stillwater-service/seaShaders.ts#seaFrag": [
+      "1.0 - vdh",
+      "1.0 - ndv",
+      "1.0 - max(dot(N, V), 0.0)"
+    ],
+    "src/journeys/stillwater-service/shaders.ts#flumeFrag": [
+      "1.0 - vdh",
+      "1.0 - ndv",
+      "1.0 - max(dot(n, V), 0.0)",
+      "1.0 - abs(dot(N, V))"
+    ],
+    "src/journeys/stillwater-service/shaders.ts#skyFrag": [
+      "1.0 - vdh",
+      "1.0 - ndv"
+    ],
+    "src/journeys/stillwater-service/shaders.ts#worldFrag": [
+      "1.0 - vdh",
+      "1.0 - ndv",
+      "1.0 - abs(dot(N, V))",
+      "1.0 - max(dot(n, V), 0.0)"
+    ],
+    "src/journeys/switchback/glsl/main.ts#mainGlsl": [
+      "col"
+    ],
+    "src/journeys/switchback/shader.ts#switchbackFrag": [
+      "sd",
+      "sd",
+      "col"
+    ],
+    "src/packages/delta/browserShader.ts#FRAG": [
+      "1.0 - vdh",
+      "1.0 - ndv",
+      "col",
+      "col",
+      "col",
+      "col"
+    ],
+    "src/packages/web/crtRoomShader.ts#ROOM_FRAG": [
+      "1.0 - max(dot(n, -rd), 0.0)",
+      "1.0 - max(rr.y, 0.0)"
+    ]
+  },
+  "preview": {
+    "skybridges": [
+      "uEnv",
+      "uEnvLoaded"
+    ]
+  }
+}

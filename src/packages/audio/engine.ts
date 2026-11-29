@@ -21,6 +21,9 @@ const REAR_AXLE_LEVEL = 0.72
 /** Attack of a joint's impact, seconds. */
 const JOINT_ATTACK = 0.004
 
+/** The value each AudioParam was last glided to, for `JourneyAudio.glide`. */
+const lastGlide = new WeakMap<AudioParam, number>()
+
 /** One resonant bandpass: centre frequency Hz and Q. */
 interface Band {
   f: number;
@@ -173,6 +176,36 @@ export abstract class JourneyAudio implements JourneyAudioEngine {
     this.timers.add(id)
   }
 
+  /**
+   * A repeating timer: `tick` runs `first` ms from now, then after every
+   * `delay()` ms. The chain stops once the context is gone, and `delay` is read
+   * after `tick` so a tick can change what the next gap is.
+   */
+  protected every (delay: () => number, tick: () => void, first = delay()): void {
+    const run = (): void => {
+      if (!this.ctx)
+        return
+      tick()
+      this.after(delay(), run)
+    }
+    this.after(first, run)
+  }
+
+  /**
+   * `setTargetAtTime` toward `value`, skipped when it is within `epsilon` of
+   * the value last sent to this parameter. With no epsilon every call is sent.
+   */
+  protected glide (param: AudioParam | null | undefined, value: number, tau: number, epsilon = 0): void {
+    if (!param || !this.ctx)
+      return
+
+    const last = lastGlide.get(param)
+    if (last !== undefined && Math.abs(value - last) < epsilon)
+      return
+    lastGlide.set(param, value)
+    param.setTargetAtTime(value, this.ctx.currentTime, tau)
+  }
+
   /** True while there is a running graph and it is not muted. */
   protected get audible (): boolean {
     return this.ctx !== null && !this.isMuted
@@ -234,5 +267,31 @@ export abstract class JourneyAudio implements JourneyAudioEngine {
         stop,
         to,
       })
+  }
+}
+
+/**
+ * Counts the events a distance crosses. Feed it the total distance travelled
+ * on each frame and it returns how many `pitch`-long steps were passed since
+ * the last call. The remainder carries over; a rewind (a total that falls)
+ * restarts the count; at most `maxPerFrame` fire in one call, and the excess
+ * is dropped so a frame that comes back after a stall does not fire them all.
+ */
+export function createOdometer (pitch: number, maxPerFrame: number): (total: number) => number {
+  let last = 0
+  let rest = 0
+  return total => {
+    const delta = total - last
+    last        = total
+    rest        = delta < 0 ? 0 : rest + delta
+
+    let fired = 0
+    while (rest >= pitch && fired < maxPerFrame) {
+      rest -= pitch
+      fired++
+    }
+    if (fired === maxPerFrame)
+      rest %= pitch
+    return fired
   }
 }
