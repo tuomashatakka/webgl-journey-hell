@@ -2,6 +2,7 @@ import { HASH21 } from '@wjh/glsl/hash'
 import { SD_BOX, SD_BOX2, SD_ROUND_BOX } from '@wjh/glsl/sdf'
 import { fbm2, valueNoise2 } from '@wjh/glsl/noise'
 import { LOD } from '@wjh/glsl/lod'
+import { POST } from '@wjh/glsl/post'
 
 
 export const foundationGlsl = `
@@ -106,6 +107,7 @@ ${LOD}
   };
 
   ${HASH21}
+  ${POST}
 
   ${valueNoise2('hash21')}
   ${fbm2({ octaves: 4, next: 'p = mat2(1.6, 1.2, -1.2, 1.6) * p;' })}

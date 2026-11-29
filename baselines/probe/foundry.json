@@ -2,7 +2,7 @@
   {
     "t": 0,
     "label": "SECTION 1: THE CABLE PARTS",
-    "mean": 69.1,
+    "mean": 70.5,
     "dark": 0.001,
     "blown": 0,
     "uniforms": {
@@ -129,7 +129,7 @@
   {
     "t": 8,
     "label": "SECTION 1: EMERGENCY SHOES",
-    "mean": 86.5,
+    "mean": 88.4,
     "dark": 0,
     "blown": 0.0014,
     "uniforms": {
@@ -256,8 +256,8 @@
   {
     "t": 16,
     "label": "SECTION 1: LOADING BAY",
-    "mean": 61.4,
-    "dark": 0.004,
+    "mean": 62.9,
+    "dark": 0.002,
     "blown": 0,
     "uniforms": {
       "uWalk": [
@@ -383,7 +383,7 @@
   {
     "t": 24,
     "label": "SECTION 2: PISTON GALLERY",
-    "mean": 46.8,
+    "mean": 47.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -510,7 +510,7 @@
   {
     "t": 32,
     "label": "SECTION 2: PISTON GALLERY",
-    "mean": 42.2,
+    "mean": 43.2,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -637,7 +637,7 @@
   {
     "t": 40,
     "label": "SECTION 3: THE LONG RUN",
-    "mean": 53.1,
+    "mean": 54.3,
     "dark": 0,
     "blown": 0.0014,
     "uniforms": {
@@ -764,7 +764,7 @@
   {
     "t": 48,
     "label": "SECTION 3: THE LONG RUN",
-    "mean": 54.5,
+    "mean": 55.6,
     "dark": 0,
     "blown": 0.0005,
     "uniforms": {
@@ -891,7 +891,7 @@
   {
     "t": 56,
     "label": "SECTION 4: COOLANT TIER",
-    "mean": 57.4,
+    "mean": 58.7,
     "dark": 0,
     "blown": 0.0002,
     "uniforms": {
@@ -1018,8 +1018,8 @@
   {
     "t": 64,
     "label": "SECTION 5: GEARWORKS",
-    "mean": 39,
-    "dark": 0.002,
+    "mean": 39.8,
+    "dark": 0.001,
     "blown": 0.0002,
     "uniforms": {
       "uWalk": [
@@ -1145,8 +1145,8 @@
   {
     "t": 72,
     "label": "SECTION 5: GEARWORKS",
-    "mean": 34.4,
-    "dark": 0.002,
+    "mean": 35.2,
+    "dark": 0.001,
     "blown": 0,
     "uniforms": {
       "uWalk": [
@@ -1272,8 +1272,8 @@
   {
     "t": 80,
     "label": "SECTION 6: BRAKE RUN",
-    "mean": 34.6,
-    "dark": 0.001,
+    "mean": 35.3,
+    "dark": 0,
     "blown": 0,
     "uniforms": {
       "uWalk": [
@@ -1399,8 +1399,8 @@
   {
     "t": 88,
     "label": "SECTION 6: BRAKE RUN",
-    "mean": 36.6,
-    "dark": 0.001,
+    "mean": 37.3,
+    "dark": 0,
     "blown": 0,
     "uniforms": {
       "uWalk": [
@@ -1526,7 +1526,7 @@
   {
     "t": 96,
     "label": "SECTION 7: THE STEPPING STONES",
-    "mean": 46.4,
+    "mean": 47.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1653,7 +1653,7 @@
   {
     "t": 104,
     "label": "SECTION 7: THE STEPPING STONES",
-    "mean": 55.2,
+    "mean": 56.7,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1780,7 +1780,7 @@
   {
     "t": 112,
     "label": "SECTION 7: FURNACE FLOOR",
-    "mean": 71.2,
+    "mean": 72.7,
     "dark": 0.001,
     "blown": 0,
     "uniforms": {
@@ -1907,9 +1907,9 @@
   {
     "t": 120,
     "label": "SECTION 1: LOADING BAY",
-    "mean": 64.7,
+    "mean": 66.3,
     "dark": 0,
-    "blown": 0.0039,
+    "blown": 0.004,
     "uniforms": {
       "uWalk": [
         13.25571428574625,

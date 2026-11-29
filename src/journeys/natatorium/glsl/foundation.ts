@@ -1,6 +1,7 @@
 import { HASH11, HASH21 } from '@wjh/glsl/hash'
 import { SD_BOX, SD_ROUND_BOX, SD_SPHERE } from '@wjh/glsl/sdf'
 import { LOD } from '@wjh/glsl/lod'
+import { POST } from '@wjh/glsl/post'
 
 
 export const foundationGlsl = `
@@ -47,6 +48,7 @@ ${LOD}
 
   ${HASH11}
   ${HASH21}
+  ${POST}
 
   ${SD_BOX}
   ${SD_ROUND_BOX}

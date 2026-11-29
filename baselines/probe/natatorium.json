@@ -2,9 +2,9 @@
   {
     "t": 0,
     "label": "THE SHALLOW END",
-    "mean": 70.2,
+    "mean": 69.4,
     "dark": 0,
-    "blown": 0.0094,
+    "blown": 0.0092,
     "uniforms": {
       "uSecA": [
         0.9510565162951535,
@@ -85,9 +85,9 @@
   {
     "t": 8,
     "label": "TILE CORRIDOR",
-    "mean": 82.7,
+    "mean": 81.6,
     "dark": 0,
-    "blown": 0.01,
+    "blown": 0.0091,
     "uniforms": {
       "uSecA": [
         6.123233995736766e-17,
@@ -168,9 +168,9 @@
   {
     "t": 16,
     "label": "THE LANE POOL",
-    "mean": 99.2,
+    "mean": 97.9,
     "dark": 0,
-    "blown": 0.0187,
+    "blown": 0.0176,
     "uniforms": {
       "uSecA": [
         0.8191520442889918,
@@ -251,7 +251,7 @@
   {
     "t": 24,
     "label": "THE GRAND HALL",
-    "mean": 37.9,
+    "mean": 37.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -334,7 +334,7 @@
   {
     "t": 32,
     "label": "THE GRAND HALL",
-    "mean": 60.1,
+    "mean": 59.5,
     "dark": 0.001,
     "blown": 0,
     "uniforms": {
@@ -417,7 +417,7 @@
   {
     "t": 40,
     "label": "THE PLANT ROOM",
-    "mean": 72.6,
+    "mean": 71.6,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -500,9 +500,9 @@
   {
     "t": 48,
     "label": "THE STAIR DOWN",
-    "mean": 66.1,
+    "mean": 65.3,
     "dark": 0,
-    "blown": 0.0007,
+    "blown": 0.0003,
     "uniforms": {
       "uSecA": [
         0.766044443118978,
@@ -583,7 +583,7 @@
   {
     "t": 56,
     "label": "THE DIVING WELL ↓",
-    "mean": 35.4,
+    "mean": 34.8,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -666,7 +666,7 @@
   {
     "t": 64,
     "label": "THE DIVING WELL ↓",
-    "mean": 37.9,
+    "mean": 37.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -749,7 +749,7 @@
   {
     "t": 72,
     "label": "THE DIVING WELL ↓",
-    "mean": 49.9,
+    "mean": 49.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -832,7 +832,7 @@
   {
     "t": 80,
     "label": "THE DRAIN ↓",
-    "mean": 32.8,
+    "mean": 32.4,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -915,7 +915,7 @@
   {
     "t": 88,
     "label": "THE CISTERN ↓",
-    "mean": 20.1,
+    "mean": 19.8,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -998,7 +998,7 @@
   {
     "t": 96,
     "label": "THE CISTERN ↓",
-    "mean": 27.7,
+    "mean": 27.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1081,7 +1081,7 @@
   {
     "t": 104,
     "label": "THE CISTERN ↓",
-    "mean": 37.7,
+    "mean": 37.2,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1164,7 +1164,7 @@
   {
     "t": 112,
     "label": "THE RISER ↓",
-    "mean": 26.5,
+    "mean": 26.1,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1247,7 +1247,7 @@
   {
     "t": 120,
     "label": "THE RISER ↓",
-    "mean": 28,
+    "mean": 27.6,
     "dark": 0,
     "blown": 0,
     "uniforms": {

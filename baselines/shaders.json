@@ -1,8 +1,8 @@
 {
   "src/journeys/foundry/glsl/camera.ts#cameraGlsl": {
-    "raw": "f8535e89340b4d84",
-    "norm": "99c9b580d309badc",
-    "bytes": 11909
+    "raw": "061c029834f253db",
+    "norm": "f86ff193f3238db1",
+    "bytes": 11854
   },
   "src/journeys/foundry/preview.ts#foundryPreviewFrag": {
     "raw": "eaa4d2d7594460a2",
@@ -10,9 +10,9 @@
     "bytes": 16174
   },
   "src/journeys/foundry/shader.ts#foundryFrag": {
-    "raw": "b3d7c8685a17003d",
-    "norm": "6cbaf7350e0b4023",
-    "bytes": 116200
+    "raw": "406d7cfab7bc0064",
+    "norm": "9b7522936da1878b",
+    "bytes": 117193
   },
   "src/journeys/hollow-orchard/preview.ts#hollowOrchardPreviewFrag": {
     "raw": "b9a226ab92350b6c",
@@ -20,9 +20,9 @@
     "bytes": 3252
   },
   "src/journeys/hollow-orchard/shader.ts#hollowOrchardFrag": {
-    "raw": "0201a3a4d3fde6e4",
-    "norm": "cf230d62be86e2e1",
-    "bytes": 70528
+    "raw": "2a6d79e70f269074",
+    "norm": "6a8201aeeb64f23c",
+    "bytes": 71401
   },
   "src/journeys/liminal/glsl/shading.ts#shadingGlsl": {
     "raw": "294fa2eedc0ede29",
@@ -90,9 +90,9 @@
     "bytes": 19289
   },
   "src/journeys/natatorium/shader.ts#natatoriumFrag": {
-    "raw": "1efe8cc667c67c80",
-    "norm": "7d08c45dd225d965",
-    "bytes": 123447
+    "raw": "b6d17159251ff8c6",
+    "norm": "5dee5acbb6cad381",
+    "bytes": 123967
   },
   "src/journeys/scenic-route/preview.ts#scenicRoutePreviewFrag": {
     "raw": "31f9ef304493ec91",
@@ -455,9 +455,9 @@
     "bytes": 1176
   },
   "src/journeys/switchback/glsl/main.ts#mainGlsl": {
-    "raw": "c061827a52aa031b",
-    "norm": "c968888118634de3",
-    "bytes": 10242
+    "raw": "a1913033ed65e81f",
+    "norm": "4032371f5bebfad8",
+    "bytes": 9751
   },
   "src/journeys/switchback/preview.ts#switchbackPreviewFrag": {
     "raw": "cd6f79adaaf6a083",
@@ -465,9 +465,9 @@
     "bytes": 2655
   },
   "src/journeys/switchback/shader.ts#switchbackFrag": {
-    "raw": "f45c6434e43859e6",
-    "norm": "ac01da9876825c35",
-    "bytes": 151955
+    "raw": "efed7de3cdf19564",
+    "norm": "d8499cdffbfde5fc",
+    "bytes": 152512
   },
   "src/packages/delta/browserShader.ts#FRAG": {
     "raw": "fe2183aa8477e995",

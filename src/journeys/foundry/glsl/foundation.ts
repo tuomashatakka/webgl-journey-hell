@@ -3,6 +3,7 @@ import { ROT, SD_BOX, SD_BOX2 } from '@wjh/glsl/sdf'
 import { fbm2, valueNoise2 } from '@wjh/glsl/noise'
 import { ACES } from '@wjh/glsl/color'
 import { LOD } from '@wjh/glsl/lod'
+import { POST } from '@wjh/glsl/post'
 
 
 export const foundationGlsl = `
@@ -81,6 +82,7 @@ ${LOD}
   // --- hash / noise --------------------------------------------------------
   ${HASH11}
   ${HASH21}
+  ${POST}
   ${valueNoise2('hash21')}
   ${fbm2({ octaves: 'FBM_OCTAVES', next: 'p *= 2.03;' })}
   ${ROT}

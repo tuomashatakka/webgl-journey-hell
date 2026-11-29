@@ -1,6 +1,7 @@
 import { HASH11, HASH21 } from '@wjh/glsl/hash'
 import { SD_BOX, SD_SPHERE, SMAX, SMIN } from '@wjh/glsl/sdf'
 import { LOD } from '@wjh/glsl/lod'
+import { POST } from '@wjh/glsl/post'
 
 
 export const foundationGlsl = `
@@ -70,6 +71,7 @@ ${LOD}
   // --- hash / noise --------------------------------------------------------
   ${HASH11}
   ${HASH21}
+  ${POST}
   float hash31(vec3 p) {
     p = fract(p * 0.1031);
     p += dot(p, p.yzx + 33.33);

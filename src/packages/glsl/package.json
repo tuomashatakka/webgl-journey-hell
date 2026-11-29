@@ -10,6 +10,7 @@
     "./hash": "./hash.ts",
     "./lod": "./lod.ts",
     "./noise": "./noise.ts",
+    "./post": "./post.ts",
     "./sdf": "./sdf.ts"
   }
 }
