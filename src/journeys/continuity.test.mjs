@@ -13,11 +13,11 @@ import { loadJourney } from './load'
 import { JOURNEYS } from './catalog'
 
 
-const DT       = 1 / 60
-const SECONDS  = 300
-const STEPS    = Math.round(SECONDS / DT)
-const BOUND    = 400
-const FLOOR    = 1e-6
+const DT      = 1 / 60
+const SECONDS = 300
+const STEPS   = Math.round(SECONDS / DT)
+const BOUND   = 400
+const FLOOR   = 1e-6
 
 /**
  * Channels that are discrete by design, per journey: the change is a step, not
@@ -25,41 +25,41 @@ const FLOOR    = 1e-6
  * the sense that a new discrete channel must be named here with its reason.
  */
 const EXEMPT = {
-  liminal: {
+  'liminal': {
     uIteration: 'integer iteration counter: steps by one per descent',
   },
-  switchback: {
-    uSecA:  'section table: constant within a section, rewritten at the boundary',
-    uSecB:  'section table: constant within a section, rewritten at the boundary',
-    uSecC:  'section table: constant within a section, rewritten at the boundary',
-    uCart:  'resets at the lap boundary (2559 -> 0.8 at 151 s)',
-    uRide:  'piecewise constant per section (median step is zero)',
-    uAtm:   'piecewise constant per section (median step is zero)',
-    uUp:    'piecewise constant per section (median step is zero)',
-    uFall:  'resets at the lap boundary (6.3 -> 0.0086 at 155 s)',
+  'switchback': {
+    uSecA: 'section table: constant within a section, rewritten at the boundary',
+    uSecB: 'section table: constant within a section, rewritten at the boundary',
+    uSecC: 'section table: constant within a section, rewritten at the boundary',
+    uCart: 'resets at the lap boundary (2559 -> 0.8 at 151 s)',
+    uRide: 'piecewise constant per section (median step is zero)',
+    uAtm:  'piecewise constant per section (median step is zero)',
+    uUp:   'piecewise constant per section (median step is zero)',
+    uFall: 'resets at the lap boundary (6.3 -> 0.0086 at 155 s)',
   },
-  natatorium: {
-    uSecA:  'section table: constant within a section, rewritten at the boundary',
-    uSecB:  'section table: constant within a section, rewritten at the boundary',
-    uSecC:  'section table: constant within a section, rewritten at the boundary',
-    uSecD:  'section table: constant within a section, rewritten at the boundary',
-    uCam:   'resets at the lap boundary (8.0 -> 1.6 at 273 s)',
-    uLook:  'piecewise constant per section (median step is zero)',
-    uWave:  'piecewise constant per section (median step is zero)',
+  'natatorium': {
+    uSecA: 'section table: constant within a section, rewritten at the boundary',
+    uSecB: 'section table: constant within a section, rewritten at the boundary',
+    uSecC: 'section table: constant within a section, rewritten at the boundary',
+    uSecD: 'section table: constant within a section, rewritten at the boundary',
+    uCam:  'resets at the lap boundary (8.0 -> 1.6 at 273 s)',
+    uLook: 'piecewise constant per section (median step is zero)',
+    uWave: 'piecewise constant per section (median step is zero)',
   },
-  stairwell: {
-    uSection:        'section index: steps by one at each section boundary',
+  'stairwell': {
+    uSection:         'section index: steps by one at each section boundary',
     uSectionProgress: 'resets to 0 at each section boundary (1.0 -> 0.0003 at 109 s)',
-    uSeam:           'seam flag: steps between states',
-    uPrevSection:    'section index: steps at each section boundary',
-    uNextSection:    'section index: steps at each section boundary',
-    uFarSection:     'section index: steps at each section boundary',
-    uLoop:           'loop counter: steps at each lap',
-    uRupture:        'phase flag: switches on at the rupture',
-    uDecay:          'phase flag: switches on at the decay',
-    uPurgatory:      'phase flag: switches on at the purgatory section',
+    uSeam:            'seam flag: steps between states',
+    uPrevSection:     'section index: steps at each section boundary',
+    uNextSection:     'section index: steps at each section boundary',
+    uFarSection:      'section index: steps at each section boundary',
+    uLoop:            'loop counter: steps at each lap',
+    uRupture:         'phase flag: switches on at the rupture',
+    uDecay:           'phase flag: switches on at the decay',
+    uPurgatory:       'phase flag: switches on at the purgatory section',
   },
-  foundry: {
+  'foundry': {
     uWalk:   'resets at the lap boundary (252 -> 0.016 at 114 s)',
     uGait:   'piecewise constant per gait cycle (median step is zero)',
     uRide:   'resets at the lap boundary (112 -> 0.008 at 122 s)',
@@ -74,15 +74,15 @@ const EXEMPT = {
     uDebris: 'debris piece set is re-seeded at each section (median step is zero)',
   },
   'hollow-orchard': {
-    uStage:  'resets at the lap boundary (100 -> 0.05 at 211 s)',
-    uWalk:   'resets at the lap boundary (660 -> 0.007 at 284 s)',
-    uCam:    'resets at the section boundary (-1.57 -> 0.0009 at 137 s)',
-    uLook:   'piecewise constant per section (median step is zero)',
-    uPulse:  'resets at the pulse boundary (0.004 -> 0.81 at 111 s)',
-    uAisle:  'piecewise constant per section (median step is zero)',
-    uBg:     'background colour steps at the section boundary (137 s); flat between',
-    uKey:    'piecewise constant per section (median step is zero)',
-    uTint:   'piecewise constant per section (median step is zero)',
+    uStage:   'resets at the lap boundary (100 -> 0.05 at 211 s)',
+    uWalk:    'resets at the lap boundary (660 -> 0.007 at 284 s)',
+    uCam:     'resets at the section boundary (-1.57 -> 0.0009 at 137 s)',
+    uLook:    'piecewise constant per section (median step is zero)',
+    uPulse:   'resets at the pulse boundary (0.004 -> 0.81 at 111 s)',
+    uAisle:   'piecewise constant per section (median step is zero)',
+    uBg:      'background colour steps at the section boundary (137 s); flat between',
+    uKey:     'piecewise constant per section (median step is zero)',
+    uTint:    'piecewise constant per section (median step is zero)',
     uLantern: 'lantern colour steps at the section boundary (137 s); flat between',
   },
   'loop-line': {
@@ -92,16 +92,23 @@ const EXEMPT = {
     uBay:   'piecewise constant per section (median step is zero)',
   },
   'scenic-route': {
-    uRide:  'piecewise constant per section (median step is zero)',
-    uLoop:  'resets at the lap boundary (3102 -> 0.018 at 180 s)',
-    uCar:   'resets at the lap boundary (0.12 -> 0.20 at 180 s)',
+    uRide:   'piecewise constant per section (median step is zero)',
+    uLoop:   'resets at the lap boundary (3102 -> 0.018 at 180 s)',
+    uCar:    'resets at the lap boundary (0.12 -> 0.20 at 180 s)',
     uSignal: 'piecewise constant per section (median step is zero)',
-    uSun:   'piecewise constant per section (median step is zero)',
-    uEnv:   'resets at the lap boundary (-54.6 -> 5.6 at 180 s)',
+    uSun:    'piecewise constant per section (median step is zero)',
+    uEnv:    'resets at the lap boundary (-54.6 -> 5.6 at 180 s)',
     uFogCol: 'piecewise constant per section (median step is zero)',
-    uFloat: 'piecewise constant per section (median step is zero)',
-    uFall:  'piecewise constant per section (median step is zero)',
+    uFloat:  'piecewise constant per section (median step is zero)',
+    uFall:   'piecewise constant per section (median step is zero)',
   },
+}
+
+const WITH_SIM = []
+for (const meta of JOURNEYS) {
+  const def = await loadJourney(meta.slug)
+  if (def?.createSimulation)
+    WITH_SIM.push([ meta.slug, def ])
 }
 
 function components (uniforms) {
@@ -155,19 +162,12 @@ function sample (sim) {
   return history
 }
 
-const WITH_SIM = []
-for (const meta of JOURNEYS) {
-  const def = await loadJourney(meta.slug)
-  if (def?.createSimulation)
-    WITH_SIM.push([ meta.slug, def ])
-}
-
 describe('simulation continuity', () => {
   test('every journey that has a simulation is covered', () => {
     expect(WITH_SIM.length).toBeGreaterThan(0)
   })
 
-  for (const [ slug, def ] of WITH_SIM) {
+  for (const [ slug, def ] of WITH_SIM)
     test(`${slug}: no uniform jumps (worst step / median step <= ${BOUND})`, () => {
       const exempt  = EXEMPT[slug] ?? {}
       const worst   = ratios(sample(def.createSimulation()))
@@ -176,5 +176,4 @@ describe('simulation continuity', () => {
         .map(([ name, r ]) => `${name} ${r === Infinity ? 'steps' : `${r.toFixed(0)}x`}`)
       expect(failing).toEqual([])
     })
-  }
 })

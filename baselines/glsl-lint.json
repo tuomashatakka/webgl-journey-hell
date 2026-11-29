@@ -21,6 +21,12 @@
     "src/journeys/liminal/preview.ts#liminalPreviewFrag": [
       "rings * spokes"
     ],
+    "src/journeys/liminal/renderer.ts#LIMINAL_BUILDS[1]": [
+      "1.0 - max(dot(nt, -rd), 0.0)",
+      "t",
+      "1.0 - max(dot(waterNormal, -rd), 0.0)",
+      "1.0 - max(dot(n, -rd), 0.0)"
+    ],
     "src/journeys/liminal/shaders.ts#fsScene": [
       "1.0 - max(dot(nt, -rd), 0.0)",
       "t",
@@ -29,9 +35,6 @@
     ],
     "src/journeys/loop-line/preview.ts#loopLinePreviewFrag": [
       "0.5 + 0.5 * cos(fract(depth * 0.32) * 6.2831)",
-      "col"
-    ],
-    "src/journeys/loop-line/shader/post.ts#compositeFrag": [
       "col"
     ],
     "src/journeys/loop-line/shader/world.ts#skyFrag": [
@@ -197,13 +200,9 @@
       "1.0 - abs(dot(N, V))",
       "1.0 - max(dot(n, V), 0.0)"
     ],
-    "src/journeys/switchback/glsl/main.ts#mainGlsl": [
-      "col"
-    ],
     "src/journeys/switchback/shader.ts#switchbackFrag": [
       "sd",
-      "sd",
-      "col"
+      "sd"
     ],
     "src/packages/delta/browserShader.ts#FRAG": [
       "1.0 - vdh",

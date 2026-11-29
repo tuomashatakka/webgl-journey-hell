@@ -34,12 +34,12 @@ async function main () {
 }
 
 function git (...args) {
-  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'ignore' ] })
+  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'ignore' ]})
 }
 
 function nodeVersion () {
   const [ major, minor ] = process.versions.node.split('.').map(Number)
-  const ok = major > MIN_NODE[0] || (major === MIN_NODE[0] && minor >= MIN_NODE[1])
+  const ok               = major > MIN_NODE[0] || major === MIN_NODE[0] && minor >= MIN_NODE[1]
   return [ ok ? 'ok' : 'warn', `node ${process.versions.node} (needs >= ${MIN_NODE.join('.')} for the tools' type stripping)` ]
 }
 
@@ -47,7 +47,7 @@ async function chromium () {
   const exe = await findChromium()
   if (!exe)
     return [ 'warn', 'no Chromium in the Playwright cache: run `bunx playwright install chromium`, or set JOURNEY_CHROMIUM' ]
-  if (/headless/i.test(exe))
+  if ((/headless/i).test(exe))
     return [ 'warn', `only the headless shell is installed (${exe}): it has no GPU process and a journey never paints; install the full build` ]
   return [ 'ok', `full Chromium: ${exe}` ]
 }
@@ -73,17 +73,21 @@ function lfsFilter () {
 
 /** Untracked files whose paths history deleted: the AI Studio sync brings them back. */
 function resurrected () {
-  let deleted, untracked
+  let deleted,
+    untracked
   try {
-    deleted   = new Set(git('log', '--diff-filter=D', '--name-only', '--format=').split('\n').filter(Boolean))
-    untracked = git('ls-files', '--others', '--exclude-standard').split('\n').filter(Boolean)
+    deleted   = new Set(git('log', '--diff-filter=D', '--name-only', '--format=').split('\n')
+      .filter(Boolean))
+    untracked = git('ls-files', '--others', '--exclude-standard').split('\n')
+      .filter(Boolean)
   }
   catch {
-    return [ [ 'warn', 'not a git work tree: cannot check for resurrected files' ] ]
+    return [[ 'warn', 'not a git work tree: cannot check for resurrected files' ]]
   }
+
   const back = untracked.filter(f => deleted.has(f))
   if (back.length === 0)
-    return [ [ 'ok', 'no untracked file whose path history deleted' ] ]
+    return [[ 'ok', 'no untracked file whose path history deleted' ]]
   return [
     [ 'warn', `${back.length} untracked file(s) were deleted in git history (the sync resurrects them):` ],
     ...back.slice(0, 20).map(f => [ 'warn', `  ${f}` ]),

@@ -16,7 +16,8 @@ import { loadJourney } from './load'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '../..')
 
-const FOLDERS = readdirSync(HERE).filter(name => statSync(path.join(HERE, name)).isDirectory()).sort()
+const FOLDERS = readdirSync(HERE).filter(name => statSync(path.join(HERE, name)).isDirectory())
+  .sort()
 
 const SHOTS = new Set(CONFIG.tools.posters.shots.map(s => s.slug))
 
@@ -30,7 +31,7 @@ describe('journey folders', () => {
     expect(FOLDERS).toEqual(catalog)
   })
 
-  for (const slug of FOLDERS) {
+  for (const slug of FOLDERS)
     describe(slug, () => {
       const dir = path.join(HERE, slug)
 
@@ -41,7 +42,7 @@ describe('journey folders', () => {
 
       test('has a preview: a preview.ts or a preview in its meta', () => {
         const meta = readFileSync(path.join(dir, 'meta.ts'), 'utf8')
-        expect(existsSync(path.join(dir, 'preview.ts')) || /\bpreview\s*:/.test(meta)).toBe(true)
+        expect(existsSync(path.join(dir, 'preview.ts')) || (/\bpreview\s*:/).test(meta)).toBe(true)
       })
 
       test('has a catalog entry with a meta preview', () => {
@@ -66,5 +67,4 @@ describe('journey folders', () => {
         expect(SHOTS.has(slug)).toBe(true)
       })
     })
-  }
 })
