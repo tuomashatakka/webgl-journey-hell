@@ -4,11 +4,16 @@
 import { MATERIAL_GLSL, SKY_GLSL, SURFACE_GLSL } from '@wjh/delta/glsl'
 import { ACES } from '@wjh/glsl/color'
 import { FLUME, SECTION } from './route'
-import { ROOM_COUNT } from './rooms'
+import { BREAKWATER, ROOM_COUNT } from './rooms'
 import { KIND } from './stage'
 
 
 const kinds    = Object.entries(KIND).map(([ name, id ]) => `const int K_${name.toUpperCase()} = ${id};`)
+  .join('\n')
+
+const glslFloat = (x: number) => Number.isInteger(x) ? `${x}.0` : String(x)
+
+const breakwater = Object.entries(BREAKWATER).map(([ name, v ]) => `const float BW_${name.toUpperCase()} = ${glslFloat(v)};`)
   .join('\n')
 
 const sections = Object.entries(SECTION).map(([ name, id ]) => `const float S_${name.toUpperCase()} = ${id}.0;`)
@@ -218,6 +223,7 @@ ${MATERIAL_GLSL}
 ${SURFACE_GLSL}
 ${LIGHT}
 ${kinds}
+${breakwater}
 uniform int uKind;
 uniform float uLayer;
 uniform vec3 uTint;
@@ -253,6 +259,30 @@ void main () {
     color = skyAt(R, 1.5) * lapGrade() * (0.25 + 0.75 * fresnel) + uTint * 0.02;
     float grime = noise2(uv * vec2(1.3, 0.6)) * smoothstep(1.2, 0.0, fract(uv.y * 0.3));
     alpha = clamp(0.16 + fresnel * 0.7 + grime * 0.12, 0.0, 0.92);
+  }
+  else if (uKind == K_SPRAY) {
+    // A plume per cell along the toe, each on its own clock: thrown up as a
+    // crest breaks on the armour, leaning downwind toward the trestle, then
+    // hanging as mist and gone. Higher and thicker every lap.
+    float cell = floor((p.z - BW_SOUTH) / BW_SPRAY);
+    float seed = hash12(vec2(cell, 7.3));
+    float phase = fract(uTime / (6.5 + seed * 4.0) + seed);
+    float up = 1.0 - min(phase * 3.5, 1.0);
+    float top = (4.5 + 3.0 * seed) * (1.0 + 0.55 * uLap) * (1.0 - up * up);
+    float y = max(p.y, 0.0);
+    vec2 off = vec2(p.x - BW_SURF - BW_DRIFT * y, p.z - BW_SOUTH - (cell + 0.5) * BW_SPRAY);
+    float width = 0.5 + y * 0.35 + phase * 2.0;
+    float body = exp(-dot(off, off) / (width * width)) * (1.0 - smoothstep(BW_SPRAY * 0.3, BW_SPRAY * 0.5, abs(off.y)));
+    float head = 1.0 - smoothstep(top * 0.55, top + 0.01, y);
+    float life = smoothstep(0.0, 0.04, phase) * (1.0 - smoothstep(0.3, 0.85, phase));
+    float n = noise2(vec2(off.x + off.y, y * 0.8) * 1.6 + vec2(seed * 31.0, -uTime * 1.4)) * 0.6
+      + noise2(vec2(off.x - off.y, y) * 4.0 + vec2(0.0, -uTime * 3.0)) * 0.4;
+    float density = body * head * life * smoothstep(0.25, 0.75, n + 0.25 * body);
+    float lapAmount = uLap < 0.5 ? 0.35 : uLap < 1.5 ? 0.85 : 1.0;
+    alpha = clamp(density * lapAmount * smoothstep(0.2, 0.6, abs(dot(N, V))) * smoothstep(1.5, 6.0, vDist), 0.0, 0.8);
+    vec3 sky = skyIrradiance(uSky, vec3(0.0, 1.0, 0.0), uSkyYaw, uSkyExposure);
+    float forward = pow(max(dot(-V, uSunDir), 0.0), 6.0);
+    color = (uTint * sky * 0.9 + uSunColor * forward * 0.35) * lapGrade();
   }
   else if (uKind == K_WATER) {
     vec2 q = p.xz;
@@ -496,6 +526,7 @@ in vec3 vWorld;
 in vec3 vNormal;
 in float vDist;
 in float vCrest;
+${breakwater}
 uniform highp sampler2D uClear;
 uniform vec4 uClearMap;
 out vec4 fragColor;
@@ -535,6 +566,11 @@ void main () {
     body += vec3(0.02, 0.09, 0.08) * smoothstep(0.2, 1.2, vCrest) * max(dot(uSunDir, -V) + 0.4, 0.0);
     float torn = noise2(p.xz * 0.12 + vec2(uTime * 0.3, -uTime * 0.2)) * 0.6 + noise2(p.xz * 0.9 - uTime * 0.3) * 0.4 * detail;
     float foam = smoothstep(0.85, 1.35, vCrest + torn * 0.7) * smoothstep(0.3, 0.6, torn);
+    // Surf where the swell runs up the breakwater's armour, thinning seaward.
+    float along = smoothstep(BW_NORTH + 2.0, BW_NORTH - 4.0, p.z) * smoothstep(BW_SOUTH - 10.0, BW_SOUTH + 2.0, p.z);
+    float wash = exp(-max(p.x - BW_SURF, 0.0) * 0.45) * along;
+    float churn = noise2(p.xz * vec2(0.7, 0.35) + vec2(-uTime * 0.6, uTime * 0.15)) * 0.6 + noise2(p.xz * 2.2 - uTime * 0.9) * 0.4;
+    foam = max(foam, wash * smoothstep(0.35, 0.75, churn + vCrest * 0.25 + wash * 0.3));
     color = body * (1.0 - fresnel) + sky * fresnel + uSunColor * glint * lapGrade();
     color = mix(color, skyIrradiance(uSky, vec3(0.0, 1.0, 0.0), uSkyYaw, uSkyExposure) * 0.85 * lapGrade(), foam * 0.85);
   }

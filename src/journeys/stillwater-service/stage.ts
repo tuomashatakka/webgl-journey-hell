@@ -12,7 +12,7 @@ import { MAT } from '@wjh/delta/manifest'
 
 
 /** Procedural kinds, mirrored as constants in the world shader. */
-export const KIND = { library: 0, lamp: 1, carpet: 2, glass: 3, ceiling: 4, paint: 5, rubber: 6, water: 7 } as const
+export const KIND = { library: 0, lamp: 1, carpet: 2, glass: 3, ceiling: 4, paint: 5, rubber: 6, water: 7, spray: 8 } as const
 
 const MATERIALS = {
   wallTile:   library('TILE', [ 0.92, 0.97, 0.95 ]),
@@ -45,6 +45,7 @@ const MATERIALS = {
   rubber:     { kind: KIND.rubber, tint: [ 0.07, 0.075, 0.08 ]},
   poolWater:  { kind: KIND.water, tint: [ 0.2, 0.55, 0.55 ]},
   floodWater: { kind: KIND.water, tint: [ 0.25, 0.22, 0.14 ]},
+  spray:      { kind: KIND.spray, tint: [ 0.9, 0.94, 0.93 ]},
 } satisfies Record<string, Material>
 
 interface Material {

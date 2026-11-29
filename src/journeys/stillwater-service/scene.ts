@@ -5,7 +5,7 @@
 //   2. sea        a displaced grid, swell by lap
 //   3. world      rooms, props and supports, a draw per material
 //   4. flume      shell and flanges, opaque
-//   5. clear      glass, standing water, the trough's water, the acrylic tube
+//   5. clear      glass, standing water, the trough's water, the acrylic tube, spray
 //   6. post       bloom pyramid, exposure, ACES, the warp's image effects
 
 import { createMaterialArrays, createSkyTexture } from '@wjh/delta/gl'
@@ -89,7 +89,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
     build(stage)
 
   const batches = stage.upload(gl)
-  const opaque  = batches.filter(b => b.material.kind !== KIND.glass && b.material.kind !== KIND.water)
+  const opaque  = batches.filter(b => ![ KIND.glass, KIND.water, KIND.spray ].includes(b.material.kind))
   const clear   = batches.filter(b => !opaque.includes(b))
   const trough  = buildFlume(gl)
   const seas    = [ makeSea(gl, 128), makeSea(gl, 224) ]

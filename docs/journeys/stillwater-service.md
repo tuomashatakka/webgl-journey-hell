@@ -118,6 +118,23 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   2.3 m of head room, within 0.77 m of the axis) is baked once, and any sea
   fragment inside it is discarded. Whatever the lap or the wave phase, no swell
   passes through the trough, the tube or the rider's view of them.
+* **Breakwater**: a rubble mound running straight along z from 34 to -40,
+  west of the trestle (`BREAKWATER` in `rooms.ts`), built so it reads over
+  the flume's lip: a poured crown wall at x 49.6 in 6 m panels, its top walk
+  at 7.4 with a wave-return nose to seaward, a handrail and a lamp post on
+  every other panel; a crest berm to x 53.4 at 5; an armour slope falling
+  east to a toe at x 62.8, -1.8, at about 1:1.4. The armour is two staggered
+  layers of tetrapods at a 2.15 m pitch, each four truncated cones (1.25 m
+  legs, 0.5 m at the hub, 0.3 m at the blunt end) under a random rotation,
+  over a rock core whose face lies 1.6 m under them. None comes within 3 m
+  of the flume in plan. South of z -8 the crest slumps (up to 3.4 m at the
+  head, as the square of the distance): the armour loosens and thins, the
+  wall's panels go over seaward onto it and then are gone, and the head is a
+  scatter of units and broken wall in the sea. The sea foams where it meets
+  the armour (x 60.3, thinning seaward), and every 5 m along the toe a spray
+  plume (two crossed sheets leaning 0.7 m per metre toward the trestle) is
+  thrown up on its own 6.5–10.5 s clock, 4.5–7.5 m high and growing 55 % a
+  lap, thin on lap 1 and over the trestle on lap 3.
 * **Underwater**: there is no global underwater state. Each fragment is murked
   by the part of its sight line that lies below sea level, so crossing the
   surface in the tube is continuous; the exposure opens by up to 1.7x over the
