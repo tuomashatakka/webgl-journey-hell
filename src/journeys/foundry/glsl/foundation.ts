@@ -1,9 +1,8 @@
 import { HASH11, HASH21 } from '𑁦/glsl/hash'
 import { ROT, SD_BOX, SD_BOX2 } from '𑁦/glsl/sdf'
 import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
-import { ACES } from '𑁦/glsl/color'
 import { LOD } from '𑁦/glsl/lod'
-import { POST } from '𑁦/glsl/post'
+import { POST_ENCODE } from '𑁦/glsl/post'
 
 
 export const foundationGlsl = `
@@ -13,6 +12,7 @@ export const foundationGlsl = `
   uniform float iTime;
   uniform vec2 uPointer;
   uniform float uHeavy;        // 1.0 = heavyEffects on (steam volumetrics, extra sparks)
+  uniform float uEncode;       // 1.0 when the scene is the encoded 8-bit fallback
 ${LOD}
 
   uniform vec4 uWalk;          // cyclicZ, smoothLoop, decay, headRoll
@@ -82,11 +82,10 @@ ${LOD}
   // --- hash / noise --------------------------------------------------------
   ${HASH11}
   ${HASH21}
-  ${POST}
+  ${POST_ENCODE}
   ${valueNoise2('hash21')}
   ${fbm2({ octaves: 'FBM_OCTAVES', next: 'p *= 2.03;' })}
   ${ROT}
-  ${ACES}
 
   // Rotate v by quaternion q / by its inverse. Used to bring a world-space
   // sample point into each debris body's local frame.

@@ -16,6 +16,7 @@ const LOOK_IDENTITY: Look = {
   gain:       [ 1, 1, 1 ],
   bloom:      { threshold: 1, strength: 0, radius: 1 },
   vignette:   0,
+  vignetteAfterEncode: false,
   grain:      0,
 }
 
@@ -48,6 +49,12 @@ export interface Look {
 
   /** 0..1, how much the corners darken. */
   vignette: number;
+
+  /**
+   * Where the vignette darkens: before the gamma encode, in linear light (the
+   * default), or after it, on the encoded picture as a display would show it.
+   */
+  vignetteAfterEncode: boolean;
 
   /** Amplitude of the per-frame grain. */
   grain: number;
