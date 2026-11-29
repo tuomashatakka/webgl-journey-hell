@@ -106,21 +106,61 @@ export function walk (
   definition: JourneyDefinition,
   seconds: number,
   dt: number,
-  observe?: (k: number, t: number, marks: JourneyMarks | null) => void,
+  observe?: StepObserver,
 ): Channel[] {
+  const walker = createWalker(definition, dt, observe)
+  const steps  = Math.round(seconds / dt)
+  for (let k = 0; k < steps; k++)
+    walker.step()
+  return walker.finish()
+}
+
+/** Called once per walked step: the step's index, its time and the marks after it. */
+export type StepObserver = (k: number, t: number, marks: JourneyMarks | null) => void
+
+/**
+ * A walk that can be paused between steps: `walk` in one call, or a caller that
+ * steps it in chunks (the devtools' precomputed timeline does, so the page
+ * never stalls). Stepping is the same whichever way it is driven.
+ */
+export interface Walker {
+
+  /** Steps the simulation to the next instant, (steps + 1) * dt. */
+  step(): void;
+
+  /** Steps walked so far. */
+  readonly steps: number;
+
+  /** The channels as walked so far; their arrays grow as the walk does. */
+  channels(): Channel[];
+
+  /** Releases the simulation. The walker is spent. */
+  finish(): Channel[];
+}
+
+export function createWalker (definition: JourneyDefinition, dt: number, observe?: StepObserver): Walker {
   const sim      = definition.createSimulation?.() ?? null
   const channels = new Map<string, Channel>()
-  const steps    = Math.round(seconds / dt)
+  let steps      = 0
 
-  for (let k = 0; k < steps; k++) {
-    const t = (k + 1) * dt
-    sim?.step(dt, t)
-    observe?.(k, t, sim?.marks?.() ?? definition.marksAt?.(t) ?? null)
-    if (sim)
-      record(channels, sim.uniforms())
+  return {
+    step () {
+      const t = (steps + 1) * dt
+      sim?.step(dt, t)
+      observe?.(steps, t, sim?.marks?.() ?? definition.marksAt?.(t) ?? null)
+      if (sim)
+        record(channels, sim.uniforms())
+      steps += 1
+    },
+    get steps () {
+      return steps
+    },
+    channels: () => [ ...channels.values() ],
+    finish () {
+      sim?.dispose?.()
+      return [ ...channels.values() ]
+    },
   }
-  sim?.dispose?.()
-  return [ ...channels.values() ]
 }
 
 /** Appends one step's components to each channel's series, creating the series on first sight. */
@@ -150,7 +190,8 @@ function flatten (uniforms: CustomUniforms): { channel: string, label: string, v
   return out
 }
 
-function labelOf (channel: string, isArray: boolean, i: number, length: number): string {
+/** The label of one component of a uniform: `uCam`, `uCam.x` for a vec of up to four, `uCam[7]` beyond. */
+export function labelOf (channel: string, isArray: boolean, i: number, length: number): string {
   if (!isArray)
     return channel
   return length <= 4 ? `${channel}.${'xyzw'[i]}` : `${channel}[${i}]`
