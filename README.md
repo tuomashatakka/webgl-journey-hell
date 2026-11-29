@@ -57,6 +57,7 @@ tools/           CLI: journey.mjs, shoot-posters.mjs, shoot-ui.mjs, shoot-gifs.m
 * `docs/architecture.md`: layers, packages, the one data flow.
 * `docs/design-system.md`: the rules code and CSS are written to, and how they are enforced.
 * `docs/tooling.md`: driving a journey from a shell, probing, the bare harness.
+* `docs/refactor-plan.md`: the proposed refactor (one journey interface, shader authoring, dedupe, tooling, performance, the broadcast).
 * `docs/adding-a-journey.md`, `docs/runtime.md`, `docs/routes.md`, `docs/asset-library.md`.
 * `docs/journeys/<slug>.md`: each journey's spec, with its settled constants.
 * `gotchas.md`: the traps that have already cost time. Read before touching a shader or a simulation.
