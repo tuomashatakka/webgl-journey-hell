@@ -166,9 +166,12 @@ export const cameraGlsl = /* glsl */`
     }
     #endif
 
-    // --- the picture ---
-    col = aces(col * gExposure * 0.8 * (1.0 + shove * 2.0));
-    col = pow(col, vec3(1.0 / 2.2));
+    // --- the picture: linear light, which the film finishes (look.ts) ---
+    // The scene's own exposure, and the shove of the shockfront.
+    col *= gExposure * 0.8 * (1.0 + shove * 2.0);
+    // The ending, in linear light and before the tone curve. Its mixes were
+    // once in display space; the white they reach is a linear value the tone
+    // curve maps to white (aces(12) is 1), and the seam a softer one.
     #ifndef PLAIN_BLAST
     if (gE > 0.0) {
       // The eyes coming back: no colour at first, and the afterimage.
@@ -181,11 +184,12 @@ export const cameraGlsl = /* glsl */`
       col *= 1.0 - burn * vec3(0.55, 0.75, 0.45);
     }
     #endif
-    col = mix(col, vec3(1.0), blastFlash(gE) * 0.97);
+    col = mix(col, vec3(12.0), blastFlash(gE) * 0.97);
     // The crown dissolves into light across the seam (from the second lap: the first starts in the dawn).
     float seam = smoothstep(522.0, 540.0, z) + (1.0 - smoothstep(0.0, 9.0, z)) * step(LOOP_Z, gZ);
-    col = mix(col, vec3(1.0, 0.98, 0.95), clamp(seam, 0.0, 1.0) * 0.55);
-    col *= 1.0 - 0.25 * dot(uv, uv);
+    col = mix(col, vec3(3.0, 2.94, 2.85), clamp(seam, 0.0, 1.0) * 0.55);
+    // Where the device has no float targets the scene is 8-bit and encoded.
+    if (uEncode > 0.5) col = postEncode(col);
     gl_FragColor = vec4(col, 1.0);
   }
 `

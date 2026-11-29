@@ -5,7 +5,7 @@
 import { HASH21 } from '𑁦/glsl/hash'
 import { ROT, SD_BOX, SMIN } from '𑁦/glsl/sdf'
 import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
-import { ACES } from '𑁦/glsl/color'
+import { POST_ENCODE } from '𑁦/glsl/post'
 import { LOD } from '𑁦/glsl/lod'
 
 
@@ -33,6 +33,7 @@ export function foundationGlsl ({ speed, loopZ, blastT }: SkybridgesTimeline): s
 ${LOD}
   uniform sampler2D uEnv;      // equirectangular environment map (unit 0)
   uniform float uEnvLoaded;    // 1.0 once uEnv's image has uploaded
+  uniform float uEncode;       // 1.0 when the scene is the encoded 8-bit fallback
 
   const float PI = 3.14159265359;
   const float SPEED = ${f(speed)};
@@ -88,7 +89,7 @@ ${LOD}
   ${ROT}
   ${SD_BOX}
   ${SMIN}
-  ${ACES}
+  ${POST_ENCODE}
 
   float sdSeg(vec3 p, vec3 a, vec3 b, float r) {
     vec3 pa = p - a, ba = b - a;
