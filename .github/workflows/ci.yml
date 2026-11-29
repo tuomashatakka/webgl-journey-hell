@@ -10,7 +10,9 @@ permissions:
   contents: read
 
 jobs:
-  # tsc, eslint (src and tools), knip and the unit tests — `bun run check`.
+  # tsc, eslint (src and tools), knip and the unit tests — `bun run check` —
+  # then the static export (it used to run only on deploy, after the merge)
+  # and the geometry primitives' invariants.
   check:
     runs-on: ubuntu-latest
     steps:
@@ -18,10 +20,13 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run check
+      - run: bun run build
+      - run: bun tools/verify-geometry.ts
 
-  # Every journey's shaders compiled and drawn once in a headless browser, and
-  # every index channel's preview and the CRT room: a broken shader still builds, so the build
-  # alone never catches one.
+  # Every journey's shaders compiled and drawn once in a headless browser, at
+  # the full build and as a tier-0 device (its lite builds: liminal's LITE,
+  # skybridges' ladder), and every index channel's preview and the CRT room: a
+  # broken shader still builds, so the build alone never catches one.
   shaders:
     runs-on: ubuntu-latest
     env:
@@ -41,6 +46,7 @@ jobs:
             slug=$(basename "$dir")
             [ -f "$dir/journey.ts" ] || continue
             node tools/journey.mjs glsl "$slug" --bare || status=1
+            node tools/journey.mjs glsl "$slug" --bare --tier=0 || status=1
           done
           node tools/journey.mjs glsl previews --bare || status=1
           exit $status
