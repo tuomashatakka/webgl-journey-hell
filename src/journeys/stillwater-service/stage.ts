@@ -23,7 +23,7 @@ const MATERIALS = {
   concrete:   library('CONCRETE', [ 0.86, 0.88, 0.88 ]),
   steel:      library('STEEL', [ 0.9, 0.9, 0.88 ]),
   galvanised: library('STEEL', [ 0.62, 0.66, 0.68 ], 0.45),
-  corrugated: library('CORRUGATED', [ 0.86, 0.9, 0.9 ]),
+  corrugated: library('CORRUGATED', [ 0.86, 0.9, 0.9 ], 0.55),
   timber:     library('WOOD', [ 0.9, 0.8, 0.7 ]),
   plaster:    library('PLASTER', [ 0.92, 0.88, 0.8 ]),
   hazard:     library('HAZARD'),
@@ -77,6 +77,64 @@ type V3 = [number, number, number]
 
 export type Stage = ReturnType<typeof createStage>
 
+/**
+ * A box with its edges chamfered: nothing built is knife-sharp, and an edge
+ * that catches the light is half of what makes a box read as a made thing.
+ * Each face keeps its own normal on its own four vertices, so the chamfer
+ * strips and corner triangles between faces interpolate from one normal to
+ * the next and shade like a rounded edge. The same 24 vertices as a plain
+ * box, 44 triangles instead of 12. Up to 1.5 cm, never more than 30 % of the
+ * thinnest side.
+ */
+function bevelBox (g: MeshBuilder, c: V3, h: V3): void {
+  const r     = Math.min(0.015, 0.3 * Math.min(...h))
+  const index = new Map<string, number>()
+  // The vertex of face `axis` that sits near box corner `corner` (signs).
+  const at = (axis: number, corner: V3): number => {
+    const key = `${axis}${corner.join('')}`
+    let i     = index.get(key)
+    if (i === undefined) {
+      const p = [ 0, 1, 2 ].map(k => c[k] + corner[k] * (k === axis ? h[k] : h[k] - r))
+      const n = [ 0, 1, 2 ].map(k => k === axis ? corner[k] : 0)
+      i       = g.vertex(p[0], p[1], p[2], n[0], n[1], n[2], 0, 0)
+      index.set(key, i)
+    }
+    return i
+  }
+  const signs  = [ -1, 1 ]
+  const corner = (axis: number, sa: number, other: number, so: number, third: number, st: number): V3 => {
+    const v: V3 = [ 0, 0, 0 ]
+    v[axis]     = sa
+    v[other]    = so
+    v[third]    = st
+    return v
+  }
+  for (let a = 0; a < 3; a++) {
+    const u = (a + 1) % 3
+    const w = (a + 2) % 3
+    for (const sa of signs) {
+      // The face itself.
+      const q = [[ -1, -1 ], [ 1, -1 ], [ 1, 1 ], [ -1, 1 ]].map(([ su, sw ]) => at(a, corner(a, sa, u, su, w, sw)))
+      g.face(q[0], q[1], q[2])
+      g.face(q[0], q[2], q[3])
+      // The chamfer along its edge with the next axis round.
+      for (const su of signs) {
+        const e = [ -1, 1 ].map(sw => corner(a, sa, u, su, w, sw))
+        const s = [ at(a, e[0]), at(a, e[1]), at(u, e[1]), at(u, e[0]) ]
+        g.face(s[0], s[1], s[2])
+        g.face(s[0], s[2], s[3])
+      }
+    }
+  }
+  // A triangle at every corner, between its three faces.
+  for (const sx of signs)
+    for (const sy of signs)
+      for (const sz of signs) {
+        const k: V3 = [ sx, sy, sz ]
+        g.face(at(0, k), at(1, k), at(2, k))
+      }
+}
+
 function library (id: string, tint: [number, number, number] = [ 1, 1, 1 ], rough?: number): Material {
   return { kind: KIND.library, layer: MAT[id], tint, rough }
 }
@@ -95,9 +153,9 @@ export function createStage () {
     return group.geometry
   }
 
-  /** An axis-aligned box by centre and full size. */
+  /** An axis-aligned box by centre and full size, its edges eased (see `bevelBox`). */
   function box (style: Style | MaterialKey, center: V3, size: V3): void {
-    geometry(style).box(center[0], center[1], center[2], size[0] / 2, size[1] / 2, size[2] / 2)
+    bevelBox(geometry(style), center, [ size[0] / 2, size[1] / 2, size[2] / 2 ])
   }
 
   /** A box from its minimum corner to its maximum one. */

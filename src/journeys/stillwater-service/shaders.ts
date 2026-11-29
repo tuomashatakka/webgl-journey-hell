@@ -2,7 +2,6 @@
 // fog, the light and the rooms, and a program per kind of thing drawn.
 
 import { MATERIAL_GLSL, SKY_GLSL, SURFACE_GLSL } from '@wjh/delta/glsl'
-import { ACES } from '@wjh/glsl/color'
 import { FLUME, SECTION } from './route'
 import { BREAKWATER } from './breakwater'
 import { ROOM_COUNT } from './rooms'
@@ -317,19 +316,31 @@ void main () {
     color = (uTint * sky * 0.9 + uSunColor * forward * 0.35) * lapGrade();
   }
   else if (uKind == K_WATER) {
+    // Standing water: clear, so what is under it shows through tinted by the
+    // depth of it, and over it the room or the sky reflected through the same
+    // light as everything else, on a surface that is never quite still.
     vec2 q = p.xz;
     vec2 ripple = vec2(noise2(q * 1.7 + uTime * 0.35) - noise2(q * 1.7 + vec2(3.1, uTime * 0.3)),
-      noise2(q * 2.3 - uTime * 0.28) - noise2(q * 2.3 + 5.0)) * 0.22;
+      noise2(q * 2.3 - uTime * 0.28) - noise2(q * 2.3 + 5.0)) * 0.08;
+    ripple += vec2(noise2(q * 6.0 - uTime * 0.6) - noise2(q * 6.0 + vec2(1.7, -uTime * 0.5)),
+      noise2(q * 7.3 + uTime * 0.5) - noise2(q * 7.3 + 9.0)) * 0.03;
     vec3 n = normalize(vec3(ripple.x, 1.0, ripple.y));
-    float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
-    vec3 R = reflect(-V, n);
-    int room = roomAt(p + vec3(0.0, 0.3, 0.0));
-    vec3 env = skyAt(R, 2.0) * lapGrade();
-    if (room >= 0)
-      env = mix(uRoomLamp[room].rgb * uRoomLamp[room].w * 0.05, env, uRoomMin[room].w);
-    float glint = pow(max(dot(R, uSunDir), 0.0), 24.0) * 0.4;
-    color = env * fresnel + uSunColor * glint + uTint * 0.04 * (1.0 - fresnel);
-    alpha = clamp(0.38 + fresnel * 0.6, 0.0, 0.95);
+    float F = 0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+    Surface w;
+    w.normal = n;
+    w.albedo = vec3(0.0);
+    w.rough = 0.04;
+    w.ao = 1.0;
+    w.metal = 0.0;
+    w.height = 0.0;
+    vec3 reflection = lit(w, p, V, 1.0);
+    w.albedo = vec3(1.0);
+    w.rough = 1.0;
+    w.normal = vec3(0.0, 1.0, 0.0);
+    vec3 body = lit(w, p, V, 1.0) * uTint * 0.4;
+    float absorb = 0.3;
+    alpha = F + (1.0 - F) * absorb;
+    color = (reflection + body * (1.0 - F) * absorb) / alpha;
   }
   else {
     Surface s;
@@ -338,6 +349,10 @@ void main () {
       s.albedo *= uTint;
       if (uRough > 0.0)
         s.rough = uRough;
+      // Specular anti-aliasing: a normal map finer than the pixel is a rougher
+      // surface, not a shimmer (Kaplanyan's geometric roughness).
+      vec3 dn = fwidth(s.normal);
+      s.rough = sqrt(min(s.rough * s.rough + dot(dn, dn) * 1.5, 1.0));
     }
     else {
       s.normal = N;
@@ -422,6 +437,15 @@ ${sections}
 
 const float S_FLANGE = 4.0;
 uniform int uPass;
+
+/** The water film's height in (across, along), in millimetres, with the flow advanced to flow. */
+float film (vec2 at, float flow) {
+  float comb = noise2(vec2(at.x * 14.0, flow * 1.2)) * 2.0;
+  float chop = noise2(vec2(at.x * 30.0, flow * 4.2) + 3.0) * 0.8;
+  float past = fract(at.y / ${PITCH}) * ${PITCH} - 0.14 - abs(at.x) * 0.35;
+  float stand = exp(-past * past / 0.004) * 1.6;
+  return comb + chop + stand;
+}
 uniform float uBelt;
 in vec3 vWorld;
 in vec3 vNormal;
@@ -447,20 +471,52 @@ void main () {
     N = -N;
 
   if (uPass == 2) {
-    // The water in the trough: flowing, a little ahead of the rider.
+    // The water: a film a few centimetres deep running down the trough. Its
+    // surface is a height field in (across, along): combed into long ridges by
+    // the flow, a finer chop over that, and a standing ripple kicked up in a V
+    // behind every panel joint. It reflects whatever is over it through the
+    // same light as everything else, lets the gelcoat show through a little
+    // green, and breaks white where it runs against the walls.
     float flow = s - uTime * (uBelt + 1.4);
-    vec2 q = vec2(rad.x * 3.0, flow * 0.7);
-    vec2 slope = vec2(noise2(q) - noise2(q + vec2(0.0, 0.3)), noise2(q * 1.7 + 4.0) - noise2(q * 1.7 + vec2(4.3, 4.0)));
-    vec3 n = normalize(N + vec3(slope.x, 0.0, slope.y) * 0.35);
-    float fresnel = 0.02 + 0.6 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
-    vec3 env = skyAt(reflect(-V, n), 3.5) * lapGrade() * 0.7;
-    int room = roomAt(p + vec3(0.0, 0.4, 0.0));
-    if (room >= 0)
-      env = mix(uRoomLamp[room].rgb * uRoomLamp[room].w * 0.06, env, uRoomMin[room].w);
-    float foam = smoothstep(0.75, 1.0, noise2(q * vec2(2.0, 0.6)) * 0.6 + abs(vRidge.y) * 1.1) * 0.7;
-    vec3 body = vec3(0.05, 0.12, 0.11) * length(env);
-    vec3 c = mix(body, env, fresnel) + vec3(0.5, 0.6, 0.6) * foam * 0.3 * length(env);
-    fragColor = vec4(fogged(c, p, vDist), clamp(0.3 + fresnel * 0.6 + foam * 0.4, 0.0, 0.9));
+    vec2 at = vec2(rad.x, s);
+    float e = 0.012;
+    float h0 = film(at, flow);
+    vec2 slope = vec2(film(at + vec2(e, 0.0), flow) - h0, film(at + vec2(0.0, e * 2.5), flow + e * 2.5) - h0) / vec2(e, e * 2.5);
+    mat3 frame = cotangentFrame(N, p, at);
+    vec3 n = normalize(frame * vec3(-slope * 0.012, 1.0));
+    if (dot(n, V) < 0.0)
+      n = reflect(n, N);
+    float F = 0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+
+    Surface w;
+    w.normal = n;
+    w.albedo = vec3(0.0);
+    w.rough = 0.05;
+    w.ao = 1.0;
+    w.metal = 0.0;
+    w.height = 0.0;
+    vec3 reflection = lit(w, p, V, 1.0);
+    w.albedo = vec3(1.0);
+    w.rough = 1.0;
+    w.normal = N;
+    vec3 light = lit(w, p, V, 1.0);
+
+    // Air in it: a line of froth against each wall, and threads of bubbles
+    // drawn out along the flow, thicker past each joint.
+    float wall = smoothstep(${RADIUS} - 0.06, ${RADIUS} - 0.004, length(rad));
+    float past = fract(s / ${PITCH}) * ${PITCH};
+    float churn = exp(-past * 3.0);
+    float threads = smoothstep(0.72 - churn * 0.15, 0.9, noise2(vec2(rad.x * 34.0, flow * 1.3)) * 0.7 + noise2(vec2(rad.x * 80.0, flow * 4.0)) * 0.3);
+    float lace = smoothstep(0.35, 0.8, noise2(vec2(flow * 5.0, rad.x * 9.0)) * 0.7 + noise2(vec2(flow * 17.0, rad.x * 31.0)) * 0.3);
+    float froth = clamp(wall * lace * 0.8 + threads * 0.5, 0.0, 1.0);
+
+    float absorb = 0.16;
+    vec3 body = light * vec3(0.1, 0.24, 0.22);
+    float alpha = F + (1.0 - F) * absorb;
+    vec3 c = (reflection + body * (1.0 - F) * absorb) / alpha;
+    c = mix(c, light * 0.82, froth);
+    alpha = mix(alpha, 0.95, froth * 0.85);
+    fragColor = vec4(fogged(c, p, vDist), clamp(alpha, 0.0, 0.97));
     return;
   }
 
@@ -489,33 +545,42 @@ void main () {
     float fresnel = 0.05 + 0.95 * pow(1.0 - abs(dot(N, V)), 4.0);
     vec3 env = mix(skyAt(reflect(-V, N), 2.0) * 0.5, DEEP * 1.5, smoothstep(0.4, -0.4, p.y)) * lapGrade();
     float scratch = noise2(vec2(angle * 80.0, s * 0.8)) * noise2(vec2(angle * 6.0, s * 9.0));
-    float ring = smoothstep(0.47, 0.49, abs(fract(s / ${PITCH}) - 0.5));
-    vec3 c = env * fresnel + vec3(0.6, 0.8, 0.85) * scratch * 0.08 + vec3(0.7) * ring * 0.2;
+    // The joint between two lengths of tube: a thin clear collar, seen mostly
+    // where it catches the light edge-on.
+    float aaRing = max(fwidth(s), 1e-4);
+    float seamRing = (0.5 - abs(fract(s / ${PITCH}) - 0.5)) * ${PITCH};
+    float ring = (1.0 - smoothstep(0.02, 0.02 + aaRing * 1.5, seamRing)) * min(1.0, 0.03 / aaRing);
+    vec3 c = env * fresnel + vec3(0.6, 0.8, 0.85) * scratch * 0.08 + env * ring * 0.25;
     float near = smoothstep(0.7, 3.0, vDist);
-    fragColor = vec4(fogged(c, p, vDist), clamp(0.03 + (fresnel * 0.22 + scratch * 0.12) * near + ring * 0.5, 0.0, 0.7));
+    fragColor = vec4(fogged(c, p, vDist), clamp(0.03 + (fresnel * 0.22 + scratch * 0.12) * near + ring * (0.08 + fresnel * 0.3), 0.0, 0.7));
     return;
   }
   else {
-    // Gelcoat: a sun-bleached aqua inside, yellowed white out, with the panel
-    // joints, limescale where the water runs, the scuffs of every rider before
-    // and the grime that has settled where nobody cleans.
-    m.albedo = inner ? vec3(0.38, 0.53, 0.53) : vec3(0.66, 0.66, 0.61);
-    m.rough = inner ? 0.5 : 0.55;
-    // Hand-laid gelcoat is never flat: a slow waviness breaks the highlight.
-    vec2 wave = vec2(noise2(vec2(angle * 4.0, s * 0.9)), noise2(vec2(angle * 4.0 + 7.0, s * 0.9))) - 0.5;
-    m.normal = normalize(N + vec3(wave.x, 0.0, wave.y) * 0.12);
+    // Gelcoat: hand-laid fibreglass, a sun-bleached aqua inside and a
+    // yellowed white outside, glossy where the water keeps it wet. Its wear is
+    // what years of water and riders leave: a chalky tide line where the
+    // film's edge runs, fine scratches combed along the run, grime gathered at
+    // the joints, and the outside chalked by the weather.
+    m.albedo = inner ? vec3(0.4, 0.55, 0.55) : vec3(0.68, 0.68, 0.63);
+    float lod = clamp(fwidth(s) * 6.0, 0.0, 1.0);
+    // Hand-laid gelcoat is never flat: a faint orange peel breaks the highlight.
+    vec2 peel = (vec2(noise2(vec2(angle * 60.0, s * 9.0)), noise2(vec2(angle * 60.0 + 7.0, s * 9.0))) - 0.5) * (1.0 - lod);
+    m.normal = normalize(N + vec3(peel.x, 0.0, peel.y) * 0.03);
     // A panel joint is a sealant line a centimetre wide, thinning out with range.
     float aa = max(fwidth(s), 1e-4);
     float seam = (0.5 - abs(fract(s / ${PITCH}) - 0.5)) * ${PITCH};
     float joint = (1.0 - smoothstep(0.005, 0.005 + aa * 1.5, seam)) * min(1.0, 0.012 / aa);
-    float wet = inner ? smoothstep(0.75, 0.2, abs(angle)) : 0.0;
-    float scale = noise2(vec2(angle * 9.0, s * 0.7)) * noise2(vec2(angle * 2.0, s * 3.0));
-    float scuff = smoothstep(0.55, 0.8, noise2(vec2(angle * 14.0, s * 2.3)));
-    m.albedo *= (1.0 - joint * 0.5) * (1.0 - 0.18 * scuff);
-    m.albedo = mix(m.albedo, vec3(0.62, 0.6, 0.52), wet * scale * 0.55);
-    m.albedo = mix(m.albedo, m.albedo * vec3(0.7, 0.66, 0.6), (1.0 - wet) * 0.45 * noise2(vec2(angle * 3.0, s * 0.2)));
-    m.albedo *= 1.0 - 0.3 * smoothstep(0.45, 0.85, noise2(vec2(angle * 1.3 + 3.0, s * 0.11)));
-    m.rough = mix(m.rough, 0.6, scuff * 0.5);
+    float gunk = (1.0 - smoothstep(0.01, 0.05, seam)) * (1.0 - lod) * noise2(vec2(angle * 20.0, s * 3.0));
+    float tide = inner ? smoothstep(0.08, 0.0, abs(abs(angle) - 0.62 - 0.05 * noise2(vec2(s * 0.8, angle)))) : 0.0;
+    float wet = inner ? smoothstep(0.7, 0.45, abs(angle)) : 0.0;
+    float scratch = smoothstep(0.55, 0.95, noise2(vec2(angle * 160.0, s * 0.35))) * (1.0 - lod);
+    float weather = inner ? 0.0 : noise2(vec2(angle * 3.0, s * 0.3));
+    m.albedo *= (1.0 - joint * 0.55) * (1.0 - gunk * 0.25);
+    m.albedo = mix(m.albedo, vec3(0.72, 0.72, 0.66), tide * 0.55);
+    m.albedo = mix(m.albedo, m.albedo * vec3(0.86, 0.88, 0.86), wet * 0.4);
+    m.albedo = mix(m.albedo, vec3(0.74, 0.73, 0.68), weather * 0.35);
+    m.rough = inner ? mix(0.2, 0.07, wet) : 0.42 + weather * 0.2;
+    m.rough = clamp(m.rough + scratch * 0.12 + tide * 0.3 + gunk * 0.3, 0.05, 1.0);
     if (section == S_BELT)
       m.albedo = mix(vec3(0.55, 0.56, 0.55), m.albedo, 0.3);
   }
@@ -543,89 +608,5 @@ void main () {
   // water all the way out there.
   color = mix(color, DEEP * 0.7 * lapGrade(), smoothstep(0.0, -0.6, uEye.y));
   fragColor = vec4(color, 1.0);
-}
-`
-
-/** Bloom: a soft-knee bright pass into the first level, then box halvings. */
-export const downFrag = /* glsl */`${HEAD}
-uniform sampler2D uSource;
-uniform vec2 uTexel;
-uniform vec2 uOut;
-uniform float uKnee;
-out vec4 fragColor;
-
-void main () {
-  vec2 uv = gl_FragCoord.xy * uOut;
-  vec2 o = uTexel * 0.5;
-  vec3 c = (texture(uSource, uv + vec2(-o.x, -o.y)).rgb + texture(uSource, uv + vec2(o.x, -o.y)).rgb
-    + texture(uSource, uv + vec2(-o.x, o.y)).rgb + texture(uSource, uv + vec2(o.x, o.y)).rgb) * 0.25;
-  if (uKnee > 0.0) {
-    // Nothing non-finite may enter the pyramid: one bad pixel blooms a disc.
-    if (any(isnan(c)) || any(isinf(c)))
-      c = vec3(0.0);
-    c = clamp(c, vec3(0.0), vec3(64.0));
-    float b = max(c.r, max(c.g, c.b));
-    c *= smoothstep(uKnee, uKnee * 2.5, b);
-  }
-  fragColor = vec4(c, 1.0);
-}
-`
-
-export const upFrag = /* glsl */`${HEAD}
-uniform sampler2D uSource;
-uniform vec2 uTexel;
-uniform vec2 uOut;
-out vec4 fragColor;
-
-void main () {
-  vec2 uv = gl_FragCoord.xy * uOut;
-  vec2 o = uTexel;
-  vec3 c = texture(uSource, uv).rgb * 4.0;
-  c += (texture(uSource, uv + vec2(o.x, 0.0)).rgb + texture(uSource, uv - vec2(o.x, 0.0)).rgb
-    + texture(uSource, uv + vec2(0.0, o.y)).rgb + texture(uSource, uv - vec2(0.0, o.y)).rgb) * 2.0;
-  c += texture(uSource, uv + o).rgb + texture(uSource, uv - o).rgb
-    + texture(uSource, uv + vec2(o.x, -o.y)).rgb + texture(uSource, uv + vec2(-o.x, o.y)).rgb;
-  fragColor = vec4(c / 16.0, 1.0);
-}
-`
-
-/** The film: exposure, bloom, ACES, and what the warp does to the picture. */
-export const compositeFrag = /* glsl */`${HEAD}
-uniform sampler2D uScene;
-uniform sampler2D uBloom;
-uniform vec2 uResolution;
-uniform float uExposure;
-uniform float uWarp;
-uniform float uTime;
-out vec4 fragColor;
-${ACES}
-
-vec3 tap (vec2 uv) {
-  vec3 c = texture(uScene, uv).rgb;
-  if (any(isnan(c)) || any(isinf(c)))
-    c = vec3(0.0);
-  return clamp(c, vec3(0.0), vec3(64.0)) + texture(uBloom, uv).rgb * 0.22;
-}
-
-void main () {
-  vec2 uv = gl_FragCoord.xy / uResolution;
-  vec2 c = uv - 0.5;
-  float r2 = dot(c, c);
-  float w = uWarp;
-  vec2 bent = 0.5 + c * (1.0 + w * 0.22 * r2 * (1.0 + 0.5 * sin(uTime * 0.31)));
-  vec2 split = c * w * 0.012 * (1.0 + r2 * 4.0);
-  vec3 color = vec3(tap(bent + split).r, tap(bent).g, tap(bent - split).b);
-  vec2 ghost = vec2(sin(uTime * 0.23), cos(uTime * 0.17)) * 0.035 * w;
-  color = mix(color, tap(bent + ghost) * vec3(0.9, 1.0, 1.08), clamp(w * 0.32, 0.0, 0.45));
-  color *= uExposure;
-  color = aces(color);
-  // The print: colour drained toward a cold blue-grey, blacks gone milky, the
-  // corners closing in.
-  float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  color = mix(vec3(luma), color, 0.72) * vec3(0.92, 0.99, 1.0) * 0.93 + vec3(0.014, 0.019, 0.022);
-  color *= 1.0 - smoothstep(0.12, 0.6, r2) * (0.42 + 0.25 * w);
-  float grain = fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 91.7, vec2(12.9898, 78.233))) * 43758.5453);
-  color += (grain - 0.5) * 0.03;
-  fragColor = vec4(pow(max(color, 0.0), vec3(1.0 / 2.2)), 1.0);
 }
 `

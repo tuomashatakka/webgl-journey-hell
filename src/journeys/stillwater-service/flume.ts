@@ -17,6 +17,9 @@ const FLANGE  = 4
 const SEABED  = -8.4
 const WATER_W = 0.55
 
+/** How much wider the water's half-angle is where the channel is lazy and it pools. */
+const WATER_POOL = 0.32
+
 /** Plan cell of the clearance map, metres. */
 const CLEAR_CELL = 0.25
 
@@ -95,7 +98,8 @@ export function buildFlume (gl: WebGL2RenderingContext) {
     })
   }
 
-  // The water: a flat chord across the trough, tilted with the rider.
+  // The water: a flat chord across the trough, tilted with the rider, wider
+  // (deeper) where the channel is slow and the water pools.
   const lift  = route.legs.find(leg => leg.section === SECTION.belt)!
   const water = sweepProfile(route.curve, {
     s0:        0.2,
@@ -104,8 +108,9 @@ export function buildFlume (gl: WebGL2RenderingContext) {
     sectionAt: () => SECTION.fibreglass,
     profile:   s => {
       const bank                = route.bankAt(s)
-      const a                   = [ R * Math.sin(bank - WATER_W), R - R * Math.cos(bank - WATER_W) ]
-      const b                   = [ R * Math.sin(bank + WATER_W), R - R * Math.cos(bank + WATER_W) ]
+      const half                = WATER_W + WATER_POOL * smoothstep(2.6, 1.4, route.speedAt(s))
+      const a                   = [ R * Math.sin(bank - half), R - R * Math.cos(bank - half) ]
+      const b                   = [ R * Math.sin(bank + half), R - R * Math.cos(bank + half) ]
       const pts: ProfilePoint[] = []
       for (let i = 0; i <= 6; i++)
         pts.push([ a[0] + (b[0] - a[0]) * i / 6, a[1] + (b[1] - a[1]) * i / 6 + 0.004 ])

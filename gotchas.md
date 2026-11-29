@@ -33,6 +33,7 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 * **A height field cannot tunnel**, so carve with a per-fragment discard from a signed value in an unused attribute. **A displaced surface cannot make a hole**: holes are fragment discards.
 * **Knee under the exposure.** A luminance cap before the composite is multiplied by the section exposure and then tonemapped; a cap that looks sane in linear reads as a flat cream wall. Cap at about 0.2 * 2^-EV.
 * A rasterizer without a depth buffer draws its rooms in submission order and you see through the walls: geometry renderers request `depth: true`.
+* **Allocating a texture binds it** to whichever unit is active (`createRenderTarget` included). Allocate targets before binding the frame's samplers, or that frame samples an empty texture: the stillwater sky and every reflection went dark on the first frame this way.
 
 ## Verifying
 
