@@ -6,18 +6,18 @@ import type { FrameUniforms } from '𑁦/gl/uniforms'
 
 
 const LOOK_IDENTITY: Look = {
-  exposure:   1,
-  tone:       'none',
-  white:      2.7,
-  contrast:   0,
-  saturation: 1,
-  lift:       [ 0, 0, 0 ],
-  gamma:      [ 1, 1, 1 ],
-  gain:       [ 1, 1, 1 ],
-  bloom:      { threshold: 1, strength: 0, radius: 1 },
-  vignette:   0,
+  exposure:            1,
+  tone:                'none',
+  white:               2.7,
+  contrast:            0,
+  saturation:          1,
+  lift:                [ 0, 0, 0 ],
+  gamma:               [ 1, 1, 1 ],
+  gain:                [ 1, 1, 1 ],
+  bloom:               { threshold: 1, strength: 0, radius: 1 },
+  vignette:            0,
   vignetteAfterEncode: false,
-  grain:      0,
+  grain:               0,
 }
 
 type Vec3 = readonly [ number, number, number ]

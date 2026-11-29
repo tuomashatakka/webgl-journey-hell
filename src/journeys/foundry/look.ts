@@ -12,11 +12,6 @@ import type { EffectSpec } from '𑁦/journey/render'
 import { HASH11 } from '𑁦/glsl/hash'
 
 
-/** uWalk = (cyclicZ, smoothLoop, decay, headRoll); the eye's decay, as foundation.ts decayVis(). */
-function decayVis (walk: readonly number[]): number {
-  return clamp(Math.max(walk[2] * 3.2, (walk[1] - 0.6) * 0.36), 0, 0.85)
-}
-
 /**
  * The lens split of the decay: the red the grade rots toward, lifted at the
  * edges of the frame where the lens has pulled the eye out. It needs the
@@ -24,9 +19,9 @@ function decayVis (walk: readonly number[]): number {
  * torn scanlines (camera.ts), and it runs on the picture after the film.
  */
 const lensSplit: EffectSpec = {
-  name:    'foundry lens split',
-  stage:   'display',
-  enabled: frame => decayVis(vector(frame.custom, 'uWalk', [ 0, 0, 0, 0 ])) > 0.02,
+  name:     'foundry lens split',
+  stage:    'display',
+  enabled:  frame => decayVis(vector(frame.custom, 'uWalk', [ 0, 0, 0, 0 ])) > 0.02,
   fragment: `#version 300 es
 precision highp float;
 in vec2 vUv;
@@ -82,6 +77,11 @@ void main () {
 
 export const foundryEffects: readonly EffectSpec[] = [ lensSplit, scanlines ]
 
+/** uWalk = (cyclicZ, smoothLoop, decay, headRoll); the eye's decay, as foundation.ts decayVis(). */
+function decayVis (walk: readonly number[]): number {
+  return clamp(Math.max(walk[2] * 3.2, (walk[1] - 0.6) * 0.36), 0, 0.85)
+}
+
 /**
  * The tone curve (ACES on 0.9 of the linear picture), the decay and oblivion
  * grades as gains, the gamma, the vignette and the grain. Each is a function of
@@ -102,19 +102,19 @@ export function foundryLook (frame: FrameUniforms): Partial<Look> {
 
   // Oblivion: the fall turns the grade to the red of the pit, and darkens it with depth.
   const t    = 0.45 + 0.35 * deep
-  const dark = 1 - 0.30 * deep
+  const dark = 1 - 0.3 * deep
   const pit  = ob
     ? [ (1 + t * 0.35) * dark, (1 - t * 0.48) * dark, (1 - t * 0.56) * dark ]
     : [ 1, 1, 1 ]
 
   return {
-    exposure: 0.9,
-    tone:     'aces',
-    gain:     [ rot[0] * pit[0], rot[1] * pit[1], rot[2] * pit[2] ] as const,
-    gamma:    [ 2.2, 2.2, 2.2 ] as const,
+    exposure:            0.9,
+    tone:                'aces',
+    gain:                [ rot[0] * pit[0], rot[1] * pit[1], rot[2] * pit[2] ] as const,
+    gamma:               [ 2.2, 2.2, 2.2 ] as const,
     vignette:            0.65 + 0.12 * dec,
     vignetteAfterEncode: true,
-    grain:    0.025 + 0.050 * dec + 0.12 * wrap + 0.04 * clamp(Math.abs(cage[2]) / 40, 0, 1) +
-      ob * 0.10 * clamp(fall[0] / 600, 0, 1),
+    grain:               0.025 + 0.05 * dec + 0.12 * wrap + 0.04 * clamp(Math.abs(cage[2]) / 40, 0, 1) +
+      ob * 0.1 * clamp(fall[0] / 600, 0, 1),
   }
 }
