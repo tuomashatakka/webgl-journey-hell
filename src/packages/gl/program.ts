@@ -16,6 +16,17 @@ import { uploadCustomUniforms } from './uniforms'
 
 let lastFailure: string | null = null
 
+/** One program to build: its stages, and the name it goes by in logs. */
+export type ProgramSpec = readonly [ vertex: string, fragment: string, tag?: string ]
+
+/** A program whose stages have been handed to the driver and not yet waited on. */
+interface PendingProgram {
+  program: WebGLProgram;
+  vs:      WebGLShader;
+  fs:      WebGLShader;
+  tag:     string;
+}
+
 interface LinkedProgram {
   program: WebGLProgram;
   vs:      WebGLShader;
@@ -79,63 +90,72 @@ function gist (log: string): string {
   return line.length > 180 ? `${line.slice(0, 177)}...` : line
 }
 
-/**
- * Compile one stage. A failed compile with a null or empty info log almost
- * always means the context was lost (a reused canvas whose context had been
- * released), not a source error, and it is reported as such.
- */
-function compileShader (gl: AnyGl, type: number, source: string, tag = 'gl'): WebGLShader | null {
-  const shader = gl.createShader(type)
-  if (!shader)
-    return null
-  gl.shaderSource(shader, source)
-  gl.compileShader(shader)
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    const log    = gl.getShaderInfoLog(shader)
-    const reason = gl.isContextLost()
-      ? 'context lost — cannot compile'
-      : log || 'no info log (context likely lost or unavailable)'
-    console.error(`[${tag}] compile error:`, reason)
-    lastFailure = `${tag} ${type === gl.VERTEX_SHADER ? 'vertex' : 'fragment'} shader: ${gist(reason)}`
-    gl.deleteShader(shader)
-    return null
-  }
-  return shader
-}
 
 /**
- * Compile both stages and link them. `position` is bound to attribute 0 before
- * the link, so a GLSL ES 1.00 full-screen pass and a 3.00 one with
- * `layout(location = 0)` can share one quad and one vertex array.
+ * Hand both stages and the link to the driver without asking how it went.
+ * Asking (COMPILE_STATUS, LINK_STATUS) makes the page wait for that one
+ * program; not asking lets a driver with KHR_parallel_shader_compile (enabled
+ * in ./context) work on every program of a renderer at once, and the first
+ * question then waits for the first, while the rest carry on. `position` is
+ * bound to attribute 0 before the link, so a GLSL ES 1.00 full-screen pass and
+ * a 3.00 one with `layout(location = 0)` can share one quad and one vertex array.
  */
-function linkProgram (gl: AnyGl, vertexSource: string, fragmentSource: string, tag = 'gl'): LinkedProgram | null {
-  const vs = compileShader(gl, gl.VERTEX_SHADER, vertexSource, tag)
-  const fs = compileShader(gl, gl.FRAGMENT_SHADER, fragmentSource, tag)
-  if (!vs || !fs) {
-    if (vs)
-      gl.deleteShader(vs)
-    if (fs)
-      gl.deleteShader(fs)
-    return null
-  }
-
+function beginProgram (gl: AnyGl, vertexSource: string, fragmentSource: string, tag: string): PendingProgram | null {
+  const vs      = gl.createShader(gl.VERTEX_SHADER)
+  const fs      = gl.createShader(gl.FRAGMENT_SHADER)
   const program = gl.createProgram()
-  if (!program)
+  if (!vs || !fs || !program) {
+    gl.deleteShader(vs)
+    gl.deleteShader(fs)
+    gl.deleteProgram(program)
     return null
+  }
+  gl.shaderSource(vs, vertexSource)
+  gl.shaderSource(fs, fragmentSource)
+  gl.compileShader(vs)
+  gl.compileShader(fs)
   gl.attachShader(program, vs)
   gl.attachShader(program, fs)
   gl.bindAttribLocation(program, 0, 'position')
   gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+  return { program, vs, fs, tag }
+}
+
+/**
+ * Why a stage failed. A failed compile with a null or empty info log almost
+ * always means the context was lost (a reused canvas whose context had been
+ * released), not a source error, and it is reported as such.
+ */
+function stageFailure (gl: AnyGl, shader: WebGLShader, stage: 'vertex' | 'fragment', tag: string): boolean {
+  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+    return false
+
+  const log    = gl.getShaderInfoLog(shader)
+  const reason = gl.isContextLost()
+    ? 'context lost — cannot compile'
+    : log || 'no info log (context likely lost or unavailable)'
+  console.error(`[${tag}] compile error:`, reason)
+  lastFailure = `${tag} ${stage} shader: ${gist(reason)}`
+  return true
+}
+
+/** Wait for a pending program: linked, or null with the failure noted (takeGlFailure). */
+function finishProgram (gl: AnyGl, pending: PendingProgram): LinkedProgram | null {
+  const { program, vs, fs, tag } = pending
+  if (gl.getProgramParameter(program, gl.LINK_STATUS))
+    return { program, vs, fs }
+
+  // A stage that did not compile is the story; a link error only if both did.
+  const failedStage = stageFailure(gl, vs, 'vertex', tag) || stageFailure(gl, fs, 'fragment', tag)
+  if (!failedStage) {
     const log = gl.getProgramInfoLog(program) || 'no info log'
     console.error(`[${tag}] link error:`, log)
     lastFailure = `${tag} link: ${gist(log)}`
-    gl.deleteProgram(program)
-    gl.deleteShader(vs)
-    gl.deleteShader(fs)
-    return null
   }
-  return { program, vs, fs }
+  gl.deleteProgram(program)
+  gl.deleteShader(vs)
+  gl.deleteShader(fs)
+  return null
 }
 
 export function createGlProgram (
@@ -144,10 +164,35 @@ export function createGlProgram (
   fragmentSource: string,
   tag = 'glProgram',
 ): GlProgram | null {
-  const linked = linkProgram(gl, vertexSource, fragmentSource, tag)
-  if (!linked)
-    return null
+  const pending = beginProgram(gl, vertexSource, fragmentSource, tag)
+  const linked  = pending && finishProgram(gl, pending)
+  return linked && wrapProgram(gl, linked)
+}
 
+/**
+ * Every program a renderer draws with, or null with every one of them released
+ * if any failed — never half a set, and never a leak. All are handed to the
+ * driver before any is waited on, so a driver that compiles in parallel builds
+ * them side by side (see beginProgram).
+ */
+export function createProgramSet<K extends string> (gl: AnyGl, specs: Readonly<Record<K, ProgramSpec>>): Record<K, GlProgram> | null {
+  const keys    = Object.keys(specs) as K[]
+  const pending = keys.map(k => beginProgram(gl, specs[k][0], specs[k][1], specs[k][2] ?? k))
+  const linked  = pending.map(p => p && finishProgram(gl, p))
+  if (linked.some(l => !l)) {
+    for (const l of linked)
+      if (l) {
+        gl.deleteProgram(l.program)
+        gl.deleteShader(l.vs)
+        gl.deleteShader(l.fs)
+      }
+    return null
+  }
+  return Object.fromEntries(keys.map((k, i) => [ k, wrapProgram(gl, linked[i]!) ])) as Record<K, GlProgram>
+}
+
+/** The cached-location wrapper every caller uses. */
+function wrapProgram (gl: AnyGl, linked: LinkedProgram): GlProgram {
   const { program, vs, fs } = linked
 
   const uniformLocs = new Map<string, WebGLUniformLocation | null>()

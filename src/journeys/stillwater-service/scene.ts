@@ -11,7 +11,7 @@
 import { createMaterialArrays, createSkyTexture } from '@wjh/delta/gl'
 import { skyAsset, sunDirection } from '@wjh/delta/manifest'
 import { createMeshBuilder } from '@wjh/geometry/meshBuilder'
-import { createGlProgram } from '@wjh/gl/program'
+import { createProgramSet } from '@wjh/gl/program'
 import type { GlProgram } from '@wjh/gl/program'
 import { createFullscreenQuad, QUAD_VS_300 } from '@wjh/gl/quad'
 import { createMesh } from '@wjh/gl/mesh'
@@ -66,22 +66,19 @@ function makeSea (gl: WebGL2RenderingContext, segments: number) {
 }
 
 export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRenderer | null {
-  const programs = {
-    world:     createGlProgram(gl, worldVert, worldFrag, 'stillwater world'),
-    flume:     createGlProgram(gl, flumeVert, flumeFrag, 'stillwater flume'),
-    sea:       createGlProgram(gl, seaVert, seaFrag, 'stillwater sea'),
-    sky:       createGlProgram(gl, QUAD_VS_300, skyFrag, 'stillwater sky'),
-    down:      createGlProgram(gl, QUAD_VS_300, downFrag, 'stillwater bloom down'),
-    up:        createGlProgram(gl, QUAD_VS_300, upFrag, 'stillwater bloom up'),
-    composite: createGlProgram(gl, QUAD_VS_300, compositeFrag, 'stillwater composite'),
-  }
-  const all = Object.values(programs)
-  if (all.some(p => !p)) {
-    all.forEach(p => p?.dispose())
+  const programs = createProgramSet(gl, {
+    world:     [ worldVert, worldFrag, 'stillwater world' ],
+    flume:     [ flumeVert, flumeFrag, 'stillwater flume' ],
+    sea:       [ seaVert, seaFrag, 'stillwater sea' ],
+    sky:       [ QUAD_VS_300, skyFrag, 'stillwater sky' ],
+    down:      [ QUAD_VS_300, downFrag, 'stillwater bloom down' ],
+    up:        [ QUAD_VS_300, upFrag, 'stillwater bloom up' ],
+    composite: [ QUAD_VS_300, compositeFrag, 'stillwater composite' ],
+  })
+  if (!programs)
     return null
-  }
 
-  const { world, flume, sea, sky, down, up, composite } = programs as Record<keyof typeof programs, GlProgram>
+  const { world, flume, sea, sky, down, up, composite } = programs
 
   const materials = createMaterialArrays(gl)
   const skyMap    = createSkyTexture(gl, SKY)
@@ -296,7 +293,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
       chain.dispose()
       materials.dispose(gl)
       skyMap.dispose(gl)
-      all.forEach(p => p?.dispose())
+      Object.values(programs).forEach(p => p.dispose())
     },
   }
 }

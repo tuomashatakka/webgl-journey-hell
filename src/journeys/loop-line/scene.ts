@@ -35,7 +35,7 @@
 
 import type { JourneyRenderer } from '@wjh/journey/types'
 import { createFullscreenQuad } from '@wjh/gl/quad'
-import { createGlProgram } from '@wjh/gl/program'
+import { createProgramSet } from '@wjh/gl/program'
 import { createPostChain } from '@wjh/gl/targets'
 import type { GlProgram } from '@wjh/gl/program'
 import { invert, lookAt, multiply, perspective } from '@wjh/math/mat4'
@@ -74,23 +74,20 @@ interface Programs {
   compProg:  GlProgram;
 }
 
-/** Every program the scene draws with, or null (all disposed) if any failed to compile. */
+/**
+ * Every program the scene draws with, or null (all disposed) if any failed to
+ * compile. All go to the driver before any is waited on.
+ */
 function createPrograms (gl: WebGL2RenderingContext): Programs | null {
-  const made = {
-    surfProg:  createGlProgram(gl, loopLineVert, loopLineFrag('surface')),
-    wallProg:  createGlProgram(gl, loopLineVert, loopLineFrag('headwall')),
-    waterProg: createGlProgram(gl, loopLineVert, loopLineFrag('water')),
-    skyProg:   createGlProgram(gl, skyVert, skyFrag),
-    downProg:  createGlProgram(gl, postVert, bloomDownFrag),
-    upProg:    createGlProgram(gl, postVert, bloomUpFrag),
-    compProg:  createGlProgram(gl, postVert, compositeFrag),
-  }
-  const all = Object.values(made)
-  if (all.some(p => !p)) {
-    all.forEach(p => p?.dispose())
-    return null
-  }
-  return made as Programs
+  return createProgramSet(gl, {
+    surfProg:  [ loopLineVert, loopLineFrag('surface') ],
+    wallProg:  [ loopLineVert, loopLineFrag('headwall') ],
+    waterProg: [ loopLineVert, loopLineFrag('water') ],
+    skyProg:   [ skyVert, skyFrag ],
+    downProg:  [ postVert, bloomDownFrag ],
+    upProg:    [ postVert, bloomUpFrag ],
+    compProg:  [ postVert, compositeFrag ],
+  })
 }
 
 export function createLoopLineScene (

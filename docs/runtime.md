@@ -65,6 +65,12 @@ scale is not a constant (`src/packages/quality`):
   marched for. About eight copies of `map()`, and three times the frame rate.
   Anything else builds the full shader and falls back to `LITE` if its compiler
   refuses.
+* **Programs compile side by side.** Every program a renderer draws with is
+  handed to the driver before any is waited on (`createProgramSet` in
+  `src/packages/gl`, with `KHR_parallel_shader_compile` enabled on every
+  context), so a driver that compiles in parallel builds the scenic route's
+  twenty-five at once instead of one after another; a set that fails leaves
+  none of them behind.
 * **A shader that will not compile says so.** The loading bar shows the
   compiler's own first line (`src/packages/gl`'s `takeGlFailure`), selectable, so a phone
   with no console can still say what went wrong.
