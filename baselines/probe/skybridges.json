@@ -1,0 +1,130 @@
+[
+  {
+    "t": 0,
+    "label": "SECTION 1: DAWN APPROACH",
+    "mean": 147.1,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 8,
+    "label": "SECTION 1: DAWN APPROACH",
+    "mean": 151.9,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 16,
+    "label": "SECTION 2: THE INTERCHANGE",
+    "mean": 167.3,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 24,
+    "label": "SECTION 3: THE CURTAIN WALL",
+    "mean": 155.5,
+    "dark": 0,
+    "blown": 0.0001,
+    "uniforms": {}
+  },
+  {
+    "t": 32,
+    "label": "SECTION 3: THE CURTAIN WALL",
+    "mean": 143.9,
+    "dark": 0,
+    "blown": 0.0001,
+    "uniforms": {}
+  },
+  {
+    "t": 40,
+    "label": "SECTION 4: THE WIRE",
+    "mean": 117.3,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 48,
+    "label": "SECTION 5: THE GLASS LINE",
+    "mean": 126,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 56,
+    "label": "SECTION 5: THE GLASS LINE",
+    "mean": 83.6,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 64,
+    "label": "SECTION 6: THE CANYON",
+    "mean": 136.1,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 72,
+    "label": "SECTION 7: FROST GALLERY",
+    "mean": 151,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 80,
+    "label": "SECTION 7: FROST GALLERY",
+    "mean": 153.2,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 88,
+    "label": "SECTION 8: NIGHT HELIX",
+    "mean": 72.5,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 96,
+    "label": "SECTION 9: THE CROWN",
+    "mean": 167.2,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 104,
+    "label": "SECTION 9: THE CROWN",
+    "mean": 138.1,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 112,
+    "label": "SECTION 1: DAWN APPROACH",
+    "mean": 151.9,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 120,
+    "label": "SECTION 2: THE INTERCHANGE",
+    "mean": 161,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  }
+]

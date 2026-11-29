@@ -1,0 +1,134 @@
+// The contract every journey keeps, checked for all of them at once.
+//
+// Each journey's own tests check its route; these check what the engine, the
+// transport and the broadcast rely on, the same way for every journey:
+// structural marks that stay in range and only move forward, a signal that
+// only ever goes, a seek that is a pure function of time, uniforms the shaders
+// actually declare, and a catalog that agrees with the code. Every journey is
+// walked from zero to past the point where its signal has gone, at the seek's
+// own timestep.
+
+import { describe, expect, test } from 'bun:test'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import path from 'node:path'
+import { seekSimulation } from '@wjh/journey/seek'
+import { JOURNEYS } from './catalog'
+import { loadJourney } from './load'
+
+
+const DT       = 1 / 20
+const PAST_END = 60
+const LIMIT    = 1200
+
+/**
+ * Contract breaches that are known and scheduled (docs/refactor-plan.md, the
+ * track and the ending clock). An entry here is a debt, not a licence: delete
+ * it when the journey is fixed, and the test then holds the fix.
+ */
+const KNOWN = {
+  liminal:    [ 'section' ],
+  switchback: [ 'section' ],
+  stairwell:  [ 'section' ],
+}
+
+/** Uniforms a journey's soundtrack reads from the frame's map and no shader does. */
+const AUDIO_ONLY = {
+  stairwell: [ 'uSeam' ],
+}
+
+const DEFINITIONS = await Promise.all(JOURNEYS.map(async meta => [ meta, await loadJourney(meta.slug) ]))
+
+function glslText (dir) {
+  return readdirSync(dir).flatMap(name => {
+    const full = path.join(dir, name)
+    if (statSync(full).isDirectory())
+      return glslText(full)
+    return name.endsWith('.ts') ? [ readFileSync(full, 'utf8') ] : []
+  })
+    .join('\n')
+}
+
+/** Walk a journey to past its ending; the contract breaches seen, by kind. */
+function walk (definition) {
+  const sim      = definition.createSimulation?.() ?? null
+  const breaches = new Set()
+  let prev       = null
+  let ended      = null
+  for (let i = 1; i * DT <= LIMIT; i++) {
+    const t = i * DT
+    sim?.step(DT, t)
+
+    const m = sim?.marks?.() ?? definition.marksAt?.(t)
+    if (!m)
+      break
+    if (!Number.isInteger(m.section) || m.section < 0 || m.section >= m.sectionCount)
+      breaches.add('section')
+    if (!(m.progress >= 0 && m.progress <= 1))
+      breaches.add('progress')
+    if (prev && m.loop < prev.loop)
+      breaches.add('loop backwards')
+    if (prev && m.loop > prev.loop + 1)
+      breaches.add('loop')
+    if (prev && (m.signalAge ?? 0) < (prev.signalAge ?? 0))
+      breaches.add('signal backwards')
+    if (prev?.terminal && !m.terminal)
+      breaches.add('terminal')
+    if (ended === null && (m.signalAge ?? 0) > 0)
+      ended = t
+    if (ended !== null && t > ended + PAST_END)
+      break
+    prev = m
+  }
+  return { breaches: [ ...breaches ].sort(), ended }
+}
+
+describe('the catalog', () => {
+  test('lists every journey folder once, in the order of its loaders', () => {
+    const folders = readdirSync(import.meta.dir, { withFileTypes: true })
+      .filter(e => e.isDirectory())
+      .map(e => e.name)
+      .sort()
+    expect(JOURNEYS.map(j => j.slug).sort()).toEqual(folders)
+  })
+
+  for (const [ meta, definition ] of DEFINITIONS)
+    test(`${meta.slug}: the definition carries this meta`, () => {
+      expect(definition?.meta).toBe(meta)
+    })
+})
+
+for (const [ meta, definition ] of DEFINITIONS)
+  describe(meta.slug, () => {
+    test('marks stay in range and move forward, and the signal goes', () => {
+      const { breaches, ended } = walk(definition)
+      expect(ended).not.toBeNull()
+      expect(breaches).toEqual(KNOWN[meta.slug] ?? [])
+    })
+
+    test('a seek is a pure function of time', () => {
+      if (!definition.createSimulation)
+        return
+      for (const t of [ 7.3, 61.25 ]) {
+        const a = definition.createSimulation()
+        const b = definition.createSimulation()
+        seekSimulation(a, t, 1 / 60)
+        seekSimulation(b, t, 1 / 60)
+        expect(JSON.stringify(b.uniforms())).toBe(JSON.stringify(a.uniforms()))
+        expect(b.label?.()).toBe(a.label?.())
+      }
+    })
+
+    // A raymarched journey uploads its simulation's map as it is; a rasterized
+    // one reads it on the CPU (cameras, matrices), so only the first is held to
+    // what its shaders declare.
+    test('every uniform a raymarcher uploads is declared by a shader', () => {
+      if (!definition.createSimulation || definition.renderer.attributes?.depth)
+        return
+      const declared = new Set([ ...glslText(path.join(import.meta.dir, meta.slug)).matchAll(/uniform\s+\w+\s+(\w+)/g) ].map(m => m[1]))
+      const sim      = definition.createSimulation()
+      seekSimulation(sim, 30, DT)
+
+      const extra = AUDIO_ONLY[meta.slug] ?? []
+      expect(Object.keys(sim.uniforms()).filter(name => !declared.has(name) && !extra.includes(name))).toEqual([])
+    })
+  })

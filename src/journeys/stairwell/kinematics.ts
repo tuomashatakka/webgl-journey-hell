@@ -306,7 +306,6 @@ export function createStairwellSimulation (): JourneySimulation {
         uNextSection:     state.nextSection,
         uFarSection:      state.farSection,
         uLoop:            state.loop,
-        uLoopProgress:    state.loopProgress,
         uRupture:         state.rupture,
         uDecay:           state.decay,
         uPurgatory:       state.purgatory,

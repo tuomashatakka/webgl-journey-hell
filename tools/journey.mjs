@@ -12,6 +12,8 @@
 //   shot   natatorium --t=30 --out=/tmp/a.png
 //   film   natatorium --from=26 --to=34 --step=0.5 --out=/tmp/film
 //   probe  natatorium --from=0 --to=60 --step=2 [--json]
+//   probe  natatorium --bare --check     # against baselines/probe/natatorium.json; exit 1 on any change
+//   probe  natatorium --bare --update    # rewrite that baseline
 //   scan   natatorium --from=0 --to=60 --step=0.25 [--top=15]
 //   uv     natatorium --t=30
 //   hud    natatorium --from=0 --to=60 --step=2
@@ -46,7 +48,7 @@
 
 import { chromium } from 'playwright-core'
 
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
 import path from 'node:path'
 
@@ -330,10 +332,11 @@ async function cmdFilm (page, journey, opts) {
 }
 
 async function cmdProbe (page, journey, opts) {
-  const from = num(opts.from, 0)
-  const to   = num(opts.to, 60)
-  const step = num(opts.step, 2)
-  const rows = []
+  const range = opts.check || opts.update ? CONFIG.tools.probe : {}
+  const from  = num(opts.from, range.from ?? 0)
+  const to    = num(opts.to, range.to ?? 60)
+  const step  = num(opts.step, range.step ?? 2)
+  const rows  = []
 
   for (const t of instants(from, to, step)) {
     const dbg = await seek(page, journey, t, opts)
@@ -346,6 +349,8 @@ async function cmdProbe (page, journey, opts) {
       uniforms: dbg.uniforms })
   }
 
+  if (opts.check || opts.update)
+    return probeBaseline(journey, rows, opts)
   if (opts.json) {
     console.log(JSON.stringify(rows, null, 2))
     return
@@ -354,6 +359,55 @@ async function cmdProbe (page, journey, opts) {
   for (const r of rows)
     console.log(`${String(r.t).padStart(5)}  ${r.label.padEnd(22)} ${String(r.mean).padStart(6)} ` +
                 `${String(r.dark).padStart(6)} ${String(r.blown).padStart(6)}`)
+}
+
+/**
+ * The committed baseline: `--update` rewrites it, `--check` prints each row
+ * that moved — which statistics, which uniforms, the label — and exits 1. A
+ * refactor is a run with nothing printed. Compare like with like: the
+ * baselines are SwiftShader's, taken under --bare.
+ */
+async function probeBaseline (journey, rows, opts) {
+  const file = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'baselines', 'probe', `${journey}.json`)
+  if (opts.update) {
+    await mkdir(path.dirname(file), { recursive: true })
+    await writeFile(file, `${JSON.stringify(rows, null, 2)}\n`)
+    console.log(`${journey}: ${rows.length} rows -> baselines/probe/${journey}.json`)
+    return
+  }
+
+  const was   = JSON.parse(await readFile(file, 'utf8'))
+  let changed = 0
+  for (const row of rows) {
+    const old = was.find(r => r.t === row.t)
+    const why = probeDiff(old, row)
+    if (!why.length)
+      continue
+    changed += 1
+    console.log(`  t=${String(row.t).padStart(6)}  ${why.join('  ')}`)
+  }
+  console.log(changed ? `${journey}: ${changed} of ${rows.length} rows changed` : `${journey}: all ${rows.length} rows identical`)
+  process.exitCode = changed ? 1 : process.exitCode
+}
+
+function probeDiff (old, row) {
+  if (!old)
+    return [ 'not in the baseline' ]
+
+  const why = []
+  if (old.label !== row.label)
+    why.push(`label "${old.label}" -> "${row.label}"`)
+  for (const k of [ 'mean', 'dark', 'blown' ])
+    if (old[k] !== row[k])
+      why.push(`${k} ${old[k]} -> ${row[k]}`)
+
+  const keys  = [ ...new Set([ ...Object.keys(old.uniforms ?? {}), ...Object.keys(row.uniforms ?? {}) ]) ]
+  const moved = keys.filter(k => JSON.stringify(old.uniforms?.[k]) !== JSON.stringify(row.uniforms?.[k]))
+  if (moved.length)
+    why.push(`uniforms ${moved.join(',')}`)
+  if (!why.length && JSON.stringify(Object.keys(old.uniforms ?? {})) !== JSON.stringify(Object.keys(row.uniforms ?? {})))
+    why.push('uniform order')
+  return why
 }
 
 /**

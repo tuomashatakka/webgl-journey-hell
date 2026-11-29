@@ -1,0 +1,338 @@
+[
+  {
+    "t": 0,
+    "label": "LOOP 1 · I · THE SPILLWAY THRESHOLD",
+    "mean": 119.8,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {
+      "uPlayerZ": 0,
+      "uSection": 0,
+      "uSectionProgress": 0,
+      "uSeam": 1,
+      "uPrevSection": 5,
+      "uNextSection": 1,
+      "uFarSection": 2,
+      "uLoop": 0,
+      "uRupture": 0,
+      "uDecay": 0,
+      "uPurgatory": 0,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 8,
+    "label": "LOOP 1 · I · THE SPILLWAY THRESHOLD",
+    "mean": 66,
+    "dark": 0,
+    "blown": 0.0002,
+    "uniforms": {
+      "uPlayerZ": 49.5999999999995,
+      "uSection": 0,
+      "uSectionProgress": 0.7085714285714214,
+      "uSeam": 0,
+      "uPrevSection": 5,
+      "uNextSection": 1,
+      "uFarSection": 2,
+      "uLoop": 0,
+      "uRupture": 0,
+      "uDecay": 0,
+      "uPurgatory": 0,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 16,
+    "label": "LOOP 1 · II · PROTEAN WEATHER BRIDGE",
+    "mean": 112.4,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {
+      "uPlayerZ": 89.70990085145252,
+      "uSection": 1,
+      "uSectionProgress": 0.23188118648767667,
+      "uSeam": 0,
+      "uPrevSection": 0,
+      "uNextSection": 2,
+      "uFarSection": 3,
+      "uLoop": 0,
+      "uRupture": 0,
+      "uDecay": 0,
+      "uPurgatory": 0,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 24,
+    "label": "LOOP 1 · II · PROTEAN WEATHER BRIDGE",
+    "mean": 89.6,
+    "dark": 0,
+    "blown": 0.0004,
+    "uniforms": {
+      "uPlayerZ": 123.30990085144924,
+      "uSection": 1,
+      "uSectionProgress": 0.627175304134697,
+      "uSeam": 0,
+      "uPrevSection": 0,
+      "uNextSection": 2,
+      "uFarSection": 3,
+      "uLoop": 0,
+      "uRupture": 0,
+      "uDecay": 0,
+      "uPurgatory": 0,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 32,
+    "label": "LOOP 1 · II · PROTEAN WEATHER BRIDGE",
+    "mean": 99.8,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {
+      "uPlayerZ": 154.9208858842894,
+      "uSection": 1,
+      "uSectionProgress": 0.9990692456975222,
+      "uSeam": 0.9997695420961953,
+      "uPrevSection": 0,
+      "uNextSection": 2,
+      "uFarSection": 3,
+      "uLoop": 0,
+      "uRupture": 0,
+      "uDecay": 0,
+      "uPurgatory": 0,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 40,
+    "label": "LOOP 1 · III · THE TURBINE CANYON",
+    "mean": 87.7,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {
+      "uPlayerZ": 193.9756063763733,
+      "uSection": 2,
+      "uSectionProgress": 0.48719507970466613,
+      "uSeam": 0,
+      "uPrevSection": 1,
+      "uNextSection": 3,
+      "uFarSection": 4,
+      "uLoop": 0,
+      "uRupture": 0,
+      "uDecay": 0,
+      "uPurgatory": 0,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 48,
+    "label": "LOOP 1 · IV · CONVEYOR ESCARPMENT",
+    "mean": 75.8,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {
+      "uPlayerZ": 235.22276466409332,
+      "uSection": 3,
+      "uSectionProgress": 0.0024751629343702083,
+      "uSeam": 0.9981923983670893,
+      "uPrevSection": 2,
+      "uNextSection": 4,
+      "uFarSection": 5,
+      "uLoop": 0,
+      "uRupture": 0,
+      "uDecay": 0,
+      "uPurgatory": 0,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 56,
+    "label": "LOOP 1 · IV · CONVEYOR ESCARPMENT",
+    "mean": 54.2,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {
+      "uPlayerZ": 273.808690891171,
+      "uSection": 3,
+      "uSectionProgress": 0.4312076765685668,
+      "uSeam": 0,
+      "uPrevSection": 2,
+      "uNextSection": 4,
+      "uFarSection": 5,
+      "uLoop": 0,
+      "uRupture": 0,
+      "uDecay": 0,
+      "uPurgatory": 0,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 64,
+    "label": "LOOP 1 · IV · CONVEYOR ESCARPMENT",
+    "mean": 61.8,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {
+      "uPlayerZ": 313.7232983261312,
+      "uSection": 3,
+      "uSectionProgress": 0.8747033147347912,
+      "uSeam": 0,
+      "uPrevSection": 2,
+      "uNextSection": 4,
+      "uFarSection": 5,
+      "uLoop": 0,
+      "uRupture": 0,
+      "uDecay": 0,
+      "uPurgatory": 0,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 72,
+    "label": "LOOP 1 · V · THE COOLING FIELD",
+    "mean": 115.1,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {
+      "uPlayerZ": 348.2246264790813,
+      "uSection": 4,
+      "uSectionProgress": 0.2732308997538974,
+      "uSeam": 0,
+      "uPrevSection": 3,
+      "uNextSection": 5,
+      "uFarSection": 0,
+      "uLoop": 0,
+      "uRupture": 0,
+      "uDecay": 0,
+      "uPurgatory": 0,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 80,
+    "label": "LOOP 1 · V · THE COOLING FIELD",
+    "mean": 87.2,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {
+      "uPlayerZ": 385.0246264790751,
+      "uSection": 4,
+      "uSectionProgress": 0.7061720762244129,
+      "uSeam": 0,
+      "uPrevSection": 3,
+      "uNextSection": 5,
+      "uFarSection": 0,
+      "uLoop": 0,
+      "uRupture": 0,
+      "uDecay": 0,
+      "uPurgatory": 0,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 88,
+    "label": "LOOP 1 · VI · THE SHEAR HORIZON",
+    "mean": 31.4,
+    "dark": 0,
+    "blown": 0.0001,
+    "uniforms": {
+      "uPlayerZ": 417.84386184371203,
+      "uSection": 5,
+      "uSectionProgress": 0.08715402048568927,
+      "uSeam": 0.04526609064437881,
+      "uPrevSection": 4,
+      "uNextSection": 0,
+      "uFarSection": 1,
+      "uLoop": 0,
+      "uRupture": 0.028052642964238483,
+      "uDecay": 0.08415792889271545,
+      "uPurgatory": 0.01535882202292057,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 96,
+    "label": "LOOP 1 · VI · THE SHEAR HORIZON",
+    "mean": 32.5,
+    "dark": 0,
+    "blown": 0.0003,
+    "uniforms": {
+      "uPlayerZ": 450.42659570950815,
+      "uSection": 5,
+      "uSectionProgress": 0.44918439677231276,
+      "uSeam": 0,
+      "uPrevSection": 4,
+      "uNextSection": 0,
+      "uFarSection": 1,
+      "uLoop": 0,
+      "uRupture": 0.16879959345850695,
+      "uDecay": 0.5063987803755209,
+      "uPurgatory": 0.09241777741853256,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 104,
+    "label": "LOOP 1 · VI · THE SHEAR HORIZON",
+    "mean": 45.7,
+    "dark": 0,
+    "blown": 0.0029,
+    "uniforms": {
+      "uPlayerZ": 483.2265957095056,
+      "uSection": 5,
+      "uSectionProgress": 0.813628841216729,
+      "uSeam": 0,
+      "uPrevSection": 4,
+      "uNextSection": 0,
+      "uFarSection": 1,
+      "uLoop": 0,
+      "uRupture": 0.30834472319179995,
+      "uDecay": 0.9250341695753999,
+      "uPurgatory": 0.16881873594751046,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 112,
+    "label": "LOOP 2 · I · THE SPILLWAY THRESHOLD",
+    "mean": 116,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {
+      "uPlayerZ": 516.0628483615735,
+      "uSection": 0,
+      "uSectionProgress": 0.22946926230819306,
+      "uSeam": 0,
+      "uPrevSection": 5,
+      "uNextSection": 1,
+      "uFarSection": 2,
+      "uLoop": 1,
+      "uRupture": 0.3333333333333333,
+      "uDecay": 1,
+      "uPurgatory": 0.1825,
+      "uFinale": 0
+    }
+  },
+  {
+    "t": 120,
+    "label": "LOOP 2 · I · THE SPILLWAY THRESHOLD",
+    "mean": 85.3,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {
+      "uPlayerZ": 565.1730159820407,
+      "uSection": 0,
+      "uSectionProgress": 0.9310430854577249,
+      "uSeam": 0.44559857768283817,
+      "uPrevSection": 5,
+      "uNextSection": 1,
+      "uFarSection": 2,
+      "uLoop": 1,
+      "uRupture": 0.3333333333333333,
+      "uDecay": 1,
+      "uPurgatory": 0.1825,
+      "uFinale": 0
+    }
+  }
+]

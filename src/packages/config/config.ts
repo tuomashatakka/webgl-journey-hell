@@ -429,6 +429,14 @@ export const CONFIG = {
     defaultWidth:  320,
     defaultHeight: 200,
 
+    /**
+     * The committed probe baseline for each journey (`baselines/probe/<slug>.json`):
+     * the instants `journey.mjs probe <slug> --bare --check` compares against.
+     * 0–120 s every 8 s reaches every journey's first sections; a journey whose
+     * ending matters to a change is probed across it by hand as well.
+     */
+    probe: { from: 0, to: 120, step: 8 },
+
     /** The DOM overlays `journey.mjs hud` measures. */
     hudIds: [ 'back-btn', 'fullscreen-btn', 'audio-btn', 'settings-btn', 'fps-display' ],
 
