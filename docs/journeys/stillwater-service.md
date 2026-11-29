@@ -150,10 +150,10 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   surface in the tube is continuous; the exposure opens by up to 1.7x over the
   10 m before the tube and closes over the 10 m after it, by route position.
   Non-finite values are dropped before the bloom.
-* **Frame**: HDR scene with MSAA by tier, a bloom pyramid, ACES, then the
-  print (colour drained 30 % toward a grey-green, blacks lifted to milk, a
-  heavier vignette, grain at 3 %) and the warp's image effects; the shared
-  CRT pass and signal loss follow.
+* **Frame**: HDR scene with MSAA by tier, a bloom pyramid, the warp's image
+  effects, ACES, then the print (colour drained 30 % toward a grey-green,
+  blacks lifted to milk, a heavier vignette, grain at 3 %); the shared CRT
+  pass and signal loss follow.
 
 ## Verification
 
