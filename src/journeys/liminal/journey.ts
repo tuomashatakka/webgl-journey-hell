@@ -1,15 +1,21 @@
 // The journey, declared once: its page and the bare harness both run this.
 
 import { defineJourney } from '𑁦/journey/definition'
+import { raymarch } from '𑁦/journey/render'
 import { createLiminalAudio } from './audio'
 import { createLiminalSimulation } from './kinematics'
-import { LIMINAL_BUILDS, createLiminalRenderer } from './renderer'
+import { liminalLens, liminalLook, liminalScreen } from './look'
+import { LIMINAL_BUILDS } from './shaders'
 import meta from './meta'
 
 
 const liminal = defineJourney({
   meta,
-  render:           { builds: LIMINAL_BUILDS, mobileFrom: 1, hdr: false, create: createLiminalRenderer },
+  render:           raymarch(LIMINAL_BUILDS[0], {
+    lite:    LIMINAL_BUILDS.slice(1),
+    effects: [ liminalLens, liminalScreen ],
+    look:    liminalLook,
+  }),
   createAudio:      createLiminalAudio,
   createSimulation: createLiminalSimulation,
 })

@@ -644,6 +644,12 @@ export const shadingGlsl = `    // Standard Normal Calculation
             }
         }
 
+        // A float target keeps what an 8-bit one clamped away: a NaN or an Inf from
+        // a grazing march (black before, a white block once blurred) is nothing.
+        if (any(isnan(col)) || any(isinf(col))) col = vec3(0.0);
+
+        // Where the device has no float targets the scene is 8-bit and encoded.
+        if (uEncode > 0.5) col = postEncode(col);
         gl_FragColor = vec4(col, t);
     }
 `

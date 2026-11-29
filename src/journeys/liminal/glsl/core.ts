@@ -1,20 +1,19 @@
 import { SMIN } from '𑁦/glsl/sdf'
 import { LOD } from '𑁦/glsl/lod'
+import { POST_ENCODE } from '𑁦/glsl/post'
 
 
 export const coreGlsl = `
-    #ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
-    #else
-    precision mediump float;
-    #endif
     uniform vec2 iResolution;
     uniform float iTime;
     uniform float uIteration;
     uniform vec2 uPointer;
     uniform float uPlayerZ;
     uniform float uHeavy;
+    uniform float uEncode;
 ${LOD}
+${POST_ENCODE}
 
     // LITE is the phone build (and the fallback wherever the full one will
     // not compile). Phone compilers inline every call and unroll every short
