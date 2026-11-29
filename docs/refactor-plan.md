@@ -4,6 +4,22 @@ A proposal, written against `01a6ca3` (2026-11-29). Nothing in it is built yet. 
 
 How the numbers were taken: line counts from the tree; GLSL counts from every exported shader string assembled under bun (95 strings, 72 distinct programs, 30,962 assembled lines) and scanned for function definitions, call sites and loops; seek timings from replaying each simulation under bun on a container CPU; probe timings against the bare harness on SwiftShader. Container GPU timings are not used anywhere (`gotchas.md`, "a container's software GL pays for the shader's size").
 
+## Status (2026-11-29, end of the first implementation run)
+
+Decisions taken: snapshot seeks may re-baseline `?t=` once; post constants are unified; the film archive is in Git LFS; the broadcast runs in the order below, and moves on only when the viewer takes the offer.
+
+**Built**
+
+* Phase 0: held-page probes (`__harnessSeek`, ~13× faster), committed probe baselines with `probe --check/--update`, `tools/shader-digest.ts` with `baselines/shaders.json`, the contract test over all ten journeys (nothing excused), `?tier=` and `?lod=`.
+* One interface: `meta.ts` per journey carried by the definition, `src/journeys/catalog.ts` and `load.ts` (each journey its own chunk), one `src/app/journeys/[slug]/page.tsx`; the lite-build chain generic (`firstThatLinks`, liminal on it); every frame carries pointer, heavy, lod and quality on every path; marks in range everywhere, the orchard terminal, the switchback's speed in `detail()`.
+* The broadcast: `/broadcast` and channel 00 on the index; `@wjh/journey/tuneIn`; the offer, the seam, the carried sound (`docs/runtime.md`). One programme on the canvas at a time; the next one's code and simulation are prefetched while the offer is up.
+* Performance: GPU-name tiering (`@wjh/quality/gpu`), lite builds on any tier-0 GPU, a 30 fps default at tier 0, `powerPreference`; programs compiled side by side (`createProgramSet`, `KHR_parallel_shader_compile`); the quality ladder below the resolution floor (`lod`, `@wjh/glsl/lod`) in every raymarcher; liminal's post skipping zero-strength taps; shadow maps sized by tier.
+* Shaders: `@wjh/glsl/post` (one luma, vignette, white point and grain, used by the four single-pass journeys), `@wjh/glsl/march` (normal and AO generators, byte for byte at five sites).
+* Fixes from section 1: all but #9 (the foundry's unread `uHeavy` and its substep cap).
+* Tooling: CI builds, runs the geometry invariants and compiles every journey as a tier-0 device; the archive's GIFs are LFS objects.
+
+**Still to do**, in the order this plan would take them: the engine-owned scene target with the CRT pass upscaling from it (§7 #3), light builds for the five raymarchers without one (§7 #2), the shared track and ending clock and typed uniforms (§3), the chunk resolver and `builds()` (§4 S1–S3), the scene kit and the remaining audio helpers (§5), the per-journey distance-function cuts (§7 #4), constant-time seeks (§7 #8), KTX2 textures (§7 #9), and the `wjh` CLI, GLSL lint, evals mode, sweep inspector and harness dev mode (§6).
+
 ## Where the code is
 
 | area | lines | note |

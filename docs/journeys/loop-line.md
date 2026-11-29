@@ -112,6 +112,9 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
 * Every Δ map is used: colour, normal (with a derivative-built tangent frame),
   roughness (GGX), displacement (parallax occlusion close up), AO (on indirect
   light only), metalness.
+* Weather on the steel left outside: the running tunnel's cast-iron rings are
+  riveted plate, the cut's overbridge girders, the depot shed's frames and the
+  turnback's plate deck are rusted plate, the city's roof tanks weathered planks.
 * 24 lamps per draw — the bay's nearest to the camera, lamps ahead counted
   nearer than lamps behind — plus the headlight, plus sky irradiance from the
   map's mip chain and the map's own sun where the bay is open.

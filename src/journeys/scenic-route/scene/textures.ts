@@ -1,7 +1,7 @@
 import type { Route } from '../course'
 import { createRenderTarget, sceneFormat } from '@wjh/gl/targets'
 
-import { SKY_W, SKY_H, BANK_TEX_W, SHADOW_SIZE } from './shared'
+import { SKY_W, SKY_H, BANK_TEX_W } from './shared'
 
 /** The bank LUT, the sky LUT target and the sun's shadow map. */
 export function createTargets (gl: WebGL2RenderingContext, route: Route) {
@@ -29,10 +29,9 @@ export function createTargets (gl: WebGL2RenderingContext, route: Route) {
 
   // --- the shadow map --------------------------------------------------------
   // A depth texture with hardware compare, LINEAR so the compare is bilinear.
+  // Its storage is sized by the frame's tier (sizeShadowMap), before first use.
   const shadowTex = gl.createTexture()
   gl.bindTexture(gl.TEXTURE_2D, shadowTex)
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0,
-                gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
@@ -48,4 +47,10 @@ export function createTargets (gl: WebGL2RenderingContext, route: Route) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null)
 
   return { bankTex, skyTarget, skyTex, shadowTex, shadowFbo }
+}
+
+/** Give the shadow map `size`² texels of storage; its framebuffer keeps it attached. */
+export function sizeShadowMap (gl: WebGL2RenderingContext, tex: WebGLTexture, size: number): void {
+  gl.bindTexture(gl.TEXTURE_2D, tex)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, size, size, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)
 }

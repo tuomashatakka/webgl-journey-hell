@@ -1,3 +1,6 @@
+import { normalTetra, occlusion } from '@wjh/glsl/march'
+
+
 export const dispatchGlsl = `  // --- dispatch ------------------------------------------------------------
   float stageSDF(vec3 p, float id) {
     if (id < 1.5)  return sdNursery(p);
@@ -67,22 +70,7 @@ export const dispatchGlsl = `  // --- dispatch ---------------------------------
     return smax(d, -aisleSD(pa), 0.35);
   }
 
-  vec3 calcNormal(vec3 p, float t) {
-    vec2 e = vec2(1.0, -1.0) * (0.0009 + 0.0012 * t);
-    return normalize(
-      e.xyy * mapScene(p + e.xyy) +
-      e.yyx * mapScene(p + e.yyx) +
-      e.yxy * mapScene(p + e.yxy) +
-      e.xxx * mapScene(p + e.xxx));
-  }
+  ${normalTetra({ map: 'mapScene', eps: '0.0009 + 0.0012 * t' })}
 
-  float calcAO(vec3 p, vec3 n) {
-    float occ = 0.0, sca = 1.0;
-    for (int i = 0; i < 4; i++) {
-      float h = 0.02 + 0.14 * float(i);
-      occ += (h - mapScene(p + n * h)) * sca;
-      sca *= 0.72;
-    }
-    return clamp(1.0 - 1.6 * occ, 0.0, 1.0);
-  }
+  ${occlusion({ map: 'mapScene', taps: 4, first: '0.02', spacing: '0.14', falloff: '0.72', gain: '1.6' })}
 `

@@ -14,8 +14,10 @@
     "./urls": "./urls.ts"
   },
   "dependencies": {
+    "@wjh/config": "workspace:*",
     "@wjh/gl": "workspace:*",
     "@wjh/glsl": "workspace:*",
+    "@wjh/quality": "workspace:*",
     "@wjh/web": "workspace:*"
   },
   "license": "CC0-1.0",

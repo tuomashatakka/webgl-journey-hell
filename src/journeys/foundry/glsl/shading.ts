@@ -44,14 +44,16 @@ export const shadingGlsl = /* glsl */`
   /** Which Δ layer a material is, in hall sec, facing n. */
   float layerFor(float m, float sec, vec3 n) {
     if (m < 0.5) {
-      if (n.y > 0.7) return sec < 0.5 || abs(sec - 3.0) < 0.5 ? MAT_FLOOR : MAT_STEEL;
+      // Floors: tile in the loading bay and the coolant tier, walkway grating
+      // over the machines everywhere else.
+      if (n.y > 0.7) return sec < 0.5 || abs(sec - 3.0) < 0.5 ? MAT_FLOOR : MAT_GRATE;
       if (n.y < -0.7) return MAT_CONCRETE;
       if (sec < 0.5) return MAT_BRICK;
       if (sec < 1.5) return MAT_PANEL;
       if (sec < 2.5) return MAT_CONCRETE;
       if (sec < 3.5) return MAT_TILE;
       if (sec < 4.5) return MAT_CORRUGATED;
-      if (sec < 5.5) return MAT_STEEL;
+      if (sec < 5.5) return MAT_RIVETED;   // the brake run: riveted plate
       return MAT_BRICK;
     }
     if (m < 1.5) return MAT_HAZARD;

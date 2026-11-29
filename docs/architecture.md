@@ -26,7 +26,7 @@ src/packages/*    generic engine code, one workspace package per concern   (no R
 | `@wjh/math` | `scalar` (clamp, mix, smoothstep, hash1), `rng` (mulberry32, hash2), `mat4`, `arrays` |
 | `@wjh/geometry` | `curve` (closed Catmull-Rom, arc-length LUT, transported frames), `sweep` (profile sweeps), `meshBuilder` (CPU mesh + pre-fracturing) |
 | `@wjh/gl` | `context`, `program`, `quad`, `shaderQuad`, `targets` (+ post chain), `texture`, `uniforms`, `mesh` (VAO/VBO), `crtPass` |
-| `@wjh/glsl` | shared GLSL source: `hash`, `noise`, `sdf`, `color` |
+| `@wjh/glsl` | shared GLSL source: `hash`, `noise`, `sdf`, `color`, `lod` (the quality ladder: `uLod`, `lodSteps`), `march` (generators for a journey's normal and ambient occlusion around its own map function, byte for byte), `post` (the single-pass journeys' finishing: one luma, vignette, white point and grain) |
 | `@wjh/audio` | `engine` (`JourneyAudio` base), `nodes`, `room` (the shared reverb) |
 | `@wjh/journey` | `definition`, `types`, `frame`, `seek`, `transport`, `label`, `signalLoss`, `signalOverlay`, `engine` |
 | `@wjh/quality` | `device`, `tiers`, `governor`, `settings` |

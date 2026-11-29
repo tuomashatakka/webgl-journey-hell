@@ -3,6 +3,7 @@ import { SEAM_HALF } from '../kinematics'
 import { SATURATE } from '@wjh/glsl/color'
 import { HASH11, HASH12 } from '@wjh/glsl/hash'
 import { ROT, SD_BOX } from '@wjh/glsl/sdf'
+import { LOD } from '@wjh/glsl/lod'
 
 
 export const foundationGlsl = `#version 300 es
@@ -16,6 +17,7 @@ uniform vec2 iResolution;
 uniform float iTime;
 uniform vec2 uPointer;
 uniform float uHeavy;
+${LOD}
 uniform float uPlayerZ;
 uniform float uSection;
 uniform float uSectionProgress;

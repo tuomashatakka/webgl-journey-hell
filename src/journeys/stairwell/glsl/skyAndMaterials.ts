@@ -170,13 +170,16 @@ void materialOf (float m, float a, out float layer, out vec3 tint, out float rou
     layer = a > 2.5 && a < 3.5 ? MAT_CORRUGATED : MAT_STEEL;
     tint = a > 2.5 && a < 3.5 ? vec3(0.78, 0.55, 0.36) : vec3(0.62, 0.66, 0.68);
   } else if (m < 3.5) {                // machine
-    layer = a > 2.5 && a < 3.5 ? MAT_HAZARD : MAT_STEEL;
-    tint = a < 2.5 ? vec3(0.42, 0.58, 0.58) : a > 2.5 && a < 3.5 ? vec3(0.9) : vec3(0.85, 0.5, 0.26);
+    // Teal paint early on, the hazard plate of the escarpment, and past it
+    // machines left to rust.
+    layer = a > 2.5 && a < 3.5 ? MAT_HAZARD : a > 3.5 ? MAT_RUST : MAT_STEEL;
+    tint = a < 2.5 ? vec3(0.42, 0.58, 0.58) : a > 2.5 && a < 3.5 ? vec3(0.9) : vec3(0.95, 0.86, 0.8);
   } else if (m < 5.5) {                // rock
     layer = a > 2.5 && a < 3.5 ? MAT_DIRT : MAT_ROCK;
     tint = a > 4.5 ? vec3(0.46, 0.44, 0.5) : a > 2.5 && a < 3.5 ? vec3(0.95, 0.78, 0.6) : vec3(0.85, 0.76, 0.68);
   } else if (m < 6.5) {                // treads
-    layer = (a > 0.5 && a < 1.5) || a > 4.5 ? MAT_STEEL : MAT_CONCRETE;
+    // The weather bridge's deck is open grating; the shear horizon's, plate.
+    layer = a > 0.5 && a < 1.5 ? MAT_GRATE : a > 4.5 ? MAT_STEEL : MAT_CONCRETE;
     tint = vec3(0.72);
   } else {                             // the barrier walls
     layer = (a > 1.5 && a < 3.5) || a > 4.5 ? MAT_ROCK : MAT_PANEL;
@@ -237,6 +240,7 @@ void main () {
   vec2 last = vec2(1e4, 0.0);
   for (int i = 0; i < MAX_STEPS; i++) {
     if (uHeavy < 0.5 && i >= 80) break;
+    if (float(i) >= lodSteps(float(MAX_STEPS))) break;
     vec2 h = mapScene(ro + rd * t);
     if (h.x < HIT_EPSILON * (1.0 + t * 0.02)) { hit = h; found = true; break; }
     last = h;

@@ -318,10 +318,10 @@ export function profilesFor (theme: Theme): Profile[] {
       return [{
         closed: true,
         points: [
-          pp(-2.4, -0.3, 'steel'),
-          pp(2.4, -0.3, 'steel'),
-          pp(2.4, -0.95, 'steel'),
-          pp(-2.4, -0.95, 'steel'),
+          pp(-2.4, -0.3, 'deckRust'),
+          pp(2.4, -0.3, 'deckRust'),
+          pp(2.4, -0.95, 'deckRust'),
+          pp(-2.4, -0.95, 'deckRust'),
         ],
       }]
     case Theme.CHORD:

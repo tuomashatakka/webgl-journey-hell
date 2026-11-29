@@ -104,6 +104,7 @@ export const cameraGlsl = /* glsl */`
     float steam = 0.0, leak = 0.0, fume = 0.0;
     vec3 p = ro;
     for (int i = 0; i < RM_STEPS; i++) {
+      if (float(i) >= lodSteps(float(RM_STEPS))) break;
       p = ro + rd * dist;
       float d = mapScene(p);
       if (d < 0.0016 * dist + 0.0008) { hit = 1.0; break; }
@@ -232,7 +233,7 @@ export const cameraGlsl = /* glsl */`
     if (dec > 0.02) {
       col = mix(col, vec3(col.r * 1.18, col.g * 0.74, col.b * 0.66), dec * 0.55);
       float fr = dot(uv, uv) * (dec * 0.55 + wrap);
-      float lum0 = dot(col, vec3(0.299, 0.587, 0.114));
+      float lum0 = postLuma(col);
       col.r = mix(col.r, col.r * 1.25 + lum0 * 0.10, fr);
       col.b = mix(col.b, col.b * 0.80 + lum0 * 0.16, fr);
     }
@@ -246,10 +247,10 @@ export const cameraGlsl = /* glsl */`
 
     // Thin TV scanlines, heavier the further round the lap you are.
     col -= (0.02 + 0.05 * dec) * sin(gl_FragCoord.y * 1.6 + iTime * 12.0);
-    col *= 1.0 - smoothstep(0.42, 1.05, length(uv)) * (0.65 + 0.12 * dec);
-    col += (hash21(gl_FragCoord.xy + fract(iTime) * 91.7) - 0.5)
-           * (0.025 + 0.050 * dec + 0.12 * wrap + 0.04 * clamp(abs(cageA()) / 40.0, 0.0, 1.0)
-              + ob * 0.10 * clamp(fallen() / 600.0, 0.0, 1.0));
+    col *= postVignette(uv, 0.65 + 0.12 * dec);
+    col += postGrain(gl_FragCoord.xy, iTime,
+                     0.025 + 0.050 * dec + 0.12 * wrap + 0.04 * clamp(abs(cageA()) / 40.0, 0.0, 1.0)
+                     + ob * 0.10 * clamp(fallen() / 600.0, 0.0, 1.0));
 
     fragColor = vec4(col, 1.0);
   }

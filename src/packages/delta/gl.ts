@@ -6,17 +6,27 @@
 // the image has decoded. `ready` is what the shell's frozen `?t=` path holds on
 // (JourneyRenderer.ready), so a screenshot is never taken of the placeholder.
 //
+// Each map is shipped as strip pages (manifest MATERIALS_PER_PAGE layers each),
+// stacked here into one array in layer order. A tier-0 device gets every layer
+// at half its edge, a quarter of the memory: twenty-five layers of three maps
+// at 512² are about a hundred megabytes on a phone with two gigabytes.
+//
 // Strips go through a 2D canvas on their way to texImage3D. texImage3D will
 // take an <img> directly and slice it by UNPACK_IMAGE_HEIGHT, but how faithfully
 // that path is implemented varies by browser, and getting it wrong is a garbled
 // array rather than an error. getImageData is one well-trodden path everywhere,
 // and JPEG has no alpha for the canvas to premultiply.
 
-import { MATERIAL_SIZE, MATERIALS, skyAsset } from './manifest'
+import { CONFIG } from '@wjh/config/config'
+import { detectDevice } from '@wjh/quality/device'
+import { readDebugParams } from '@wjh/web/debugParams'
+import { MATERIALS, skyAsset } from './manifest'
 import { MATERIAL_URLS, SKY_URLS } from './urls'
 
 
 const ANISO = 0x84FE
+
+type StripType = { data: Uint8Array; layers: number }
 
 export interface MaterialArrays {
 
@@ -52,16 +62,42 @@ async function decode (url: string): Promise<HTMLImageElement> {
   return img
 }
 
-function pixels (img: HTMLImageElement): Uint8Array {
-  const canvas  = document.createElement('canvas')
-  canvas.width  = img.naturalWidth
-  canvas.height = img.naturalHeight
+/**
+ * The edge one layer is uploaded at: the tier's (CONFIG.quality.tiers), and
+ * the full strip under `?t=` unless `?tier=` says otherwise, so a frozen frame
+ * is the same pixels on a phone and on a desktop.
+ */
+function layerSize (): number {
+  const d = readDebugParams()
+  return CONFIG.quality.tiers[d.tier ?? (d.t === null ? detectDevice().tier : 2)].materialSize
+}
 
-  const ctx     = canvas.getContext('2d', { willReadFrequently: true })!
-  ctx.drawImage(img, 0, 0)
+/** A strip page's pixels, every layer `size` wide. */
+function pixels (img: HTMLImageElement, size: number): Uint8Array {
+  const canvas  = document.createElement('canvas')
+  canvas.width  = size
+  canvas.height = Math.round(img.naturalHeight * size / img.naturalWidth)
+
+  const ctx                 = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
 
   const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
   return new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+}
+
+/** A map's pages, decoded and stacked: one buffer of every layer in order. */
+async function stack (urls: readonly string[], size: number): Promise<{ data: Uint8Array; layers: number }> {
+  const pages  = (await Promise.all(urls.map(decode))).map(img => pixels(img, size))
+  const layers = Math.min(MATERIALS.length, pages.reduce((n, p) => n + p.length / (size * size * 4), 0))
+  const data   = new Uint8Array(layers * size * size * 4)
+  let at       = 0
+  for (const p of pages) {
+    const take = Math.min(p.length, data.length - at)
+    data.set(p.subarray(0, take), at)
+    at += take
+  }
+  return { data, layers }
 }
 
 function anisotropy (gl: WebGL2RenderingContext): number {
@@ -82,14 +118,15 @@ function placeholderArray (
   return tex
 }
 
+
 function uploadArray (
-  gl: WebGL2RenderingContext, internal: number, data: Uint8Array, layers: number, aniso: number,
+  gl: WebGL2RenderingContext, internal: number, strip: StripType, size: number, aniso: number,
 ): WebGLTexture {
   const tex = gl.createTexture()!
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex)
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
-  gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, internal, MATERIAL_SIZE, MATERIAL_SIZE, layers, 0,
-                gl.RGBA, gl.UNSIGNED_BYTE, data)
+  gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, internal, size, size, strip.layers, 0,
+                gl.RGBA, gl.UNSIGNED_BYTE, strip.data)
   gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
@@ -111,16 +148,16 @@ export function createMaterialArrays (gl: WebGL2RenderingContext): MaterialArray
   let disposed = false
 
   const aniso = anisotropy(gl)
-  Promise.all([ MATERIAL_URLS.color, MATERIAL_URLS.normal, MATERIAL_URLS.detail ].map(decode))
+  const size  = layerSize()
+  Promise.all([ MATERIAL_URLS.color, MATERIAL_URLS.normal, MATERIAL_URLS.detail ].map(urls => stack(urls, size)))
     .then(([ c, n, d ]) => {
       if (disposed || gl.isContextLost())
         return
 
-      const layers = Math.min(MATERIALS.length, Math.floor(c.naturalHeight / c.naturalWidth))
-      const next   = {
-        color:  uploadArray(gl, gl.SRGB8_ALPHA8, pixels(c), layers, aniso),
-        normal: uploadArray(gl, gl.RGBA8, pixels(n), layers, aniso),
-        detail: uploadArray(gl, gl.RGBA8, pixels(d), layers, aniso),
+      const next = {
+        color:  uploadArray(gl, gl.SRGB8_ALPHA8, c, size, aniso),
+        normal: uploadArray(gl, gl.RGBA8, n, size, aniso),
+        detail: uploadArray(gl, gl.RGBA8, d, size, aniso),
       }
       gl.deleteTexture(tex.color)
       gl.deleteTexture(tex.normal)

@@ -283,6 +283,13 @@ export const CONFIG = {
     probeAfter:    4,
     probeAfterMax: 32,
     probeStep:     1.1,
+
+    /**
+     * One rung of the quality ladder below the scale's floor: `lod` drops by
+     * this when even the floor runs over, and climbs back by it, before the
+     * scale does, once frames hold.
+     */
+    lodStep: 0.25,
   },
 
   quality: {
@@ -317,9 +324,9 @@ export const CONFIG = {
 
     /** What a renderer may spend at each device tier (0 phone .. 2 desktop). See QualityHints. */
     tiers: [
-      { msaa: 0, bloomLevels: 3 },
-      { msaa: 2, bloomLevels: 4 },
-      { msaa: 4, bloomLevels: 5 },
+      { msaa: 0, bloomLevels: 3, shadowMap: 512, materialSize: 256 },
+      { msaa: 2, bloomLevels: 4, shadowMap: 1024, materialSize: 512 },
+      { msaa: 4, bloomLevels: 5, shadowMap: 2048, materialSize: 512 },
     ],
 
     /** Highest dpr the render scale is ever derived from. */

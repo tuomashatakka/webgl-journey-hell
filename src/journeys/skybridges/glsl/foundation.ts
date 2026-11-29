@@ -6,6 +6,7 @@ import { HASH21 } from '@wjh/glsl/hash'
 import { ROT, SD_BOX, SMIN } from '@wjh/glsl/sdf'
 import { fbm2, valueNoise2 } from '@wjh/glsl/noise'
 import { ACES } from '@wjh/glsl/color'
+import { LOD } from '@wjh/glsl/lod'
 
 
 /** The numbers the shader shares with kinematics.ts, baked in as constants. */
@@ -29,6 +30,7 @@ export function foundationGlsl ({ speed, loopZ, blastT }: SkybridgesTimeline): s
   uniform float iTime;
   uniform vec2 uPointer;
   uniform float uHeavy;        // 1.0 = heavy effects: the view carries on through glass
+${LOD}
   uniform sampler2D uEnv;      // equirectangular environment map (unit 0)
   uniform float uEnvLoaded;    // 1.0 once uEnv's image has uploaded
 

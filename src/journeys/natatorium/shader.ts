@@ -262,6 +262,7 @@ const SCENE = `
     bool  hit = false;
     gDist = 0.0;
     for (int i = 0; i < 96; i++) {
+      if (float(i) >= lodSteps(96.0)) break;
       vec3  p = ro + rd * t;
       float d = mapScene(p);
       if (d < 0.0025 * (1.0 + t * 0.012)) { hit = true; break; }
@@ -378,21 +379,15 @@ const SCENE = `
 
     // stairwell's flicker trick: the cheapest convincing fluorescent buzz.
     float age = clamp(uWave.y * 0.12, 0.0, 0.45);
-    col *= 1.0 - age * 0.5 * step(0.96, hash21(vec2(floor(iTime * 14.0), 7.0)));
+    // The tick wrapped before it is hashed: sin() of an hour's ticks stops varying.
+    col *= 1.0 - age * 0.5 * step(0.96, hash21(vec2(mod(floor(iTime * 14.0), 1009.0), 7.0)));
 
-    col *= 1.0 - smoothstep(0.42, 1.15, length(uv)) * (0.45 + 0.2 * (1.0 - above));
-    float lum = dot(col, vec3(0.299, 0.587, 0.114));
-    col += col * smoothstep(0.75, 1.6, lum) * 0.4;
+    col *= postVignette(uv, 0.45 + 0.2 * (1.0 - above));
+    col  = postBloom(col, 0.75, 1.6, 0.4);
 
-    // Reinhard shoulder rather than clamp(col, 0.0, 1.8). The clamp was the real
-    // reason bright tile turned into featureless white paper: every value past
-    // 1.8 became exactly 1.0, so grout lines, mosaic courses and cracks all
-    // flattened into the same flat area the moment a wall came near a lamp. This
-    // compresses instead, so the highlights stay highlights and keep their
-    // detail. White point at 2.6: anything beyond that is a lamp, and lamps are
-    // allowed to be white.
-    col = max(col, 0.0) * 1.14;
-    col = col * (1.0 + col / (2.6 * 2.6)) / (1.0 + col);
+    // Reinhard shoulder rather than clamp(col, 0.0, 1.8) (@wjh/glsl/post): the
+    // clamp was the real reason bright tile turned into featureless white paper.
+    col = postReinhard(col * 1.14);
     col = pow(col, vec3(0.92));
 
     // The grade. The Reinhard shoulder alone leaves the mid-tones flat, which
@@ -402,10 +397,10 @@ const SCENE = `
     // way every fluorescent-lit pool hall photographs.
     col = clamp(col, 0.0, 1.0);
     col = mix(col, col * col * (3.0 - 2.0 * col), 0.38);
-    float gl = dot(col, vec3(0.299, 0.587, 0.114));
+    float gl = postLuma(col);
     col = mix(vec3(gl), col, 1.18);
     col = max(col, 0.0) * mix(vec3(0.90, 1.02, 1.05), vec3(1.0), smoothstep(0.0, 0.55, gl));
-    col += (hash21(gl_FragCoord.xy + fract(iTime) * 71.3) - 0.5) * 0.028;
+    col += postGrain(gl_FragCoord.xy, iTime, 0.028);
 
     gl_FragColor = vec4(col, 1.0);
   }

@@ -40,4 +40,18 @@ describe('resolution governor', () => {
     expect(feed(g, 2, 48)).toBe(false)
     expect(g.scale).toBe(1)
   })
+
+  test('below the scale floor, lowers lod instead, and climbs back before the scale', () => {
+    const g = createGovernor({ min: 0.4, max: 0.8, start: 0.4, targetFps: 60 })
+    expect(g.lod).toBe(1)
+    feed(g, 1 / 20, 24 * 3)
+    expect(g.scale).toBeCloseTo(0.4, 5)
+    expect(g.lod).toBeCloseTo(0.25, 5)
+    feed(g, 1 / 5, 24 * 4)
+    expect(g.lod).toBe(0)
+
+    feed(g, 1 / 120, 24 * 200)
+    expect(g.lod).toBe(1)
+    expect(g.scale).toBeGreaterThan(0.4)
+  })
 })

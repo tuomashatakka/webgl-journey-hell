@@ -102,6 +102,9 @@ horizon's far wall opens on the residue, not on the spillway.
   test is a branch, and implicit derivatives inside it are undefined at exactly
   the silhouettes). the displacement map does two jobs: crevices hold dirt and
   shadow, and on rock it decides where the second material shows through.
+- the weather bridge's treads are open walkway grating, the shear horizon's
+  steel plate; the machines are teal paint early on, hazard plate on the
+  escarpment, and rusted plate past it.
 - water (the spillway basin, the cooling ponds) is a dark rippled mirror of its
   own sky: two octaves of ripple and a wind-gust pattern that roughens and
   lightens it in patches, the fine octaves faded by the pixel's footprint so

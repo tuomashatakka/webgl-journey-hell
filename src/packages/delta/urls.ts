@@ -7,9 +7,12 @@
 // is all `staticUrl` exists to paper over.
 
 import { staticUrl } from '@wjh/web/assetUrl'
-import colorStrip from './materials/color.jpg'
-import normalStrip from './materials/normal.jpg'
-import detailStrip from './materials/detail.jpg'
+import colorPage0 from './materials/color.jpg'
+import normalPage0 from './materials/normal.jpg'
+import detailPage0 from './materials/detail.jpg'
+import colorPage1 from './materials/color-1.jpg'
+import normalPage1 from './materials/normal-1.jpg'
+import detailPage1 from './materials/detail-1.jpg'
 import sky_DaySkyHDRI070B from './skies/DaySkyHDRI070B.jpg'
 import sky_DaySkyHDRI071B from './skies/DaySkyHDRI071B.jpg'
 import sky_EveningSkyHDRI046B from './skies/EveningSkyHDRI046B.jpg'
@@ -21,23 +24,23 @@ import sky_NightSkyHDRI003 from './skies/NightSkyHDRI003.jpg'
 import sky_NightSkyHDRI008 from './skies/NightSkyHDRI008.jpg'
 import sky_NightSkyHDRI007 from './skies/NightSkyHDRI007.jpg'
 
-
+/** Each map's strip pages, in layer order. */
 export const MATERIAL_URLS = {
-  color:  staticUrl(colorStrip),
-  normal: staticUrl(normalStrip),
-  detail: staticUrl(detailStrip),
+  color:  [ staticUrl(colorPage0), staticUrl(colorPage1) ],
+  normal: [ staticUrl(normalPage0), staticUrl(normalPage1) ],
+  detail: [ staticUrl(detailPage0), staticUrl(detailPage1) ],
 }
 
 /** Sky URL by ambientCG asset id. */
 export const SKY_URLS: Readonly<Record<string, string>> = {
-  DaySkyHDRI070B:     staticUrl(sky_DaySkyHDRI070B),
-  DaySkyHDRI071B:     staticUrl(sky_DaySkyHDRI071B),
+  DaySkyHDRI070B: staticUrl(sky_DaySkyHDRI070B),
+  DaySkyHDRI071B: staticUrl(sky_DaySkyHDRI071B),
   EveningSkyHDRI046B: staticUrl(sky_EveningSkyHDRI046B),
   EveningSkyHDRI045B: staticUrl(sky_EveningSkyHDRI045B),
   EveningSkyHDRI047B: staticUrl(sky_EveningSkyHDRI047B),
   MorningSkyHDRI011B: staticUrl(sky_MorningSkyHDRI011B),
   MorningSkyHDRI007B: staticUrl(sky_MorningSkyHDRI007B),
-  NightSkyHDRI003:    staticUrl(sky_NightSkyHDRI003),
-  NightSkyHDRI008:    staticUrl(sky_NightSkyHDRI008),
-  NightSkyHDRI007:    staticUrl(sky_NightSkyHDRI007),
+  NightSkyHDRI003: staticUrl(sky_NightSkyHDRI003),
+  NightSkyHDRI008: staticUrl(sky_NightSkyHDRI008),
+  NightSkyHDRI007: staticUrl(sky_NightSkyHDRI007),
 }

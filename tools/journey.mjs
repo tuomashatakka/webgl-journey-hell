@@ -170,9 +170,11 @@ function url (journey, t, opts, extra = {}) {
     q.set('pointer', String(opts.pointer))
   if (opts.heavy !== undefined)
     q.set('heavy', flag(opts.heavy, true) ? '1' : '0')
-  // --tier=0: the phone's budgets and its lite builds (web/debugParams).
-  if (opts.tier !== undefined)
-    q.set('tier', String(opts.tier))
+  // --tier=0: the phone's budgets and its lite builds; --lod=0: the bottom of
+  // the quality ladder (web/debugParams).
+  for (const k of [ 'tier', 'lod' ])
+    if (opts[k] !== undefined)
+      q.set(k, String(opts[k]))
   // --u.uName=value: a uniform override, honoured by the bare harness.
   for (const [ k, v ] of Object.entries(opts))
     if (k.startsWith('u.'))

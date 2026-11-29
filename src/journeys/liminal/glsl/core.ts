@@ -1,4 +1,5 @@
 import { SMIN } from '@wjh/glsl/sdf'
+import { LOD } from '@wjh/glsl/lod'
 
 
 export const coreGlsl = `
@@ -13,6 +14,7 @@ export const coreGlsl = `
     uniform vec2 uPointer;
     uniform float uPlayerZ;
     uniform float uHeavy;
+${LOD}
 
     // LITE is the phone build (and the fallback wherever the full one will
     // not compile). Phone compilers inline every call and unroll every short

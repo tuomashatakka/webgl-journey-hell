@@ -107,6 +107,7 @@ export class LoopLineAudioEngine extends JourneyAudio {
 
   private bay = -1
   private travel = 0
+  private sinceJoint = 0
   private lastBay = -1
   // Reverb crossfade state — only touched on bay change.
   private lastRoom = -1
@@ -148,11 +149,15 @@ export class LoopLineAudioEngine extends JourneyAudio {
 
   // ---- scheduled one-shots --------------------------------------------------
 
+  // Both chains run for as long as the graph does, and act only while it is
+  // heard and the train is in their bay: a chain that stopped rescheduling on
+  // a mute, or outside the bay, never came back.
+
   private scheduleRelayClicks (): void {
     const tick = () => {
-      if (!this.ctx || !this.noiseBuffer || this.isMuted)
+      if (!this.ctx || !this.noiseBuffer)
         return
-      if (this.bay === 4 && this.relayGain)
+      if (!this.isMuted && this.bay === 4 && this.relayGain)
         relayClick(this.ctx, this.noiseBuffer, this.relayGain)
       this.after(80 + Math.random() * 200, tick)
     }
@@ -161,9 +166,9 @@ export class LoopLineAudioEngine extends JourneyAudio {
 
   private scheduleBirds (): void {
     const tick = () => {
-      if (!this.ctx || this.isMuted || this.bay !== 2)
+      if (!this.ctx)
         return
-      if (this.lapF < 2 && this.dry)
+      if (!this.isMuted && this.bay === 2 && this.lapF < 2 && this.dry)
         birdChirp(this.ctx, this.dry)
       this.after(800 + Math.random() * 3500, tick)
     }
@@ -325,22 +330,25 @@ export class LoopLineAudioEngine extends JourneyAudio {
 
     // --- joints, off distance ---
     //
-    // `uLoop[1]` is total metres travelled. The number of joints between one
-    // frame and the next is how far it moved divided by JOINT_PITCH. Capped at
-    // MAX_JOINTS per frame so a backgrounded tab does not come back and fire
-    // ten thousand at once.
+    // `uLoop[1]` is total metres travelled. A joint sounds every JOINT_PITCH of
+    // it, the distance since the last one carried from frame to frame (a frame
+    // moves the train a third of a metre; throwing the remainder away meant no
+    // joint ever sounded). Capped at MAX_JOINTS per frame, the rest dropped, so a
+    // backgrounded tab does not come back and fire ten thousand at once; a
+    // rewind starts the count again.
     const targetTravel = loop[1]
-    let delta = targetTravel - this.travel
-    if (delta < 0)
-      delta = 0
-    this.travel = targetTravel
+    const delta        = targetTravel - this.travel
+    this.travel        = targetTravel
+    this.sinceJoint    = delta < 0 ? 0 : this.sinceJoint + delta
 
     let fired = 0
-    while (delta >= JOINT_PITCH && fired < MAX_JOINTS) {
-      delta -= JOINT_PITCH
+    while (this.sinceJoint >= JOINT_PITCH && fired < MAX_JOINTS) {
+      this.sinceJoint -= JOINT_PITCH
       this.fireJoint()
       fired++
     }
+    if (fired === MAX_JOINTS)
+      this.sinceJoint %= JOINT_PITCH
 
     // --- bay change: announcement + reverb crossfade ---
     if (this.bay !== this.lastBay) {

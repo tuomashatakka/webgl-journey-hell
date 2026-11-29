@@ -20,6 +20,8 @@
 //   ?pointer=0.3,-0.2  hold the pan offset, to look somewhere other than ahead
 //   ?tier=0          render as a device tier (0 phone, 1 mid, 2 desktop); a
 //                    frozen ?t= frame is tier 2 unless this says otherwise
+//   ?lod=0.5         hold the quality ladder (0..1) instead of letting the
+//                    governor move it; a frozen frame is 1 unless this says
 //
 // The fixed timestep is the load-bearing part. A journey that integrates
 // (natatorium advances `dist += speed * dt`, and speed depends on where you
@@ -37,6 +39,7 @@ export const NO_DEBUG: DebugParams = {
   res:     null,
   pointer: null,
   tier:    null,
+  lod:     null,
 }
 export interface DebugParams {
 
@@ -64,6 +67,9 @@ export interface DebugParams {
 
   /** Device tier to render as, overriding the detected one. */
   tier: 0 | 1 | 2 | null;
+
+  /** The quality ladder, held. */
+  lod: number | null;
 }
 
 /** What a frozen journey publishes for whatever is driving the browser. */
@@ -136,6 +142,7 @@ export function readDebugParams (search?: string): DebugParams {
     res:   num(q.get('res'), 0.1, 2),
     pointer,
     tier:  tierOf(q.get('tier')),
+    lod:   num(q.get('lod'), 0, 1),
   }
 }
 

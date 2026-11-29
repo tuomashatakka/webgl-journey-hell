@@ -254,6 +254,8 @@ const SCENE = `
     float d = 0.0;
     bool  hit = false;
     for (int i = 0; i < 92; i++) {
+      // It steps at under half the distance, so it keeps more of its budget.
+      if (float(i) >= lodShare(92.0, 0.7)) break;
       vec3 p = ro + rd * t;
       d = mapScene(p);
       if (d < 0.0015 * t + 0.0012) { hit = true; break; }
@@ -318,13 +320,12 @@ const SCENE = `
     col += uTint * uPulse.w * 0.10 * (0.5 + 0.5 * sin(uPulse.x * TAU));   // glow pulse
 
     // --- folded post ---
-    col *= 1.0 - smoothstep(0.42, 1.10, length(uv)) * (0.55 + 0.25 * uWalk.w);  // vignette
-    float lum = dot(col, vec3(0.299, 0.587, 0.114));
-    col += col * smoothstep(0.75, 1.5, lum) * 0.5;                              // bloom
+    col *= postVignette(uv, 0.55 + 0.25 * uWalk.w);
+    col  = postBloom(col, 0.75, 1.5, 0.5);
     col  = pow(clamp(col, 0.0, 1.7), vec3(0.90));
     col  = mix(col, col * vec3(1.08, 0.90, 1.06), uWalk.w);                     // sickness grade
     col *= 0.94 + 0.06 * uPulse.x;                                              // it breathes
-    col += (hash21(gl_FragCoord.xy + fract(iTime) * 91.7) - 0.5) * 0.035;       // grain
+    col += postGrain(gl_FragCoord.xy, iTime, 0.035);
 
     gl_FragColor = vec4(col, 1.0);
   }

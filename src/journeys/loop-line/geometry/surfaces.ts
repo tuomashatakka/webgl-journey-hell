@@ -66,7 +66,8 @@ export const SURF = {
   ballastDark: tex(MAT.BALLAST, [ 0.34, 0.33, 0.32 ]),
   ballastWet:  tex(MAT.BALLAST, [ 0.22, 0.22, 0.22 ], { rough: 0.45 }),
   steel:       tex(MAT.STEEL, [ 0.62, 0.62, 0.64 ], { pom: false }),
-  lining:      tex(MAT.STEEL, [ 0.3, 0.29, 0.28 ], { rough: 1.1 }),
+  // THE RUNNING TUNNEL's cast-iron rings: riveted plate, dark with soot.
+  lining:      tex(MAT.RIVETED, [ 0.4, 0.38, 0.36 ], { rough: 1.1 }),
   corrugated:  tex(MAT.CORRUGATED, [ 0.75, 0.78, 0.8 ]),
   corrugRust:  tex(MAT.CORRUGATED, [ 0.62, 0.48, 0.4 ]),
   corrugDark:  tex(MAT.CORRUGATED, [ 0.26, 0.26, 0.27 ]),
@@ -110,4 +111,10 @@ export const SURF = {
   shedGlass:    { ...glow([ 0.62, 0.42, 0.2 ]), mode: Mode.SHED_GLASS },
   // THE STACKS' gable, seen from THE VIADUCT: profiled sheet with its bands drawn on.
   cladding:     { ...tex(MAT.CORRUGATED, [ 0.5, 0.52, 0.54 ], { pom: false }), mode: Mode.CLAD },
+
+  // Steel left out in the weather: the cut's overbridges, the depot's shed
+  // frames, the turnback's plate deck; and the city's timber roof tanks.
+  girderRust: tex(MAT.RUST, [ 0.78, 0.7, 0.64 ], { pom: false }),
+  deckRust:   tex(MAT.RUST, [ 0.56, 0.5, 0.46 ]),
+  planks:     tex(MAT.PLANKS, [ 0.72, 0.64, 0.56 ], { pom: false }),
 } satisfies Record<string, Surface>

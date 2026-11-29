@@ -1,3 +1,6 @@
+import { normalTetra, occlusion } from '@wjh/glsl/march'
+
+
 export const fittingsGlsl = `  // --- the fittings ---------------------------------------------------------
   //
   // Dispatched on the section's type, mirroring foundry's secFeature(): an
@@ -447,23 +450,8 @@ export const fittingsGlsl = `  // --- the fittings -----------------------------
 
   // 4-tap tetrahedron rather than 6-tap central differences: mapScene evaluates
   // three transformed boxes, so a third fewer taps is a real saving per pixel.
-  vec3 calcNormal(vec3 p, float t) {
-    vec2 e = vec2(1.0, -1.0) * (0.0015 + 0.0016 * t);
-    return normalize(
-      e.xyy * mapScene(p + e.xyy) +
-      e.yyx * mapScene(p + e.yyx) +
-      e.yxy * mapScene(p + e.yxy) +
-      e.xxx * mapScene(p + e.xxx));
-  }
+  ${normalTetra({ map: 'mapScene', eps: '0.0015 + 0.0016 * t' })}
 
-  float calcAO(vec3 p, vec3 n) {
-    float occ = 0.0, sca = 1.0;
-    for (int i = 0; i < 4; i++) {
-      float h = 0.04 + 0.22 * float(i);
-      occ += (h - mapScene(p + n * h)) * sca;
-      sca *= 0.72;
-    }
-    return clamp(1.0 - 1.1 * occ, 0.0, 1.0);
-  }
+  ${occlusion({ map: 'mapScene', taps: 4, first: '0.04', spacing: '0.22', falloff: '0.72', gain: '1.1' })}
 
 `

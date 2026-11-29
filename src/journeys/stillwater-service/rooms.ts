@@ -118,7 +118,7 @@ export function buildPool (stage: Stage): void {
   span('deck', [ -15.2, deck - 0.35, -4.2 ], [ -13, deck, 40 ])
   span('deck', [ -13, deck - 0.35, -4.2 ], [ -2, deck, 2 ])
   span('deck', [ -2, deck - 0.35, -4.2 ], [ 3.2, deck, 42 ])
-  span('poolTile', [ -13, deck - 1.45, 2 ], [ -2, deck - 1.15, 40 ])
+  span('poolFloor', [ -13, deck - 1.45, 2 ], [ -2, deck - 1.15, 40 ])
   span('poolTile', [ -13.3, deck - 1.45, 2 ], [ -13, deck, 40.3 ])
   span('poolTile', [ -2, deck - 1.45, 2 ], [ -1.7, deck, 40.3 ])
   // The infinity edge: a weir a hand below the deck, then nothing but the sea.

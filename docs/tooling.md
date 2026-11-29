@@ -16,6 +16,7 @@ centrally by the journey shell (`JourneyShell`), that let you ask for one exact 
 | `?w=1600&h=900` | exact backing-store size, ignoring dpr and the resolution setting |
 | `?res=1` | resolution scale override |
 | `?pointer=0.3,-0.2` | hold the pan offset, to look somewhere other than straight ahead |
+| `?lod=0.5` | hold the quality ladder (0..1; the governor's below the resolution floor): the raymarchers' step budgets and liminal's shadow and reflections. A frozen `?t=` frame is at 1 unless this says otherwise; `journey.mjs --lod=` forwards it |
 | `?tier=0` | render as a device tier (0 phone, 1 mid, 2 desktop): its MSAA, bloom depth and the renderers' tier branches. A frozen `?t=` frame is tier 2 unless this says otherwise, so a URL is the same pixels on every machine |
 
 ```
@@ -157,6 +158,13 @@ the half of the day on the machine's own clock (`eve` from
 first. Size, frame count and palette are in `CONFIG.tools.gifs`: 240x150, a
 frame every 2 s of journey time thinned to at most 240, 128 colours, which
 lands each film between one and five megabytes.
+
+The films are kept in **Git LFS** (`.gitattributes` tracks
+`assets/archive/**/*.gif`): the repository carries a pointer per film and the
+GIFs themselves live in LFS storage. Run `git lfs install` once in a clone that
+commits films (the tool warns when the filter is missing, because without it a
+commit puts the GIF into the repository itself). The site never reads the
+archive, so a checkout without LFS (CI, the deploy) builds the same.
 
 It runs on the bare harness. One page per journey is held and asked for each
 instant in turn (`window.__harnessFrame`), so a film costs one bundle and one

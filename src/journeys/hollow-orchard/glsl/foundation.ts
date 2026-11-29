@@ -1,5 +1,7 @@
 import { HASH11, HASH21 } from '@wjh/glsl/hash'
 import { SD_BOX, SD_SPHERE, SMAX, SMIN } from '@wjh/glsl/sdf'
+import { LOD } from '@wjh/glsl/lod'
+import { POST } from '@wjh/glsl/post'
 
 
 export const foundationGlsl = `
@@ -9,6 +11,7 @@ export const foundationGlsl = `
   uniform float iTime;
   uniform vec2  uPointer;
   uniform float uHeavy;     // 1.0 = heavyEffects (extra fbm octaves, SSS, filaments)
+${LOD}
 
   uniform vec4 uStage;      // stageA, stageB, blend, localZ
   uniform vec4 uWalk;       // loopZ, loop, descent, rot
@@ -68,6 +71,7 @@ export const foundationGlsl = `
   // --- hash / noise --------------------------------------------------------
   ${HASH11}
   ${HASH21}
+  ${POST}
   float hash31(vec3 p) {
     p = fract(p * 0.1031);
     p += dot(p, p.yzx + 33.33);

@@ -43,6 +43,7 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     float t = 0.03;
     bool hit = false;
     for (int i = 0; i < 110; i++) {
+      if (float(i) >= lodSteps(110.0)) break;
       float d = mapScene(rd * t);
       if (d < 0.0022 + t * 0.0016) { hit = true; break; }
       // 0.92 rather than natatorium's 0.95: the chapel's fold is a Chebyshev
@@ -173,22 +174,17 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     // --- inline post (no FBO in a single-pass journey) ---
 
     // A power cut arriving one lap at a time.
-    col *= 1.0 - uAtm.x * 0.28 * step(0.965, hash21(vec2(floor(iTime * 15.0), 3.0)));
+    // The tick wrapped before it is hashed: sin() of an hour's ticks stops varying.
+    col *= 1.0 - uAtm.x * 0.28 * step(0.965, hash21(vec2(mod(floor(iTime * 15.0), 1009.0), 3.0)));
 
     // Vignette, tightened by speed. The tunnel closing in is the sensation.
-    col *= 1.0 - smoothstep(0.38, 1.20, length(uv * vec2(1.0, 1.08)))
-      * (0.40 + rush * 0.24 + uFall.y * 0.26);
+    col *= postVignette(uv, 0.40 + rush * 0.24 + uFall.y * 0.26);
 
     // Cheap bloom: the bright half of the image added back to itself.
-    col += col * smoothstep(0.70, 1.7, dot(col, vec3(0.299, 0.587, 0.114))) * 0.40;
+    col = postBloom(col, 0.70, 1.7, 0.40);
 
-    // Reinhard with a white point rather than a clamp. A clamp is what turns a lit
-    // tile wall into featureless paper — everything past the ceiling becomes
-    // exactly 1.0 and the grout, the courses and the cracks flatten into one area.
-    // This compresses instead, so a highlight stays a highlight and keeps its
-    // detail; past 2.7 it is a lamp, and lamps are allowed to be white.
-    col = max(col, 0.0);
-    col = col * (1.0 + col / (2.7 * 2.7)) / (1.0 + col);
+    // Reinhard with a white point rather than a clamp (@wjh/glsl/post).
+    col = postReinhard(col);
 
     // atzedent's lift, kept on a short leash and on a very long falloff. Grid Run
     // roots the middle of the frame and multiplies it back up, which is glorious
@@ -202,7 +198,7 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     col = mix(col, sqrt(col) * 0.90, 0.15 * (1.0 - smoothstep(0.0, 1.6, dot(uv, uv))));
 
     col = pow(col, vec3(0.94));
-    col += (hash21(gl_FragCoord.xy + fract(iTime) * 71.3) - 0.5) * 0.026;
+    col += postGrain(gl_FragCoord.xy, iTime, 0.026);
 
     gl_FragColor = vec4(col, 1.0);
   }
