@@ -81,6 +81,12 @@ three ramps carry the arc, all continuous in distance walked, none table-driven.
 
 - the shader owns geometry and light; the simulation owns pacing, palette and
   camera and uploads them (`kinematics.ts` `uniforms()`). no table is mirrored in GLSL.
+- the shader hands the shared film linear light (ES 3.00 by `es300`). the finishing
+  is `look.ts`: the vignette tightens with the rot (`uWalk.w`), the gamma is 0.90,
+  the sickness grade (1.08 / 0.90 / 1.06 at full rot) and the breathing
+  (0.94 to 1.00 on `uPulse.x`) are folded into the film's gain and exposure, and
+  the grain is 0.035. the bloom is the film's blurred one (threshold 1.0, 0.15),
+  where the old shader lifted its highlights in place.
 - the route bends by warping the domain (`pathX`), and an **aisle** (a capsule
   swept along the walked line) is carved out of everything, so the camera can
   never be inside geometry. the breach's warp is applied after the bend and

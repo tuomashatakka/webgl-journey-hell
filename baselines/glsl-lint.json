@@ -48,8 +48,7 @@
       "col"
     ],
     "src/journeys/natatorium/shader.ts#natatoriumFrag": [
-      "1.0 - cosT",
-      "col"
+      "1.0 - cosT"
     ],
     "src/journeys/scenic-route/shader/cutting.ts#cutFrag": [
       "1.0 - vdh",

@@ -20,9 +20,9 @@
     "bytes": 3252
   },
   "src/journeys/hollow-orchard/shader.ts#hollowOrchardFrag": {
-    "raw": "2a6d79e70f269074",
-    "norm": "6a8201aeeb64f23c",
-    "bytes": 71401
+    "raw": "654eca8bc11f54a6",
+    "norm": "09a16f2afb9a9b63",
+    "bytes": 70494
   },
   "src/journeys/liminal/glsl/shading.ts#shadingGlsl": {
     "raw": "294fa2eedc0ede29",
@@ -79,10 +79,15 @@
     "norm": "e3850165b36d5ca1",
     "bytes": 19289
   },
+  "src/journeys/natatorium/look.ts#natatoriumTeal.fragment": {
+    "raw": "457267c1adb026b8",
+    "norm": "cfd27cc8b3194f9e",
+    "bytes": 315
+  },
   "src/journeys/natatorium/shader.ts#natatoriumFrag": {
-    "raw": "d51d837d0372c3b2",
-    "norm": "5dee5acbb6cad381",
-    "bytes": 123965
+    "raw": "979a7ff50e2adb60",
+    "norm": "4d5427e34ee9d3ed",
+    "bytes": 122344
   },
   "src/journeys/scenic-route/look.ts#scenicDashboard.fragment": {
     "raw": "ffc48214563a3b7c",
