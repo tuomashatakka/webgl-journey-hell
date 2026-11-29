@@ -1,6 +1,6 @@
 import type { JourneyAudioEngine } from '𑁦/journey/types'
 import { JourneyAudio } from '𑁦/audio/engine'
-import { brownNoise } from '𑁦/audio/nodes'
+import { bandpass, brownNoise, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
 import { scalar } from '𑁦/gl/uniforms'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 
@@ -18,38 +18,22 @@ class StairwellAudioEngine extends JourneyAudio {
   protected readonly fade = 0.08
 
   private createTonalBed (destination: AudioNode): void {
-    const ctx              = this.ctx!
-    const machine          = this.machine!
-    const lowOsc           = ctx.createOscillator()
-    lowOsc.type            = 'sine'
-    lowOsc.frequency.value = 34
+    const ctx     = this.ctx!
+    const machine = this.machine!
+    const lowOsc  = osc(ctx, 'sine', 34)
 
-    const lowGain      = ctx.createGain()
-    lowGain.gain.value = 0.18
+    const lowGain = gainAt(ctx, 0.18)
     lowOsc.connect(lowGain)
     lowGain.connect(destination)
     lowOsc.start()
 
-    const motorOsc           = ctx.createOscillator()
-    motorOsc.type            = 'sawtooth'
-    motorOsc.frequency.value = 58
-
-    const motorFilter           = ctx.createBiquadFilter()
-    motorFilter.type            = 'lowpass'
-    motorFilter.frequency.value = 210
+    const motorOsc    = osc(ctx, 'sawtooth', 58)
+    const motorFilter = lowpass(ctx, 210)
     motorOsc.connect(motorFilter)
     motorFilter.connect(machine)
     motorOsc.start()
 
-    const pulseOsc           = ctx.createOscillator()
-    pulseOsc.type            = 'sine'
-    pulseOsc.frequency.value = 0.7
-
-    const pulseDepth      = ctx.createGain()
-    pulseDepth.gain.value = 0.16
-    pulseOsc.connect(pulseDepth)
-    pulseDepth.connect(machine.gain)
-    pulseOsc.start()
+    const pulseOsc = lfo(ctx, 0.7, 0.16, machine.gain)
 
     this.lowOsc   = lowOsc
     this.motorOsc = motorOsc
@@ -61,15 +45,12 @@ class StairwellAudioEngine extends JourneyAudio {
     // A little leakier and quieter than the other journeys' brown noise.
     const buffer = brownNoise(ctx, 2, 3.4, 0.025)
 
-    const source           = ctx.createBufferSource()
-    const filter           = ctx.createBiquadFilter()
-    const gain             = ctx.createGain()
-    source.buffer          = buffer
-    source.loop            = true
-    filter.type            = 'bandpass'
-    filter.frequency.value = 280
-    filter.Q.value         = 0.65
-    gain.gain.value        = 0.25
+    const source  = ctx.createBufferSource()
+    source.buffer = buffer
+    source.loop   = true
+
+    const filter = bandpass(ctx, 280, 0.65)
+    const gain   = gainAt(ctx, 0.25)
     source.connect(filter)
     filter.connect(gain)
     gain.connect(destination)
@@ -78,25 +59,22 @@ class StairwellAudioEngine extends JourneyAudio {
   }
 
   private scheduleImpact (): void {
-    const strike = () => {
+    const strike = (): void => {
       if (this.ctx && !this.isMuted && this.impact) {
-        const osc  = this.ctx.createOscillator()
-        const gain = this.ctx.createGain()
+        const tone = osc(this.ctx, 'triangle', 74 + Math.random() * 120)
+        const gain = gainAt(this.ctx, 0.0001)
         const now  = this.ctx.currentTime
-        osc.type   = 'triangle'
-        osc.frequency.setValueAtTime(74 + Math.random() * 120, now)
-        osc.frequency.exponentialRampToValueAtTime(28, now + 0.6)
-        gain.gain.setValueAtTime(0.0001, now)
+        tone.frequency.exponentialRampToValueAtTime(28, now + 0.6)
         gain.gain.exponentialRampToValueAtTime(0.28, now + 0.008)
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2)
-        osc.connect(gain)
+        tone.connect(gain)
         gain.connect(this.impact)
-        osc.start(now)
-        osc.stop(now + 1.3)
+        tone.start(now)
+        tone.stop(now + 1.3)
       }
-      this.after(1400 + Math.random() * 3200, strike)
     }
     strike()
+    this.every(() => 1400 + Math.random() * 3200, strike)
   }
 
   update (_time: number, state?: CustomUniforms): void {
