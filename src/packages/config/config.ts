@@ -528,6 +528,13 @@ export const CONFIG = {
      */
     continuity: { seconds: 300, dt: 1 / 60, bound: 400, kinkBound: 4000, floor: 1e-6 },
 
+    /**
+     * `wjh sweep`'s page (tools/wjh/sweep-page.ts): the plot's width in pixels
+     * (each column keeps the min and max of its samples, so the file grows with
+     * the width, not the duration), a channel's row height and the label column.
+     */
+    sweep: { plotWidth: 640, rowHeight: 34, labelWidth: 190, noteWidth: 170 },
+
     posters: {
 
       /** Where the landing-grid stills live; each journey's meta.ts imports its own. */
