@@ -6,7 +6,7 @@ import { defineJourney } from '𑁦/journey/definition'
 import { raymarch } from '𑁦/journey/render'
 import { getSkybridgesMarks, getSkybridgesSectionName } from './kinematics'
 import { skybridgesFrag, skybridgesLastResort, skybridgesLighter, skybridgesPreviewFrag, skybridgesProbe } from './shader'
-import { skybridgesLook } from './look'
+import { skybridgesFalloff, skybridgesLook } from './look'
 import meta from './meta'
 
 
@@ -17,6 +17,7 @@ const skybridges = defineJourney({
     lite:       [ ...skybridgesLighter, skybridgesPreviewFrag, ...skybridgesLastResort ],
     mobileFrom: 0,
     probe:      skybridgesProbe,
+    effects:    [ skybridgesFalloff ],
     look:       skybridgesLook,
   }),
   marksAt:       getSkybridgesMarks,
