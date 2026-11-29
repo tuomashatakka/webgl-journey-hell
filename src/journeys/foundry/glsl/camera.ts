@@ -98,8 +98,10 @@ export const cameraGlsl = /* glsl */`
       - oblivion() * 0.13 * smoothstep(8.0, 44.0, abs(uCage.y));
     vec3 rd = normalize(uv.x * right + uv.y * upv + fov * fwd);
 
-    // The march gathers the air on the way: steam off the flanges, and the red
-    // the cracks let through.
+    // The march gathers the air on the way: steam off the flanges, the red
+    // the cracks let through and the fume off the bath. That is the costliest
+    // thing in the march, so it is heavy-only: with heavy effects off the air
+    // is the lamps' glow alone.
     float dist = 0.0, hit = -1.0;
     float steam = 0.0, leak = 0.0, fume = 0.0;
     vec3 p = ro;
@@ -109,7 +111,7 @@ export const cameraGlsl = /* glsl */`
       float d = mapScene(p);
       if (d < 0.0016 * dist + 0.0008) { hit = 1.0; break; }
       float stepL = d * STEP_K;
-      if (oblivion() < 0.5 && p.y < CEIL_MAX) {
+      if (uHeavy > 0.5 && oblivion() < 0.5 && p.y < CEIL_MAX) {
         float zc = cyc(p.z);
         float sec = secIndexAt(zc);
         vec2 pr = secProfile(sec) * (1.0 - decay() * 0.18);
@@ -207,7 +209,9 @@ export const cameraGlsl = /* glsl */`
 
     // --- spark shower off the guide rails while the shoes are biting --------
     if (spark() > 0.01) {
+      int layers = uHeavy > 0.5 ? SPARK_LAYERS : SPARK_LAYERS_LIGHT;
       for (int s = 0; s < SPARK_LAYERS; s++) {
+        if (s >= layers) break;
         float fi = float(s);
         float seed = hash11(fi * 13.7 + floor(iTime * 22.0));
         vec3 sp = vec3(sign(seed - 0.5) * 1.90,
