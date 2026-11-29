@@ -19,6 +19,14 @@
   --line:       #2d3139;   /* hairlines and control borders */
   --hud-row:    84px;      /* height reserved for the bottom transport row */
   --font-ui:    "Montserrat", "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  /* Neutral and accent literals, named here so no other stylesheet spells a hex. */
+  --black:        #000;
+  --white:        #fff;
+  --sheet:        #0d0e12;   /* the settings panel's ground */
+  --asset-ground: #25242a;   /* an asset card's ground */
+  --mint:         #9dffd4;   /* the index's highlighted channel */
+  --mint-ink:     #021;      /* text on --mint */
 }
 
 

@@ -14,15 +14,13 @@
 // triplanar with explicit gradients, because the hit/miss test is a branch and
 // implicit derivatives inside it are undefined at exactly the silhouette.
 
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import Link from 'next/link'
 import { MATERIALS, SKIES } from '𑁦/delta/manifest'
 import type { AssetSlot } from '𑁦/delta/browser'
 import { MAP_MODES } from '𑁦/delta/browserShader'
-import { useAssetCanvas } from '✦/hooks/use-asset-canvas'
+import { useAssetBrowser } from '✦/hooks/use-asset-browser'
 
-
-type ModeId = typeof MAP_MODES[number]['id']
 
 type PreviewProps = {
   id:       string;
@@ -39,9 +37,7 @@ function Preview ({ id, kind, index, register }: PreviewProps) {
 }
 
 export default function AssetBrowser () {
-  const [ mode, setMode ]       = useState<ModeId>('lit')
-  const [ light, setLight ]     = useState<string>('DAY')
-  const { canvasRef, register } = useAssetCanvas(mode, light)
+  const { mode, setMode, light, setLight, canvasRef, register } = useAssetBrowser()
 
   return <main className="assets-page">
     <canvas ref={ canvasRef } className="assets-canvas" aria-hidden />

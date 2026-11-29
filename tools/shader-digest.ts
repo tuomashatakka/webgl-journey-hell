@@ -15,14 +15,14 @@
 // another byte for byte is reported as moved, not as a change.
 
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { shaderPrograms } from './programs'
 
 
 const ROOT     = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BASELINE = path.join(ROOT, 'baselines/shaders.json')
-const SCAN     = [ 'src/journeys', 'src/packages/gl', 'src/packages/glsl', 'src/packages/web', 'src/packages/delta' ]
 
 await main()
 
@@ -42,56 +42,9 @@ function normalise (src: string): string {
     .trim()
 }
 
-function modules (dir: string): string[] {
-  return readdirSync(dir).flatMap(name => {
-    const full = path.join(dir, name)
-    if (statSync(full).isDirectory())
-      return modules(full)
-    return (/\.ts$/).test(name) && !(/\.test\./).test(name) ? [ full ] : []
-  })
-}
-
-function collect (into: Map<string, string>, id: string, value: unknown): void {
-  if (typeof value === 'string') {
-    if ((/void\s+main\s*\(/).test(value))
-      into.set(id, value)
-    return
-  }
-  if (Array.isArray(value)) {
-    value.forEach((v, i) => Array.isArray(v) && typeof v[0] === 'string' && v.length === 2
-      ? collect(into, `${id}[${v[0]}]`, v[1])
-      : collect(into, `${id}[${i}]`, v))
-    return
-  }
-  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype)
-    for (const [ k, v ] of Object.entries(value))
-      collect(into, `${id}.${k}`, v)
-}
-
-/** A direct named export beats a path into an object; then the alphabet decides. */
-function plainest (a: string, b: string): number {
-  const depth = (id: string) => (id.match(/[.[]/g) ?? []).length
-  return depth(a) - depth(b) || (a < b ? -1 : 1)
-}
-
 async function digests (): Promise<Record<string, Digest>> {
-  const programs = new Map<string, string>()
-  for (const file of SCAN.flatMap(d => modules(path.join(ROOT, d))).sort()) {
-    const rel = path.relative(ROOT, file)
-    const mod = await import(file) as Record<string, unknown>
-    for (const [ name, value ] of Object.entries(mod))
-      collect(programs, `${rel}#${name}`, value)
-  }
-
-  const named = new Map<string, string>()
-  for (const id of [ ...programs.keys() ].sort(plainest)) {
-    const src = programs.get(id)!
-    if (!named.has(src))
-      named.set(src, id)
-  }
-
   const out: Record<string, Digest> = {}
-  for (const [ src, id ] of [ ...named ].sort((a, b) => a[1] < b[1] ? -1 : 1))
+  for (const { id, src } of await shaderPrograms())
     out[id] = { raw: md5(src), norm: md5(normalise(src)), bytes: src.length }
   return out
 }
