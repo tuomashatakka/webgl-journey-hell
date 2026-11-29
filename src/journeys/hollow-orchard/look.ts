@@ -24,7 +24,7 @@ export function hollowOrchardLook (frame: FrameUniforms) {
     exposure: (0.94 + 0.06 * breath) ** GAMMA,
     tone:     'none' as const,
     vignette: 0.55 + 0.25 * rot,
-    bloom:    { threshold: 0.75, strength: 0.5, radius: 1 },
+    bloom:    { threshold: 1.0, strength: 0.15, radius: 1 },
     gamma:    [ GAMMA, GAMMA, GAMMA ] as const,
     gain:     [ grade(1.08), grade(0.90), grade(1.06) ] as const,
     grain:    0.035,
