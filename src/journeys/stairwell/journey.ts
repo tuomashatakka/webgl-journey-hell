@@ -4,13 +4,14 @@ import { defineJourney } from '𑁦/journey/definition'
 import { scene } from '𑁦/journey/render'
 import { createStairwellAudio } from './audio'
 import { createStairwellSimulation } from './kinematics'
+import { stairwellLook, stairwellTear } from './look'
 import { createStairwellRenderer } from './renderer'
 import meta from './meta'
 
 
 const stairwell = defineJourney({
   meta,
-  render:           scene(createStairwellRenderer, { hdr: false, depth: false }),
+  render:           scene(createStairwellRenderer, { depth: false, effects: [ stairwellTear ], look: stairwellLook }),
   createAudio:      createStairwellAudio,
   createSimulation: createStairwellSimulation,
 })

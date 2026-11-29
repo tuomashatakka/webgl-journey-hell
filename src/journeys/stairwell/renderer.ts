@@ -1,10 +1,9 @@
 // THE STAIRWELL — the renderer.
 //
-// Two passes: the scene is raymarched into a half-float target (or
-// an encoded RGBA8 one where float targets are unavailable), its mip chain is
-// rebuilt, and the post pass takes bloom from those mips, grades, tonemaps and
-// tears the picture as the rupture demands, into the pipeline's scene target
-// (8-bit: the grade is this journey's own).
+// One pass: the scene is raymarched into the pipeline's scene target, half-float
+// (or an encoded 8-bit one where float targets are unavailable). The tear, the
+// bloom, the grade, the tone and the purgatory's drained colour are the
+// pipeline's: look.ts says how.
 //
 // Each act stands under its own photographed sky from Δ, and its sun comes
 // from where that photograph puts it: the sky's sun position plus a per-act
@@ -12,39 +11,16 @@
 // sitting behind the camera. The current act's sky and the next act's are both
 // bound, because the next act is visible through the portal at the far seam.
 
-import { scalar } from '𑁦/gl/uniforms'
 import type { SceneRenderer } from '𑁦/gl/scene'
 import { QUAD_VS_300, createFullscreenQuad } from '𑁦/gl/quad'
 import { createGlProgram } from '𑁦/gl/program'
-import { createRenderTarget, sceneFormat } from '𑁦/gl/targets'
-import type { RenderTarget } from '𑁦/gl/targets'
 import { createMaterialArrays, createSkyTexture } from '𑁦/delta/gl'
 import type { SkyTexture } from '𑁦/delta/gl'
 import { skyAsset, sunDirection } from '𑁦/delta/manifest'
-import { fsPost, fsScene } from './shaders'
-import { PURGATORY_LENGTH, SEAM_HALF, STAIRWELL_SECTIONS } from './kinematics'
-import { smoothstep } from '𑁦/math/scalar'
+import { fsScene } from './shaders'
+import { ACTS, actsAt } from './acts'
+import type { ActLight } from './acts'
 
-/** Index 6 is purgatory. */
-const ACTS: ActLight[] = [
-  { sky: 'DAWN', yaw: -0.3, sun: 5, exposure: 0.95 },
-  { sky: 'OVERCAST', yaw: -0.2, sun: 0.8, exposure: 1.35 },
-  { sky: 'DAY', yaw: -0.38, sun: 7, exposure: 0.8 },
-  { sky: 'EVENING', yaw: -0.36, sun: 6, exposure: 0.85 },
-  { sky: 'HAZE', yaw: -0.24, sun: 5, exposure: 0.75 },
-  { sky: 'AURORA', yaw: 0, sun: 0, exposure: 2.8 },
-  { sky: 'OVERCAST', yaw: 0.35, sun: 0, exposure: 1.3 },
-]
-
-const LENGTHS = [ ...STAIRWELL_SECTIONS.map(s => s.end - s.start), PURGATORY_LENGTH ]
-const SEAM    = SEAM_HALF
-
-interface ActLight {
-  sky:      string;
-  yaw:      number;
-  sun:      number;
-  exposure: number;
-}
 
 /**
  * The light comes from the sun's bearing in the photograph, but never from
@@ -65,12 +41,8 @@ function lightFrom (d: [ number, number, number ]): [ number, number, number ] {
 
 export function createStairwellRenderer (g2: WebGL2RenderingContext): SceneRenderer | null {
   const scene = createGlProgram(g2, QUAD_VS_300, fsScene, 'stairwell')
-  const post  = createGlProgram(g2, QUAD_VS_300, fsPost, 'stairwell')
-  if (!scene || !post) {
-    scene?.dispose()
-    post?.dispose()
+  if (!scene)
     return null
-  }
 
   const materials = createMaterialArrays(g2)
   const skies     = new Map<string, SkyTexture>()
@@ -89,18 +61,7 @@ export function createStairwellRenderer (g2: WebGL2RenderingContext): SceneRende
     scene.uniform4f(`uSkyInfo${k}`, sky.exposure, act.yaw, act.sun, 0)
   }
 
-  // The scene target carries a full mip chain: the post pass takes its bloom
-  // from the wider levels instead of from a separate blur chain.
-  const format = sceneFormat(g2)
-  const quad   = createFullscreenQuad(g2)
-  let target: RenderTarget | null = null
-
-  const resize = (w: number, h: number) => {
-    if (target && target.width === w && target.height === h)
-      return
-    target?.dispose()
-    target = createRenderTarget(g2, w, h, format, { mips: true })
-  }
+  const quad = createFullscreenQuad(g2)
 
   return {
     ready () {
@@ -113,27 +74,11 @@ export function createStairwellRenderer (g2: WebGL2RenderingContext): SceneRende
     },
 
     draw (frame, out) {
-      resize(out.width, out.height)
+      const { a, b, c } = actsAt(frame.custom)
 
-      const section  = Math.round(scalar(frame.custom, 'uSection'))
-      const progress = scalar(frame.custom, 'uSectionProgress')
-      const a        = ACTS[section] ?? ACTS[0]
-      const b        = ACTS[Math.round(scalar(frame.custom, 'uNextSection'))] ?? a
-      const c        = ACTS[Math.round(scalar(frame.custom, 'uFarSection'))] ?? b
-      const p        = ACTS[Math.round(scalar(frame.custom, 'uPrevSection'))] ?? a
-
-      // Exposure is blended across each seam by where the camera is, exactly
-      // as the slope is: half-and-half at the middle of the tunnel, from
-      // either side, so the switch of act changes nothing.
-      const len      = LENGTHS[section] ?? 70
-      const z        = progress * len
-      const exposure = (p.exposure + (a.exposure - p.exposure) * smoothstep(-SEAM, SEAM, z)) *
-        (1 - smoothstep(len - SEAM, len + SEAM, z)) + b.exposure * smoothstep(len - SEAM, len + SEAM, z)
-
-      // --- scene ---
       g2.disable(g2.BLEND)
       g2.disable(g2.DEPTH_TEST)
-      target!.bind()
+      out.bind()
       scene.use()
       scene.frame(frame, out.width, out.height)
       materials.bind(g2, 0)
@@ -144,33 +89,17 @@ export function createStairwellRenderer (g2: WebGL2RenderingContext): SceneRende
       bindAct('A', a, 3)
       bindAct('B', b, 4)
       bindAct('C', c, 5)
-      scene.uniform1f('uEncode', format.hdr ? 0 : 1)
-      quad.draw()
-
-      g2.bindTexture(g2.TEXTURE_2D, target!.tex)
-      g2.generateMipmap(g2.TEXTURE_2D)
-
-      // --- post ---
-      out.bind()
-      post.use()
-      post.frame(frame, out.width, out.height)
-      g2.activeTexture(g2.TEXTURE0)
-      g2.bindTexture(g2.TEXTURE_2D, target!.tex)
-      post.uniform1i('uTexture', 0)
-      post.uniform1f('uDecode', format.hdr ? 0 : 1)
-      post.uniform1f('uExposure', exposure)
+      scene.uniform1f('uEncode', out.encoded ? 1 : 0)
       quad.draw()
     },
 
     dispose () {
       quad.dispose()
-      target?.dispose()
       materials.dispose(g2)
       skies.forEach(s => s.dispose(g2))
       scene.dispose()
-      post.dispose()
     },
   }
 }
 
-// perf: one raymarch pass, a mip rebuild, one post pass; nothing allocated per frame.
+// perf: one raymarch pass; nothing allocated per frame.
