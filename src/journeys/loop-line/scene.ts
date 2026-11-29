@@ -7,7 +7,7 @@
 //
 //   sky (one quad) → the bays in reach, one draw per material and per prop
 //   family → the headwalls, their portals cut per pixel → the flood → the cab
-//   → MSAA resolve → five-level bloom → composite.
+//   → MSAA resolve → five-level bloom → composite into the pipeline's scene target.
 //
 // ---------------------------------------------------------------------------
 // Resolving the owning bay — the repo's most repeated bug
@@ -33,7 +33,7 @@
 // behind your shoulder. The one open-to-open boundary, depot to trestle,
 // crossfades two night skies across sixty metres.
 
-import type { JourneyRenderer } from '𑁦/journey/types'
+import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
 import { createFullscreenQuad } from '𑁦/gl/quad'
 import { createProgramSet } from '𑁦/gl/program'
 import { createPostChain } from '𑁦/gl/targets'
@@ -90,10 +90,7 @@ function createPrograms (gl: WebGL2RenderingContext): Programs | null {
   })
 }
 
-export function createLoopLineScene (
-  gl: WebGL2RenderingContext,
-  canvas: HTMLCanvasElement,
-): JourneyRenderer | null {
+export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer | null {
   const programs = createPrograms(gl)
   if (!programs)
     return null
@@ -155,9 +152,9 @@ export function createLoopLineScene (
       return done / (skies.size + 1)
     },
 
-    draw ({ time, pointer, custom, heavy, quality }: FrameUniforms) {
-      const w = canvas.width
-      const h = canvas.height
+    draw ({ time, pointer, custom, heavy, quality }: FrameUniforms, out: SceneTarget) {
+      const w = out.width
+      const h = out.height
       const q = quality
       chain.resize(w, h, { msaa: q.msaa, bloomLevels: Math.max(2, q.bloomLevels) })
 
@@ -358,7 +355,7 @@ export function createLoopLineScene (
       chain.resolve()
 
       runBloom(gl, chain, postProgs, encoded(), drawQuad)
-      composite(gl, chain, postProgs, drawQuad, { w, h, time, heavy: hv, exposure, decay, ride, encode: encoded() })
+      composite(gl, chain, postProgs, drawQuad, out, { w, h, time, heavy: hv, exposure, decay, ride, encode: encoded() })
     },
 
     dispose () {

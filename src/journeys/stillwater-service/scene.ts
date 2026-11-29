@@ -17,7 +17,7 @@ import { createFullscreenQuad, QUAD_VS_300 } from '𑁦/gl/quad'
 import { createMesh } from '𑁦/gl/mesh'
 import { createPostChain, createRenderTarget } from '𑁦/gl/targets'
 import type { ColorFormat, RenderTarget } from '𑁦/gl/targets'
-import type { JourneyRenderer } from '𑁦/journey/types'
+import type { SceneRenderer } from '𑁦/gl/scene'
 import { invert, lookAt, multiply, perspective } from '𑁦/math/mat4'
 import { mix, smoothstep } from '𑁦/math/scalar'
 import { buildClearance, buildFlume, buildSupports } from './flume'
@@ -108,7 +108,7 @@ function aim (camera: Camera, at: number, aspect: number, pointer?: Pointer): vo
   multiply(vp, proj, view)
 }
 
-export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRenderer | null {
+export function createStillwaterScene (gl: WebGL2RenderingContext): SceneRenderer | null {
   const programs = createProgramSet(gl, {
     world:      [ worldVert, worldFrag, 'stillwater world' ],
     flume:      [ flumeVert, flumeFrag, 'stillwater flume' ],
@@ -320,12 +320,12 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
     ready:    () => materials.ready && skyMap.ready,
     progress: () => (Number(materials.ready) + Number(skyMap.ready)) / 2,
 
-    draw (frame) {
+    draw (frame, out) {
       const cue         = momentAt(frame.time)
       const time        = frame.time - cue.signalAge
       const { quality } = frame
-      const width       = gl.drawingBufferWidth
-      const height      = gl.drawingBufferHeight
+      const width       = out.width
+      const height      = out.height
       chain.resize(width, height, { msaa: quality.msaa, bloomLevels: Math.max(2, quality.bloomLevels) })
 
       aim(now, frame.time, width / height, frame.pointer)
@@ -392,8 +392,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
         occlude(deep[0], deep[1], deep[2])
       bloom(chain.bloom)
 
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      gl.viewport(0, 0, width, height)
+      out.bind()
       composite.use()
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, chain.scene.tex)

@@ -1,25 +1,17 @@
 // THE FOUNDRY — the renderer.
 //
-// One pass on WebGL 2: the halls are raymarched straight to the screen, and
+// One pass: the halls are raymarched straight into the pipeline's scene target, and
 // every surface in them is a Δ scan, so the three material arrays are bound
-// before the draw. The shared CRT pass goes over the top.
+// before the draw.
 
-import type { JourneyRenderer } from '𑁦/journey/types'
+import type { SceneRenderer } from '𑁦/gl/scene'
 import { QUAD_VS_300, createFullscreenQuad } from '𑁦/gl/quad'
 import { createGlProgram } from '𑁦/gl/program'
 import { createMaterialArrays } from '𑁦/delta/gl'
 import { foundryFrag } from './shader'
 
 
-export function createFoundryRenderer (
-  gl: WebGLRenderingContext | WebGL2RenderingContext,
-  canvas: HTMLCanvasElement,
-): JourneyRenderer | null {
-  const g2 = gl as WebGL2RenderingContext
-  if (typeof g2.texImage3D !== 'function') {
-    console.error('[foundry] needs WebGL2')
-    return null
-  }
+export function createFoundryRenderer (g2: WebGL2RenderingContext): SceneRenderer | null {
 
   const prog = createGlProgram(g2, QUAD_VS_300, foundryFrag, 'foundry')
   if (!prog)
@@ -32,11 +24,10 @@ export function createFoundryRenderer (
     ready:    () => materials.ready,
     progress: () => materials.ready ? 1 : 0,
 
-    draw (frame) {
-      g2.bindFramebuffer(g2.FRAMEBUFFER, null)
-      g2.viewport(0, 0, canvas.width, canvas.height)
+    draw (frame, target) {
+      target.bind()
       prog.use()
-      prog.frame(frame, canvas.width, canvas.height)
+      prog.frame(frame, target.width, target.height)
       materials.bind(g2, 0)
       prog.uniform1i('uMatColor', 0)
       prog.uniform1i('uMatNormal', 1)
@@ -52,4 +43,4 @@ export function createFoundryRenderer (
   }
 }
 
-// perf: one raymarch pass straight to the screen; nothing allocated per frame.
+// perf: one raymarch pass into the scene target; nothing allocated per frame.

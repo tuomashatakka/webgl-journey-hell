@@ -1,5 +1,6 @@
 import { createPostChain } from '𑁦/gl/targets'
 import type { GlProgram } from '𑁦/gl/program'
+import type { SceneTarget } from '𑁦/gl/scene'
 
 
 type Chain = ReturnType<typeof createPostChain>
@@ -58,14 +59,13 @@ export function runBloom (gl: WebGL2RenderingContext, chain: Chain, progs: PostP
   gl.disable(gl.BLEND)
 }
 
-/** The final pass: scene and bloom to the screen, graded. */
-export function composite (gl: WebGL2RenderingContext, chain: Chain, progs: PostPrograms, drawQuad: () => void, f: CompositeInputs): void {
+/** The final pass: scene and bloom into the pipeline's scene target, graded. */
+export function composite (gl: WebGL2RenderingContext, chain: Chain, progs: PostPrograms, drawQuad: () => void, out: SceneTarget, f: CompositeInputs): void {
   const compProg                                                 = progs.comp
   const { w, h, time, heavy: hv, exposure, decay, ride, encode } = f
   const bloom                                                    = chain.bloom
   // --- composite ---
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-  gl.viewport(0, 0, w, h)
+  out.bind()
   compProg.use()
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(gl.TEXTURE_2D, chain.scene.tex)

@@ -1,6 +1,7 @@
 // The journey, declared once: its page and the bare harness both run this.
 
-import { defineJourney, passRenderer } from '𑁦/journey/definition'
+import { defineJourney } from '𑁦/journey/definition'
+import { scene } from '𑁦/journey/render'
 import { createStairwellAudio } from './audio'
 import { createStairwellSimulation } from './kinematics'
 import { createStairwellRenderer } from './renderer'
@@ -9,7 +10,7 @@ import meta from './meta'
 
 const stairwell = defineJourney({
   meta,
-  renderer:         passRenderer(createStairwellRenderer),
+  render:           scene(createStairwellRenderer, { hdr: false, depth: false }),
   createAudio:      createStairwellAudio,
   createSimulation: createStairwellSimulation,
 })
