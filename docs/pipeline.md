@@ -27,7 +27,7 @@ render: {
   hdr?:        boolean           // half-float scene colour where the device has it (default); false is 8-bit
   msaa?:       boolean           // multisampled at the tier's samples (frame.quality.msaa), resolved
   depth?:      boolean           // a depth texture in the scene target
-  create(gl, build?, tag?): SceneRenderer | null
+  create(gl, debug, build?, tag?): SceneRenderer | null   // debug: the query's debug parameters
   effects?:    EffectSpec[]
   look?:       Look | ((frame) => Look)
 }

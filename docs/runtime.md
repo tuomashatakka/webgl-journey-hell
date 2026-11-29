@@ -111,6 +111,20 @@ clock: the simulation stops stepping, the audio context is suspended where it
 is, and the frame stays up — it can still be looked around, and the transport
 still jumps and scrubs while paused.
 
+## The query string
+
+The debug parameters (`docs/tooling.md`, "Where the parameters are read") come
+from Next's `useSearchParams`, so every page that reads them is under a
+`<Suspense>` boundary: under the static export the prerender cannot see the
+query, and the boundary's fallback is what the HTML shows until the page is live
+(the loading bar on a journey and the broadcast, the index's room on the index).
+Nothing below the React layer reads `location.search`.
+
+The query string travels with every in-app navigation. A journey's back link, the
+index's ENTER and menu navigation and the asset library's back link all append the
+current query (`useQueryHref`, `useQueryNavigate`), so `?debug=1&tier=0&hud=0` set
+once on the index stays on in the journey it opens and on the way back.
+
 ## The opening, and the headings
 
 A journey's page opens in three beats, none of them under `?t=` or `?hud=0`:

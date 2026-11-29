@@ -24,6 +24,7 @@ centrally by the journey shell (`JourneyShell`), that let you ask for one exact 
 | `?pointer=0.3,-0.2` | hold the pan offset, to look somewhere other than straight ahead |
 | `?lod=0.5` | hold the quality ladder (0..1; the governor's below the resolution floor): the raymarchers' step budgets and liminal's shadow and reflections. A frozen `?t=` frame is at 1 unless this says otherwise; `wjh --lod=` forwards it |
 | `?tier=0` | render as a device tier (0 phone, 1 mid, 2 desktop): its MSAA, bloom depth and the renderers' tier branches. A frozen `?t=` frame is tier 2 unless this says otherwise, so a URL is the same pixels on every machine |
+| `?diag=1` | link every named build of a shader and say which did, drawing nothing (`docs/pipeline.md`) |
 
 ```
 /journeys/natatorium?t=30&w=1200&h=760          # the frame 7m before a join
@@ -50,6 +51,36 @@ await page.screenshot({ path: 'shot.png' })
 The overlay prints the uniforms grouped as the `vec4`s they are uploaded as,
 which is usually the fastest way to find out that a value you believed was
 varying is in fact pinned.
+
+### Where the parameters are read
+
+The app reads the query with Next's `useSearchParams`, in `src/hooks/use-debug-params.ts`,
+and parses it with `readDebugParams(search)` in `src/packages/web/debugParams.ts`. That
+parser is a pure function of its argument: it never reads the URL. The runtime
+hands the result to the engine as the host's `debug()`; the engine passes it to
+the pipeline, and a renderer's `create(gl, debug, …)` and `createMaterialArrays(gl, debug)`
+take it as an argument. The bare harness (`tools/harness/entry.ts`) passes
+`location.search` itself. A route that reads the query is under a `<Suspense>`
+boundary, because the static export prerenders the page without one: the fallback
+is the loading bar (a journey, the broadcast) or the index's room, so the prerendered
+HTML is the same as it was. `?diag=1` is a parsed field, read the same way.
+
+### The query travels with every page
+
+Every in-app navigation carries the current query string along: the journey's
+back link, the index's ENTER and menu navigation, and the asset library's back
+link go through `useQueryHref` and `useQueryNavigate` (`src/hooks/use-query-href.ts`,
+`src/hooks/use-query-navigate.ts`; the link is `components/QueryLink`). So a query set
+once stays on for the whole visit:
+
+```
+/                       ?debug=1&tier=0&hud=0   the index
+/journeys/switchback    ?debug=1&tier=0&hud=0   ENTER: the journey, same query
+/                       ?debug=1&tier=0&hud=0   the back link
+```
+
+The one page that ignores the debug parameters is the asset library's canvas,
+which lays its spheres out at the device's own tier; its links still carry the query.
 
 ## The `wjh` commands
 
