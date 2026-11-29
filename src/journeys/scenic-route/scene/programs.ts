@@ -1,5 +1,4 @@
 import { createProgramSet } from '𑁦/gl/program'
-import { blurFrag, brightFrag, compositeFrag } from '../shader/post'
 import { cockpitFrag, cockpitVert } from '../shader/cockpit'
 import { depthFrag, meshVert, propDepthFrag, propFrag, propVert, seaFrag, seaVert, sweepVert, terrainFrag } from '../shader/world'
 import { towerFrag, towerVert } from '../shader/towers'
@@ -35,8 +34,5 @@ export function createPrograms (gl: WebGL2RenderingContext) {
     cutDepthP:   [ cutVert, depthFrag, 'scenic cutDepth' ],
     towerP:      [ towerVert, towerFrag, 'scenic tower' ],
     towerDepthP: [ towerVert, depthFrag, 'scenic towerDepth' ],
-    brightP:     [ postVert, brightFrag, 'scenic bright' ],
-    blurP:       [ postVert, blurFrag, 'scenic blur' ],
-    compP:       [ postVert, compositeFrag, 'scenic comp' ],
   })
 }

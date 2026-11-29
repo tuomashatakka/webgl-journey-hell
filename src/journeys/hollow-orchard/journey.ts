@@ -5,12 +5,13 @@ import { raymarch } from '𑁦/journey/render'
 import { createHollowOrchardAudio } from './audio'
 import { createHollowOrchardSimulation } from './kinematics'
 import { hollowOrchardFrag } from './shader'
+import { hollowOrchardLook } from './look'
 import meta from './meta'
 
 
 const hollowOrchard = defineJourney({
   meta,
-  render:           raymarch(hollowOrchardFrag, { hdr: false }),
+  render:           raymarch(hollowOrchardFrag, { look: hollowOrchardLook }),
   createAudio:      createHollowOrchardAudio,
   createSimulation: createHollowOrchardSimulation,
 })

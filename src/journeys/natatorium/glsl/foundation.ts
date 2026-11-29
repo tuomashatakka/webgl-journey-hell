@@ -1,7 +1,7 @@
 import { HASH11, HASH21 } from '𑁦/glsl/hash'
 import { SD_BOX, SD_ROUND_BOX, SD_SPHERE } from '𑁦/glsl/sdf'
 import { LOD } from '𑁦/glsl/lod'
-import { POST } from '𑁦/glsl/post'
+import { POST_ENCODE } from '𑁦/glsl/post'
 
 
 export const foundationGlsl = `
@@ -11,6 +11,7 @@ export const foundationGlsl = `
   uniform float iTime;
   uniform vec2  uPointer;
   uniform float uHeavy;
+  uniform float uEncode;
 ${LOD}
 
   uniform vec4 uSecA[3];
@@ -48,7 +49,7 @@ ${LOD}
 
   ${HASH11}
   ${HASH21}
-  ${POST}
+  ${POST_ENCODE}
 
   ${SD_BOX}
   ${SD_ROUND_BOX}

@@ -2,8 +2,8 @@
 // normal and its true linear depth, taken from the rasterized (so warped)
 // depth, so it agrees with the picture on every lap. Ambient occlusion is
 // then gathered from it at half size, blurred without bleeding across edges,
-// and multiplied into the resolved scene; the film reads the same depth for
-// its motion blur.
+// and multiplied into the scene. (The lens's motion blur reads the scene's own
+// depth: look.ts.)
 
 import { MATERIAL_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
 import { SECTION } from './route'

@@ -208,13 +208,23 @@ the same BRDF, and the shadows are real. Concretely:
 * **Headlights** — two spot lights in the car frame with a procedural cookie.
   Irrelevant in daylight, the whole picture in VI–VII. With `heavy = 1` the
   gullet and cave add an 8-step in-scatter along the view ray inside the tube.
-* **Post** — MSAA resolve → half-res bright → 2× separable blur → composite:
-  bloom, authored per-section exposure (blended along `s`; the gullet is +1.3 EV
-  over daylight), ACES fit after
+* **Post** — the pipeline's (`docs/pipeline.md`), steered by `look.ts`. The
+  renderer draws the world and then the cockpit into the pipeline's 8-bit msaa
+  scene target (this road is graded for an LDR image: `hdr: false`) and knows
+  nothing after it. A scene effect (`scenicLens`) does the road's own work on
+  that picture: drops on the windscreen, the speed-driven radial blur that only
+  bites in the fall (a small chromatic fringe otherwise), sun shafts, ghosts and
+  the halo, the red shafts, rain streaks and the storm. The film then does the
+  bloom (strength 0.55), the authored per-section exposure (blended along `s`;
+  the gullet is +1.3 EV over daylight), the ACES fit after
   [Narkowicz](https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/),
-  a speed-driven radial blur that only bites in the fall, a light vignette. The
-  shared `src/packages/gl/outputPass.ts` then adds curvature, aberration and the signal loss on top
-  without knowing any of this exists.
+  the grade, a vignette and the grain. The cockpit is drawn over a fresh depth
+  buffer, so the scene's depth is short of the far plane exactly where there is
+  dashboard: the lens leaves those pixels alone, and a display effect
+  (`scenicDashboard`) takes the gamma encode off them, as the dashboard was
+  always shown (tone mapped, never encoded). The shared
+  `src/packages/gl/outputPass.ts` then adds curvature, aberration and the signal
+  loss on top.
 
 The sun is drawn as a small emissive disc *in the geometry pass*, depth-tested,
 and bloom does the flare — which is how a flare gets occluded by a tower for free.
@@ -304,7 +314,7 @@ eight tower units, ~14 prop units, the maw, the cockpit. A frame is then:
   chunks in range, one instanced draw per prop family present;
 * sea, maw, tube segments in range;
 * cockpit;
-* resolve, bright, blur ×2, composite.
+* the pipeline's resolve, lens, film and display effect.
 
 Around 70–110 draw calls, nothing uploaded per frame but uniforms. Target: 60 fps
 at 1400×860 on the dev machine with `heavy = 1`; `heavy = 0` halves the shadow
@@ -323,8 +333,8 @@ Nothing reads a clock or `Math.random`. Every animated quantity is a function of
 course.ts            sections, control points, bank knots, speed table, exposure/palette per section; buildRoute(), spanAt()
 kinematics.ts        JourneySimulation — integrator, lapF, gearbox, pose, float; uniforms(), label(), marks(); lossLaps.scenicRoute
 geometry.ts          terrain, spine index, sea (the road sweep is in src/packages/geometry/sweep.ts); props.ts + props/ the instanced props; maw.ts, cockpit.ts, city.ts, cutting.ts, rail.ts
-scene.ts             JourneyRenderer — programs, targets (msaa, scene, bloom, shadow), the frame order above
-shader/              GLSL ES 3.00, one module per pass group: chunks (noise, brdf, atmosphere, shadow, lighting), sky, world, maw, cockpit, post; the ES 1.00 hover preview is in post.ts
+scene.ts             JourneyRenderer — programs, targets (sky LUT, shadow), the frame order above; `scene/camera.ts` the rider's view; `look.ts` the lens, the film's look and the dashboard
+shader/              GLSL ES 3.00, one module per pass group: chunks (noise, brdf, atmosphere, shadow, lighting), sky, world, maw, cockpit
 audio.ts             engine, tyres, wind, radio, the fall, the gullet, the cave — driven by the frame's uniforms
 kinematics.test.mjs  the derivative sweeps and invariants below
 ```
@@ -418,8 +428,8 @@ plan above. The plan is kept as written; this is the record.
 | `maw.ts` | the head (closed-profile sweep along the gullet), hinged jaws with baked teeth, the tube (throat into cave) and its water strip |
 | `cockpit.ts` | the cabin in the car's frame: moulded dash, binnacle, centre stack, door cards, wheel with spokes; dial faces on a Canvas2D, needle meshes |
 | `audio.ts` | synthesised engine, tyres, wind, radio, gullet, cave; follows the uniform map |
-| `shader/*.ts` | every GLSL program: sky LUT and dome, sweep/mesh/prop/tower/jaw/cockpit vertex shaders, all materials, post |
-| `scene.ts` | the renderer: sky LUT → shadow map → rear world pass into the mirror → world → dome → resolve/bloom/composite → cockpit |
+| `shader/*.ts` | every GLSL program: sky LUT and dome, sweep/mesh/prop/tower/jaw/cockpit vertex shaders, all materials |
+| `scene.ts` | the renderer: sky LUT → shadow map → rear world pass into the mirror → world → dome → cockpit, into the pipeline's scene target (`look.ts` finishes it) |
 | `kinematics.test.mjs` | seventeen tests: derivative sweeps of bank, curvature, speed; lap timing; lap-seam continuity of the float; signal loss |
 | `src/packages/geometry/sweep.ts`, `src/packages/gl/mesh.ts` | the level-frame profile sweep and the custom-layout mesh path; invariants in `tools/verify-geometry.ts` |
 
@@ -612,12 +622,14 @@ rules moved.
   water: Fresnel on the dark of the cave, sharp lamp glints on the ripples, foam
   where the current folds; reflecting the algae glow at low angles painted the
   whole river teal, since nearly every ray off it is low.
-- **The lens** (`shader/post.ts`). Sun shafts dragged out of the bloom toward the
-  sun's place on screen (so anything in front of the sky cuts them), flare
-  ghosts and a halo gated by how much sun the bloom shows at the sun itself, an
-  anamorphic streak, a chromatic fringe toward the corners, a grade with teal
+- **The lens** (`look.ts`; it was `shader/post.ts`). Sun shafts dragged out of the
+  bright parts of the picture toward the sun's place on screen (so anything in front of the sky cuts them), flare
+  ghosts and a halo gated by how much sun the glow shows at the sun itself, a
+  chromatic fringe toward the corners, a grade with teal
   in the shadows and warmth in the highlights and a soft S, a deeper vignette,
-  and grain. Lap 1's sun at 12° sits just above the windscreen, so the shafts
+  and grain. (The anamorphic streak through every bright thing never fired: it
+  keyed on a bloom that the 0.82 bright pass kept under 0.2, and the streak needed
+  0.25. It went with the port.) Lap 1's sun at 12° sits just above the windscreen, so the shafts
   belong to lap 2's sunset.
 - **Downtown.** The speckle on every tower was the instance seed, interpolated
   across the face: perspective interpolation of a constant is not exact, and

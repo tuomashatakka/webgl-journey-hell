@@ -14,12 +14,13 @@ the route, the simulation and the section table live in `kinematics.ts` and
 
 ## the shader
 
-GLSL ES 1.00, one pass, built from `glsl/` pieces in this order:
+One pass, written as GLSL ES 1.00 and converted to 3.00 by `es300`, built from `glsl/` pieces in this order:
 `foundation` (uniforms, SDF helpers, decay, broken tile), `route` (section air,
 aisle, joins), `fittings` (lane ropes, ladders, planters, columns, the flume,
 conduit, lockers, the plant room), `waterSurfaces` (water, caustics, tile,
 lamps, motes, fish), `props` (the fittings' materials), `dressing` (everything below), then the camera, march, water
-split and post in `shader.ts`.
+split and the flicker in `shader.ts`. The shader hands the film linear light;
+the finishing is `look.ts`.
 
 march budget, unchanged by the detailing: 96 primary steps at 0.95, 20 for
 the reflection off the water, 4 AO taps, 4 normal taps. all detail is shading,
@@ -190,9 +191,14 @@ the submerged path (fog, shafts, motes, fish, Snell's window) are as before.
 
 ## the grade
 
-after the Reinhard shoulder (white point 2.6) and the 0.92 gamma, exposure is
-1.14 into it, then a soft S (0.38 of a smoothstep), saturation 1.18 and a teal
-lean in the shadows (0.90/1.02/1.05 at black, neutral by 0.55 luminance).
+The finishing is the shared film's `look` (`look.ts`): exposure 1.14 into a
+Reinhard shoulder (white point 2.7), a soft S (0.38 of a smoothstep),
+saturation 1.18, the 0.92 gamma, the grain (0.028), a blurred bloom, and the
+vignette (0.45, plus 0.2 while the head is under). The film applies the gamma
+after the S and the saturation, where the old shader applied it before them.
+The teal lean in the shadows is the display effect `natatoriumTeal`
+(0.90/1.02/1.05 at black, neutral by 0.55 luminance), applied to the finished
+picture.
 probe `blown` must stay at or under the pre-facelift numbers (0.019 peak, in
 THE LANE POOL at t=16).
 
