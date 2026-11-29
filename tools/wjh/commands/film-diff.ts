@@ -40,6 +40,14 @@ interface Mark {
   diff:  number
 }
 
+/** A run of frames in one state, from its first instant to its last. */
+interface Range {
+  state: Status
+  from:  number
+  to:    number
+  marks: Mark[]
+}
+
 async function run (cli: Cli): Promise<void> {
   const slug  = slugOf(cli.args[0])
   const root  = path.join(ROOT, CONFIG.tools.gifs.dir)
@@ -132,13 +140,6 @@ function meanDifference (a: string, b: string, size: number): number {
   for (let i = 0; i < size * size; i++)
     acc += Math.abs(x[i] - y[i])
   return acc / (size * size)
-}
-
-interface Range {
-  state: Status
-  from:  number
-  to:    number
-  marks: Mark[]
 }
 
 /** Consecutive frames in the same non-same state, as the ranges they cover. */
