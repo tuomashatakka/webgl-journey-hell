@@ -519,6 +519,15 @@ export const CONFIG = {
     /** The DOM overlays `journey.mjs hud` measures. */
     hudIds: [ 'back-btn', 'fullscreen-btn', 'audio-btn', 'settings-btn', 'fps-display' ],
 
+    /**
+     * The continuity check (src/packages/journey/continuity): a simulation is
+     * walked for `seconds` at `dt`, and each channel's worst per-step change is
+     * held to its median. A 'C1' channel is bounded by `bound`, a 'C0' one (may
+     * kink) by `kinkBound`. The median is never taken below `floor` of the
+     * channel's own range, so a plateau that moves in float noise is not motion.
+     */
+    continuity: { seconds: 300, dt: 1 / 60, bound: 400, kinkBound: 4000, floor: 1e-6 },
+
     posters: {
 
       /** Where the landing-grid stills live; each journey's meta.ts imports its own. */
