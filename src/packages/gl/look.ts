@@ -4,9 +4,24 @@
 
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 
-export type Vec3 = readonly [ number, number, number ]
 
-export type Tone = 'aces' | 'reinhard' | 'none'
+const LOOK_IDENTITY: Look = {
+  exposure:   1,
+  tone:       'none',
+  white:      2.7,
+  contrast:   0,
+  saturation: 1,
+  lift:       [ 0, 0, 0 ],
+  gamma:      [ 1, 1, 1 ],
+  gain:       [ 1, 1, 1 ],
+  bloom:      { threshold: 1, strength: 0, radius: 1 },
+  vignette:   0,
+  grain:      0,
+}
+
+type Vec3 = readonly [ number, number, number ]
+
+type Tone = 'aces' | 'reinhard' | 'none'
 
 export interface Look {
 
@@ -39,24 +54,10 @@ export interface Look {
 }
 
 /** What a journey writes: any part of a look. */
-export type LookSpec = Partial<Omit<Look, 'bloom'>> & { bloom?: Partial<Look['bloom']> }
+type LookSpec = Partial<Omit<Look, 'bloom'>> & { bloom?: Partial<Look['bloom']> }
 
 /** A look, or one that follows the frame (a vignette that tightens with speed). */
 export type LookSource = LookSpec | ((frame: FrameUniforms) => LookSpec)
-
-export const LOOK_IDENTITY: Look = {
-  exposure:   1,
-  tone:       'none',
-  white:      2.7,
-  contrast:   0,
-  saturation: 1,
-  lift:       [ 0, 0, 0 ],
-  gamma:      [ 1, 1, 1 ],
-  gain:       [ 1, 1, 1 ],
-  bloom:      { threshold: 1, strength: 0, radius: 1 },
-  vignette:   0,
-  grain:      0,
-}
 
 /** The journey's look at this frame, over the identity. */
 export function resolveLook (source: LookSource | undefined, frame: FrameUniforms): Look {

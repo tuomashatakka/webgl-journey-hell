@@ -1,7 +1,6 @@
 // Image textures that arrive asynchronously, with a placeholder until they do.
 
 
-
 export interface ImageTexture {
   readonly tex: WebGLTexture;
 

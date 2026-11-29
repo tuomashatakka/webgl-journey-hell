@@ -37,7 +37,6 @@
 import { CONFIG } from '𑁦/config/config'
 import type { CrtDrawOptions } from '𑁦/gl/outputPass'
 import { createContext } from '𑁦/gl/context'
-import type { FrameUniforms } from '𑁦/gl/uniforms'
 import { takeGlFailure } from '𑁦/gl/program'
 import type { CustomUniforms, QualityHints } from '𑁦/gl/uniforms'
 import { createGovernor } from '𑁦/quality/governor'
@@ -186,6 +185,11 @@ export interface JourneyEngine {
   debugState(): JourneyDebugState;
 }
 
+interface Size {
+  w: number;
+  h: number;
+}
+
 const stage = (progress: number, status: string): JourneyLoading =>
   ({ progress, status, done: false, failed: false })
 
@@ -220,9 +224,9 @@ function sceneSize (debug: DebugParams, settings: GraphicsSettings, governorScal
   }
 }
 
-interface Size {
-  w: number;
-  h: number;
+/** The display grade is the identity. */
+function ungraded (s: GraphicsSettings): boolean {
+  return s.brightness === 1 && s.contrast === 1
 }
 
 /** The quality ladder: held by `?lod=`, the governor's while resolution is AUTO, else all of it. */
@@ -377,7 +381,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
     // The CRT setting governs the *display treatment*, not whether the story
     // beat happens: once the signal is going, the pass runs either way.
-    if (!tube && s.brightness === 1 && s.contrast === 1 && Math.max(loss.level, scrubMix, seam) <= 0.001)
+    if (!tube && ungraded(s) && Math.max(loss.level, scrubMix, seam) <= 0.001)
       return null
 
     if (overlay && canvas && overlay.update(loss, canvas.width, canvas.height))
@@ -393,11 +397,6 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       brightness: s.brightness,
       contrast:   s.contrast,
     }
-  }
-
-  /** One frame through the pipeline: the scene at the governor's size, the output at the display's. */
-  const drawFrame = (r: Pipeline, frame: FrameUniforms, crt: CrtDrawOptions | null) => {
-    r.draw(frame, { scene: size, crt })
   }
 
   /** FPS readout, written straight into the element once a second. */
@@ -548,8 +547,8 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       host.pan.hold(d.pointer[0], d.pointer[1])
 
     const frame = evaluateFrame(definition, sim, t)
-    drawFrame(r, { time: t, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, custom: frame.custom, quality: qualityOf(d) },
-              crtOptions(t, 0, 0, frame.marks?.signalAge ?? 0, true))
+    r.draw({ time: t, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, custom: frame.custom, quality: qualityOf(d) },
+           { scene: size, crt: crtOptions(t, 0, 0, frame.marks?.signalAge ?? 0, true) })
 
     debugUniforms = frame.custom ?? {}
     label         = hudLabel(frame.label, frame.detail)
@@ -639,8 +638,8 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     if (ts.mode === 'play' && !paused)
       host.audio()?.update?.(iTime, frame.custom)
 
-    drawFrame(r, { time: iTime, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: lodOf(d, s, governor.lod), custom: frame.custom, quality: qualityOf(d) },
-              crtOptions(iTime, ts.scrub, ts.scrubMix, frame.marks?.signalAge ?? 0, false))
+    r.draw({ time: iTime, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: lodOf(d, s, governor.lod), custom: frame.custom, quality: qualityOf(d) },
+           { scene: size, crt: crtOptions(iTime, ts.scrub, ts.scrubMix, frame.marks?.signalAge ?? 0, false) })
     Object.assign(drawn, { x: pan.x, y: pan.y, time: iTime, w: size.w, h: size.h, cw: target.width, ch: target.height, held: paused, settings: s })
     if (!load.done)
       pollLoading(r)

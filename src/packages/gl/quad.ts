@@ -6,7 +6,6 @@
 // rasterizer left bound — the bug class that "only breaks on one driver".
 
 
-
 const QUAD_VERTICES = new Float32Array([ -1, -1, 1, -1, -1, 1, 1, 1 ])
 
 /** GLSL ES 1.00 pass-through for a full-screen fragment shader. */

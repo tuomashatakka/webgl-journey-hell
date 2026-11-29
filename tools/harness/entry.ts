@@ -114,8 +114,11 @@ function checkPreviews (): void {
       continue
     }
     quad.draw({ time: 1.5, pointer: { x: 0, y: 0 }, heavy: 1, lod: 1, quality: qualityForTier(2) }, {
-      width: 64, height: 64, hdr: false, encoded: false,
-      bind:  () => {
+      width:   64,
+      height:  64,
+      hdr:     false,
+      encoded: false,
+      bind:    () => {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null)
         gl.viewport(0, 0, 64, 64)
       },

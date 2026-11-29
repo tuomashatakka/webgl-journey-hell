@@ -36,13 +36,13 @@ import { diagnosing, firstThatLinks, probeBuilds } from './builds'
 import type { EffectSpec, RenderSpec } from './render'
 
 
-export interface PipelineSize {
+interface PipelineSize {
   w: number;
   h: number;
 }
 
 /** What a frame is drawn at and finished with. */
-export interface PipelineView {
+interface PipelineView {
 
   /** The scene target's size. The canvas's own size is the display's. */
   scene: PipelineSize;
@@ -54,6 +54,7 @@ export interface PipelineView {
 export interface Pipeline {
   draw(frame: FrameUniforms, view: PipelineView): void;
   setOverlay(source: HTMLCanvasElement | null): void;
+
   /** The renderer waits on assets of its own (it has a `ready`). */
   readonly loads: boolean;
   ready(): boolean;
@@ -67,13 +68,13 @@ interface Effect {
 }
 
 interface Targets {
-  w:      number;
-  h:      number;
-  msaa:   MsaaTarget | null;
-  scene:  RenderTarget;
-  ping:   RenderTarget[];
-  film:   RenderTarget | null;
-  dping:  RenderTarget[];
+  w:     number;
+  h:     number;
+  msaa:  MsaaTarget | null;
+  scene: RenderTarget;
+  ping:  RenderTarget[];
+  film:  RenderTarget | null;
+  dping: RenderTarget[];
 }
 
 /** The renderer, or null with the failure noted (𑁦/gl/program's takeGlFailure). */
@@ -133,11 +134,11 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec): P
     return null
   }
 
-  const quad                  = createFullscreenQuad(gl)
-  const sceneFx               = effects.filter(e => e.spec.stage === 'scene')
-  const displayFx             = effects.filter(e => e.spec.stage === 'display')
-  const white                 = whiteTexture(gl)
-  const eight                 = rgba8(gl)
+  const quad      = createFullscreenQuad(gl)
+  const sceneFx   = effects.filter(e => e.spec.stage === 'scene')
+  const displayFx = effects.filter(e => e.spec.stage === 'display')
+  const white     = whiteTexture(gl)
+  const eight     = rgba8(gl)
   let targets: Targets | null = null
   let samples                 = 0
 
@@ -229,6 +230,7 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec): P
   return {
     draw (frame, view) {
       ensure(view.scene, frame.quality.msaa)
+
       const t = targets!
 
       resetState()
@@ -237,6 +239,7 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec): P
 
       gl.disable(gl.DEPTH_TEST)
       resetState()
+
       let tex = runEffects(sceneFx, t.scene.tex, t.ping, format, frame)
 
       const look = resolveLook(spec.look, frame)
@@ -244,11 +247,11 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec): P
         t.film ??= createRenderTarget(gl, t.w, t.h, eight)
         film.draw({
           tex,
-          width:   t.w,
-          height:  t.h,
+          width:  t.w,
+          height: t.h,
           encoded,
-          time:    frame.time,
-          levels:  Math.max(CONFIG.pipeline.minBloomLevels, frame.quality.bloomLevels),
+          time:   frame.time,
+          levels: Math.max(CONFIG.pipeline.minBloomLevels, frame.quality.bloomLevels),
         }, t.film, look)
         tex = t.film.tex
       }

@@ -322,7 +322,7 @@ export interface CrtDrawOptions {
 
 
 /** The picture the pass puts on the canvas. */
-export interface OutputInput {
+interface OutputInput {
   tex:    WebGLTexture;
   width:  number;
   height: number;

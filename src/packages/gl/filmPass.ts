@@ -133,7 +133,9 @@ void main () {
 }
 `
 
-export interface FilmInput {
+const TONES = { none: 0, reinhard: 1, aces: 2 } as const
+
+interface FilmInput {
 
   /** The scene colour, at `width` × `height`. */
   tex:    WebGLTexture;
@@ -155,8 +157,6 @@ export interface FilmPass {
   dispose(): void;
 }
 
-const TONES = { none: 0, reinhard: 1, aces: 2 } as const
-
 /** Null when a program fails to build (the caller names the failure). */
 export function createFilmPass (gl: WebGL2RenderingContext, format: ColorFormat): FilmPass | null {
   const programs = createProgramSet(gl, {
@@ -167,7 +167,7 @@ export function createFilmPass (gl: WebGL2RenderingContext, format: ColorFormat)
   if (!programs)
     return null
 
-  const quad                 = createFullscreenQuad(gl)
+  const quad                  = createFullscreenQuad(gl)
   const chain: RenderTarget[] = []
   let chainKey               = ''
 
@@ -195,12 +195,16 @@ export function createFilmPass (gl: WebGL2RenderingContext, format: ColorFormat)
 
   const bloom = (input: FilmInput, look: Look) => {
     ensureChain(input.width, input.height, input.levels)
+
     const { down, up } = programs as Record<'down' | 'up', GlProgram>
 
     down.use()
     down.uniform1i('uSrc', 0)
     gl.activeTexture(gl.TEXTURE0)
-    let src: { tex: WebGLTexture; width: number; height: number } = input
+
+    type SrcType = { tex: WebGLTexture; width: number; height: number }
+
+    let src: SrcType = input
     for (let i = 0; i < chain.length; i++) {
       chain[i].bind()
       gl.bindTexture(gl.TEXTURE_2D, src.tex)
@@ -229,6 +233,7 @@ export function createFilmPass (gl: WebGL2RenderingContext, format: ColorFormat)
       gl.disable(gl.DEPTH_TEST)
       gl.disable(gl.CULL_FACE)
       gl.disable(gl.BLEND)
+
       const bloomed = look.bloom.strength > 0
       if (bloomed)
         bloom(input, look)

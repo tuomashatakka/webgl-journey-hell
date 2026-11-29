@@ -7,7 +7,6 @@
 // clamped to what the device reports for the chosen format.
 
 
-
 export interface ColorFormat {
   internal: number;
   format:   number;
@@ -26,13 +25,13 @@ interface TextureOptions {
 }
 
 export interface RenderTarget {
-  readonly fbo:    WebGLFramebuffer;
-  readonly tex:    WebGLTexture;
+  readonly fbo: WebGLFramebuffer;
+  readonly tex: WebGLTexture;
 
   /** The depth attachment as a texture, when asked for with `depthTexture`. */
   readonly depthTex: WebGLTexture | null;
   readonly width:    number;
-  readonly height: number;
+  readonly height:   number;
 
   /** Bind for drawing and set the viewport to cover it. */
   bind(): void;
@@ -249,6 +248,7 @@ export function createMsaaTarget (
     resolveTo (target) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo)
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target.fbo)
+
       const bits = target.depthTex ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT
       gl.blitFramebuffer(0, 0, width, height, 0, 0, target.width, target.height, bits, gl.NEAREST)
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null)

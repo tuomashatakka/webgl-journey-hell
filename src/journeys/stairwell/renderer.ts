@@ -64,7 +64,6 @@ function lightFrom (d: [ number, number, number ]): [ number, number, number ] {
 }
 
 export function createStairwellRenderer (g2: WebGL2RenderingContext): SceneRenderer | null {
-
   const scene = createGlProgram(g2, QUAD_VS_300, fsScene, 'stairwell')
   const post  = createGlProgram(g2, QUAD_VS_300, fsPost, 'stairwell')
   if (!scene || !post) {

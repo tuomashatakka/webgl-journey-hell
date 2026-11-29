@@ -17,7 +17,7 @@ export function es300 (source: string): string {
   if (source.trimStart().startsWith(VERSION))
     return source
 
-  const vertex = /\bgl_Position\b/.test(source)
+  const vertex = (/\bgl_Position\b/).test(source)
   let out      = source
     .replace(CORE_EXTENSION, '')
     .replace(/\btexture2DLod(?:EXT)?\s*\(/g, 'textureLod(')
@@ -29,7 +29,7 @@ export function es300 (source: string): string {
     .replace(/\bgl_FragData\s*\[\s*0\s*\]/g, 'fragColor')
     .replace(/\bgl_FragColor\b/g, 'fragColor')
 
-  if (!vertex && /\bfragColor\b/.test(out) && !/\bout\s+(?:\w+\s+)?vec4\s+fragColor\b/.test(out)) {
+  if (!vertex && (/\bfragColor\b/).test(out) && !(/\bout\s+(?:\w+\s+)?vec4\s+fragColor\b/).test(out)) {
     const declare = 'out vec4 fragColor;\n'
     out           = FLOAT_PRECISION.test(out)
       ? out.replace(FLOAT_PRECISION, m => m.endsWith('\n') ? `${m}${declare}` : `${m}\n${declare}`)

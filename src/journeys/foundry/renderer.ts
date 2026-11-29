@@ -12,7 +12,6 @@ import { foundryFrag } from './shader'
 
 
 export function createFoundryRenderer (g2: WebGL2RenderingContext): SceneRenderer | null {
-
   const prog = createGlProgram(g2, QUAD_VS_300, foundryFrag, 'foundry')
   if (!prog)
     return null
