@@ -15,13 +15,14 @@ import { createGlProgram } from '@wjh/gl/program'
 import type { GlProgram } from '@wjh/gl/program'
 import { createFullscreenQuad, QUAD_VS_300 } from '@wjh/gl/quad'
 import { createMesh } from '@wjh/gl/mesh'
-import { createPostChain } from '@wjh/gl/targets'
-import type { RenderTarget } from '@wjh/gl/targets'
+import { createPostChain, createRenderTarget } from '@wjh/gl/targets'
+import type { ColorFormat, RenderTarget } from '@wjh/gl/targets'
 import type { JourneyRenderer } from '@wjh/journey/types'
 import { invert, lookAt, multiply, perspective } from '@wjh/math/mat4'
 import { mix, smoothstep } from '@wjh/math/scalar'
 import { buildClearance, buildFlume, buildSupports } from './flume'
 import { buildBreakwater } from './breakwater'
+import { aoApplyFrag, aoBlurFrag, CLIP, flumeDepthFrag, seaDepthFrag, ssaoFrag, worldDepthFrag } from './depthShaders'
 import { buildAnnex, buildLounge, buildPool, buildSorting, buildSpiral, insideness, rigUniforms } from './rooms'
 import { createPose, getRoute, SECTION, setPose } from './route'
 import { seaFrag, seaVert } from './seaShaders'
@@ -66,15 +67,28 @@ function makeSea (gl: WebGL2RenderingContext, segments: number) {
   return createMesh(gl, mesh)
 }
 
+/** A full-float colour format for the depth pass, or null where it cannot be rendered to. */
+function floatTarget (gl: WebGL2RenderingContext): ColorFormat | null {
+  if (!gl.getExtension('EXT_color_buffer_float'))
+    return null
+  return { internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT, hdr: true }
+}
+
 export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRenderer | null {
   const programs = {
-    world:     createGlProgram(gl, worldVert, worldFrag, 'stillwater world'),
-    flume:     createGlProgram(gl, flumeVert, flumeFrag, 'stillwater flume'),
-    sea:       createGlProgram(gl, seaVert, seaFrag, 'stillwater sea'),
-    sky:       createGlProgram(gl, QUAD_VS_300, skyFrag, 'stillwater sky'),
-    down:      createGlProgram(gl, QUAD_VS_300, downFrag, 'stillwater bloom down'),
-    up:        createGlProgram(gl, QUAD_VS_300, upFrag, 'stillwater bloom up'),
-    composite: createGlProgram(gl, QUAD_VS_300, compositeFrag, 'stillwater composite'),
+    world:      createGlProgram(gl, worldVert, worldFrag, 'stillwater world'),
+    flume:      createGlProgram(gl, flumeVert, flumeFrag, 'stillwater flume'),
+    sea:        createGlProgram(gl, seaVert, seaFrag, 'stillwater sea'),
+    sky:        createGlProgram(gl, QUAD_VS_300, skyFrag, 'stillwater sky'),
+    down:       createGlProgram(gl, QUAD_VS_300, downFrag, 'stillwater bloom down'),
+    up:         createGlProgram(gl, QUAD_VS_300, upFrag, 'stillwater bloom up'),
+    composite:  createGlProgram(gl, QUAD_VS_300, compositeFrag, 'stillwater composite'),
+    worldDepth: createGlProgram(gl, worldVert, worldDepthFrag, 'stillwater world depth'),
+    flumeDepth: createGlProgram(gl, flumeVert, flumeDepthFrag, 'stillwater flume depth'),
+    seaDepth:   createGlProgram(gl, seaVert, seaDepthFrag, 'stillwater sea depth'),
+    ssao:       createGlProgram(gl, QUAD_VS_300, ssaoFrag, 'stillwater ssao'),
+    aoBlur:     createGlProgram(gl, QUAD_VS_300, aoBlurFrag, 'stillwater ao blur'),
+    aoApply:    createGlProgram(gl, QUAD_VS_300, aoApplyFrag, 'stillwater ao apply'),
   }
   const all = Object.values(programs)
   if (all.some(p => !p)) {
@@ -82,7 +96,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
     return null
   }
 
-  const { world, flume, sea, sky, down, up, composite } = programs as Record<keyof typeof programs, GlProgram>
+  const { world, flume, sea, sky, down, up, composite, worldDepth, flumeDepth, seaDepth, ssao, aoBlur, aoApply } = programs as Record<keyof typeof programs, GlProgram>
 
   const materials = createMaterialArrays(gl)
   const skyMap    = createSkyTexture(gl, SKY)
@@ -108,9 +122,16 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, clearance.width, clearance.height, 0, gl.RG, gl.FLOAT, clearance.data)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
-  sea.use()
-  sea.uniform1i('uClear', 4)
-  sea.uniform4f('uClearMap', clearance.x0, clearance.z0, 1 / clearance.cell, 0)
+  for (const p of [ sea, seaDepth ]) {
+    p.use()
+    p.uniform1i('uClear', 4)
+    p.uniform4f('uClearMap', clearance.x0, clearance.z0, 1 / clearance.cell, 0)
+  }
+
+  // The depth pass and the occlusion read from it, sized to the frame; none
+  // where float targets are missing or on the low tier.
+  const depthFormat                 = floatTarget(gl)
+  const deepTargets: RenderTarget[] = []
 
   // Where the tube runs, so the exposure opens up gently on the way down.
   const tubeLegs = getRoute().legs.filter(leg => leg.section === SECTION.acrylic)
@@ -126,7 +147,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
   const tile: [number, number, number]   = [ 0, 0, 0 ]
   const ORIGIN: [number, number, number] = [ 0, 0, 0 ]
 
-  for (const p of [ world, flume, sea, sky ]) {
+  for (const p of [ world, flume, sea, sky, worldDepth, flumeDepth, seaDepth ]) {
     p.use()
     p.uniform1i('uMatColor', 0)
     p.uniform1i('uMatNormal', 1)
@@ -154,17 +175,88 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
     p.uniform1f('uSwell', SWELL[cue.lap])
   }
 
-  function drawBatches (list: Batch[], lap: number): void {
+  function drawBatches (p: GlProgram, list: Batch[], lap: number): void {
     for (const { mesh, style, material } of list) {
       if (lap < (style.firstLap ?? 0) || lap > (style.lastLap ?? 2))
         continue
-      world.uniform1i('uKind', material.kind)
-      world.uniform1f('uLayer', material.layer ?? 0)
-      world.uniform3f('uTint', ...material.tint)
-      world.uniform1f('uRough', material.rough ?? 0)
-      world.uniform3f('uOffset', ...style.carried ? tile : ORIGIN)
+      p.uniform1i('uKind', material.kind)
+      p.uniform1f('uLayer', material.layer ?? 0)
+      p.uniform3f('uTint', ...material.tint)
+      p.uniform1f('uRough', material.rough ?? 0)
+      p.uniform3f('uOffset', ...style.carried ? tile : ORIGIN)
       mesh.draw(gl)
     }
+  }
+
+  /** The depth targets for a w x h frame: full-size geometry, half-size occlusion twice. */
+  function depthTargets (format: ColorFormat, w: number, h: number): RenderTarget[] {
+    if (deepTargets[0]?.width !== w || deepTargets[0]?.height !== h) {
+      deepTargets.forEach(t => t.dispose())
+
+      const half = [ Math.max(1, w >> 1), Math.max(1, h >> 1) ] as const
+      deepTargets.splice(0, deepTargets.length,
+                         createRenderTarget(gl, w, h, format, { depth: true, filter: gl.NEAREST }),
+                         createRenderTarget(gl, ...half, format, { filter: gl.NEAREST }),
+                         createRenderTarget(gl, ...half, format, { filter: gl.NEAREST }))
+    }
+    return deepTargets
+  }
+
+  /** Every opaque surface's view normal and linear depth, drawn as the colour pass will draw it. */
+  function depthPass (geom: RenderTarget, cue: ReturnType<typeof momentAt>, time: number, tier: number): void {
+    geom.bind()
+    gl.clearColor(0, 0, 0, 0)
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    gl.disable(gl.CULL_FACE)
+    gl.disable(gl.BLEND)
+    gl.enable(gl.DEPTH_TEST)
+    gl.depthMask(true)
+    common(seaDepth, cue, time)
+    seaDepth.uniformMatrix4fv('uView', view)
+    gl.activeTexture(gl.TEXTURE4)
+    gl.bindTexture(gl.TEXTURE_2D, keepOut)
+    seas[tier > 0 ? 1 : 0].draw(gl)
+    common(worldDepth, cue, time)
+    worldDepth.uniformMatrix4fv('uView', view)
+    drawBatches(worldDepth, opaque, cue.lap)
+    common(flumeDepth, cue, time)
+    flumeDepth.uniformMatrix4fv('uView', view)
+    trough.shell.draw(gl)
+    trough.flanges.draw(gl)
+  }
+
+  /** Occlusion from the depth pass, blurred, multiplied into the resolved scene. */
+  function occlude (geom: RenderTarget, raw: RenderTarget, soft: RenderTarget): void {
+    gl.disable(gl.DEPTH_TEST)
+    gl.activeTexture(gl.TEXTURE0)
+    raw.bind()
+    ssao.use()
+    gl.bindTexture(gl.TEXTURE_2D, geom.tex)
+    ssao.uniform1i('uGeom', 0)
+    ssao.uniform2f('uProj', proj[0], proj[5])
+    ssao.uniform2f('uOut', 1 / raw.width, 1 / raw.height)
+    quad.draw()
+    soft.bind()
+    aoBlur.use()
+    gl.bindTexture(gl.TEXTURE_2D, raw.tex)
+    aoBlur.uniform1i('uAo', 0)
+    aoBlur.uniform2f('uTexel', 1 / raw.width, 1 / raw.height)
+    aoBlur.uniform2f('uOut', 1 / soft.width, 1 / soft.height)
+    quad.draw()
+    chain.scene.bind()
+    aoApply.use()
+    gl.bindTexture(gl.TEXTURE_2D, geom.tex)
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D, soft.tex)
+    aoApply.uniform1i('uGeom', 0)
+    aoApply.uniform1i('uAo', 1)
+    aoApply.uniform2f('uAoTexel', 1 / soft.width, 1 / soft.height)
+    aoApply.uniform2f('uOut', 1 / chain.scene.width, 1 / chain.scene.height)
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.DST_COLOR, gl.ZERO)
+    quad.draw()
+    gl.disable(gl.BLEND)
+    gl.activeTexture(gl.TEXTURE0)
   }
 
   function bloom (levels: readonly RenderTarget[]): void {
@@ -213,7 +305,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
       look[0]    = pose.eye[0] + pose.forward[0]
       look[1]    = pose.eye[1] + pose.forward[1]
       look[2]    = pose.eye[2] + pose.forward[2]
-      perspective(proj, FOV * (1 - cue.warp * 0.16 * Math.sin(time * 0.19)), width / height, 0.05, 30000)
+      perspective(proj, FOV * (1 - cue.warp * 0.16 * Math.sin(time * 0.19)), width / height, CLIP.near, CLIP.far)
       lookAt(view, pose.eye, look, pose.up)
       multiply(vp, proj, view)
       invert(inverse, vp)
@@ -223,8 +315,13 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
       tile[1]     = CAROUSEL.height
       tile[2]     = -50.5 + Math.cos(angle) * CAROUSEL.radius
 
+      // Allocate first: a new texture is bound to whichever unit is active.
+      const deep = depthFormat && quality.tier > 0 ? depthTargets(depthFormat, width, height) : null
       materials.bind(gl, 0)
       skyMap.bind(gl, 3)
+      if (deep)
+        depthPass(deep[0], cue, time, quality.tier)
+
       chain.bindScene()
       gl.clearColor(0, 0, 0, 1)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
@@ -245,7 +342,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
       seas[quality.tier > 0 ? 1 : 0].draw(gl)
 
       common(world, cue, time)
-      drawBatches(opaque, cue.lap)
+      drawBatches(world, opaque, cue.lap)
 
       common(flume, cue, time)
       flume.uniform1f('uBelt', 2.7)
@@ -261,12 +358,14 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
       flume.uniform1i('uPass', 1)
       trough.shell.draw(gl)
       common(world, cue, time)
-      drawBatches(clear, cue.lap)
+      drawBatches(world, clear, cue.lap)
       gl.depthMask(true)
       gl.disable(gl.BLEND)
       gl.disable(gl.DEPTH_TEST)
 
       chain.resolve()
+      if (deep)
+        occlude(deep[0], deep[1], deep[2])
       bloom(chain.bloom)
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
@@ -295,6 +394,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
       gl.deleteTexture(keepOut)
       quad.dispose()
       chain.dispose()
+      deepTargets.forEach(t => t.dispose())
       materials.dispose(gl)
       skyMap.dispose(gl)
       all.forEach(p => p?.dispose())
