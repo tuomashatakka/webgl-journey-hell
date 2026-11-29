@@ -324,9 +324,9 @@ export const CONFIG = {
 
     /** What a renderer may spend at each device tier (0 phone .. 2 desktop). See QualityHints. */
     tiers: [
-      { msaa: 0, bloomLevels: 3 },
-      { msaa: 2, bloomLevels: 4 },
-      { msaa: 4, bloomLevels: 5 },
+      { msaa: 0, bloomLevels: 3, shadowMap: 512 },
+      { msaa: 2, bloomLevels: 4, shadowMap: 1024 },
+      { msaa: 4, bloomLevels: 5, shadowMap: 2048 },
     ],
 
     /** Highest dpr the render scale is ever derived from. */

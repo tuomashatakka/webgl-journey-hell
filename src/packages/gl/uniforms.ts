@@ -27,6 +27,9 @@ export interface QualityHints {
 
   /** Bloom mip levels a post chain should build. */
   bloomLevels: number;
+
+  /** Edge of a shadow map, in texels: a 2048² depth texture rendered every frame is a desktop's. */
+  shadowMap: number;
 }
 
 /**

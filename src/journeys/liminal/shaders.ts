@@ -106,6 +106,9 @@ export const fsPost = `
         // --- 3. HORIZONTAL ANAMORPHIC FLARES & SUPER LONG-RADIUS BLOOM ---
         float flarePower = (decayFactor * 0.35 + (is666 ? 0.45 : 0.0)) * (1.0 - calm * 0.9);
         vec3 flare = vec3(0.0);
+        // Twelve taps for a term that is exactly zero until the decay starts:
+        // skipped then, so the first loop's post is three samples, not thirty-one.
+        if (flarePower > 0.0)
         for (int i = 1; i <= 6; i++) {
             float flOffset = float(i) * 0.022; // super long sweep
             vec3 tapL = texture2D(uTexture, uvDistorted - vec2(flOffset, 0.0)).rgb;
@@ -117,6 +120,7 @@ export const fsPost = `
 
         vec3 bloom = vec3(0.0);
         float bloomPower = decayFactor * 0.55 * (1.0 - calm * 0.85);
+        if (bloomPower > 0.0)
         for (int i = 1; i <= 4; i++) {
             float bOff = float(i) * 0.018;
             bloom += texture2D(uTexture, uvDistorted + vec2(bOff, bOff)).rgb;

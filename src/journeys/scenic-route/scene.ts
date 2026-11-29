@@ -55,10 +55,10 @@ const SHADOW_DEPTH = 900
 
 import { createPrograms } from './scene/programs'
 import { createCockpitRig } from './scene/rig'
-import { createTargets } from './scene/textures'
+import { createTargets, sizeShadowMap } from './scene/textures'
 import { buildWorld } from './scene/world'
 import type { Drawable } from './scene/shared'
-import { MIRROR_W, MIRROR_H, SHADOW_SIZE } from './scene/shared'
+import { MIRROR_W, MIRROR_H } from './scene/shared'
 
 /** Linear exposure at 0 EV. */
 const EXPOSURE_BASE = 0.9
@@ -106,6 +106,9 @@ export function createScenicRouteScene (
   const materials = createMaterialArrays(gl)
 
   const { bankTex, skyTarget, skyTex, shadowTex, shadowFbo } = createTargets(gl, route)
+
+  // Sized by the frame's tier on the first draw, and again if the tier changes.
+  let shadowSize = 0
 
   const { roadMesh, cutMesh, chunks, farMesh, seaMesh, patchMesh, maw, mouthDir, headMesh, jaws, rings, lureMesh, strandMesh, falls, fallsMesh, tube, tubeFront, tubeBack, waterMesh, props, city, towerMesh, railMesh } = buildWorld(gl, route)
 
@@ -188,7 +191,7 @@ export function createScenicRouteScene (
     prog.uniform1i('uShadowMap', 2)
     prog.uniformMatrix4fv('uShadowMat', shadowMat)
     prog.uniform1f('uShadowOn', shadowOn)
-    prog.uniform2f('uShadowTexel', 1 / SHADOW_SIZE, 1 / SHADOW_SIZE)
+    prog.uniform2f('uShadowTexel', 1 / shadowSize, 1 / shadowSize)
     prog.uniform3f('uCamPos', camPos[0], camPos[1], camPos[2])
     prog.uniform3f('uSunDir', sun[0], sun[1], sun[2])
     prog.uniform4f('uEnv', env[0], env[1], env[2], env[3])
@@ -220,6 +223,10 @@ export function createScenicRouteScene (
       const w = canvas.width
       const h = canvas.height
       resize(w, h, quality.msaa)
+      if (shadowSize !== quality.shadowMap) {
+        shadowSize = quality.shadowMap
+        sizeShadowMap(gl, shadowTex, shadowSize)
+      }
 
       const camPos = vector(custom, 'uCamPos', [ 0, 0, 0 ])
       const camFwd = vector(custom, 'uCamFwd', [ 0, 0, 1 ])
@@ -332,7 +339,7 @@ export function createScenicRouteScene (
         multiply(shadowMat, BIAS, lightVP)
 
         gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo)
-        gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE)
+        gl.viewport(0, 0, shadowSize, shadowSize)
         gl.enable(gl.DEPTH_TEST)
         gl.depthFunc(gl.LEQUAL)
         gl.depthMask(true)

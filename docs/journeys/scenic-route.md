@@ -181,7 +181,7 @@ the same BRDF, and the shadows are real. Concretely:
   ways: the sky dome, the in-scatter term of every surface (fog *is* sky), and the
   reflected direction on water and glass. `heavy = 0` drops to 4 view samples ×
   2 light samples. Clouds are a 2D fbm layer at 1800 m lit by the sun's phase.
-* **Sun shadow** — one 2048² depth texture (1024² when `heavy = 0`), an
+* **Sun shadow** — one depth texture, its edge the frame's tier's `shadowMap` (`CONFIG.quality.tiers`: 2048² desktop, 1024² mid, 512² a phone), an
   orthographic frustum fitted to ~220 m ahead of the camera, hardware compare
   through `sampler2DShadow` with a 3×3 PCF, per learnopengl's
   [shadow mapping](https://learnopengl.com/Advanced-Lighting/Shadows/Shadow-Mapping)
