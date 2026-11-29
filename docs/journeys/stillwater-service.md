@@ -105,11 +105,21 @@ transport still seeks and replays; the shared signal loss counts from the stop.
 * **Surfaces**: Δ library materials throughout (subway tile, quarry tile,
   terrazzo, shuttered and spalled concrete, weathered and corrugated steel,
   timber, plaster, hazard plate) under GGX; gelcoat, carpet, ceiling tile and
-  glass are procedural. The sky and every reflection are Δ's fog morning.
-* **Light**: outside, a low hazy sun and the sky's irradiance; inside each
-  room, its own lamp grid evaluated as the four nearest point lights, with
-  per-lap failures. Fog is the horizon colour of the sky, so sea and sky are
-  the same colour where they meet.
+  glass are procedural. The sky and every reflection are Δ's fog morning
+  under the pall. The gelcoat is a bleached aqua inside and a yellowed
+  white outside, stained and grimed; its panel joints are 1 cm sealant
+  lines.
+* **The pall**: every sky sample, reflection and skylight term goes through
+  one grade (`pall` in `shaders.ts`): drained to 20 % of its colour, cast
+  grey-green, dimmed to 0.82 and its bright patch pressed flat
+  (`/ (1 + 0.5 L)`), so the morning is a dead overcast with no sun showing.
+* **Light**: outside, the overcast's skylight and a sun that does not get
+  through (0.62, 0.66, 0.66: no hard light to speak of, and a dull sheen
+  where the sea would glint); inside each room, its own grid of sickly
+  green-white fluorescents evaluated as the four nearest point lights, with
+  per-lap failures. Fog (0.0047 per metre at sea level) is the horizon colour
+  of the sky, so sea and sky are the same colour where they meet, and the
+  colossi are ghosts in it.
 * **Sea**: a 224-cell grid (128 on the low tier) with cubic spacing to 6 km,
   eight Gerstner swells plus fragment ripples, foam on crests, Fresnel sky
   reflection; seen from below, a Snell window. Swell grows each lap.
@@ -141,7 +151,9 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   10 m before the tube and closes over the 10 m after it, by route position.
   Non-finite values are dropped before the bloom.
 * **Frame**: HDR scene with MSAA by tier, a bloom pyramid, ACES, then the
-  warp's image effects; the shared CRT pass and signal loss follow.
+  print (colour drained 30 % toward a grey-green, blacks lifted to milk, a
+  heavier vignette, grain at 3 %) and the warp's image effects; the shared
+  CRT pass and signal loss follow.
 
 ## Verification
 

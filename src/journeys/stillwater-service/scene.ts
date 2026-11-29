@@ -35,7 +35,7 @@ const FOV     = 1.12
 
 /** Drawn after the flume, blended, without writing depth. */
 const CLEAR_KINDS: readonly number[] = [ KIND.glass, KIND.water, KIND.spray ]
-const SUN                            = [ 1.9, 1.55, 1.25 ] as const
+const SUN                            = [ 0.62, 0.66, 0.66 ] as const
 const SWELL                          = [ 1, 1.55, 2.6 ] as const
 
 /** Plates of the carousel the wet tile rides, metres and radians per second. */

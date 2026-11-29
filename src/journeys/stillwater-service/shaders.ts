@@ -87,27 +87,42 @@ float noise2 (vec2 p) {
     mix(hash12(i + vec2(0, 1)), hash12(i + 1.0), u.x), u.y);
 }
 
+/**
+ * The pall over everything outside: the morning drained to a grey-green
+ * overcast, dimmed, with its bright patch pressed flat so no sun shows
+ * through. Every sky sample, reflection and bit of skylight passes through it.
+ */
+vec3 pall (vec3 c) {
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  return mix(vec3(l), c, 0.2) * vec3(0.9, 0.98, 0.96) * 0.82 / (1.0 + l * 0.5);
+}
+
 vec3 skyAt (vec3 d, float lod) {
-  return skyRadiance(textureLod(uSky, equirectUv(d, uSkyYaw), lod).rgb, uSkyExposure);
+  return pall(skyRadiance(textureLod(uSky, equirectUv(d, uSkyYaw), lod).rgb, uSkyExposure));
+}
+
+/** Skylight on a surface facing n. */
+vec3 skyLight (vec3 n) {
+  return pall(skyIrradiance(uSky, n, uSkyYaw, uSkyExposure));
 }
 
 /** Each lap the morning is a little later and a little less kind. */
 vec3 lapGrade () {
-  return mix(vec3(1.0), mix(vec3(0.78, 0.76, 0.8), vec3(0.5, 0.47, 0.55), step(1.5, uLap)), step(0.5, uLap));
+  return mix(vec3(1.0), mix(vec3(0.78, 0.76, 0.8), vec3(0.58, 0.55, 0.62), step(1.5, uLap)), step(0.5, uLap));
 }
 
 vec3 hazeAt (vec3 d) {
   return skyAt(normalize(vec3(d.x, clamp(d.y, -0.25, 0.1), d.z)), 5.5) * lapGrade();
 }
 
-const vec3 DEEP = vec3(0.006, 0.05, 0.058);
+const vec3 DEEP = vec3(0.007, 0.042, 0.04);
 
 /** Height fog over the sea: the same colour as the sky where they meet. */
 vec3 fogged (vec3 color, vec3 p, float dist) {
   vec3 d = (p - uEye) / max(dist, 1e-3);
   float dy = (p.y - uEye.y) / 60.0;
   float column = abs(dy) < 1e-3 ? 1.0 : (1.0 - exp(-dy)) / dy;
-  float density = 0.0034 * exp(-max(uEye.y, -5.0) / 60.0) * (1.0 + 0.35 * uLap);
+  float density = 0.0047 * exp(-max(uEye.y, -5.0) / 60.0) * (1.0 + 0.35 * uLap);
   float fog = 1.0 - exp(-density * dist * max(column, 0.0));
   color = mix(color, hazeAt(d), clamp(fog, 0.0, 1.0));
   // Murk only along the part of the sight line that is below the surface:
@@ -169,7 +184,7 @@ vec3 lampsAt (int room, Surface s, vec3 p, vec3 V) {
 
 vec3 lit (Surface s, vec3 p, vec3 V, float occlusion) {
   vec3 N = s.normal;
-  vec3 irradiance = skyIrradiance(uSky, N, uSkyYaw, uSkyExposure) * lapGrade();
+  vec3 irradiance = skyLight(N) * lapGrade();
   vec3 reflected = skyAt(reflect(-V, N), 2.5 + s.rough * 7.0) * lapGrade();
   vec3 sun = shadeBrdf(s, V, uSunDir) * uSunColor * lapGrade();
   vec3 outdoor = sun + shadeAmbient(s, V, irradiance, reflected, occlusion);
@@ -278,7 +293,7 @@ void main () {
     float density = body * head * life * smoothstep(0.25, 0.75, n + 0.25 * body);
     float lapAmount = uLap < 0.5 ? 0.35 : uLap < 1.5 ? 0.85 : 1.0;
     alpha = clamp(density * lapAmount * smoothstep(0.2, 0.6, abs(dot(N, V))) * smoothstep(1.5, 6.0, vDist), 0.0, 0.8);
-    vec3 sky = skyIrradiance(uSky, vec3(0.0, 1.0, 0.0), uSkyYaw, uSkyExposure);
+    vec3 sky = skyLight(vec3(0.0, 1.0, 0.0));
     float forward = pow(max(dot(-V, uSunDir), 0.0), 6.0);
     color = (uTint * sky * 0.9 + uSunColor * forward * 0.35) * lapGrade();
   }
@@ -293,7 +308,7 @@ void main () {
     vec3 env = skyAt(R, 2.0) * lapGrade();
     if (room >= 0)
       env = mix(uRoomLamp[room].rgb * uRoomLamp[room].w * 0.05, env, uRoomMin[room].w);
-    float glint = pow(max(dot(R, uSunDir), 0.0), 300.0) * 6.0;
+    float glint = pow(max(dot(R, uSunDir), 0.0), 24.0) * 0.4;
     color = env * fresnel + uSunColor * glint + uTint * 0.04 * (1.0 - fresnel);
     alpha = clamp(0.38 + fresnel * 0.6, 0.0, 0.95);
   }
@@ -402,7 +417,7 @@ void main () {
     if (room >= 0)
       env = mix(uRoomLamp[room].rgb * uRoomLamp[room].w * 0.06, env, uRoomMin[room].w);
     float foam = smoothstep(0.75, 1.0, noise2(q * vec2(2.0, 0.6)) * 0.6 + abs(vRidge.y) * 1.1) * 0.7;
-    vec3 body = vec3(0.05, 0.16, 0.17) * length(env);
+    vec3 body = vec3(0.05, 0.12, 0.11) * length(env);
     vec3 c = mix(body, env, fresnel) + vec3(0.5, 0.6, 0.6) * foam * 0.3 * length(env);
     fragColor = vec4(fogged(c, p, vDist), clamp(0.3 + fresnel * 0.6 + foam * 0.4, 0.0, 0.9));
     return;
@@ -416,7 +431,7 @@ void main () {
   float alpha = 1.0;
   if (section == S_TILED) {
     m = sampleMaterial(MAT_TILE, vec2(angle * ${RADIUS}, s), N, p, V, 0);
-    m.albedo *= inner ? vec3(0.45, 0.78, 0.8) : vec3(0.9, 0.95, 0.93);
+    m.albedo *= inner ? vec3(0.5, 0.66, 0.65) : vec3(0.8, 0.82, 0.78);
   }
   else if (section == S_FLANGE) {
     m.albedo = vec3(0.78, 0.8, 0.8);
@@ -440,20 +455,25 @@ void main () {
     return;
   }
   else {
-    // Gelcoat: aqua inside, white out, with the panel joints, limescale where
-    // the water runs and the scuffs of every rider before.
-    m.albedo = inner ? vec3(0.32, 0.62, 0.68) : vec3(0.78, 0.8, 0.78);
+    // Gelcoat: a sun-bleached aqua inside, yellowed white out, with the panel
+    // joints, limescale where the water runs, the scuffs of every rider before
+    // and the grime that has settled where nobody cleans.
+    m.albedo = inner ? vec3(0.38, 0.53, 0.53) : vec3(0.66, 0.66, 0.61);
     m.rough = inner ? 0.5 : 0.55;
     // Hand-laid gelcoat is never flat: a slow waviness breaks the highlight.
     vec2 wave = vec2(noise2(vec2(angle * 4.0, s * 0.9)), noise2(vec2(angle * 4.0 + 7.0, s * 0.9))) - 0.5;
     m.normal = normalize(N + vec3(wave.x, 0.0, wave.y) * 0.12);
-    float joint = smoothstep(0.488, 0.497, abs(fract(s / ${PITCH}) - 0.5));
+    // A panel joint is a sealant line a centimetre wide, thinning out with range.
+    float aa = max(fwidth(s), 1e-4);
+    float seam = (0.5 - abs(fract(s / ${PITCH}) - 0.5)) * ${PITCH};
+    float joint = (1.0 - smoothstep(0.005, 0.005 + aa * 1.5, seam)) * min(1.0, 0.012 / aa);
     float wet = inner ? smoothstep(0.75, 0.2, abs(angle)) : 0.0;
     float scale = noise2(vec2(angle * 9.0, s * 0.7)) * noise2(vec2(angle * 2.0, s * 3.0));
     float scuff = smoothstep(0.55, 0.8, noise2(vec2(angle * 14.0, s * 2.3)));
     m.albedo *= (1.0 - joint * 0.5) * (1.0 - 0.18 * scuff);
     m.albedo = mix(m.albedo, vec3(0.62, 0.6, 0.52), wet * scale * 0.55);
-    m.albedo = mix(m.albedo, m.albedo * vec3(0.7, 0.66, 0.6), (1.0 - wet) * 0.25 * noise2(vec2(angle * 3.0, s * 0.2)));
+    m.albedo = mix(m.albedo, m.albedo * vec3(0.7, 0.66, 0.6), (1.0 - wet) * 0.45 * noise2(vec2(angle * 3.0, s * 0.2)));
+    m.albedo *= 1.0 - 0.3 * smoothstep(0.45, 0.85, noise2(vec2(angle * 1.3 + 3.0, s * 0.11)));
     m.rough = mix(m.rough, 0.6, scuff * 0.5);
     if (section == S_BELT)
       m.albedo = mix(vec3(0.55, 0.56, 0.55), m.albedo, 0.3);
@@ -559,8 +579,9 @@ void main () {
     vec3 R = reflect(-V, N);
     R.y = abs(R.y);
     vec3 sky = skyAt(R, 0.5) * lapGrade();
-    float glint = pow(max(dot(R, uSunDir), 0.0), 500.0) * 30.0 * detail;
-    vec3 body = DEEP * skyIrradiance(uSky, vec3(0.0, 1.0, 0.0), uSkyYaw, uSkyExposure) * 2.2 * lapGrade();
+    // No sun gets through: where it would glint, a dull sheen.
+    float glint = pow(max(dot(R, uSunDir), 0.0), 24.0) * 0.5 * detail;
+    vec3 body = DEEP * skyLight(vec3(0.0, 1.0, 0.0)) * 2.6 * lapGrade();
     body += vec3(0.02, 0.09, 0.08) * smoothstep(0.2, 1.2, vCrest) * max(dot(uSunDir, -V) + 0.4, 0.0);
     float torn = noise2(p.xz * 0.12 + vec2(uTime * 0.3, -uTime * 0.2)) * 0.6 + noise2(p.xz * 0.9 - uTime * 0.3) * 0.4 * detail;
     float foam = smoothstep(0.85, 1.35, vCrest + torn * 0.7) * smoothstep(0.3, 0.6, torn);
@@ -570,7 +591,7 @@ void main () {
     float churn = noise2(p.xz * vec2(0.7, 0.35) + vec2(-uTime * 0.6, uTime * 0.15)) * 0.6 + noise2(p.xz * 2.2 - uTime * 0.9) * 0.4;
     foam = max(foam, wash * smoothstep(0.35, 0.75, churn + vCrest * 0.25 + wash * 0.3));
     color = body * (1.0 - fresnel) + sky * fresnel + uSunColor * glint * lapGrade();
-    color = mix(color, skyIrradiance(uSky, vec3(0.0, 1.0, 0.0), uSkyYaw, uSkyExposure) * 0.85 * lapGrade(), foam * 0.85);
+    color = mix(color, skyLight(vec3(0.0, 1.0, 0.0)) * 0.85 * lapGrade(), foam * 0.85);
   }
   fragColor = vec4(fogged(color, p, vDist), 1.0);
 }
@@ -589,7 +610,7 @@ void main () {
   vec4 far = uInverse * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
   vec3 ray = normalize(far.xyz / far.w - uEye);
   vec3 color = skyTexel(uSky, ray, uSkyYaw);
-  color = skyRadiance(color, uSkyExposure) * lapGrade();
+  color = pall(skyRadiance(color, uSkyExposure)) * lapGrade();
   color = mix(hazeAt(ray), color, smoothstep(-0.02, 0.22, ray.y));
   // Under the surface only the gap at the horizon reaches the sky pass; it is
   // water all the way out there.
@@ -671,9 +692,13 @@ void main () {
   color = mix(color, tap(bent + ghost) * vec3(0.9, 1.0, 1.08), clamp(w * 0.32, 0.0, 0.45));
   color *= uExposure;
   color = aces(color);
-  color *= 1.0 - smoothstep(0.18, 0.62, r2) * (0.32 + 0.25 * w);
+  // The print: colour drained toward grey-green, blacks gone milky, the
+  // corners closing in.
+  float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+  color = mix(vec3(luma), color, 0.7) * vec3(0.95, 1.0, 0.97) * 0.93 + vec3(0.016, 0.02, 0.02);
+  color *= 1.0 - smoothstep(0.12, 0.6, r2) * (0.42 + 0.25 * w);
   float grain = fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 91.7, vec2(12.9898, 78.233))) * 43758.5453);
-  color += (grain - 0.5) * 0.018;
+  color += (grain - 0.5) * 0.03;
   fragColor = vec4(pow(max(color, 0.0), vec3(1.0 / 2.2)), 1.0);
 }
 `
