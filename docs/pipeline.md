@@ -45,7 +45,7 @@ When a journey asks for HDR and the device has no float targets the scene is 8-b
 
 ## Effects
 
-`EffectSpec { name, stage: 'scene' | 'display', fragment, enabled?(frame) }`. The fragment is a complete ES 3.00 source with `in vec2 vUv`, and gets `uScene` (unit 0, the colour so far), `uSceneDepth` (unit 1), `iResolution`, `iTime`, `uPointer`, `uHeavy`, `uLod` and the frame's custom uniforms. Effects of a stage run in order, ping-ponged between two targets. Use a 'scene' effect for what wants HDR input (a radial smear, chromatic aberration), a 'display' effect for what is a property of the finished picture.
+`EffectSpec { name, stage: 'scene' | 'display', fragment, enabled?(frame), uniforms?(frame, width, height) }`; `uniforms` adds uniforms to this pass alone over the frame's own (what only the journey's camera knows: a view matrix, where the sun is on screen), and is absent for every journey that has no use for it. The fragment is a complete ES 3.00 source with `in vec2 vUv`, and gets `uScene` (unit 0, the colour so far), `uSceneDepth` (unit 1), `iResolution`, `iTime`, `uPointer`, `uHeavy`, `uLod` and the frame's custom uniforms. Effects of a stage run in order, ping-ponged between two targets. Use a 'scene' effect for what wants HDR input (a radial smear, chromatic aberration), a 'display' effect for what is a property of the finished picture.
 
 ## The film and the look
 
@@ -62,6 +62,8 @@ When a journey asks for HDR and the device has no float targets the scene is 8-b
 | `lift`, `gamma`, `gain` | `pow(max(c * gain + lift, 0), 1 / gamma)` per channel (`gamma` 2.2 is a display encode) | 0, 1, 1 |
 | `bloom` | `{ threshold, strength, radius }`; strength 0 builds no chain | strength 0 |
 | `vignette` | 0..1 | 0 |
+| `vignetteInner`, `vignetteOuter` | where the darkening starts and is complete, as a distance from the centre | 0.42, 1.12 |
+| `vignetteFrame` | measure that distance in fractions of the frame (an ellipse) instead of frame heights (a circle) | false |
 | `grain` | amplitude | 0 |
 
 A `look` may be a function of the frame, so a journey can tighten its vignette with speed or lift its exposure with where it is. When the look is the identity (and the scene is not encoded) the film does not run at all and the output samples the scene directly.
@@ -78,4 +80,4 @@ The canvas backing store is the display: its CSS size times `min(dpr, CONFIG.run
 
 ## Step 1 and what is left
 
-Every journey is on the contract. Six draw their own finished 8-bit image into the scene target with the identity look (`hdr: false`). The pilots, switchback and the loop line, moved their finishing into the film: they are `hdr` journeys whose shaders output linear light and whose `look` does the rest. Natatorium and hollow-orchard followed the same way: their shaders are ES 3.00 (`es300`), their finishing is their `look` (natatorium's teal lean is a display effect, hollow-orchard's breathing and sickness grade are folded into the look's exposure and gain, which is exact because gamma is a power), and their probe baselines were updated after their contact sheets were compared. The other six move the same way one at a time: port to ES 3.00 with `es300`, take bloom/tone/grade/vignette/grain out of the shader into a `look`, keep the journey-specific remainder as an effect, set `hdr` (and `msaa` for a rasterizer), compare contact sheets, then `probe --update`.
+`𑁦/glsl/interference` is the signal-going shared by the liminal and the stairwell (tear, red flash, jolt); `look.ts` carries the vignette's shape for journeys whose old one was an ellipse. Every journey is on the contract. Eight have moved their finishing into the film: their shaders are ES 3.00 (`es300`) and output scene light, their `look` does bloom, tone, grade, vignette and grain, and what is theirs alone stays an effect (natatorium's teal lean, the scenic route's lens and dashboard, stillwater's lens and sensor, the liminal's lens and screen, the stairwell's tear). Hollow-orchard's breathing and sickness grade are folded into the look's exposure and gain, which is exact because gamma is a power. The scenic route keeps an 8-bit scene target (`hdr: false`), because its world was graded for LDR. The foundry and skybridges still draw their own finished image with the identity look; they move the same way: port to ES 3.00 with `es300`, take bloom/tone/grade/vignette/grain out of the shader into a `look`, keep the journey-specific remainder as an effect, set `hdr` (and `msaa` for a rasterizer), compare contact sheets, then `probe --update`.

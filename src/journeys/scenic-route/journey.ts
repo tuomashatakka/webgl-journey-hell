@@ -5,6 +5,7 @@ import { scene } from '𑁦/journey/render'
 import { createScenicRouteAudio } from './audio'
 import { createScenicRouteSimulation } from './kinematics'
 import { createScenicRouteScene } from './scene'
+import { scenicDashboard, scenicLens, scenicLook } from './look'
 import meta from './meta'
 
 
@@ -22,7 +23,7 @@ const continuity = {
 
 const scenicRoute = defineJourney({
   meta,
-  render:           scene(createScenicRouteScene, { hdr: false }),
+  render:           scene(createScenicRouteScene, { hdr: false, msaa: true, effects: [ scenicLens, scenicDashboard ], look: scenicLook }),
   createAudio:      createScenicRouteAudio,
   createSimulation: createScenicRouteSimulation,
   continuity,

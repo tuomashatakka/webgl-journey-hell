@@ -15,10 +15,11 @@
 //                     the bank LUT), the terrain chunks in range, the far field,
 //                     the sea; the city, maw and tube as the phases land.
 //   4. sky dome     — a fullscreen triangle at far depth, filling what is left.
-//   5. resolve → bright → blur ×2 → composite (exposure, ACES, speed blur).
+//   5. the cockpit, over a fresh depth buffer, into the same target.
 //
-// lib/gl/crtPass then reads the back buffer and adds the tube and the signal loss
-// without knowing any of this exists.
+// The target is the pipeline's: multisampled at the tier's samples, half-float,
+// with a depth texture. What happens to it next (the lens, the bloom, exposure,
+// ACES, the grade) is look.ts; the renderer never knows.
 //
 // ---------------------------------------------------------------------------
 // Where the camera comes from
@@ -26,17 +27,14 @@
 //
 // The simulation hands over a pose — position, forward, up — and the car's own
 // frame beside it, never a matrix. Three vec3s can be sanity-checked by eye in
-// the ?debug=1 panel; sixteen floats cannot. The projection is the renderer's,
-// because only the renderer knows the aspect ratio, and the pointer look is
-// applied here because where the rider looks must not change where the car is.
+// the ?debug=1 panel; sixteen floats cannot. scene/camera.ts turns the pose into
+// the view (the projection, the pointer look).
 
 import { createMaterialArrays } from '𑁦/delta/gl'
 import { vector } from '𑁦/gl/uniforms'
 import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
 import { createFullscreenQuad } from '𑁦/gl/quad'
-import { createPostChain, createRenderTarget, rgba8 } from '𑁦/gl/targets'
 import type { GlProgram } from '𑁦/gl/program'
-import type { RenderTarget } from '𑁦/gl/targets'
 import { invert, lookAt, multiply, perspective } from '𑁦/math/mat4'
 import type { Mat4 } from '𑁦/math/mat4'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
@@ -47,21 +45,17 @@ import { bendGainAt } from './city'
 import { wallStart } from './cutting'
 
 
-const FOV_BASE = 62 * Math.PI / 180
-
 const SHADOW_HALF  = 170
 const SHADOW_DEPTH = 900
 
 
+import { aimView, createView } from './scene/camera'
 import { createPrograms } from './scene/programs'
 import { createCockpitRig } from './scene/rig'
 import { createTargets, sizeShadowMap } from './scene/textures'
 import { buildWorld } from './scene/world'
 import type { Drawable } from './scene/shared'
 import { MIRROR_W, MIRROR_H } from './scene/shared'
-
-/** Linear exposure at 0 EV. */
-const EXPOSURE_BASE = 0.9
 
 /** Beyond this the fog has closed and a terrain chunk contributes nothing. */
 const CULL_DIST = 1700
@@ -71,7 +65,7 @@ const HEAD_DROP = 95
 
 /** Jaw angle (rad, lower jaw's share) that shuts the mouth before the car is off the lip. */
 const JAW_SHUT = 1
-import { cockpitPass, postPass } from './scene/post'
+import { cockpitPass } from './scene/post'
 
 /** The [-1,1] -> [0,1] remap the shadow lookup wants, as a matrix. */
 const BIAS: Mat4 = new Float32Array([
@@ -97,7 +91,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext): SceneRender
   if (!programs)
     return null
 
-  const { skyLutP, skyDomeP, roadP, roadDepthP, terrainP, meshDepthP, seaP, mawP, jawP, jawDepthP, strandP, fallsP, tubeP, waterP, cockpitP, propP, propDepthP, railP, cutP, cutDepthP, towerP, towerDepthP, brightP, blurP, compP } = programs
+  const { skyLutP, skyDomeP, roadP, roadDepthP, terrainP, meshDepthP, seaP, mawP, jawP, jawDepthP, strandP, fallsP, tubeP, waterP, cockpitP, propP, propDepthP, railP, cutP, cutDepthP, towerP, towerDepthP } = programs
 
   const route     = getRoute()
   const materials = createMaterialArrays(gl)
@@ -115,29 +109,10 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext): SceneRender
   const rig                                                              = createCockpitRig(gl)
   const { cabinMesh, wheelMesh, speedoMesh, tachoMesh, mirror, dialTex } = rig
 
-  // --- post targets ------------------------------------------------------------
-  // MSAA scene → resolve, then a bright pass and a separable blur ping-ponged
-  // between two half-resolution targets. 8-bit throughout: this road is graded
-  // for an LDR image. The quality tier decides the MSAA sample count.
-  const quad  = createFullscreenQuad(gl)
-  const chain = createPostChain(gl, { hdr: false, msaa: 4, bloomLevels: 0 })
-  let blur: RenderTarget[] = []
-
-  const resize = (w: number, h: number, msaa: number) => {
-    if (!chain.resize(w, h, { msaa, bloomLevels: 0 }))
-      return
-    blur.forEach(b => b.dispose())
-
-    const bw = Math.max(1, w >> 1)
-    const bh = Math.max(1, h >> 1)
-    blur = [ createRenderTarget(gl, bw, bh, rgba8(gl)), createRenderTarget(gl, bw, bh, rgba8(gl)) ]
-  }
+  const quad = createFullscreenQuad(gl)
 
   // --- per-frame scratch -----------------------------------------------------
-  const proj: Mat4                        = new Float32Array(16)
-  const view: Mat4                        = new Float32Array(16)
-  const viewProj: Mat4                    = new Float32Array(16)
-  const invViewProj: Mat4                 = new Float32Array(16)
+  const rider                             = createView()
   const mirrorProj: Mat4                  = new Float32Array(16)
   const mirrorView: Mat4                  = new Float32Array(16)
   const mirrorVP: Mat4                    = new Float32Array(16)
@@ -217,9 +192,6 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext): SceneRender
     progress: () => materials.ready ? 1 : 0,
 
     draw ({ time, pointer, heavy, custom, quality }: FrameUniforms, out: SceneTarget) {
-      const w = out.width
-      const h = out.height
-      resize(w, h, quality.msaa)
       if (shadowSize !== quality.shadowMap) {
         shadowSize = quality.shadowMap
         sizeShadowMap(gl, shadowTex, shadowSize)
@@ -247,39 +219,8 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext): SceneRender
       const carUp = vector(custom, 'uCarUp', [ 0, 1, 0 ])
       lights   = car[3]
 
-      // Pointer look: yaw about the camera's up, pitch toward it.
-      const px  = pointer?.x ?? 0
-      const py  = pointer?.y ?? 0
-      const yaw = px * 0.6
-      const rx  = camFwd[1] * camUp[2] - camFwd[2] * camUp[1]
-      const ry  = camFwd[2] * camUp[0] - camFwd[0] * camUp[2]
-      const rz  = camFwd[0] * camUp[1] - camFwd[1] * camUp[0]
-      const cy  = Math.cos(yaw)
-      const sy  = Math.sin(yaw)
-      let fx = camFwd[0] * cy + rx * sy + camUp[0] * py * 0.45
-      let fy = camFwd[1] * cy + ry * sy + camUp[1] * py * 0.45
-      let fz = camFwd[2] * cy + rz * sy + camUp[2] * py * 0.45
-      const fl = Math.hypot(fx, fy, fz) || 1
-      fx /= fl
-      fy /= fl
-      fz /= fl
-
-      eye[0]    = camPos[0]
-      eye[1]    = camPos[1]
-      eye[2]    = camPos[2]
-      target[0] = camPos[0] + fx
-      target[1] = camPos[1] + fy
-      target[2] = camPos[2] + fz
-      upv[0]    = camUp[0]
-      upv[1]    = camUp[1]
-      upv[2]    = camUp[2]
-
-      // The lens widens with speed — a little, the way a rider's attention does.
-      const fov = FOV_BASE * (1 + Math.min(ride[0], 60) / 60 * 0.14 + fall[0] * 0.2)
-      perspective(proj, fov, w / Math.max(1, h), 0.1, 4000)
-      lookAt(view, eye, target, upv)
-      multiply(viewProj, proj, view)
-      invert(invViewProj, viewProj)
+      const { viewProj, invViewProj, forward } = aimView(rider, custom, pointer, out.width / Math.max(1, out.height))
+      const [ fx, fy, fz ]                     = forward
 
       const bankGain = bankGainAt(ride[1])
       const bendGain = bendGainAt(ride[1])
@@ -298,7 +239,6 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext): SceneRender
       const surge    = 9 * Math.sin(Math.PI * fall[2]) * (1 - fall[2])
       const headDrop = -HEAD_DROP * (1 - fall[1]) + surge
       const seaRise  = Math.min(ride[1], 3) * 0.45
-      const exposure = EXPOSURE_BASE * Math.pow(2, env[0])
       const shadowOn = env[1] > 0.05 && sun[1] > 0.005 ? 1 : 0
 
       gl.disable(gl.BLEND)
@@ -594,7 +534,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext): SceneRender
       drawWorld(mirrorVP, camPos, [ -carFwd[0], -carFwd[1], -carFwd[2] ], mirrorInvVP)
 
       // --- 3. the world ---
-      chain.bindScene()
+      out.bind()
       gl.enable(gl.DEPTH_TEST)
       gl.depthFunc(gl.LEQUAL)
       gl.depthMask(true)
@@ -603,30 +543,11 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext): SceneRender
 
       drawWorld(viewProj, camPos, [ fx, fy, fz ], invViewProj)
 
-      // Where the sun is on the screen, for the shafts and the flare: zero
-      // visibility behind the camera, under the horizon, or with no sky.
-      const sunX   = camPos[0] + sun[0] * 1000
-      const sunY   = camPos[1] + sun[1] * 1000
-      const sunZ   = camPos[2] + sun[2] * 1000
-      const sunW   = viewProj[3] * sunX + viewProj[7] * sunY + viewProj[11] * sunZ + viewProj[15]
-      const sunCx  = viewProj[0] * sunX + viewProj[4] * sunY + viewProj[8] * sunZ + viewProj[12]
-      const sunCy  = viewProj[1] * sunX + viewProj[5] * sunY + viewProj[9] * sunZ + viewProj[13]
-      const sunVis = sunW > 0 ? env[1] * Math.max(0, Math.min(1, (sun[1] + 0.03) / 0.08)) : 0
-      const sunUv  = sunW > 0 ? [ sunCx / sunW * 0.5 + 0.5, sunCy / sunW * 0.5 + 0.5, sunVis ] : [ 0, 0, 0 ]
-
-      // Spray off the waterfall: the windscreen is soaked from a little before
-      // the curtain to well after it.
-      const fallsD = Math.hypot(camPos[0] - falls.centre.x, camPos[1] - falls.centre.y, camPos[2] - falls.centre.z)
-      const splash = 1 - Math.max(0, Math.min(1, (fallsD - 4) / 40))
-
-      postPass(gl, { chain, blur, brightP, blurP, compP, drawQuad, out, w, h, exposure, ride, time, sunUv, outdoor: env[1], splash })
-      cockpitPass(gl, rig, { viewProj, camPos, sun, env, fogCol, time, shadowOn, exposure, ride, loop, car, fall, carPos, carFwd, carRight, carUp, cockpitP, bindLit })
+      cockpitPass(gl, rig, { viewProj, camPos, sun, env, fogCol, time, shadowOn, ride, loop, car, fall, carPos, carFwd, carRight, carUp, cockpitP, bindLit })
     },
 
     dispose () {
       materials.dispose(gl)
-      chain.dispose()
-      blur.forEach(b => b.dispose())
       quad.dispose()
       gl.deleteTexture(bankTex)
       skyTarget.dispose()
@@ -662,7 +583,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext): SceneRender
       towerMesh.dispose(gl)
       for (const p of [
         skyLutP, skyDomeP, roadP, roadDepthP, terrainP, meshDepthP, seaP,
-        propP, propDepthP, railP, cutP, cutDepthP, towerP, towerDepthP, brightP, blurP, compP,
+        propP, propDepthP, railP, cutP, cutDepthP, towerP, towerDepthP,
         mawP, jawP, jawDepthP, strandP, fallsP, tubeP, waterP, cockpitP,
       ])
         p.dispose()

@@ -2,7 +2,7 @@
   {
     "t": 0,
     "label": "LOOP 1 · I · THE SPILLWAY THRESHOLD",
-    "mean": 119.8,
+    "mean": 119.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -23,9 +23,9 @@
   {
     "t": 8,
     "label": "LOOP 1 · I · THE SPILLWAY THRESHOLD",
-    "mean": 66,
+    "mean": 66.6,
     "dark": 0,
-    "blown": 0.0002,
+    "blown": 0.0004,
     "uniforms": {
       "uPlayerZ": 49.5999999999995,
       "uSection": 0,
@@ -44,7 +44,7 @@
   {
     "t": 16,
     "label": "LOOP 1 · II · PROTEAN WEATHER BRIDGE",
-    "mean": 111.5,
+    "mean": 110.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -65,7 +65,7 @@
   {
     "t": 24,
     "label": "LOOP 1 · II · PROTEAN WEATHER BRIDGE",
-    "mean": 88.6,
+    "mean": 88.4,
     "dark": 0,
     "blown": 0.0004,
     "uniforms": {
@@ -88,7 +88,7 @@
     "label": "LOOP 1 · II · PROTEAN WEATHER BRIDGE",
     "mean": 99.8,
     "dark": 0,
-    "blown": 0,
+    "blown": 0.0001,
     "uniforms": {
       "uPlayerZ": 154.9208858842894,
       "uSection": 1,
@@ -107,7 +107,7 @@
   {
     "t": 40,
     "label": "LOOP 1 · III · THE TURBINE CANYON",
-    "mean": 87.7,
+    "mean": 87.2,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -128,7 +128,7 @@
   {
     "t": 48,
     "label": "LOOP 1 · IV · CONVEYOR ESCARPMENT",
-    "mean": 75.8,
+    "mean": 76.4,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -149,7 +149,7 @@
   {
     "t": 56,
     "label": "LOOP 1 · IV · CONVEYOR ESCARPMENT",
-    "mean": 54.2,
+    "mean": 54.1,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -170,9 +170,9 @@
   {
     "t": 64,
     "label": "LOOP 1 · IV · CONVEYOR ESCARPMENT",
-    "mean": 61.7,
+    "mean": 63,
     "dark": 0,
-    "blown": 0,
+    "blown": 0.0001,
     "uniforms": {
       "uPlayerZ": 313.7232983261312,
       "uSection": 3,
@@ -191,7 +191,7 @@
   {
     "t": 72,
     "label": "LOOP 1 · V · THE COOLING FIELD",
-    "mean": 113.3,
+    "mean": 112.6,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -212,7 +212,7 @@
   {
     "t": 80,
     "label": "LOOP 1 · V · THE COOLING FIELD",
-    "mean": 86,
+    "mean": 85.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -233,7 +233,7 @@
   {
     "t": 88,
     "label": "LOOP 1 · VI · THE SHEAR HORIZON",
-    "mean": 31.6,
+    "mean": 31.5,
     "dark": 0,
     "blown": 0.0001,
     "uniforms": {
@@ -275,9 +275,9 @@
   {
     "t": 104,
     "label": "LOOP 1 · VI · THE SHEAR HORIZON",
-    "mean": 45.7,
+    "mean": 49.5,
     "dark": 0,
-    "blown": 0.0029,
+    "blown": 0.0037,
     "uniforms": {
       "uPlayerZ": 483.2265957095056,
       "uSection": 5,
@@ -296,7 +296,7 @@
   {
     "t": 112,
     "label": "LOOP 2 · I · THE SPILLWAY THRESHOLD",
-    "mean": 116,
+    "mean": 115.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -317,7 +317,7 @@
   {
     "t": 120,
     "label": "LOOP 2 · I · THE SPILLWAY THRESHOLD",
-    "mean": 85,
+    "mean": 85.7,
     "dark": 0,
     "blown": 0,
     "uniforms": {

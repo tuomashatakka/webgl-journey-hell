@@ -192,6 +192,6 @@ void main () {
     color = body * (1.0 - fresnel) + sky * fresnel * 0.3 + uSunColor * glint * lapGrade();
     color = mix(color, skyLight(vec3(0.0, 1.0, 0.0)) * 1.05 * lapGrade(), foam * 0.88);
   }
-  fragColor = vec4(fogged(color, p, vDist), 1.0);
+  fragColor = vec4(sceneOut(fogged(color, p, vDist)), 1.0);
 }
 `

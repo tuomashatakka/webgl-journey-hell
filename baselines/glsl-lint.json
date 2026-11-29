@@ -21,13 +21,13 @@
     "src/journeys/liminal/preview.ts#liminalPreviewFrag": [
       "rings * spokes"
     ],
-    "src/journeys/liminal/renderer.ts#LIMINAL_BUILDS[1]": [
+    "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[0]": [
       "1.0 - max(dot(nt, -rd), 0.0)",
       "t",
       "1.0 - max(dot(waterNormal, -rd), 0.0)",
       "1.0 - max(dot(n, -rd), 0.0)"
     ],
-    "src/journeys/liminal/shaders.ts#fsScene": [
+    "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[1]": [
       "1.0 - max(dot(nt, -rd), 0.0)",
       "t",
       "1.0 - max(dot(waterNormal, -rd), 0.0)",
@@ -152,9 +152,6 @@
     "src/journeys/skybridges/shader.ts#skybridgesProbe[-view]": [
       "c",
       "col"
-    ],
-    "src/journeys/stairwell/shaders.ts#fsPost": [
-      "color"
     ],
     "src/journeys/stairwell/shaders.ts#fsScene": [
       "1.0 - vdh",

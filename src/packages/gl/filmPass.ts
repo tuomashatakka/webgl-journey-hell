@@ -104,6 +104,7 @@ uniform vec3  uLift;
 uniform vec3  uGamma;
 uniform vec3  uGain;
 uniform float uVignette;
+uniform vec3  uVignetteShape;   // inner, outer, 1 when measured in fractions of the frame
 uniform float uGrain;
 out vec4 fragColor;
 
@@ -124,7 +125,8 @@ void main () {
     col = aces(col);
   col = clamp(col, 0.0, 1.0);
 
-  col *= postVignette(uv, uVignette);
+  vec2 vuv = uVignetteShape.z > 0.5 ? (gl_FragCoord.xy - 0.5 * uRes) / uRes : uv;
+  col *= 1.0 - smoothstep(uVignetteShape.x, uVignetteShape.y, length(vuv)) * uVignette;
   col  = mix(col, col * col * (3.0 - 2.0 * col), uContrast);
   col  = mix(vec3(postLuma(col)), col, uSaturation);
   col  = pow(max(col * uGain + uLift, 0.0), 1.0 / uGamma);
@@ -261,6 +263,7 @@ export function createFilmPass (gl: WebGL2RenderingContext, format: ColorFormat)
       film.uniform3f('uGamma', ...look.gamma)
       film.uniform3f('uGain', ...look.gain)
       film.uniform1f('uVignette', look.vignette)
+      film.uniform3f('uVignetteShape', look.vignetteInner, look.vignetteOuter, look.vignetteFrame ? 1 : 0)
       film.uniform1f('uGrain', look.grain)
       quad.draw()
     },
