@@ -10,6 +10,8 @@
     "lint": "eslint src tools",
     "lint:css": "stylelint \"src/app/styles/**/*.css\"",
     "glsl:lint": "bun tools/glsl-lint.ts",
+    "doctor": "node tools/doctor.mjs",
+    "hooks": "git config core.hooksPath .githooks",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "knip": "knip",
