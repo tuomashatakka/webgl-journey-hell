@@ -205,3 +205,10 @@ must have no outlier; the total turning of a closed planar loop must be exactly
 2*pi (a *pointwise* curvature check cannot catch a wrong differentiation variable,
 because a coarse spline through circle points is legitimately not a circle); and
 no triangle may straddle two fracture shards.
+
+## Gates
+
+`bun run check` is the gate: typecheck, eslint, stylelint (`lint:css`), the shader rules (`glsl:lint`), knip and the unit tests. `bun run build` is the second half.
+
+* **`glsl:lint`** (`tools/glsl-lint.ts`, under bun, no browser, about a tenth of a second) reads the programs `tools/shader-digest.ts` hashes (collected once in `tools/programs.ts`) and checks what a compiler does not. `pow(x, y)` must have its first argument wrapped in `abs`, `max` or `clamp`, or be a non-negative literal (a negative base is a NaN and a black frame). The hits that predate the rule are an allowlist in `baselines/glsl-lint.json`: only a hit beyond it fails, and `bun tools/glsl-lint.ts --write` regenerates it, so write it only after a fix or a deliberate review. A preview (`meta.preview`) may declare only `iTime`, `iResolution`, `uPointer`, `uHeavy`, `uLod`; the one journey whose preview predates that rule (skybridges, `uEnv` and `uEnvLoaded`) is allowlisted under `preview`. A `#version` must open its shader and appear once.
+* **`shader-digest --check`** stays a separate byte-identity gate, not part of `check`.
