@@ -9,7 +9,6 @@
 // Without WebGL the tube shows the channel's poster instead.
 
 import Image from 'next/image'
-import { useRouter } from 'next/navigation'
 
 import type { CrtChannel } from '𑁦/web/crtRoom'
 
@@ -20,6 +19,8 @@ import { JOURNEYS } from '✦/journeys/catalog'
 import type { JourneyMeta } from '𑁦/journey/definition'
 
 import { useCrtControls, useCrtRoom } from '✦/hooks/use-crt-room'
+
+import { useQueryNavigate } from '✦/hooks/use-query-navigate'
 
 
 /** The night's opening channel: the room tunes to it as it dollies in. */
@@ -44,6 +45,14 @@ interface MenuProps {
   current: number;
   onPick:  (index: number) => void;
   onNight: () => void;
+}
+
+interface ControlsProps {
+  channel: number;
+  menu:    boolean;
+  tune:    (index: number) => void;
+  toggle:  (open: boolean) => void;
+  enter:   (index: number) => void;
 }
 
 const channelNumber = (i: number) => String(i + 1).padStart(2, '0')
@@ -82,10 +91,39 @@ function Menu ({ current, onPick, onNight }: MenuProps) {
   </nav>
 }
 
+/** The channel buttons under the picture. */
+function Controls ({ channel, menu, tune, toggle, enter }: ControlsProps) {
+  return <nav className="crt-controls" aria-label="Channels">
+    <button className="crt-btn" aria-label="Previous channel" type="button" title="Previous channel (←)" onClick={ () => tune(channel - 1) }>◀ CH</button>
+    <button className="crt-btn" aria-pressed={ menu } type="button" title="All journeys (M)" onClick={ () => toggle(!menu) }>MENU</button>
+    <button className="crt-btn" type="button" title="Go in (Enter)" onClick={ () => enter(channel) }>ENTER ▸</button>
+    <button className="crt-btn" aria-label="Next channel" type="button" title="Next channel (→)" onClick={ () => tune(channel + 1) }>CH ▶</button>
+  </nav>
+}
+
+const noop = () => {}
+
+/**
+ * The room as the prerender has it: channel one on the OSD, nothing lit, the
+ * controls inert. It is the Suspense fallback of the index (app/page), which the
+ * query-reading room sits under, so the static HTML is the room.
+ */
+export function CrtIndexFallback () {
+  return <section className="crt-index" aria-label="Journeys">
+    <canvas className="crt-canvas" aria-hidden="true" />
+
+    <article className="crt-screen">
+      <Osd index={ 0 } journey={ JOURNEYS[0] } onEnter={ noop } />
+    </article>
+
+    <Controls channel={ 0 } menu={ false } tune={ noop } toggle={ noop } enter={ noop } />
+  </section>
+}
+
 export default function CrtIndex () {
-  const router                                     = useRouter()
+  const navigate                                   = useQueryNavigate()
   const { canvasRef, overlayRef, roomRef, failed } = useCrtRoom(CHANNELS)
-  const tv                                         = useCrtControls(roomRef, JOURNEYS.length, (i, night) => router.push(night ? '/broadcast' : `/journeys/${JOURNEYS[i].slug}`))
+  const tv                                         = useCrtControls(roomRef, JOURNEYS.length, (i, night) => navigate(night ? '/broadcast' : `/journeys/${JOURNEYS[i].slug}`))
 
   return <section className="crt-index" aria-label="Journeys" data-going={ tv.going ? '1' : undefined } data-failed={ failed ? '1' : undefined }>
     <canvas ref={ canvasRef } className="crt-canvas" aria-hidden="true" />
@@ -99,11 +137,6 @@ export default function CrtIndex () {
       }
     </article>
 
-    <nav className="crt-controls" aria-label="Channels">
-      <button className="crt-btn" aria-label="Previous channel" type="button" title="Previous channel (←)" onClick={ () => tv.tune(tv.channel - 1) }>◀ CH</button>
-      <button className="crt-btn" aria-pressed={ tv.menu } type="button" title="All journeys (M)" onClick={ () => tv.toggle(!tv.menu) }>MENU</button>
-      <button className="crt-btn" type="button" title="Go in (Enter)" onClick={ () => tv.enter(tv.channel) }>ENTER ▸</button>
-      <button className="crt-btn" aria-label="Next channel" type="button" title="Next channel (→)" onClick={ () => tv.tune(tv.channel + 1) }>CH ▶</button>
-    </nav>
+    <Controls channel={ tv.channel } menu={ tv.menu } tune={ tv.tune } toggle={ tv.toggle } enter={ tv.enter } />
   </section>
 }
