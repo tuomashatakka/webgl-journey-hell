@@ -12,6 +12,7 @@ import type { AnyGl } from '@wjh/gl/context'
 import { noteGlFailure, takeGlFailure } from '@wjh/gl/program'
 import { createShaderQuad } from '@wjh/gl/shaderQuad'
 import { detectDevice } from '@wjh/quality/device'
+import { readDebugParams } from '@wjh/web/debugParams'
 import type { JourneyAudioEngine, JourneyMarks, JourneyRenderer, JourneySimulation } from './types'
 
 /** How to get a context and build the renderer in it. */
@@ -166,7 +167,7 @@ export function firstThatLinks<T> (
   make: (source: string, tag: string) => T | null,
   mobileFrom = 0,
 ): T | null {
-  const chain              = detectDevice().mobile ? builds.slice(mobileFrom) : builds
+  const chain              = startsLite() ? builds.slice(mobileFrom) : builds
   const key                = `wjh.gl.from.${chain.map(b => b.length).join('.')}`
   const failures: string[] = []
   for (let i = recall(key); i < chain.length; i++) {
@@ -183,6 +184,18 @@ export function firstThatLinks<T> (
   }
   noteGlFailure(`${failures.join(' · ')} · ${gpuName(gl)}`)
   return null
+}
+
+/**
+ * Whether this device starts at the lite builds: a phone or a GPU fit only for
+ * tier 0. A frozen `?t=` frame starts at the full build wherever it runs, so the
+ * same URL is the same program everywhere; `?tier=0` asks for the lite path.
+ */
+function startsLite (): boolean {
+  const d = readDebugParams()
+  if (d.tier !== null)
+    return d.tier === 0
+  return d.t === null && detectDevice().lite
 }
 
 function recall (key: string): number {

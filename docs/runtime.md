@@ -34,7 +34,16 @@ scale is not a constant (`src/packages/quality`):
   twice as long, so a device exactly at its limit settles instead of hunting.
 * **Device tiers** set the starting point and the knobs a renderer reads from
   `frame.quality`: on a phone the scale starts around half of CSS resolution, MSAA
-  is off and the bloom chain is three levels deep; heavy effects default off.
+  is off and the bloom chain is three levels deep; heavy effects default off, and
+  so does the 60 fps cap (tier 0 is capped at 30, so the governor keeps more
+  resolution and frames arrive evenly). The tier is the CPU's and the browser's
+  verdict capped by **the GPU's own name** (`@wjh/quality/gpu`, patterns in
+  `CONFIG.quality.gpu`), read once from a throwaway context: a Mali-G52 or an
+  Adreno 610 is tier 0 however many cores the phone has, an Intel HD 4000 laptop
+  is tier 0 and starts at the lite builds, a software rasterizer is tier 0. The
+  lite builds start wherever the device is a phone or its GPU is tier 0; a frozen
+  `?t=` frame starts at the full build everywhere unless `?tier=0` says otherwise.
+  Journeys ask for the discrete GPU (`powerPreference: 'high-performance'`).
 * **The frame loop** delivers real elapsed time even when capped — it used to
   hand a fixed 1/fps step to every frame, so a device managing 20 fps under a 60
   cap played every journey at a third of its speed — and tolerates rAF jitter, so

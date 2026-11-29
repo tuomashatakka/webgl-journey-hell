@@ -39,9 +39,13 @@ export interface GraphicsSettings {
 }
 
 
-/** Defaults for this device: no compute-heavy branches on a phone. */
+/**
+ * Defaults for this device: no compute-heavy branches at tier 0, and a 30 fps
+ * cap there, so the governor keeps more resolution and the frames arrive evenly.
+ */
 function deviceDefaults (): GraphicsSettings {
-  return { ...CONFIG.settings.defaults, heavyEffects: detectDevice().tier > 0 }
+  const low = detectDevice().tier === 0
+  return { ...CONFIG.settings.defaults, heavyEffects: !low, maxFrameRate: low ? 30 : CONFIG.settings.defaults.maxFrameRate }
 }
 
 

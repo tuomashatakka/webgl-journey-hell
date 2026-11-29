@@ -288,7 +288,32 @@ export const CONFIG = {
   quality: {
 
     /** What the prerender assumes, where there is no device to ask. */
-    serverProfile: { mobile: false, dpr: 1, tier: 2 },
+    serverProfile: { mobile: false, dpr: 1, tier: 2, lite: false, gpu: '' },
+
+    /**
+     * Renderer-string patterns (case-insensitive regular expressions) that cap
+     * the device tier: a GPU named here is never trusted with more, whatever the
+     * CPU says. Unnamed GPUs keep the CPU's verdict. See @wjh/quality/gpu.
+     */
+    gpu: {
+
+      /** Software rasterizers: tier 0, and the lightest builds first. */
+      software: [ 'SwiftShader', 'llvmpipe', 'softpipe', 'Software Rasterizer', 'Microsoft Basic Render' ],
+
+      /** Phone GPUs a raymarch is too much for, and the old integrated ones. */
+      low: [
+        'Mali-(400|450|T6|T7|T8|G31|G51|G52|G57|G68)',
+        'Adreno \\(TM\\) (3\\d\\d|4\\d\\d|5\\d\\d|60\\d|61\\d|62\\d)',
+        'PowerVR', 'GE8\\d\\d', 'Vivante', 'VideoCore',
+        'Intel.*\\bHD Graphics( [2-5]\\d{3}| [45]\\d\\d\\b|\\s*$)', 'Intel.*GMA',
+      ],
+
+      /** Capable phones and plain integrated laptops: tier 1 at most. */
+      mid: [
+        'Adreno \\(TM\\) (6[3-9]\\d|7\\d\\d)', 'Mali-G(7\\d|71\\d|72\\d)', 'Immortalis',
+        'Intel.*(UHD|HD Graphics 6\\d\\d)', 'Radeon\\(TM\\) (R[2-7]|Vega [3-8]\\b)',
+      ],
+    },
 
     /** What a renderer may spend at each device tier (0 phone .. 2 desktop). See QualityHints. */
     tiers: [
@@ -389,11 +414,15 @@ export const CONFIG = {
 
   gl: {
 
-    /** Defaults tuned for a full-screen raymarch: no depth, no MSAA, opaque. */
+    /**
+     * Defaults tuned for a full-screen raymarch: no depth, no MSAA, opaque, and
+     * the discrete GPU where a laptop has two (a journey is a heavy shader).
+     */
     contextAttributes: {
-      alpha:     false,
-      antialias: false,
-      depth:     false,
+      alpha:           false,
+      antialias:       false,
+      depth:           false,
+      powerPreference: 'high-performance' as WebGLPowerPreference,
     },
   },
 
