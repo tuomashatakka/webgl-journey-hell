@@ -186,6 +186,15 @@ void main () {
   float coastW = smoothstep(370.0, 420.0, p.x) * smoothstep(20.0, 45.0, p.y) * (1.0 - smoothstep(300.0, 360.0, p.y));
   albedo = mix(albedo, vec3(0.17, 0.2, 0.08) * (0.85 + 0.3 * vnoise(p.xz * 0.9)), coastW * 0.8);
 
+  // Close to, the heath and the turf are Δ's grass scan, keeping their own hue:
+  // the scan gives the blades, the field its colour, so it never tiles far off.
+  float grassNear = (1.0 - smoothstep(40.0, 160.0, dist)) * max(heathW, coastW);
+  if (grassNear > 0.001) {
+    Surface sGrass = sampleTriplanar(MAT_GRASS, p, n, 4.0);
+    float blades   = dot(sGrass.albedo, vec3(0.333)) / 0.16;
+    albedo = mix(albedo, albedo * clamp(blades, 0.4, 1.8), grassNear * 0.7);
+  }
+
   // Woods on the far slopes: dark crowns in clumps. Only past a few hundred
   // metres, where painted crowns read as a forest rather than as a stain.
   float woodW = smoothstep(0.56, 0.62, fbm(p.xz * 0.0019 + 3.7)) * (1.0 - farm)
@@ -225,6 +234,10 @@ void main () {
   // Sand only where the land meets the sea; the valley floor is below sea
   // level and must not read as a beach.
   float sandW = smoothstep(4.0, 0.5, p.y) * smoothstep(330.0, 420.0, p.x) * (1.0 - rockW * 0.6);
+  if (sandW * nearW > 0.001) {
+    Surface sSand = sampleTriplanar(MAT_SAND, p, n, 4.0);
+    sand = mix(sand, sSand.albedo * vec3(0.92, 0.9, 0.84), nearW * 0.8);
+  }
   albedo = mix(albedo, soil, soilW);
   albedo = mix(albedo, rock, rockW);
   albedo = mix(albedo, sand, sandW);

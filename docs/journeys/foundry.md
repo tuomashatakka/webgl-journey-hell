@@ -148,8 +148,10 @@ floor — and it lands as red in-scatter, stronger every lap (`leakI`).
 every surface is a Δ scan (`delta/`), sampled triplanar in loop-local space so
 the textures repeat with the ring: brick in the loading bay and the furnace
 floor, shuttered concrete in the piston gallery, spalled concrete in the long
-run, subway tile in the coolant tier, corrugated sheet in the gearworks, steel
-in the brake run; steel and quarry tile underfoot, concrete overhead; hazard
+run, subway tile in the coolant tier, corrugated sheet in the gearworks,
+riveted plate in the brake run; quarry tile underfoot in the loading bay and
+the coolant tier and slotted walkway grating over the machines everywhere
+else, concrete overhead; hazard
 paint on frames and power packs, timber crates, painted drums and pipes (the
 paint chipped back to the scan wherever its own AO says it gets knocked),
 rubber hoses. rust comes out of the wear field and the decay on top.

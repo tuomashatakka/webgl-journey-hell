@@ -176,7 +176,7 @@
   {
     "t": 24,
     "label": "LAP 1 · THE RUNNING TUNNEL",
-    "mean": 28.3,
+    "mean": 27.7,
     "dark": 0,
     "blown": 0.0002,
     "uniforms": {
@@ -234,7 +234,7 @@
   {
     "t": 32,
     "label": "LAP 1 · THE RUNNING TUNNEL",
-    "mean": 25.9,
+    "mean": 25.4,
     "dark": 0,
     "blown": 0,
     "uniforms": {

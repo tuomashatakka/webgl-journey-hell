@@ -17,6 +17,8 @@ export const KIND = { library: 0, lamp: 1, carpet: 2, glass: 3, ceiling: 4, pain
 const MATERIALS = {
   wallTile:   library('TILE', [ 0.92, 0.97, 0.95 ]),
   poolTile:   library('TILE', [ 0.42, 0.78, 0.8 ]),
+  // Under the water, where its colour belongs: the basin floor is a pool mosaic.
+  poolFloor:  library('MOSAIC', [ 0.72, 0.8, 0.8 ]),
   deck:       library('FLOOR', [ 0.86, 0.86, 0.82 ]),
   terrazzo:   library('TERRAZZO', [ 0.9, 0.92, 0.9 ]),
   shuttered:  library('PANEL'),
@@ -24,10 +26,10 @@ const MATERIALS = {
   steel:      library('STEEL', [ 0.9, 0.9, 0.88 ]),
   galvanised: library('STEEL', [ 0.62, 0.66, 0.68 ], 0.45),
   corrugated: library('CORRUGATED', [ 0.86, 0.9, 0.9 ], 0.55),
-  timber:     library('WOOD', [ 0.9, 0.8, 0.7 ]),
+  timber:     library('PLANKS', [ 0.86, 0.8, 0.72 ]),
   plaster:    library('PLASTER', [ 0.92, 0.88, 0.8 ]),
   hazard:     library('HAZARD'),
-  sand:       library('DIRT', [ 0.78, 0.74, 0.62 ]),
+  sand:       library('SAND', [ 0.86, 0.84, 0.78 ]),
   rock:       library('ROCK', [ 0.6, 0.62, 0.62 ]),
   lamp:       { kind: KIND.lamp, tint: [ 0.88, 1, 0.86 ]},
   coldLamp:   { kind: KIND.lamp, tint: [ 0.8, 0.97, 0.9 ]},

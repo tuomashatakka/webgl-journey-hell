@@ -511,8 +511,10 @@ the fix taken; the order is the order of the commits.
 - **Materials.** The near field is Δ's scans (`delta/`, the loop line's
   library), sampled triplanar in the fragment shaders (`deltaChunk`): rock on
   the faces and spoil on the worn ground (fading back to the procedural colour
-  past ~200 m, where a scan would only tile), concrete aggregate under the
-  asphalt's binder and ballast on the shoulders, shuttered concrete, spalled
+  past ~200 m, where a scan would only tile), worn asphalt under the
+  binder and ballast on the shoulders, the grass scan in the heath and the
+  cliff-top turf inside ~160 m (its blades over the field's own hue), the sand
+  scan on the beach, shuttered concrete, spalled
   concrete or brick on the towers, timber, sheet, steel, concrete and rock on
   the props. The material arrays sit on texture units 5–7 for every lit
   program (`bindLit`); the renderer is not ready until they are.

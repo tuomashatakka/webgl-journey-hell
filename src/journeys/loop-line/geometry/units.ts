@@ -136,7 +136,7 @@ export const UNITS: Record<string, UnitSpec> = {
   // train it is a deep steel fascia with its stiffeners, and from under it a
   // ribbed soffit.
   overbridgeGirder: {
-    surface: 'girder',
+    surface: 'girderRust',
     cell:    3,
     build:   b => {
       for (const z of [ -BRIDGE_GIRDER, BRIDGE_GIRDER ]) {
@@ -343,7 +343,7 @@ export const UNITS: Record<string, UnitSpec> = {
     build:   b => prism(b, [[ -SHED_HALF - 0.5, 9.45 ], [ SHED_HALF + 0.5, 9.45 ], [ 0, 13.6 ]], -10.2, 10.2),
   },
   shedFrame: {
-    surface: 'girder',
+    surface: 'girderRust',
     cell:    0,
     build:   b => {
       b.box(SHED_HALF + 0.12, 4.8, 10.2, 0.12, 4.8, 0.16)
@@ -413,7 +413,7 @@ export const UNITS: Record<string, UnitSpec> = {
   // instance. Last in the table, so no other prop's fracture seed moves.
   roofPlant: { surface: 'corrugDark', cell: 0, build: b => b.box(0, 0.5, 0, 0.5, 0.5, 0.5) },
   waterTank: {
-    surface: 'wood',
+    surface: 'planks',
     cell:    0,
     build:   b => {
       for (const x of [ -0.32, 0.32 ])

@@ -44,7 +44,7 @@
   {
     "t": 16,
     "label": "LOOP 1 · II · PROTEAN WEATHER BRIDGE",
-    "mean": 112.4,
+    "mean": 111.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -65,7 +65,7 @@
   {
     "t": 24,
     "label": "LOOP 1 · II · PROTEAN WEATHER BRIDGE",
-    "mean": 89.6,
+    "mean": 88.6,
     "dark": 0,
     "blown": 0.0004,
     "uniforms": {
@@ -170,7 +170,7 @@
   {
     "t": 64,
     "label": "LOOP 1 · IV · CONVEYOR ESCARPMENT",
-    "mean": 61.8,
+    "mean": 61.7,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -191,7 +191,7 @@
   {
     "t": 72,
     "label": "LOOP 1 · V · THE COOLING FIELD",
-    "mean": 115.1,
+    "mean": 113.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -212,7 +212,7 @@
   {
     "t": 80,
     "label": "LOOP 1 · V · THE COOLING FIELD",
-    "mean": 87.2,
+    "mean": 86,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -233,7 +233,7 @@
   {
     "t": 88,
     "label": "LOOP 1 · VI · THE SHEAR HORIZON",
-    "mean": 31.4,
+    "mean": 31.6,
     "dark": 0,
     "blown": 0.0001,
     "uniforms": {
@@ -254,7 +254,7 @@
   {
     "t": 96,
     "label": "LOOP 1 · VI · THE SHEAR HORIZON",
-    "mean": 32.5,
+    "mean": 32.7,
     "dark": 0,
     "blown": 0.0003,
     "uniforms": {
@@ -317,7 +317,7 @@
   {
     "t": 120,
     "label": "LOOP 2 · I · THE SPILLWAY THRESHOLD",
-    "mean": 85.3,
+    "mean": 85,
     "dark": 0,
     "blown": 0,
     "uniforms": {

@@ -525,8 +525,9 @@ void main () {
   float agg = vnoise(uv * 18.0) * 0.5 + vnoise(uv * 61.0) * 0.5;
   float polish = exp(-pow((abs(r) - 1.55) * 2.2, 2.0)) * 0.35;
   vec3 asphalt = vec3(0.055, 0.056, 0.058) * (0.7 + agg * 0.6) + polish * 0.02;
-  // The aggregate under the binder, and the ballast on the shoulder, are Δ scans.
-  Surface sRoad = sampleTriplanar(MAT_CONCRETE, vWorld, n, 4.0);
+  // The aggregate under the binder, and the ballast on the shoulder, are Δ scans:
+  // worn asphalt for the carriageway itself.
+  Surface sRoad = sampleTriplanar(MAT_ASPHALT, vWorld, n, 4.0);
   Surface sBal = sampleTriplanar(MAT_BALLAST, vWorld, n, 4.0);
   asphalt *= 0.55 + 0.9 * dot(sRoad.albedo, vec3(0.333));
   n = normalize(mix(n, sRoad.normal, 0.45));

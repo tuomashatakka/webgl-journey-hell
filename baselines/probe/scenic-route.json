@@ -770,7 +770,7 @@
   {
     "t": 64,
     "label": "LAP 1 · THE INCLINE",
-    "mean": 85.3,
+    "mean": 85.2,
     "dark": 0.137,
     "blown": 0.0004,
     "uniforms": {
@@ -866,7 +866,7 @@
   {
     "t": 72,
     "label": "LAP 1 · DOWNTOWN",
-    "mean": 59.9,
+    "mean": 59.7,
     "dark": 0.268,
     "blown": 0,
     "uniforms": {
@@ -962,7 +962,7 @@
   {
     "t": 80,
     "label": "LAP 1 · DOWNTOWN",
-    "mean": 33.1,
+    "mean": 33,
     "dark": 0.197,
     "blown": 0,
     "uniforms": {
@@ -1058,7 +1058,7 @@
   {
     "t": 88,
     "label": "LAP 1 · THE COAST ROAD",
-    "mean": 66.5,
+    "mean": 66.3,
     "dark": 0.175,
     "blown": 0.0019,
     "uniforms": {
@@ -1154,7 +1154,7 @@
   {
     "t": 96,
     "label": "LAP 1 · THE COAST ROAD",
-    "mean": 89.7,
+    "mean": 89.3,
     "dark": 0.191,
     "blown": 0.0007,
     "uniforms": {

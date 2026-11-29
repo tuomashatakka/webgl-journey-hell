@@ -116,7 +116,8 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   windowed over ±3 m, clamped to ±70°.
 * **Surfaces**: Δ library materials throughout (subway tile, quarry tile,
   terrazzo, shuttered and spalled concrete, weathered and corrugated steel,
-  timber, plaster, hazard plate) under GGX, their roughness raised by how
+  weathered planks for the benches and slats, plaster, hazard plate, a pool
+  mosaic on the lesson pool's floor under the water, sand on the seabed) under GGX, their roughness raised by how
   fast the normal map turns across the pixel (geometric specular
   anti-aliasing), the corrugated sheet dull at 0.55; gelcoat, carpet,
   ceiling tile, glass and the sea's mosaic are procedural. Every box is
