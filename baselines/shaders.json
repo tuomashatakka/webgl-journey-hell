@@ -365,14 +365,14 @@
     "bytes": 568
   },
   "src/journeys/stillwater-service/depthShaders.ts#flumeDepthFrag": {
-    "raw": "bd374b4c1be8eda0",
-    "norm": "1f560db033faaea1",
-    "bytes": 19836
+    "raw": "034acbe804ebc3e9",
+    "norm": "7a7803fff18b5182",
+    "bytes": 20083
   },
   "src/journeys/stillwater-service/depthShaders.ts#seaDepthFrag": {
-    "raw": "0bff1351a28a7397",
-    "norm": "6df77bb3795a35f1",
-    "bytes": 20094
+    "raw": "d4ef380c23cb934b",
+    "norm": "51bdecea6f1e4290",
+    "bytes": 20341
   },
   "src/journeys/stillwater-service/depthShaders.ts#ssaoFrag": {
     "raw": "3f501992aab95953",
@@ -380,24 +380,19 @@
     "bytes": 1526
   },
   "src/journeys/stillwater-service/depthShaders.ts#worldDepthFrag": {
-    "raw": "33c876a00340df26",
-    "norm": "1cfb4549377e8a5f",
-    "bytes": 19772
+    "raw": "ed5a5d1b1937a192",
+    "norm": "f5c75b61fbde931f",
+    "bytes": 20019
   },
-  "src/journeys/stillwater-service/filmShaders.ts#compositeFrag": {
-    "raw": "4f14c27f391746ea",
-    "norm": "8c0256a7c05a99cb",
-    "bytes": 3048
+  "src/journeys/stillwater-service/look.ts#stillwaterLens.fragment": {
+    "raw": "fc0ae4326c46f751",
+    "norm": "d573f9e745e27b2e",
+    "bytes": 2335
   },
-  "src/journeys/stillwater-service/filmShaders.ts#downFrag": {
-    "raw": "31b5488091f120b0",
-    "norm": "f32635a66e357a98",
-    "bytes": 767
-  },
-  "src/journeys/stillwater-service/filmShaders.ts#upFrag": {
-    "raw": "271d8008f6384f17",
-    "norm": "b7f18f7ee09daf90",
-    "bytes": 655
+  "src/journeys/stillwater-service/look.ts#stillwaterSensor.fragment": {
+    "raw": "3cf20e801c8920a0",
+    "norm": "eb5e233458eadfa2",
+    "bytes": 1024
   },
   "src/journeys/stillwater-service/preview.ts#stillwaterPreview": {
     "raw": "9de98b6fd64ddb67",
@@ -405,9 +400,9 @@
     "bytes": 2276
   },
   "src/journeys/stillwater-service/seaShaders.ts#seaFrag": {
-    "raw": "db61e5c020fce722",
-    "norm": "31fb29e233e01d30",
-    "bytes": 26050
+    "raw": "25363616d1f74215",
+    "norm": "ab4b46b2d2b18446",
+    "bytes": 26307
   },
   "src/journeys/stillwater-service/seaShaders.ts#seaVert": {
     "raw": "b63a94b6c7fced20",
@@ -415,9 +410,9 @@
     "bytes": 2361
   },
   "src/journeys/stillwater-service/shaders.ts#flumeFrag": {
-    "raw": "a323e5dba325d309",
-    "norm": "c689557767896ee7",
-    "bytes": 26364
+    "raw": "5d7d3e344aa18a04",
+    "norm": "b96c26ce9bffb87c",
+    "bytes": 26641
   },
   "src/journeys/stillwater-service/shaders.ts#flumeVert": {
     "raw": "9b2cadfddfcc4439",
@@ -425,14 +420,14 @@
     "bytes": 1368
   },
   "src/journeys/stillwater-service/shaders.ts#skyFrag": {
-    "raw": "e647b28d92079405",
-    "norm": "c6a5e5516dd668dd",
-    "bytes": 19881
+    "raw": "a2d518fd49973f28",
+    "norm": "bf1a0b5d84119631",
+    "bytes": 20138
   },
   "src/journeys/stillwater-service/shaders.ts#worldFrag": {
-    "raw": "33465d53c8bf8cd9",
-    "norm": "d316c727e5f1d78b",
-    "bytes": 26371
+    "raw": "31cddc6de2610f38",
+    "norm": "fc5b64ce50aeebff",
+    "bytes": 26628
   },
   "src/journeys/stillwater-service/shaders.ts#worldVert": {
     "raw": "3e046ff019f1fe43",

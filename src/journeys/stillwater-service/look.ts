@@ -123,7 +123,7 @@ void main () {
   float r2 = dot(c, c);
   // The corners, as a multiplier on the light: the same one before the encode.
   float dark = 1.0 - smoothstep(0.12, 0.6, r2) * (0.36 + 0.25 * uWarp);
-  vec3 shown = texture(uScene, vUv).rgb * pow(dark, 1.0 / 2.2);
+  vec3 shown = texture(uScene, vUv).rgb * pow(max(dark, 0.0), 1.0 / 2.2);
   // The sensor: noise in the picture, not on it, heavier in the shadows, a
   // little colour in it.
   vec2 cell = gl_FragCoord.xy + fract(uClock * 7.31) * 113.0;
@@ -147,7 +147,7 @@ export function stillwaterLook (frame: FrameUniforms) {
     lift:       [ 0.01, 0.014, 0.016 ] as const,
     gain:       [ 0.92 * 0.94, 0.99 * 0.94, 0.94 ] as const,
     gamma:      [ 2.2, 2.2, 2.2 ] as const,
-    bloom:      { threshold: 1.9, strength: 0.22, radius: 1 },
+    bloom:      { threshold: 1.4, strength: 0.42, radius: 1 },
   }
 }
 

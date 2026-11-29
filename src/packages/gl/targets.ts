@@ -1,5 +1,4 @@
-// Off-screen targets: colour formats, textures, framebuffers, MSAA, and the
-// scene → resolve → bloom chain both rasterized journeys render through.
+// Off-screen targets: colour formats, textures, framebuffers and MSAA.
 //
 // Every renderer here used to allocate these by hand, each with its own idea of
 // the fallback when half-float targets are missing. The policy lives here now:
@@ -56,45 +55,6 @@ export interface MsaaTarget {
 
   /** Resolve the colour into `target` by blit. */
   resolveTo(target: RenderTarget): void;
-  dispose(): void;
-}
-
-export interface PostChainOptions {
-
-  /** Prefer a half-float scene (falls back to RGBA8 when unsupported). */
-  hdr?: boolean;
-
-  /** MSAA samples for the scene pass; 0 renders straight into the resolve target. */
-  msaa?: number;
-
-  /** How many half-resolution bloom levels to build under the scene. */
-  bloomLevels?: number;
-}
-
-/**
- * The rasterizer's frame: draw the scene into `bindScene()` (multisampled when
- * the device and the quality tier allow), `resolve()`, then read `scene.tex`
- * and walk `bloom` down and back up. Reallocates only when the size or the
- * options actually change, so calling `resize` every frame is free.
- */
-export interface PostChain {
-  readonly format: ColorFormat;
-  readonly width:  number;
-  readonly height: number;
-
-  /** Samples actually in use (0 when MSAA is off or unsupported). */
-  readonly samples: number;
-
-  /** The resolved scene colour. */
-  readonly scene: RenderTarget;
-
-  /** Each half the size of the one before; [0] is half the scene. */
-  readonly bloom: readonly RenderTarget[];
-
-  /** Returns true when anything was reallocated. */
-  resize(width: number, height: number, opts?: PostChainOptions): boolean;
-  bindScene(): void;
-  resolve(): void;
   dispose(): void;
 }
 
@@ -261,96 +221,4 @@ export function createMsaaTarget (
         gl.deleteRenderbuffer(depthRb)
     },
   }
-}
-
-export function createPostChain (gl: WebGL2RenderingContext, initial: PostChainOptions = {}): PostChain {
-  let opts: Required<PostChainOptions> = { hdr: true, msaa: 4, bloomLevels: 5, ...initial }
-  let format                           = sceneFormat(gl, opts.hdr)
-
-  let width                      = 0
-  let height                     = 0
-  let samples                    = 0
-  let msaa: MsaaTarget | null    = null
-  let scene: RenderTarget | null = null
-  const bloom: RenderTarget[]      = []
-
-  const release = () => {
-    msaa?.dispose()
-    scene?.dispose()
-    bloom.forEach(b => b.dispose())
-    msaa         = null
-    scene        = null
-    bloom.length = 0
-  }
-
-  const chain: PostChain = {
-    get format () {
-      return format
-    },
-    get width () {
-      return width
-    },
-    get height () {
-      return height
-    },
-    get samples () {
-      return samples
-    },
-    get scene () {
-      return scene!
-    },
-    get bloom () {
-      return bloom
-    },
-
-    resize (w, h, next) {
-      const merged = next ? { ...opts, ...next } : opts
-      const same   = w === width && h === height &&
-        merged.hdr === opts.hdr && merged.msaa === opts.msaa && merged.bloomLevels === opts.bloomLevels
-      if (same && scene)
-        return false
-
-      release()
-      if (merged.hdr !== opts.hdr)
-        format = sceneFormat(gl, merged.hdr)
-      opts   = merged
-      width  = w
-      height = h
-
-      samples = Math.min(Math.max(0, opts.msaa), maxSamples(gl, format))
-      if (samples > 1)
-        msaa = createMsaaTarget(gl, w, h, format, samples)
-      else
-        samples = 0
-
-      // Without MSAA the scene is drawn straight into the resolve target,
-      // which then needs the depth buffer the multisampled one would have had.
-      scene = createRenderTarget(gl, w, h, format, { depth: samples === 0 })
-
-      let bw = w
-      let bh = h
-      for (let i = 0; i < opts.bloomLevels; i++) {
-        bw = Math.max(1, bw >> 1)
-        bh = Math.max(1, bh >> 1)
-        bloom.push(createRenderTarget(gl, bw, bh, format))
-      }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      return true
-    },
-
-    bindScene () {
-      if (msaa)
-        msaa.bind()
-      else
-        scene!.bind()
-    },
-
-    resolve () {
-      if (msaa && scene)
-        msaa.resolveTo(scene)
-    },
-
-    dispose: release,
-  }
-  return chain
 }

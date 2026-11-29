@@ -15,7 +15,7 @@ import { momentAt } from './timeline'
 const FOV = 1.12
 
 /** The camera's shutter: open half of a 60 fps frame. */
-export const SHUTTER = 1 / 120
+const SHUTTER = 1 / 120
 
 /** The rider now, and as the shutter opened. */
 export const cameras = { now: createCamera(), before: createCamera() }
