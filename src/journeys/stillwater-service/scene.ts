@@ -9,6 +9,7 @@
 //   6. post       bloom pyramid, exposure, ACES, the warp's image effects
 
 import { createMaterialArrays, createSkyTexture } from '𑁦/delta/gl'
+import type { DebugParams } from '𑁦/web/debugParams'
 import { skyAsset, sunDirection } from '𑁦/delta/manifest'
 import { createMeshBuilder } from '𑁦/geometry/meshBuilder'
 import { createProgramSet } from '𑁦/gl/program'
@@ -108,7 +109,7 @@ function aim (camera: Camera, at: number, aspect: number, pointer?: Pointer): vo
   multiply(vp, proj, view)
 }
 
-export function createStillwaterScene (gl: WebGL2RenderingContext): SceneRenderer | null {
+export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugParams): SceneRenderer | null {
   const programs = createProgramSet(gl, {
     world:      [ worldVert, worldFrag, 'stillwater world' ],
     flume:      [ flumeVert, flumeFrag, 'stillwater flume' ],
@@ -129,7 +130,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): SceneRendere
 
   const { world, flume, sea, sky, down, up, composite, worldDepth, flumeDepth, seaDepth, ssao, aoBlur, aoApply } = programs
 
-  const materials = createMaterialArrays(gl)
+  const materials = createMaterialArrays(gl, debug)
   const skyMap    = createSkyTexture(gl, SKY)
   const sun       = sunDirection(skyAsset(SKY), SKY_YAW)
   const rigs      = rigUniforms()

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { startAssetBrowser } from '𑁦/delta/browser'
 import type { AssetSlot, AssetView } from '𑁦/delta/browser'
+import { NO_DEBUG } from '𑁦/web/debugParams'
 import useLatestRef from './use-latest-ref'
 
 
@@ -19,7 +20,7 @@ export function useAssetCanvas (mode: AssetView['mode'], light: string) {
 
   useEffect(() => {
     const canvas = canvasRef.current
-    return canvas ? startAssetBrowser(canvas, () => viewRef.current, slots.current) ?? undefined : undefined
+    return canvas ? startAssetBrowser(canvas, () => viewRef.current, slots.current, NO_DEBUG) ?? undefined : undefined
   }, [ viewRef ])
 
   return { canvasRef, register }

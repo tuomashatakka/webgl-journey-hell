@@ -32,7 +32,8 @@ import { createMsaaTarget, createRenderTarget, maxSamples, rgba8, sceneFormat } 
 import type { ColorFormat, MsaaTarget, RenderTarget } from '𑁦/gl/targets'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import { CONFIG } from '𑁦/config/config'
-import { diagnosing, firstThatLinks, probeBuilds } from './builds'
+import type { DebugParams } from '𑁦/web/debugParams'
+import { firstThatLinks, probeBuilds } from './builds'
 import type { EffectSpec, RenderSpec } from './render'
 
 
@@ -78,14 +79,14 @@ interface Targets {
 }
 
 /** The renderer, or null with the failure noted (𑁦/gl/program's takeGlFailure). */
-function buildRenderer (gl: WebGL2RenderingContext, spec: RenderSpec): SceneRenderer | null {
-  if (spec.probe && diagnosing()) {
-    probeBuilds(gl, spec.probe, (source, tag) => spec.create(gl, source, tag))
+function buildRenderer (gl: WebGL2RenderingContext, spec: RenderSpec, debug: DebugParams): SceneRenderer | null {
+  if (spec.probe && debug.diag) {
+    probeBuilds(gl, spec.probe, (source, tag) => spec.create(gl, debug, source, tag))
     return null
   }
   if (!spec.builds)
-    return spec.create(gl)
-  return firstThatLinks(gl, spec.builds, (source, tag) => spec.create(gl, source, tag), spec.mobileFrom ?? 0)
+    return spec.create(gl, debug)
+  return firstThatLinks(gl, spec.builds, (source, tag) => spec.create(gl, debug, source, tag), spec.mobileFrom ?? 0, debug)
 }
 
 function buildEffects (gl: WebGL2RenderingContext, specs: readonly EffectSpec[]): Effect[] | null {
@@ -115,8 +116,9 @@ function whiteTexture (gl: WebGL2RenderingContext): WebGLTexture {
  * The pipeline for a journey's render spec on `gl`, or null when a program of
  * it will not build (the failure is noted for the loading bar).
  */
-export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec): Pipeline | null {
-  const renderer = buildRenderer(gl, spec)
+/** `debug` is the query's debug parameters: the caller reads them, the pipeline does not. */
+export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, debug: DebugParams): Pipeline | null {
+  const renderer = buildRenderer(gl, spec, debug)
   if (!renderer)
     return null
 

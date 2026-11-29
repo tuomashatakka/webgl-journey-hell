@@ -20,6 +20,7 @@ import { createRenderTarget, sceneFormat } from '𑁦/gl/targets'
 import type { RenderTarget } from '𑁦/gl/targets'
 import { createMaterialArrays, createSkyTexture } from '𑁦/delta/gl'
 import type { SkyTexture } from '𑁦/delta/gl'
+import type { DebugParams } from '𑁦/web/debugParams'
 import { skyAsset, sunDirection } from '𑁦/delta/manifest'
 import { fsPost, fsScene } from './shaders'
 import { PURGATORY_LENGTH, SEAM_HALF, STAIRWELL_SECTIONS } from './kinematics'
@@ -63,7 +64,7 @@ function lightFrom (d: [ number, number, number ]): [ number, number, number ] {
   return [ d[0] / h * c, minY, d[2] / h * c ]
 }
 
-export function createStairwellRenderer (g2: WebGL2RenderingContext): SceneRenderer | null {
+export function createStairwellRenderer (g2: WebGL2RenderingContext, debug: DebugParams): SceneRenderer | null {
   const scene = createGlProgram(g2, QUAD_VS_300, fsScene, 'stairwell')
   const post  = createGlProgram(g2, QUAD_VS_300, fsPost, 'stairwell')
   if (!scene || !post) {
@@ -72,7 +73,7 @@ export function createStairwellRenderer (g2: WebGL2RenderingContext): SceneRende
     return null
   }
 
-  const materials = createMaterialArrays(g2)
+  const materials = createMaterialArrays(g2, debug)
   const skies     = new Map<string, SkyTexture>()
   for (const act of ACTS)
     if (!skies.has(act.sky))

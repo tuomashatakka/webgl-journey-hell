@@ -15,6 +15,7 @@ import { createGlProgram } from '𑁦/gl/program'
 import { createRenderTarget, rgba8 } from '𑁦/gl/targets'
 import type { RenderTarget } from '𑁦/gl/targets'
 import type { SceneRenderer } from '𑁦/gl/scene'
+import type { DebugParams } from '𑁦/web/debugParams'
 import { fsPost, fsScene } from './shaders'
 
 
@@ -22,7 +23,7 @@ import { fsPost, fsScene } from './shaders'
 export const LIMINAL_BUILDS = [ fsScene, `#define LITE\n${fsScene}` ]
 
 /** `build` is one of LIMINAL_BUILDS; the pipeline's chain (𑁦/journey/builds) picks it. */
-export function createLiminalRenderer (gl: WebGL2RenderingContext, build: string, tag?: string): SceneRenderer | null {
+export function createLiminalRenderer (gl: WebGL2RenderingContext, _debug: DebugParams, build: string, tag?: string): SceneRenderer | null {
   const scene = createGlProgram(gl, QUAD_VS_100, build, `liminal ${tag ?? ''}`.trim())
   const post  = createGlProgram(gl, QUAD_VS_100, fsPost, 'liminal')
   if (!scene || !post) {
