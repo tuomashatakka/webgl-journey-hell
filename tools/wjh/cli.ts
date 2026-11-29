@@ -22,11 +22,12 @@ import { posters } from './commands/posters'
 import { probe } from './commands/probe'
 import { scan } from './commands/scan'
 import { shot } from './commands/shot'
+import { stats } from './commands/stats'
 import { ui } from './commands/ui'
 import { uv } from './commands/uv'
 
 
-const COMMANDS: Command[] = [ shot, film, probe, scan, uv, hud, fps, contact, glsl, posters, ui, gifs ]
+const COMMANDS: Command[] = [ shot, film, probe, scan, uv, hud, fps, contact, glsl, stats, posters, ui, gifs ]
 
 const cli     = parseCli(process.argv.slice(2))
 

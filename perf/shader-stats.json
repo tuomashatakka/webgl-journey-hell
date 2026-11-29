@@ -1,0 +1,916 @@
+{
+  "journeys": {
+    "foundry": true,
+    "hollow-orchard": false,
+    "liminal": true,
+    "loop-line": false,
+    "natatorium": false,
+    "scenic-route": false,
+    "skybridges": true,
+    "stairwell": false,
+    "stillwater-service": false,
+    "switchback": false
+  },
+  "programs": [
+    {
+      "id": "src/journeys/foundry/glsl/camera.ts#cameraGlsl",
+      "journey": "foundry",
+      "bytes": 11856,
+      "lines": 257,
+      "loops": 4,
+      "mapCallSites": 4,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/foundry/preview.ts#foundryPreviewFrag",
+      "journey": "foundry",
+      "bytes": 16174,
+      "lines": 315,
+      "loops": 3,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/foundry/shader.ts#foundryFrag",
+      "journey": "foundry",
+      "bytes": 118489,
+      "lines": 2556,
+      "loops": 13,
+      "mapCallSites": 10,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/hollow-orchard/preview.ts#hollowOrchardPreviewFrag",
+      "journey": "hollow-orchard",
+      "bytes": 3254,
+      "lines": 82,
+      "loops": 2,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/hollow-orchard/shader.ts#hollowOrchardFrag",
+      "journey": "hollow-orchard",
+      "bytes": 71470,
+      "lines": 1600,
+      "loops": 12,
+      "mapCallSites": 9,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/liminal/glsl/shading.ts#shadingGlsl",
+      "journey": "liminal",
+      "bytes": 29595,
+      "lines": 649,
+      "loops": 6,
+      "mapCallSites": 9,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/liminal/preview.ts#liminalPreviewFrag",
+      "journey": "liminal",
+      "bytes": 855,
+      "lines": 26,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/liminal/shaders.ts#fsPost",
+      "journey": "liminal",
+      "bytes": 7367,
+      "lines": 183,
+      "loops": 2,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/liminal/shaders.ts#fsScene",
+      "journey": "liminal",
+      "bytes": 107445,
+      "lines": 2342,
+      "loops": 16,
+      "mapCallSites": 10,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/loop-line/preview.ts#loopLinePreviewFrag",
+      "journey": "loop-line",
+      "bytes": 2405,
+      "lines": 63,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/loop-line/shader/post.ts#bloomDownFrag",
+      "journey": "loop-line",
+      "bytes": 1456,
+      "lines": 45,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/loop-line/shader/post.ts#bloomUpFrag",
+      "journey": "loop-line",
+      "bytes": 682,
+      "lines": 23,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/loop-line/shader/post.ts#compositeFrag",
+      "journey": "loop-line",
+      "bytes": 2196,
+      "lines": 82,
+      "loops": 1,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/loop-line/shader/post.ts#postVert",
+      "journey": "loop-line",
+      "bytes": 191,
+      "lines": 11,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/loop-line/shader/world.ts#loopLineVert",
+      "journey": "loop-line",
+      "bytes": 4325,
+      "lines": 118,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/loop-line/shader/world.ts#skyFrag",
+      "journey": "loop-line",
+      "bytes": 16056,
+      "lines": 461,
+      "loops": 2,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/loop-line/shader/world.ts#skyVert",
+      "journey": "loop-line",
+      "bytes": 375,
+      "lines": 15,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/natatorium/glsl/preview.ts#previewGlsl",
+      "journey": "natatorium",
+      "bytes": 19289,
+      "lines": 460,
+      "loops": 6,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/natatorium/shader.ts#natatoriumFrag",
+      "journey": "natatorium",
+      "bytes": 124041,
+      "lines": 2473,
+      "loops": 19,
+      "mapCallSites": 10,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/scenic-route/preview.ts#scenicRoutePreviewFrag",
+      "journey": "scenic-route",
+      "bytes": 2410,
+      "lines": 59,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/cockpit.ts#cockpitFrag",
+      "journey": "scenic-route",
+      "bytes": 10831,
+      "lines": 280,
+      "loops": 3,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/cockpit.ts#cockpitVert",
+      "journey": "scenic-route",
+      "bytes": 792,
+      "lines": 32,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/cutting.ts#cutFrag",
+      "journey": "scenic-route",
+      "bytes": 25938,
+      "lines": 643,
+      "loops": 6,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/cutting.ts#cutVert",
+      "journey": "scenic-route",
+      "bytes": 3501,
+      "lines": 114,
+      "loops": 2,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/maw.ts#fallsFrag",
+      "journey": "scenic-route",
+      "bytes": 9418,
+      "lines": 252,
+      "loops": 5,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/maw.ts#jawFrag",
+      "journey": "scenic-route",
+      "bytes": 13461,
+      "lines": 344,
+      "loops": 7,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/maw.ts#jawVert",
+      "journey": "scenic-route",
+      "bytes": 956,
+      "lines": 32,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/maw.ts#mawFrag",
+      "journey": "scenic-route",
+      "bytes": 14564,
+      "lines": 361,
+      "loops": 8,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/maw.ts#railFrag",
+      "journey": "scenic-route",
+      "bytes": 11892,
+      "lines": 295,
+      "loops": 5,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/maw.ts#roadFrag",
+      "journey": "scenic-route",
+      "bytes": 23060,
+      "lines": 598,
+      "loops": 6,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/maw.ts#strandVert",
+      "journey": "scenic-route",
+      "bytes": 1449,
+      "lines": 42,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/maw.ts#tubeFrag",
+      "journey": "scenic-route",
+      "bytes": 16364,
+      "lines": 391,
+      "loops": 7,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/maw.ts#waterFrag",
+      "journey": "scenic-route",
+      "bytes": 10861,
+      "lines": 273,
+      "loops": 5,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/post.ts#blurFrag",
+      "journey": "scenic-route",
+      "bytes": 455,
+      "lines": 18,
+      "loops": 1,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/post.ts#brightFrag",
+      "journey": "scenic-route",
+      "bytes": 291,
+      "lines": 12,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/post.ts#compositeFrag",
+      "journey": "scenic-route",
+      "bytes": 7352,
+      "lines": 174,
+      "loops": 6,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/sky.ts#postVert",
+      "journey": "scenic-route",
+      "bytes": 169,
+      "lines": 9,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/sky.ts#skyDomeFrag",
+      "journey": "scenic-route",
+      "bytes": 4546,
+      "lines": 150,
+      "loops": 2,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/sky.ts#skyLutFrag",
+      "journey": "scenic-route",
+      "bytes": 4327,
+      "lines": 128,
+      "loops": 2,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/sky.ts#skyVert",
+      "journey": "scenic-route",
+      "bytes": 169,
+      "lines": 9,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/towers.ts#towerFrag",
+      "journey": "scenic-route",
+      "bytes": 26165,
+      "lines": 662,
+      "loops": 6,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/towers.ts#towerVert",
+      "journey": "scenic-route",
+      "bytes": 2647,
+      "lines": 74,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/world.ts#depthFrag",
+      "journey": "scenic-route",
+      "bytes": 55,
+      "lines": 4,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/world.ts#meshVert",
+      "journey": "scenic-route",
+      "bytes": 468,
+      "lines": 19,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/world.ts#propDepthFrag",
+      "journey": "scenic-route",
+      "bytes": 1942,
+      "lines": 82,
+      "loops": 2,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/world.ts#propFrag",
+      "journey": "scenic-route",
+      "bytes": 24328,
+      "lines": 609,
+      "loops": 6,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/world.ts#propVert",
+      "journey": "scenic-route",
+      "bytes": 1358,
+      "lines": 43,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/world.ts#seaFrag",
+      "journey": "scenic-route",
+      "bytes": 10534,
+      "lines": 273,
+      "loops": 5,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/world.ts#seaVert",
+      "journey": "scenic-route",
+      "bytes": 3347,
+      "lines": 79,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/world.ts#sweepVert",
+      "journey": "scenic-route",
+      "bytes": 2081,
+      "lines": 53,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/world.ts#terrainFrag",
+      "journey": "scenic-route",
+      "bytes": 30399,
+      "lines": 755,
+      "loops": 6,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/skybridges/glsl/camera.ts#cameraGlsl",
+      "journey": "skybridges",
+      "bytes": 9011,
+      "lines": 188,
+      "loops": 1,
+      "mapCallSites": 1,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesFrag",
+      "journey": "skybridges",
+      "bytes": 108584,
+      "lines": 2247,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesLastResort[0]",
+      "journey": "skybridges",
+      "bytes": 108597,
+      "lines": 2248,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesLastResort[1]",
+      "journey": "skybridges",
+      "bytes": 108597,
+      "lines": 2248,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesLighter[0]",
+      "journey": "skybridges",
+      "bytes": 108597,
+      "lines": 2248,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesLighter[1]",
+      "journey": "skybridges",
+      "bytes": 108596,
+      "lines": 2248,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesLighter[2]",
+      "journey": "skybridges",
+      "bytes": 108616,
+      "lines": 2249,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesLighter[3]",
+      "journey": "skybridges",
+      "bytes": 108636,
+      "lines": 2250,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesPreviewFrag",
+      "journey": "skybridges",
+      "bytes": 108600,
+      "lines": 2248,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesProbe[-all]",
+      "journey": "skybridges",
+      "bytes": 108650,
+      "lines": 2251,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesProbe[-crack]",
+      "journey": "skybridges",
+      "bytes": 108620,
+      "lines": 2249,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesProbe[-map]",
+      "journey": "skybridges",
+      "bytes": 108614,
+      "lines": 2249,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesProbe[-shade-sky]",
+      "journey": "skybridges",
+      "bytes": 108633,
+      "lines": 2250,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesProbe[-shade]",
+      "journey": "skybridges",
+      "bytes": 108616,
+      "lines": 2249,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesProbe[-sky]",
+      "journey": "skybridges",
+      "bytes": 108614,
+      "lines": 2249,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesProbe[-storm]",
+      "journey": "skybridges",
+      "bytes": 108620,
+      "lines": 2249,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesProbe[-three]",
+      "journey": "skybridges",
+      "bytes": 108665,
+      "lines": 2251,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesProbe[-view]",
+      "journey": "skybridges",
+      "bytes": 108619,
+      "lines": 2249,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#skybridgesProbe[flat]",
+      "journey": "skybridges",
+      "bytes": 67,
+      "lines": 2,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stairwell/glsl/skyAndMaterials.ts#skyAndMaterialsGlsl",
+      "journey": "stairwell",
+      "bytes": 22930,
+      "lines": 486,
+      "loops": 4,
+      "mapCallSites": 1,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stairwell/preview.ts#stairwellPreviewFrag",
+      "journey": "stairwell",
+      "bytes": 9935,
+      "lines": 217,
+      "loops": 4,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stairwell/shaders.ts#fsPost",
+      "journey": "stairwell",
+      "bytes": 3320,
+      "lines": 98,
+      "loops": 1,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stairwell/shaders.ts#fsScene",
+      "journey": "stairwell",
+      "bytes": 97777,
+      "lines": 2166,
+      "loops": 11,
+      "mapCallSites": 2,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/stillwater-service/depthShaders.ts#aoApplyFrag",
+      "journey": "stillwater-service",
+      "bytes": 758,
+      "lines": 33,
+      "loops": 1,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/depthShaders.ts#aoBlurFrag",
+      "journey": "stillwater-service",
+      "bytes": 568,
+      "lines": 24,
+      "loops": 2,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/depthShaders.ts#flumeDepthFrag",
+      "journey": "stillwater-service",
+      "bytes": 19840,
+      "lines": 543,
+      "loops": 4,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/depthShaders.ts#seaDepthFrag",
+      "journey": "stillwater-service",
+      "bytes": 20098,
+      "lines": 548,
+      "loops": 4,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/depthShaders.ts#ssaoFrag",
+      "journey": "stillwater-service",
+      "bytes": 1526,
+      "lines": 50,
+      "loops": 1,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/depthShaders.ts#worldDepthFrag",
+      "journey": "stillwater-service",
+      "bytes": 19776,
+      "lines": 541,
+      "loops": 4,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/filmShaders.ts#compositeFrag",
+      "journey": "stillwater-service",
+      "bytes": 3048,
+      "lines": 81,
+      "loops": 1,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/filmShaders.ts#downFrag",
+      "journey": "stillwater-service",
+      "bytes": 767,
+      "lines": 26,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/filmShaders.ts#upFrag",
+      "journey": "stillwater-service",
+      "bytes": 655,
+      "lines": 20,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/preview.ts#stillwaterPreview",
+      "journey": "stillwater-service",
+      "bytes": 2276,
+      "lines": 53,
+      "loops": 1,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/seaShaders.ts#seaFrag",
+      "journey": "stillwater-service",
+      "bytes": 26054,
+      "lines": 680,
+      "loops": 7,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/seaShaders.ts#seaVert",
+      "journey": "stillwater-service",
+      "bytes": 2361,
+      "lines": 78,
+      "loops": 1,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/shaders.ts#flumeFrag",
+      "journey": "stillwater-service",
+      "bytes": 26368,
+      "lines": 675,
+      "loops": 4,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/shaders.ts#flumeVert",
+      "journey": "stillwater-service",
+      "bytes": 1368,
+      "lines": 48,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/shaders.ts#skyFrag",
+      "journey": "stillwater-service",
+      "bytes": 19885,
+      "lines": 534,
+      "loops": 4,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/shaders.ts#worldFrag",
+      "journey": "stillwater-service",
+      "bytes": 26375,
+      "lines": 689,
+      "loops": 4,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/stillwater-service/shaders.ts#worldVert",
+      "journey": "stillwater-service",
+      "bytes": 1176,
+      "lines": 45,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/switchback/glsl/main.ts#mainGlsl",
+      "journey": "switchback",
+      "bytes": 9777,
+      "lines": 206,
+      "loops": 2,
+      "mapCallSites": 2,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/switchback/preview.ts#switchbackPreviewFrag",
+      "journey": "switchback",
+      "bytes": 2655,
+      "lines": 74,
+      "loops": 1,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/switchback/shader.ts#switchbackFrag",
+      "journey": "switchback",
+      "bytes": 152610,
+      "lines": 3313,
+      "loops": 14,
+      "mapCallSites": 9,
+      "raymarch": true
+    },
+    {
+      "id": "src/packages/delta/browserShader.ts#FRAG",
+      "journey": null,
+      "bytes": 15931,
+      "lines": 434,
+      "loops": 1,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/packages/delta/browserShader.ts#VERT",
+      "journey": null,
+      "bytes": 146,
+      "lines": 8,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/packages/gl/quad.ts#QUAD_UV_VS_100",
+      "journey": null,
+      "bytes": 133,
+      "lines": 8,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/packages/gl/quad.ts#QUAD_VS_100",
+      "journey": null,
+      "bytes": 85,
+      "lines": 6,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/packages/gl/quad.ts#QUAD_VS_300",
+      "journey": null,
+      "bytes": 114,
+      "lines": 6,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/packages/web/crtRoomShader.ts#ROOM_FRAG",
+      "journey": null,
+      "bytes": 9761,
+      "lines": 277,
+      "loops": 2,
+      "mapCallSites": 6,
+      "raymarch": true
+    }
+  ]
+}
