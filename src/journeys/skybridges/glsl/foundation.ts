@@ -8,6 +8,7 @@ import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
 import { ACES } from '𑁦/glsl/color'
 import { POST_ENCODE } from '𑁦/glsl/post'
 import { LOD } from '𑁦/glsl/lod'
+import { ROUTE_GLSL } from './route'
 
 
 /** The numbers the shader shares with kinematics.ts, baked in as constants. */
@@ -104,11 +105,7 @@ ${index ? '' : '  uniform float uEncode;       // 1.0 when the scene is the enco
     return length(pa - ba * h) - r;
   }
 
-  /** Rotate an xz vector by heading h: +z swings towards +x (right) as h grows. */
-  vec2 turnXZ(vec2 v, float h) {
-    float c = cos(h), s = sin(h);
-    return vec2(v.x * c + v.y * s, v.y * c - v.x * s);
-  }
+  ${ROUTE_GLSL}
 
   float easeIO(float u) { u = clamp(u, 0.0, 1.0); return u * u * (3.0 - 2.0 * u); }
   float win(float z, float a, float b, float c, float d) { return smoothstep(a, b, z) - smoothstep(c, d, z); }
@@ -122,17 +119,6 @@ ${index ? '' : '  uniform float uEncode;       // 1.0 when the scene is the enco
   float playerZ() { return iTime * SPEED; }
 
   // --- the route -------------------------------------------------------------
-  // Authored straight along +z and bent around the runner by unbend(). Four
-  // turns a lap, never through a set piece, summing to one full turn so the lap
-  // seam carries no yaw jump: a heading of 2pi rotates exactly like 0.
-  float turnHeading(float z) {
-    z = mod(z, LOOP_Z);
-    return -PI / 3.0 * smoothstep(188.0, 224.0, z)
-      + PI * 2.0 / 3.0 * smoothstep(366.0, 414.0, z)
-      + PI * smoothstep(420.0, 480.0, z)
-      + PI * 2.0 / 3.0 * smoothstep(488.0, 532.0, z);
-  }
-
   /** Render space -> canonical: undo the route's heading change between the runner and w. */
   vec3 unbend(vec3 w) {
     float a = turnHeading(w.z) - gCamH;
@@ -142,40 +128,6 @@ ${index ? '' : '  uniform float uEncode;       // 1.0 when the scene is the enco
 
   vec3 toWorld(vec3 d) { vec2 t = turnXZ(d.xz, gCamH); return vec3(t.x, d.y, t.y); }
   vec3 toRender(vec3 d) { vec2 t = turnXZ(d.xz, -gCamH); return vec3(t.x, d.y, t.y); }
-
-  // The route's true-world track, for the things that need real distance:
-  // the cloud sea's parallax and the shockfront. Each turn is integrated as an
-  // arc of constant curvature, which the smoothstep headings above approximate.
-  void leg(float zl, float z1, inout vec2 p, inout float z0, float h) {
-    p += max(0.0, min(zl, z1) - z0) * vec2(sin(h), cos(h));
-    z0 = z1;
-  }
-  void arc(float zl, float hw, float a, inout vec2 p, inout float z0, inout float h) {
-    float len = 2.0 * hw;
-    float da = a * clamp(zl - z0, 0.0, len) / len;
-    float r = len / a;
-    p += r * vec2(cos(h) - cos(h + da), sin(h + da) - sin(h));
-    h += da;
-    z0 += len;
-  }
-  vec2 routeLocal(float zl) {
-    vec2 p = vec2(0.0);
-    float h = 0.0, z0 = 0.0;
-    leg(zl, 188.0, p, z0, h);
-    arc(zl, 18.0, -PI / 3.0, p, z0, h);
-    leg(zl, 366.0, p, z0, h);
-    arc(zl, 24.0, PI * 2.0 / 3.0, p, z0, h);
-    leg(zl, 420.0, p, z0, h);
-    arc(zl, 30.0, PI, p, z0, h);
-    leg(zl, 488.0, p, z0, h);
-    arc(zl, 22.0, PI * 2.0 / 3.0, p, z0, h);
-    leg(zl, LOOP_Z, p, z0, h);
-    return p;
-  }
-  vec2 routeW(float z) {
-    float lap = floor(z / LOOP_Z);
-    return lap * routeLocal(LOOP_Z) + routeLocal(z - lap * LOOP_Z);
-  }
 
   // --- the runner's eye ------------------------------------------------------
   /** A hop off an edge: up at first, then gravity, landing on y1 at u = 1. */
