@@ -1,4 +1,5 @@
 import { JourneyAudio } from '𑁦/audio/engine'
+import { gainAt } from '𑁦/audio/nodes'
 import { createRoomReverb } from '𑁦/audio/room'
 import type { RoomReverb } from '𑁦/audio/room'
 import { FLUME, getRoute } from './route'
@@ -24,7 +25,6 @@ class StillwaterAudio extends JourneyAudio {
   private rush:     BiquadFilterNode | null = null
   private rushGain: GainNode | null = null
   private previousS = -1
-  private previousSection = -1
 
   protected readonly name = 'Stillwater Service'
   protected readonly bus = true
@@ -34,29 +34,26 @@ class StillwaterAudio extends JourneyAudio {
     if (!ctx || !dry || !masterLP)
       return
 
-    const noise             = this.noiseSource(true)
-    this.room               = createRoomReverb(ctx, masterLP, SCORE.pool.room, 0.22)
-    this.hum                = ctx.createOscillator()
-    this.hum.type           = 'triangle'
-    this.humGain            = ctx.createGain()
-    this.humGain.gain.value = 0
+    const noise   = this.noiseSource(true)
+    this.room     = createRoomReverb(ctx, masterLP, SCORE.pool.room, 0.22)
+    this.hum      = ctx.createOscillator()
+    this.hum.type = 'triangle'
+    this.humGain  = gainAt(ctx, 0)
     this.hum.connect(this.humGain).connect(dry)
     this.humGain.connect(this.room.wet)
     this.hum.start()
 
     // The sea and the room's air, and the water running under the rider.
-    this.air                = ctx.createBiquadFilter()
-    this.air.type           = 'bandpass'
-    this.air.Q.value        = 0.58
-    this.airGain            = ctx.createGain()
-    this.airGain.gain.value = 0
+    this.air         = ctx.createBiquadFilter()
+    this.air.type    = 'bandpass'
+    this.air.Q.value = 0.58
+    this.airGain     = gainAt(ctx, 0)
     this.air.connect(this.airGain).connect(dry)
     this.airGain.connect(this.room.wet)
-    this.rush                = ctx.createBiquadFilter()
-    this.rush.type           = 'bandpass'
-    this.rush.Q.value        = 1.4
-    this.rushGain            = ctx.createGain()
-    this.rushGain.gain.value = 0
+    this.rush         = ctx.createBiquadFilter()
+    this.rush.type    = 'bandpass'
+    this.rush.Q.value = 1.4
+    this.rushGain     = gainAt(ctx, 0)
     this.rush.connect(this.rushGain).connect(dry)
     this.rushGain.connect(this.room.wet)
     noise?.connect(this.air)
@@ -75,8 +72,7 @@ class StillwaterAudio extends JourneyAudio {
     const { s, v } = getRoute().travel(cue.within, cue.lap)
     const swell    = cue.id === 'breakwater' ? 0.69 + 0.31 * Math.sin(cue.local * 0.79 - 0.61) : 1
     const signal   = Math.exp(-cue.signalAge * 0.36)
-    if (cue.section !== this.previousSection)
-      room.tune(patch.room, now, 0.6)
+    room.tuneIfChanged(cue.section, patch.room, now, 0.6)
 
     this.hum?.frequency.setTargetAtTime(patch.tone * (1 - cue.warp * 0.08) - cue.lap * 3, now, 0.4)
     this.humGain?.gain.setTargetAtTime((0.012 + patch.gain * 0.3) * signal, now, 0.5)
@@ -98,8 +94,7 @@ class StillwaterAudio extends JourneyAudio {
         stop:   0.12,
         to:     [ dry, room.wet ],
       })
-    this.previousS       = s
-    this.previousSection = cue.section
+    this.previousS = s
   }
 }
 

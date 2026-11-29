@@ -7,6 +7,7 @@
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 import type { JourneyAudioEngine } from '𑁦/journey/types'
 import { JourneyAudio } from '𑁦/audio/engine'
+import { gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
 
 
 class LiminalAudioEngine extends JourneyAudio {
@@ -27,7 +28,7 @@ class LiminalAudioEngine extends JourneyAudio {
       if (!this.ctx || this.isMuted)
         return
 
-      const osc    = this.ctx.createOscillator()
+      const tone   = this.ctx.createOscillator()
       const gain   = this.ctx.createGain()
       const filter = this.ctx.createBiquadFilter()
 
@@ -35,32 +36,26 @@ class LiminalAudioEngine extends JourneyAudio {
       filter.frequency.setValueAtTime(1100 + Math.random() * 400, this.ctx.currentTime)
       filter.Q.setValueAtTime(6, this.ctx.currentTime)
 
-      osc.type        = 'sine'
+      tone.type        = 'sine'
 
       const startFreq = 1600 + Math.random() * 800
       const endFreq   = 400 + Math.random() * 200
-      osc.frequency.setValueAtTime(startFreq, this.ctx.currentTime)
-      osc.frequency.exponentialRampToValueAtTime(endFreq, this.ctx.currentTime + 0.08)
+      tone.frequency.setValueAtTime(startFreq, this.ctx.currentTime)
+      tone.frequency.exponentialRampToValueAtTime(endFreq, this.ctx.currentTime + 0.08)
 
       gain.gain.setValueAtTime(0, this.ctx.currentTime)
       gain.gain.linearRampToValueAtTime(0.35 + Math.random() * 0.4, this.ctx.currentTime + 0.005)
       gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.12)
 
-      osc.connect(filter)
+      tone.connect(filter)
       filter.connect(gain)
       gain.connect(this.waterVolume!)
-      osc.start()
-      osc.stop(this.ctx.currentTime + 0.15)
+      tone.start()
+      tone.stop(this.ctx.currentTime + 0.15)
     }
 
-    const scheduleNextDrip = () => {
-      playDrip()
-
-      const delay        = 400 + Math.random() * 1200
-      this.after(delay, scheduleNextDrip)
-    }
-
-    scheduleNextDrip()
+    playDrip()
+    this.every(() => 400 + Math.random() * 1200, playDrip)
   }
 
   private startGlitchEngine () {
@@ -68,20 +63,20 @@ class LiminalAudioEngine extends JourneyAudio {
       if (!this.ctx || this.isMuted)
         return
 
-      const osc  = this.ctx.createOscillator()
+      const tone = this.ctx.createOscillator()
       const gain = this.ctx.createGain()
 
-      osc.type = 'sawtooth'
-      osc.frequency.setValueAtTime(10000 * Math.random(), this.ctx.currentTime)
+      tone.type = 'sawtooth'
+      tone.frequency.setValueAtTime(10000 * Math.random(), this.ctx.currentTime)
 
       gain.gain.setValueAtTime(0, this.ctx.currentTime)
       gain.gain.linearRampToValueAtTime(0.18, this.ctx.currentTime + 0.001)
       gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.015)
 
-      osc.connect(gain)
+      tone.connect(gain)
       gain.connect(this.glitchVolume!)
-      osc.start()
-      osc.stop(this.ctx.currentTime + 0.02)
+      tone.start()
+      tone.stop(this.ctx.currentTime + 0.02)
     }
 
     const runGlitch = () => {
@@ -90,33 +85,21 @@ class LiminalAudioEngine extends JourneyAudio {
         for (let i = 0; i < ticks; i++)
           this.after(i * 45, playGlitchClick)
       }
-      this.after(150 + Math.random() * 3000, runGlitch)
     }
 
     runGlitch()
+    this.every(() => 150 + Math.random() * 3000, runGlitch)
   }
 
   /** Low filtered noise, its cutoff slowly swept by an LFO. */
   private buildNoiseBed (ctx: AudioContext, main: GainNode): void {
     const noiseSource = this.noiseSource(true)!
 
-    const filter = ctx.createBiquadFilter()
-    filter.type  = 'lowpass'
-    filter.frequency.setValueAtTime(140, ctx.currentTime)
-    filter.Q.setValueAtTime(2.5, ctx.currentTime)
+    const filter = lowpass(ctx, 140, 2.5)
 
-    this.lowpassLFO = ctx.createOscillator()
-    this.lowpassLFO.frequency.setValueAtTime(0.08, ctx.currentTime)
+    this.lowpassLFO = lfo(ctx, 0.08, 110, filter.frequency)
 
-    const lfoGain = ctx.createGain()
-    lfoGain.gain.setValueAtTime(110, ctx.currentTime)
-
-    this.lowpassLFO.connect(lfoGain)
-    lfoGain.connect(filter.frequency)
-    this.lowpassLFO.start()
-
-    this.noiseVolume = ctx.createGain()
-    this.noiseVolume.gain.setValueAtTime(0.25, ctx.currentTime)
+    this.noiseVolume = gainAt(ctx, 0.25)
 
     noiseSource.connect(filter)
     filter.connect(this.noiseVolume)
@@ -126,20 +109,11 @@ class LiminalAudioEngine extends JourneyAudio {
 
   /** Two detuned oscillators beating under a lowpass. */
   private buildDrone (ctx: AudioContext, main: GainNode): void {
-    this.droneOscL      = ctx.createOscillator()
-    this.droneOscR      = ctx.createOscillator()
-    this.droneOscL.type = 'sine'
-    this.droneOscR.type = 'triangle'
+    this.droneOscL = osc(ctx, 'sine', 54.4)
+    this.droneOscR = osc(ctx, 'triangle', 55.2)
 
-    this.droneOscL.frequency.setValueAtTime(54.4, ctx.currentTime)
-    this.droneOscR.frequency.setValueAtTime(55.2, ctx.currentTime)
-
-    const droneGain = ctx.createGain()
-    droneGain.gain.setValueAtTime(0.12, ctx.currentTime)
-
-    const droneFilter = ctx.createBiquadFilter()
-    droneFilter.type  = 'lowpass'
-    droneFilter.frequency.setValueAtTime(80, ctx.currentTime)
+    const droneGain   = gainAt(ctx, 0.12)
+    const droneFilter = lowpass(ctx, 80)
 
     this.droneOscL.connect(droneFilter)
     this.droneOscR.connect(droneFilter)
@@ -157,14 +131,12 @@ class LiminalAudioEngine extends JourneyAudio {
       this.buildNoiseBed(ctx, main)
       this.buildDrone(ctx, main)
 
-      this.waterVolume = ctx.createGain()
-      this.waterVolume.gain.setValueAtTime(0.48, ctx.currentTime)
+      this.waterVolume = gainAt(ctx, 0.48)
       this.waterVolume.connect(main)
 
       this.startWaterDripper()
 
-      this.glitchVolume = ctx.createGain()
-      this.glitchVolume.gain.setValueAtTime(0.35, ctx.currentTime)
+      this.glitchVolume = gainAt(ctx, 0.35)
       this.glitchVolume.connect(main)
 
       this.startGlitchEngine()
