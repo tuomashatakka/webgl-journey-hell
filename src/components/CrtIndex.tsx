@@ -4,32 +4,38 @@
 // time (packages/web/crtRoom). ◀ / ▶ change the channel (←/→ too), MENU lays
 // every journey over the picture (M; Esc closes it), and ENTER — or a click on
 // the picture, or a pick from the menu — dollies into the tube while the
-// picture fails, and lands in the journey. Without WebGL the tube shows the
-// channel's poster instead.
+// picture fails, and lands in the journey. The menu's first line, channel 00,
+// is the whole night: every journey as one broadcast (components/Broadcast).
+// Without WebGL the tube shows the channel's poster instead.
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 
 import type { CrtChannel } from '@wjh/web/crtRoom'
 
-import { JOURNEYS } from '✦/journeys/registry'
+import { CONFIG } from '@wjh/config/config'
 
-import type { Journey } from '✦/journeys/registry'
+import { JOURNEYS } from '✦/journeys/catalog'
+
+import type { JourneyMeta } from '@wjh/journey/definition'
 
 import { useCrtControls, useCrtRoom } from '✦/hooks/use-crt-room'
 
 
-const CHANNELS: CrtChannel[] = JOURNEYS.map(j => ({ preview: j.previewShader, accent: j.accent }))
+/** The night's opening channel: the room tunes to it as it dollies in. */
+const NIGHT_CHANNEL = Math.max(0, JOURNEYS.findIndex(j => j.slug === CONFIG.broadcast.programmes[0].slug))
+
+const CHANNELS: CrtChannel[] = JOURNEYS.map(j => ({ preview: j.preview, accent: j.accent }))
 
 interface OsdProps {
   index:   number;
-  journey: Journey;
+  journey: JourneyMeta;
   onEnter: () => void;
 }
 
 interface ItemProps {
   index:   number;
-  journey: Journey;
+  journey: JourneyMeta;
   current: boolean;
   onPick:  (index: number) => void;
 }
@@ -37,6 +43,7 @@ interface ItemProps {
 interface MenuProps {
   current: number;
   onPick:  (index: number) => void;
+  onNight: () => void;
 }
 
 const channelNumber = (i: number) => String(i + 1).padStart(2, '0')
@@ -59,10 +66,17 @@ function MenuItem ({ index, journey, current, onPick }: ItemProps) {
   </li>
 }
 
-/** Every journey, on the tube. */
-function Menu ({ current, onPick }: MenuProps) {
+/** Every journey, on the tube, under the whole night. */
+function Menu ({ current, onPick, onNight }: MenuProps) {
   return <nav className="crt-menu" aria-label="All journeys">
     <ol>
+      <li>
+        <button className="crt-item" type="button" onClick={ onNight }>
+          <span className="crt-item-ch">00</span>
+          THE WHOLE NIGHT
+        </button>
+      </li>
+
       {JOURNEYS.map((j, i) => <MenuItem key={ j.slug } index={ i } journey={ j } current={ i === current } onPick={ onPick } />)}
     </ol>
   </nav>
@@ -71,7 +85,7 @@ function Menu ({ current, onPick }: MenuProps) {
 export default function CrtIndex () {
   const router                                     = useRouter()
   const { canvasRef, overlayRef, roomRef, failed } = useCrtRoom(CHANNELS)
-  const tv                                         = useCrtControls(roomRef, JOURNEYS.length, i => router.push(`/journeys/${JOURNEYS[i].slug}`))
+  const tv                                         = useCrtControls(roomRef, JOURNEYS.length, (i, night) => router.push(night ? '/broadcast' : `/journeys/${JOURNEYS[i].slug}`))
 
   return <section className="crt-index" aria-label="Journeys" data-going={ tv.going ? '1' : undefined } data-failed={ failed ? '1' : undefined }>
     <canvas ref={ canvasRef } className="crt-canvas" aria-hidden="true" />
@@ -80,7 +94,7 @@ export default function CrtIndex () {
       {failed && <Image className="crt-poster" alt="" src={ JOURNEYS[tv.channel].poster } fill sizes="80vw" />}
 
       {tv.menu
-        ? <Menu current={ tv.channel } onPick={ tv.enter } />
+        ? <Menu current={ tv.channel } onPick={ tv.enter } onNight={ () => tv.enterNight(NIGHT_CHANNEL) } />
         : <Osd index={ tv.channel } journey={ JOURNEYS[tv.channel] } onEnter={ () => tv.enter(tv.channel) } />
       }
     </article>

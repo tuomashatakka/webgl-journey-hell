@@ -11,7 +11,8 @@
 // plus anything in the frame's custom uniform map.
 //
 // The env map is opt-in; it loads asynchronously and uEnvLoaded gates its use,
-// so the first frames fall back to a procedural environment.
+// so the first frames fall back to a procedural environment. `ready()` says
+// whether it has arrived, so a frozen `?t=` frame is never of the fallback.
 
 import type { AnyGl } from './context'
 import { createGlProgram } from './program'
@@ -33,6 +34,9 @@ export interface ShaderQuad {
 
   /** Render one frame at the canvas's current pixel size. */
   draw(uniforms: FrameUniforms): void;
+
+  /** False while the env map is still loading. */
+  ready(): boolean;
 
   /** Release the program, the quad and the env map. */
   dispose(): void;
@@ -65,6 +69,8 @@ export function createShaderQuad (gl: AnyGl, fragmentSource: string, options: Sh
       prog.frame(frame, canvas.width, canvas.height)
       quad.draw()
     },
+
+    ready: () => !env || env.loaded(),
 
     dispose () {
       quad.dispose()

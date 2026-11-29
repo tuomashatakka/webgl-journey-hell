@@ -34,5 +34,5 @@ export function scaleRange (device: DeviceProfile = detectDevice()): ScaleRange 
   const dprCap            = Math.min(device.dpr, maxDpr)
   if (device.mobile)
     return resolveRange(device.tier === 0 ? scale.phoneLow : scale.phone, dprCap)
-  return resolveRange(device.tier === 1 ? scale.desktopMid : scale.desktop, dprCap)
+  return resolveRange(device.tier < 2 ? scale.desktopMid : scale.desktop, dprCap)
 }

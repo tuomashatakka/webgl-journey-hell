@@ -1,0 +1,502 @@
+{
+  "src/journeys/foundry/glsl/camera.ts#cameraGlsl": {
+    "raw": "53fc1b764a3936cf",
+    "norm": "8b31af7c3629f382",
+    "bytes": 11853
+  },
+  "src/journeys/foundry/preview.ts#foundryPreviewFrag": {
+    "raw": "eaa4d2d7594460a2",
+    "norm": "79b7111f1748f939",
+    "bytes": 16174
+  },
+  "src/journeys/foundry/shader.ts#foundryFrag": {
+    "raw": "67d9ab71327bf131",
+    "norm": "ba52dc07374adc95",
+    "bytes": 115985
+  },
+  "src/journeys/hollow-orchard/preview.ts#hollowOrchardPreviewFrag": {
+    "raw": "b9a226ab92350b6c",
+    "norm": "40d13afbc06870fc",
+    "bytes": 3252
+  },
+  "src/journeys/hollow-orchard/shader.ts#hollowOrchardFrag": {
+    "raw": "92368e7f76bca4bf",
+    "norm": "e0e32c577124b1d9",
+    "bytes": 70241
+  },
+  "src/journeys/liminal/glsl/shading.ts#shadingGlsl": {
+    "raw": "682bbfa15c8389fd",
+    "norm": "902ec9d46c790b16",
+    "bytes": 29228
+  },
+  "src/journeys/liminal/preview.ts#liminalPreviewFrag": {
+    "raw": "ad058ffca1ed9c3e",
+    "norm": "99f5e22b8733d9e6",
+    "bytes": 817
+  },
+  "src/journeys/liminal/shaders.ts#fsPost": {
+    "raw": "c10f897efbab91e1",
+    "norm": "f42bde7ddca8f730",
+    "bytes": 7025
+  },
+  "src/journeys/liminal/shaders.ts#fsScene": {
+    "raw": "011deb3e9d598cea",
+    "norm": "8803d3c21de658ac",
+    "bytes": 106915
+  },
+  "src/journeys/loop-line/preview.ts#loopLinePreviewFrag": {
+    "raw": "7f93927d8396e2e5",
+    "norm": "8d20b55b4db7b4ce",
+    "bytes": 2405
+  },
+  "src/journeys/loop-line/shader/post.ts#bloomDownFrag": {
+    "raw": "c5760e6978faa080",
+    "norm": "f220a8d10a527253",
+    "bytes": 1456
+  },
+  "src/journeys/loop-line/shader/post.ts#bloomUpFrag": {
+    "raw": "3dcf0374c4fefdb3",
+    "norm": "3482de541aaab469",
+    "bytes": 682
+  },
+  "src/journeys/loop-line/shader/post.ts#compositeFrag": {
+    "raw": "a0b1981d2593f41f",
+    "norm": "5750b96a69490ef1",
+    "bytes": 2196
+  },
+  "src/journeys/loop-line/shader/post.ts#postVert": {
+    "raw": "77bea726cfa28b7c",
+    "norm": "4630dd9def38d19f",
+    "bytes": 191
+  },
+  "src/journeys/loop-line/shader/world.ts#loopLineVert": {
+    "raw": "59067782b51960bc",
+    "norm": "4ce38277b35ba39a",
+    "bytes": 4325
+  },
+  "src/journeys/loop-line/shader/world.ts#skyFrag": {
+    "raw": "97b22c27ff4c4368",
+    "norm": "9ec45a4a4c8d5d29",
+    "bytes": 15012
+  },
+  "src/journeys/loop-line/shader/world.ts#skyVert": {
+    "raw": "6f70bbbecd8feffa",
+    "norm": "af96c6fcb67fb84b",
+    "bytes": 375
+  },
+  "src/journeys/natatorium/glsl/preview.ts#previewGlsl": {
+    "raw": "5ce48d70e270c25b",
+    "norm": "e3850165b36d5ca1",
+    "bytes": 19289
+  },
+  "src/journeys/natatorium/shader.ts#natatoriumFrag": {
+    "raw": "b0a52e57ae42e3dc",
+    "norm": "0862c8386bdd7171",
+    "bytes": 123145
+  },
+  "src/journeys/scenic-route/preview.ts#scenicRoutePreviewFrag": {
+    "raw": "31f9ef304493ec91",
+    "norm": "bdcb868f6a0acf9f",
+    "bytes": 2410
+  },
+  "src/journeys/scenic-route/shader/cockpit.ts#cockpitFrag": {
+    "raw": "4dd9e321bebea3e6",
+    "norm": "4494f86f9cad9987",
+    "bytes": 10831
+  },
+  "src/journeys/scenic-route/shader/cockpit.ts#cockpitVert": {
+    "raw": "3695bc8b1027f411",
+    "norm": "950310f64c9dd29f",
+    "bytes": 792
+  },
+  "src/journeys/scenic-route/shader/cutting.ts#cutFrag": {
+    "raw": "b91cce17d7107393",
+    "norm": "27aac18ea2f24420",
+    "bytes": 24896
+  },
+  "src/journeys/scenic-route/shader/cutting.ts#cutVert": {
+    "raw": "b4f75bfd31090da6",
+    "norm": "53016fda6df86f6a",
+    "bytes": 3501
+  },
+  "src/journeys/scenic-route/shader/maw.ts#fallsFrag": {
+    "raw": "245a92d301e24284",
+    "norm": "cb58dd43975cd9f2",
+    "bytes": 9418
+  },
+  "src/journeys/scenic-route/shader/maw.ts#jawFrag": {
+    "raw": "1089f7b2703dba3c",
+    "norm": "c269beefcb6da759",
+    "bytes": 13461
+  },
+  "src/journeys/scenic-route/shader/maw.ts#jawVert": {
+    "raw": "404a678fa3b0da39",
+    "norm": "ae9fc176e70f4dcf",
+    "bytes": 956
+  },
+  "src/journeys/scenic-route/shader/maw.ts#mawFrag": {
+    "raw": "ae1a0cd83ad29e46",
+    "norm": "b53d972c277fcb63",
+    "bytes": 14564
+  },
+  "src/journeys/scenic-route/shader/maw.ts#railFrag": {
+    "raw": "ee43f764a1e003db",
+    "norm": "0476d172ef8b93ef",
+    "bytes": 11892
+  },
+  "src/journeys/scenic-route/shader/maw.ts#roadFrag": {
+    "raw": "96a7b48271e414df",
+    "norm": "6cc7a6d8b3b79a92",
+    "bytes": 21970
+  },
+  "src/journeys/scenic-route/shader/maw.ts#strandVert": {
+    "raw": "61f40f854cff6a49",
+    "norm": "c23c02827f7c8581",
+    "bytes": 1449
+  },
+  "src/journeys/scenic-route/shader/maw.ts#tubeFrag": {
+    "raw": "00467e49ca13228e",
+    "norm": "fa27b8992bdedae4",
+    "bytes": 16364
+  },
+  "src/journeys/scenic-route/shader/maw.ts#waterFrag": {
+    "raw": "c643e85d5557b2da",
+    "norm": "1304acdd010943b8",
+    "bytes": 10861
+  },
+  "src/journeys/scenic-route/shader/post.ts#blurFrag": {
+    "raw": "348f638ff039b470",
+    "norm": "8a910d08e8a2c829",
+    "bytes": 455
+  },
+  "src/journeys/scenic-route/shader/post.ts#brightFrag": {
+    "raw": "1f3a2b260159ba01",
+    "norm": "be5038e993f0c782",
+    "bytes": 291
+  },
+  "src/journeys/scenic-route/shader/post.ts#compositeFrag": {
+    "raw": "2c4b1fdfef8cba69",
+    "norm": "9318ed8b820df5ce",
+    "bytes": 7352
+  },
+  "src/journeys/scenic-route/shader/sky.ts#postVert": {
+    "raw": "d6c36e0035a9dd7d",
+    "norm": "723ec70e6372c210",
+    "bytes": 169
+  },
+  "src/journeys/scenic-route/shader/sky.ts#skyDomeFrag": {
+    "raw": "ca0bb559b18b3201",
+    "norm": "92004fa0c22b651d",
+    "bytes": 4545
+  },
+  "src/journeys/scenic-route/shader/sky.ts#skyLutFrag": {
+    "raw": "815ca47460590718",
+    "norm": "cfc8c367258a8141",
+    "bytes": 4327
+  },
+  "src/journeys/scenic-route/shader/sky.ts#skyVert": {
+    "raw": "de990bb36afbd255",
+    "norm": "26637924b2fffd35",
+    "bytes": 169
+  },
+  "src/journeys/scenic-route/shader/towers.ts#towerFrag": {
+    "raw": "bf53f10a095e27c4",
+    "norm": "b3cd7802fb07b42d",
+    "bytes": 25122
+  },
+  "src/journeys/scenic-route/shader/towers.ts#towerVert": {
+    "raw": "dd4994f4f79fb19a",
+    "norm": "04c5208ebdaa148f",
+    "bytes": 2647
+  },
+  "src/journeys/scenic-route/shader/world.ts#depthFrag": {
+    "raw": "ac669622c6ba1a62",
+    "norm": "a66ea6decbce5de7",
+    "bytes": 55
+  },
+  "src/journeys/scenic-route/shader/world.ts#meshVert": {
+    "raw": "0a3e641e17fc358c",
+    "norm": "9a7ad3915ae34cb2",
+    "bytes": 468
+  },
+  "src/journeys/scenic-route/shader/world.ts#propDepthFrag": {
+    "raw": "7e6f3029474b5a66",
+    "norm": "8d8bedbf35b3b27d",
+    "bytes": 1942
+  },
+  "src/journeys/scenic-route/shader/world.ts#propFrag": {
+    "raw": "f03e9391c986d8b2",
+    "norm": "8b4a6fb01fb251e2",
+    "bytes": 23285
+  },
+  "src/journeys/scenic-route/shader/world.ts#propVert": {
+    "raw": "0ea72cdd791e0f05",
+    "norm": "8a9cc1a2229511c5",
+    "bytes": 1358
+  },
+  "src/journeys/scenic-route/shader/world.ts#seaFrag": {
+    "raw": "51be9577311456ca",
+    "norm": "a876c0b13795bf04",
+    "bytes": 10534
+  },
+  "src/journeys/scenic-route/shader/world.ts#seaVert": {
+    "raw": "c632556f30c9c72a",
+    "norm": "06edc556bfdf86a0",
+    "bytes": 3347
+  },
+  "src/journeys/scenic-route/shader/world.ts#sweepVert": {
+    "raw": "347830447f689982",
+    "norm": "c5a205acc2c52307",
+    "bytes": 2081
+  },
+  "src/journeys/scenic-route/shader/world.ts#terrainFrag": {
+    "raw": "c1984ec2c8a18ef0",
+    "norm": "9f1deac9badbba99",
+    "bytes": 28712
+  },
+  "src/journeys/skybridges/glsl/camera.ts#cameraGlsl": {
+    "raw": "73cf31aa96fc5142",
+    "norm": "39e3e0d8adb5a465",
+    "bytes": 8953
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesFrag": {
+    "raw": "550bf770ae422440",
+    "norm": "30c128c4e375f659",
+    "bytes": 108349
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesLastResort[0]": {
+    "raw": "bea9cc0dfe113cb1",
+    "norm": "5684e30f30096da4",
+    "bytes": 108362
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesLastResort[1]": {
+    "raw": "84aadeeea3a71b6a",
+    "norm": "5967285d73b44b19",
+    "bytes": 108362
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesLighter[0]": {
+    "raw": "a56c407e7b2a256a",
+    "norm": "be6f51a8db48e32d",
+    "bytes": 108362
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesLighter[1]": {
+    "raw": "11e9f5ea92bd52d9",
+    "norm": "e9e2d29de1fde987",
+    "bytes": 108361
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesLighter[2]": {
+    "raw": "99699b574afe2218",
+    "norm": "6299f38ec11f996b",
+    "bytes": 108381
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesLighter[3]": {
+    "raw": "1aa92d88e1718733",
+    "norm": "e9588e00107ca1f2",
+    "bytes": 108401
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesPreviewFrag": {
+    "raw": "f11d4cf59c7f7af2",
+    "norm": "6e62f742082e28ee",
+    "bytes": 108365
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesProbe[-all]": {
+    "raw": "afccf0a3bd80ae02",
+    "norm": "32c8a2797af15e93",
+    "bytes": 108415
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesProbe[-crack]": {
+    "raw": "55eaa5727f8172f5",
+    "norm": "5189e81955200955",
+    "bytes": 108385
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesProbe[-map]": {
+    "raw": "59b06421850a8868",
+    "norm": "53a0bb5a1e2a7235",
+    "bytes": 108379
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesProbe[-shade-sky]": {
+    "raw": "f9b8bdad9988f412",
+    "norm": "1eb474a6d883c515",
+    "bytes": 108398
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesProbe[-shade]": {
+    "raw": "768945df51c4fec9",
+    "norm": "407de7828751847e",
+    "bytes": 108381
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesProbe[-sky]": {
+    "raw": "56b0f80c79823e55",
+    "norm": "743154af0ac2cba3",
+    "bytes": 108379
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesProbe[-storm]": {
+    "raw": "b4bf47d40ccbb5e1",
+    "norm": "af1b90eaac4adb6f",
+    "bytes": 108385
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesProbe[-three]": {
+    "raw": "a8f814db55722ef6",
+    "norm": "eb0f5500ccf8525f",
+    "bytes": 108430
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesProbe[-view]": {
+    "raw": "f07708d6607d98a4",
+    "norm": "c10869522e487aba",
+    "bytes": 108384
+  },
+  "src/journeys/skybridges/shader.ts#skybridgesProbe[flat]": {
+    "raw": "343e08b4cd75cff9",
+    "norm": "186b18ab6c58eeec",
+    "bytes": 67
+  },
+  "src/journeys/stairwell/glsl/skyAndMaterials.ts#skyAndMaterialsGlsl": {
+    "raw": "64ab0fff48b6492a",
+    "norm": "f01b0e8b359620b3",
+    "bytes": 22658
+  },
+  "src/journeys/stairwell/preview.ts#stairwellPreviewFrag": {
+    "raw": "282bb6d18cff18fd",
+    "norm": "81ac07ffcdd730c8",
+    "bytes": 9935
+  },
+  "src/journeys/stairwell/shaders.ts#fsPost": {
+    "raw": "7cbbdb0f5ae94181",
+    "norm": "714b5d17b8111cad",
+    "bytes": 3320
+  },
+  "src/journeys/stairwell/shaders.ts#fsScene": {
+    "raw": "ab7ca87b5063ac12",
+    "norm": "ca62e8d6c78e1634",
+    "bytes": 96282
+  },
+  "src/journeys/stillwater-service/depthShaders.ts#aoApplyFrag": {
+    "raw": "e42f4626fe9251ae",
+    "norm": "4ceb0e8cffb40289",
+    "bytes": 758
+  },
+  "src/journeys/stillwater-service/depthShaders.ts#aoBlurFrag": {
+    "raw": "f187316672680db7",
+    "norm": "70c1e28614663716",
+    "bytes": 568
+  },
+  "src/journeys/stillwater-service/depthShaders.ts#flumeDepthFrag": {
+    "raw": "b76de83819624901",
+    "norm": "a78502a03129a2ff",
+    "bytes": 18796
+  },
+  "src/journeys/stillwater-service/depthShaders.ts#seaDepthFrag": {
+    "raw": "ae8ebde627b834c6",
+    "norm": "f6f6091fbed6e76e",
+    "bytes": 19054
+  },
+  "src/journeys/stillwater-service/depthShaders.ts#ssaoFrag": {
+    "raw": "3f501992aab95953",
+    "norm": "7d825280b2e2f01e",
+    "bytes": 1526
+  },
+  "src/journeys/stillwater-service/depthShaders.ts#worldDepthFrag": {
+    "raw": "bdca37826db982b4",
+    "norm": "c33cc654a446ed65",
+    "bytes": 18732
+  },
+  "src/journeys/stillwater-service/filmShaders.ts#compositeFrag": {
+    "raw": "4f14c27f391746ea",
+    "norm": "8c0256a7c05a99cb",
+    "bytes": 3048
+  },
+  "src/journeys/stillwater-service/filmShaders.ts#downFrag": {
+    "raw": "31b5488091f120b0",
+    "norm": "f32635a66e357a98",
+    "bytes": 767
+  },
+  "src/journeys/stillwater-service/filmShaders.ts#upFrag": {
+    "raw": "271d8008f6384f17",
+    "norm": "b7f18f7ee09daf90",
+    "bytes": 655
+  },
+  "src/journeys/stillwater-service/preview.ts#stillwaterPreview": {
+    "raw": "9de98b6fd64ddb67",
+    "norm": "c192ca1d88d9ac13",
+    "bytes": 2276
+  },
+  "src/journeys/stillwater-service/seaShaders.ts#seaFrag": {
+    "raw": "a4288023d0d170c4",
+    "norm": "8973d50b8e50d020",
+    "bytes": 25010
+  },
+  "src/journeys/stillwater-service/seaShaders.ts#seaVert": {
+    "raw": "b63a94b6c7fced20",
+    "norm": "e053bdb5f91ca784",
+    "bytes": 2361
+  },
+  "src/journeys/stillwater-service/shaders.ts#flumeFrag": {
+    "raw": "ebe44ebd1bbb5f8a",
+    "norm": "dad5b982c109b2c2",
+    "bytes": 25324
+  },
+  "src/journeys/stillwater-service/shaders.ts#flumeVert": {
+    "raw": "9b2cadfddfcc4439",
+    "norm": "b10268486cc41aff",
+    "bytes": 1368
+  },
+  "src/journeys/stillwater-service/shaders.ts#skyFrag": {
+    "raw": "1d0b00b2cab4ebca",
+    "norm": "92e7d0f4cdd15491",
+    "bytes": 18841
+  },
+  "src/journeys/stillwater-service/shaders.ts#worldFrag": {
+    "raw": "cedd862c438ac715",
+    "norm": "ff97b80203966638",
+    "bytes": 25331
+  },
+  "src/journeys/stillwater-service/shaders.ts#worldVert": {
+    "raw": "3e046ff019f1fe43",
+    "norm": "cbd0f9cea4642f20",
+    "bytes": 1176
+  },
+  "src/journeys/switchback/glsl/main.ts#mainGlsl": {
+    "raw": "ea025c99d77d52ee",
+    "norm": "9344db76518c0a2b",
+    "bytes": 10098
+  },
+  "src/journeys/switchback/preview.ts#switchbackPreviewFrag": {
+    "raw": "cd6f79adaaf6a083",
+    "norm": "5d02f5c81a441b46",
+    "bytes": 2655
+  },
+  "src/journeys/switchback/shader.ts#switchbackFrag": {
+    "raw": "552c54ab1aba43ea",
+    "norm": "e26577ba55f53b74",
+    "bytes": 151652
+  },
+  "src/packages/delta/browserShader.ts#FRAG": {
+    "raw": "fe2183aa8477e995",
+    "norm": "c8e9be898c9c8096",
+    "bytes": 14887
+  },
+  "src/packages/delta/browserShader.ts#VERT": {
+    "raw": "c8eb923362d77807",
+    "norm": "5bd9fbb5f09b0dd5",
+    "bytes": 146
+  },
+  "src/packages/delta/node_modules/@wjh/gl/quad.ts#QUAD_UV_VS_100": {
+    "raw": "203247e8e210a801",
+    "norm": "6c4d0347ce590f0d",
+    "bytes": 133
+  },
+  "src/packages/delta/node_modules/@wjh/gl/quad.ts#QUAD_VS_100": {
+    "raw": "ae14448217798107",
+    "norm": "3e2fdbd1e9bcfa0a",
+    "bytes": 85
+  },
+  "src/packages/delta/node_modules/@wjh/gl/quad.ts#QUAD_VS_300": {
+    "raw": "22440202ac5b58ae",
+    "norm": "32d3346378f58c2e",
+    "bytes": 114
+  },
+  "src/packages/delta/node_modules/@wjh/web/crtRoomShader.ts#ROOM_FRAG": {
+    "raw": "70042b7a8e1fe547",
+    "norm": "b1f15e9e06e7f927",
+    "bytes": 9759
+  }
+}

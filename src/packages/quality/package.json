@@ -8,6 +8,7 @@
   "exports": {
     "./device": "./device.ts",
     "./governor": "./governor.ts",
+    "./gpu": "./gpu.ts",
     "./settings": "./settings.ts",
     "./tiers": "./tiers.ts"
   },

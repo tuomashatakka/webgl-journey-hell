@@ -3,13 +3,15 @@
 //   node tools/harness/serve.mjs [--port=N]   # standalone, for a browser
 //   node tools/journey.mjs <cmd> <journey> --bare …   # started in-process
 //
-// The bundle is rebuilt on every request for it, which takes a few hundred
+// The bundle is rebuilt on every request for it, which takes a few tens of
 // milliseconds and means an edit to a shader is picked up by the next shot with
-// nothing to restart.
+// nothing to restart. What costs time is the browser compiling the journey's
+// shaders on the first draw, so the tools hold one page per run and ask it for
+// further instants (`__harnessSeek`) instead of reloading it.
 
 import { execFile } from 'node:child_process'
 import { createReadStream, existsSync } from 'node:fs'
-import { mkdtemp } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
@@ -92,7 +94,10 @@ export async function startHarness ({ port = 0, quiet = true } = {}) {
   const { port: actual } = server.address()
   return {
     url:   `http://127.0.0.1:${actual}`,
-    close: () => new Promise(resolve => server.close(resolve)),
+    close: async () => {
+      await new Promise(resolve => server.close(resolve))
+      await rm(outdir, { recursive: true, force: true })
+    },
   }
 }
 

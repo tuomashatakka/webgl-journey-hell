@@ -5,10 +5,11 @@ import skybridgesEnv from '../../../assets/textures/skybridges-env.png'
 import { defineJourney, shaderRenderer } from '@wjh/journey/definition'
 import { getSkybridgesMarks, getSkybridgesSectionName } from './kinematics'
 import { skybridgesFrag, skybridgesLastResort, skybridgesLighter, skybridgesPreviewFrag, skybridgesProbe } from './shader'
+import meta from './meta'
 
 
 const skybridges = defineJourney({
-  slug:     'skybridges',
+  meta,
   renderer: shaderRenderer(skybridgesFrag, {
     envMapUrl:  staticUrl(skybridgesEnv),
     lite:       [ ...skybridgesLighter, skybridgesPreviewFrag, ...skybridgesLastResort ],

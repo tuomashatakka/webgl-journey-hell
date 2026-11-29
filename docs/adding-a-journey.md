@@ -1,26 +1,35 @@
 # Adding a journey
 
 A journey is **declared once**, in `src/journeys/<slug>/journey.ts`, and
-everything that runs journeys reads that declaration: the page, the bare harness,
-the tools. `src/components/withJourneyShell` (a view over `src/hooks/use-journey-runtime`)
-owns all the route machinery — context, resize, adaptive resolution, pointer,
-settings, the frame loop, `?t=` seeking, loading bar, HUD, transport and pause,
-title card, section headings, fullscreen, debug panel.
+everything that runs journeys reads that declaration: the page, the broadcast,
+the bare harness, the tools. `src/components/JourneyShell` (a view over
+`src/hooks/use-journey-runtime`) owns all the route machinery — context, resize,
+adaptive resolution, pointer, settings, the frame loop, `?t=` seeking, loading
+bar, HUD, transport and pause, title card, section headings, fullscreen, debug
+panel. There is no page file to write: `src/app/journeys/[slug]/page.tsx` is
+every journey's route, prerendered once per catalog entry.
 
 ```ts
+// src/journeys/<slug>/meta.ts: what the index and the title card know, light
+const meta: JourneyMeta = {
+  slug:     '<slug>',
+  title:    'THE <SLUG>',
+  tagline:  '...',
+  tags:     [ 'raymarch' ],
+  accent:   '#9fd8ff',
+  gradient: [ '#000000', '#111111' ],
+  poster:   staticUrl(poster),       // import poster from '../../../assets/posters/<slug>.jpg'
+  preview:  myPreviewFrag,           // from ./preview, never from the journey's own shader module
+}
+export default meta
+
 // src/journeys/<slug>/journey.ts
 export default defineJourney({
-  slug:             '<slug>',
+  meta,
   renderer:         shaderRenderer(frag),          // or geometryRenderer / passRenderer
   createSimulation: createMySimulation,             // optional
   createAudio:      createMyAudio,                  // optional: renders the mute button
 })
-
-// src/app/journeys/<slug>/page.tsx
-'use client'
-import { withJourneyShell } from '✦/components/withJourneyShell'
-import journey from '✦/journeys/<slug>/journey'
-export default withJourneyShell(journey)
 ```
 
 Pick the renderer by what the journey is (`src/packages/journey/definition.ts`):
@@ -39,7 +48,11 @@ Pick the renderer by what the journey is (`src/packages/journey/definition.ts`):
   submission order and you see straight through the walls.)
 * **`passRenderer(create)`** / **`passRendererWebGL1(create)`** — a hand-built
   multi-pass renderer (raymarch into a target, then post): `stairwell/` on WebGL 2,
-  `liminal/` on WebGL 1.
+  `liminal/` on WebGL 1. A pass renderer with lighter builds runs them through
+  the same chain `shaderRenderer` uses, `firstThatLinks(gl, builds, make,
+  mobileFrom)` (liminal's `LITE` is the example): phones start at `mobileFrom`,
+  each build is tried until one links, and a build that took the GPU down is
+  skipped from then on.
 
 The rest of the definition:
 
@@ -58,24 +71,25 @@ The rest of the definition:
 
 Then register it:
 
-1. Add it to `src/journeys/definitions.ts`.
-2. Append an entry to `JOURNEYS` in `src/journeys/registry.ts` (title, tagline,
-   tags, accent, gradient, and a compact `previewShader` for its channel on the index).
-   Export the preview shader from your own `shader.ts` and import it here. Keep it
-   cheap and **self-driving from `iTime` alone** — the index attaches no simulation,
-   so a preview that reads `uStage`/`uCam` renders a black channel.
+1. Add its meta to `JOURNEYS` in `src/journeys/catalog.ts` (the position is its
+   channel on the index) and its loader to `src/journeys/load.ts`.
+2. Write its `preview.ts`: a compact fragment shader for its channel on the
+   index. Keep it cheap and **self-driving from `iTime` alone** — the index
+   attaches no simulation, so a preview that reads `uStage`/`uCam` renders a
+   black channel. Keep it out of the journey's own shader module, or the index
+   loads that module too.
 
    A preview is **always GLSL ES 1.00**, even for a geometry journey whose own
    renderer is WebGL2: every channel draws in the index's one WebGL 1.0 context, so the
    preview cannot be the journey's real renderer and has to fake the shot.
-3. Add a poster screenshot at `assets/posters/<slug>.jpg`, import it statically
-   in the registry and wrap it in `staticUrl(...)` (posters are bundled assets,
-   there is no `public/` directory) — `node tools/shoot-posters.mjs` captures
-   one from the running route. The index shows it on the tube wherever WebGL is
-   not to be had.
+3. Add a poster screenshot at `assets/posters/<slug>.jpg` and import it
+   statically in `meta.ts`, wrapped in `staticUrl(...)` (posters are bundled
+   assets, there is no `public/` directory) — `node tools/shoot-posters.mjs`
+   captures one from the running route. The index shows it on the tube wherever
+   WebGL is not to be had.
 
-The index picks it up automatically from the registry, as the next channel; the journey's title
-card takes its title, tagline and accent from the same entry.
+The index picks it up automatically from the catalog, as the next channel; the
+journey's title card takes its title, tagline and accent from the same meta.
 
 > **Note:** the channels all draw through the CRT room's **single** WebGL context
 > (`packages/web/crtRoom`), one picture at a time, so the page never trips the

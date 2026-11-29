@@ -11,18 +11,25 @@
 // compiling the route: a second rather than a minute.
 //
 // Every journey is here, because every journey is a definition
-// (app/journeys/<slug>/journey.ts) and the harness runs definitions exactly as
-// the shell does: same context, same renderer factory, same seek, same frame
-// evaluation (lib/journey). A harness that disagreed with the shell would lie.
+// (src/journeys/<slug>/journey.ts, loaded by slug through src/journeys/load)
+// and the harness runs definitions exactly as the shell does: same context,
+// same renderer factory, same seek, same frame evaluation (@wjh/journey). A
+// harness that disagreed with the shell would lie.
 //
 // /journeys/previews compiles every index channel's preview shader in one WebGL 1
 // context, and the CRT room they play in, and reports any that fail.
 
-import { JOURNEY_DEFINITIONS } from '✦/journeys/definitions'
+import type { JourneyDefinition } from '@wjh/journey/definition'
 
-import { JOURNEYS } from '✦/journeys/registry'
+import { loadJourney } from '✦/journeys/load'
+
+import { JOURNEYS } from '✦/journeys/catalog'
 
 import { publishDebugState, readDebugParams } from '@wjh/web/debugParams'
+
+import type { DebugParams } from '@wjh/web/debugParams'
+
+import type { FrameUniforms } from '@wjh/gl/uniforms'
 
 import { createContext } from '@wjh/gl/context'
 
@@ -36,6 +43,8 @@ import { seekSimulation } from '@wjh/journey/seek'
 
 import { CONFIG } from '@wjh/config/config'
 
+import { qualityForTier } from '@wjh/quality/tiers'
+
 
 const errors: string[] = []
 
@@ -46,11 +55,10 @@ console.error          = (...args: unknown[]) => {
   origError(...args)
 }
 
-type JourneyType = (typeof JOURNEY_DEFINITIONS)[string]
-
 /** What a held page answers to: another instant, where a film ends, the frame again. */
 interface HeldPage {
   frame: NonNullable<Window['__harnessFrame']>;
+  seek:  NonNullable<Window['__harnessSeek']>;
   onset: NonNullable<Window['__harnessOnset']>;
   again: () => void;
 }
@@ -61,6 +69,13 @@ declare global {
 
     /** Draw another instant on the held page; the pixels come back as base64 RGBA. */
     __harnessFrame?: (time: number) => { label: string, rgba: string };
+
+    /**
+     * Draw another instant on the held page and publish it as `__journeyDebug`,
+     * exactly as a fresh page at `?t=time` would: one bundle and one compile
+     * for a whole probe instead of one per instant.
+     */
+    __harnessSeek?: (time: number) => void;
 
     /** The instant the journey's signal starts to go, or `limit`. */
     __harnessOnset?: (limit: number) => number;
@@ -95,12 +110,12 @@ function checkPreviews (): void {
     return publishStatus('previews', 'BROKEN')
   }
   for (const j of JOURNEYS) {
-    const quad = createShaderQuad(gl, j.previewShader)
+    const quad = createShaderQuad(gl, j.preview)
     if (!quad) {
       errors.push(`preview ${j.slug} failed to compile`)
       continue
     }
-    quad.draw({ time: 1.5, pointer: { x: 0, y: 0 }, heavy: 1 })
+    quad.draw({ time: 1.5, pointer: { x: 0, y: 0 }, heavy: 1, quality: qualityForTier(2) })
     quad.dispose()
   }
   gl.finish()
@@ -109,7 +124,7 @@ function checkPreviews (): void {
   const tv   = document.createElement('canvas')
   document.body.appendChild(tv)
 
-  const room = createCrtRoom(tv, JOURNEYS.map(j => ({ preview: j.previewShader, accent: j.accent })))
+  const room = createCrtRoom(tv, JOURNEYS.map(j => ({ preview: j.preview, accent: j.accent })))
   if (!room)
     errors.push('crt room failed to compile')
   room?.resize(64, 64, 1)
@@ -139,7 +154,7 @@ function withOverrides (custom: Record<string, number | number[]>): Record<strin
  * been in its ending for longer than the grace it is given. `limit` if it never
  * is. Walked at the seek's own timestep, like everything else here.
  */
-function signalOnset (journey: JourneyType, dt: number, limit: number): number {
+function signalOnset (journey: JourneyDefinition, dt: number, limit: number): number {
   const sim = journey.createSimulation?.() ?? null
   for (let time = dt; time < limit; time += dt) {
     sim?.step(dt, time)
@@ -149,6 +164,19 @@ function signalOnset (journey: JourneyType, dt: number, limit: number): number {
       return time
   }
   return limit
+}
+
+/**
+ * What every frame is drawn with besides time and uniforms. heavyEffects
+ * defaults on for a desktop (@wjh/quality/settings), so the harness does too;
+ * ?heavy=0 renders the cheap branches and ?tier=0 a phone's budgets.
+ */
+function frameInputs (d: DebugParams): Omit<FrameUniforms, 'time' | 'custom'> {
+  return {
+    heavy:   new URLSearchParams(location.search).get('heavy') === '0' ? 0 : 1,
+    pointer: d.pointer ? { x: d.pointer[0], y: d.pointer[1] } : { x: 0, y: 0 },
+    quality: qualityForTier(d.tier ?? 2),
+  }
 }
 
 /** The canvas's pixels as base64 RGBA, bottom row first, the way readPixels hands them over. */
@@ -171,8 +199,9 @@ function readRgba (gl: WebGLRenderingContext | WebGL2RenderingContext, canvas: H
  * and the page idles at the display's rate whatever the shader costs, so this
  * is what makes counting ticks a measurement (journey.mjs fps).
  */
-function holdPage ({ frame, onset, again }: HeldPage): void {
+function holdPage ({ frame, seek, onset, again }: HeldPage): void {
   window.__harnessFrame = frame
+  window.__harnessSeek  = seek
   window.__harnessOnset = onset
 
   if (new URLSearchParams(location.search).get('loop') !== '1')
@@ -199,9 +228,9 @@ async function main (): Promise<void> {
   if (slug === 'previews')
     return checkPreviews()
 
-  const journey = JOURNEY_DEFINITIONS[slug]
+  const journey = await loadJourney(slug)
   if (!journey) {
-    document.body.textContent = `no journey "${slug}" — see app/journeys/definitions.ts`
+    document.body.textContent = `no journey "${slug}" — see src/journeys/load.ts`
     errors.push(`unknown journey ${slug}`)
     return publishStatus(slug, 'UNKNOWN')
   }
@@ -235,42 +264,52 @@ async function main (): Promise<void> {
   const custom = withOverrides(frame.custom ?? {})
   await whenReady(renderer)
 
-  // heavyEffects defaults on for a desktop in lib/settings, so the harness
-  // does too; ?heavy=0 renders the phone path.
-  const heavy   = new URLSearchParams(location.search).get('heavy') === '0' ? 0 : 1
-  const pointer = d.pointer ? { x: d.pointer[0], y: d.pointer[1] } : { x: 0, y: 0 }
-  const draw    = (time: number, uniforms: typeof custom) => {
-    renderer.draw({ time, pointer, heavy, custom: uniforms })
+  const { heavy, pointer, quality } = frameInputs(d)
+  const draw                        = (time: number, uniforms: typeof custom) => {
+    renderer.draw({ time, pointer, heavy, custom: uniforms, quality })
     gl.finish()
   }
   draw(t, custom)
+  publish(t, frame.label, custom)
 
-  publishDebugState({
-    journey:  slug,
-    time:     t,
-    label:    frame.label,
-    seeking:  true,
-    ready:    true,
-    width:    canvas.width,
-    height:   canvas.height,
-    fps:      0,
-    paused:   false,
-    speed:    1,
-    pan:      [ 0, 0 ],
-    uniforms: custom,
-  })
+  // Replayed from zero like any ?t=, which makes it the frame that URL shows.
+  const replay = (time: number) => {
+    const fresh = journey.createSimulation?.() ?? null
+    seekSimulation(fresh, time, d.dt)
+
+    const at       = evaluateFrame(journey, fresh, time)
+    const uniforms = withOverrides(at.custom ?? {})
+    draw(time, uniforms)
+    return { label: at.label, uniforms }
+  }
 
   holdPage({
-    // Replayed from zero like any ?t=, which makes it the frame that URL shows.
     frame: time => {
-      const fresh = journey.createSimulation?.() ?? null
-      seekSimulation(fresh, time, d.dt)
-
-      const at = evaluateFrame(journey, fresh, time)
-      draw(time, withOverrides(at.custom ?? {}))
-      return { label: at.label, rgba: readRgba(gl, canvas) }
+      const { label } = replay(time)
+      return { label, rgba: readRgba(gl, canvas) }
+    },
+    seek: time => {
+      const { label, uniforms } = replay(time)
+      publish(time, label, uniforms)
     },
     onset: limit => signalOnset(journey, d.dt, limit),
     again: () => draw(t, custom),
   })
+
+  function publish (time: number, label: string, uniforms: typeof custom): void {
+    publishDebugState({
+      journey: slug,
+      time,
+      label,
+      seeking: true,
+      ready:   true,
+      width:   canvas.width,
+      height:  canvas.height,
+      fps:     0,
+      paused:  false,
+      speed:   1,
+      pan:     [ 0, 0 ],
+      uniforms,
+    })
+  }
 }

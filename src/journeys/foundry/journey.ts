@@ -3,10 +3,11 @@
 import { defineJourney, passRenderer } from '@wjh/journey/definition'
 import { createFoundrySimulation } from './kinematics'
 import { createFoundryRenderer } from './renderer'
+import meta from './meta'
 
 
 const foundry = defineJourney({
-  slug:             'foundry',
+  meta,
   renderer:         passRenderer(createFoundryRenderer),
   createSimulation: createFoundrySimulation,
 })

@@ -1,4 +1,4 @@
-// The signal going. Shared by every journey; see components/withJourneyShell.
+// The signal going. Shared by every journey; see components/JourneyShell.
 //
 // A journey either ends somewhere it never leaves — the stairwell's purgatory,
 // the switchback's fall, liminal's abyss, the orchard's compost — or it laps

@@ -33,7 +33,6 @@
 import { createMaterialArrays } from '@wjh/delta/gl'
 import { vector } from '@wjh/gl/uniforms'
 import type { JourneyRenderer } from '@wjh/journey/types'
-import { HIGH_QUALITY } from '@wjh/gl/uniforms'
 import { createFullscreenQuad } from '@wjh/gl/quad'
 import { createPostChain, createRenderTarget, rgba8 } from '@wjh/gl/targets'
 import type { GlProgram } from '@wjh/gl/program'
@@ -220,7 +219,7 @@ export function createScenicRouteScene (
     draw ({ time, pointer, heavy, custom, quality }: FrameUniforms) {
       const w = canvas.width
       const h = canvas.height
-      resize(w, h, (quality ?? HIGH_QUALITY).msaa)
+      resize(w, h, quality.msaa)
 
       const camPos = vector(custom, 'uCamPos', [ 0, 0, 0 ])
       const camFwd = vector(custom, 'uCamFwd', [ 0, 0, 1 ])
@@ -236,7 +235,7 @@ export function createScenicRouteScene (
       const loop   = vector(custom, 'uLoop', [ 0, 0, 0, 0 ])
       // (fall weight, fish risen, jaws open, shake); without a sim the fish is up and open.
       const fall    = vector(custom, 'uFall', [ 0, 1, 1, 0 ])
-      const isHeavy = (heavy ?? 1) > 0.5
+      const isHeavy = heavy > 0.5
       carPos   = vector(custom, 'uCarPos', camPos)
       carFwd   = vector(custom, 'uCarFwd', camFwd)
       carRight = vector(custom, 'uCarRight', [ 1, 0, 0 ])

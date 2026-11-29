@@ -34,7 +34,16 @@ scale is not a constant (`src/packages/quality`):
   twice as long, so a device exactly at its limit settles instead of hunting.
 * **Device tiers** set the starting point and the knobs a renderer reads from
   `frame.quality`: on a phone the scale starts around half of CSS resolution, MSAA
-  is off and the bloom chain is three levels deep; heavy effects default off.
+  is off and the bloom chain is three levels deep; heavy effects default off, and
+  so does the 60 fps cap (tier 0 is capped at 30, so the governor keeps more
+  resolution and frames arrive evenly). The tier is the CPU's and the browser's
+  verdict capped by **the GPU's own name** (`@wjh/quality/gpu`, patterns in
+  `CONFIG.quality.gpu`), read once from a throwaway context: a Mali-G52 or an
+  Adreno 610 is tier 0 however many cores the phone has, an Intel HD 4000 laptop
+  is tier 0 and starts at the lite builds, a software rasterizer is tier 0. The
+  lite builds start wherever the device is a phone or its GPU is tier 0; a frozen
+  `?t=` frame starts at the full build everywhere unless `?tier=0` says otherwise.
+  Journeys ask for the discrete GPU (`powerPreference: 'high-performance'`).
 * **The frame loop** delivers real elapsed time even when capped — it used to
   hand a fixed 1/fps step to every frame, so a device managing 20 fps under a 60
   cap played every journey at a third of its speed — and tolerates rAF jitter, so
@@ -56,6 +65,12 @@ scale is not a constant (`src/packages/quality`):
   marched for. About eight copies of `map()`, and three times the frame rate.
   Anything else builds the full shader and falls back to `LITE` if its compiler
   refuses.
+* **Programs compile side by side.** Every program a renderer draws with is
+  handed to the driver before any is waited on (`createProgramSet` in
+  `src/packages/gl`, with `KHR_parallel_shader_compile` enabled on every
+  context), so a driver that compiles in parallel builds the scenic route's
+  twenty-five at once instead of one after another; a set that fails leaves
+  none of them behind.
 * **A shader that will not compile says so.** The loading bar shows the
   compiler's own first line (`src/packages/gl`'s `takeGlFailure`), selectable, so a phone
   with no console can still say what went wrong.
@@ -230,3 +245,42 @@ first (`tickAt` in `src/packages/gl/crtPass.ts`). These journeys run for an hour
 what a highp float carries, `sin()` stops varying, and the noise freezes into a
 constant. A constant offset does not read as noise; at signal-loss amplitudes it
 subtracts the entire picture.
+
+## The late broadcast
+
+`/broadcast` (channel 00 on the index, THE WHOLE NIGHT) plays every journey as
+one night on the index's set, in the running order of `CONFIG.broadcast.programmes`:
+up through the surface to the sky (the loop line, the scenic route, skybridges),
+then down without stopping (the switchback, the foundry, the stairwell), and
+under (liminal, the hollow orchard, the natatorium) to the sea the stillwater
+service fades into. After the last, channel one comes back.
+
+* **Tuned in late.** Each programme starts at the beginning of lap `fromLap`
+  (`@wjh/journey/tuneIn` walks a fresh simulation there and hands the engine
+  the simulation itself, so nothing is replayed twice), with the wear its laps
+  have built up already on screen, and runs into its ending: two to five minutes
+  each.
+* **Nothing moves on by itself.** Once a programme's signal has been going for
+  `CONFIG.signal.graceSeconds + CONFIG.broadcast.offerAfter` seconds the engine
+  has said so (`EngineHost.onSignal`), and the way on is offered: a button naming
+  the next programme. The programme runs on, failing, for as long as the viewer
+  leaves it. The offer also fetches the next programme's code and tunes it in,
+  so the click costs only its compile. The button is not `.hud`: it stays in
+  fullscreen, because nothing moves on without it.
+* **The seam.** Taking the offer runs the outgoing picture's tape off into
+  noise over `CONFIG.broadcast.seamMs` (`EngineHost.seam` drives the CRT pass's
+  scrub and signal to full), then the next programme's page takes over: its
+  loading bar, its title card out of black, its sections.
+* **Sound carries across.** A programme that follows one the viewer was
+  listening to starts with its sound on (the click that took the offer is the
+  gesture an AudioContext needs); a programme without a soundtrack passes the
+  setting through untouched.
+* **Addressing it.** `?p=3` starts the night at the third programme; `?t=`
+  holds an instant of the programme on air exactly as on its own page (replayed
+  from zero, never tuned in), so every tool works on it unchanged.
+
+One programme is on the canvas at a time, in one context: a phone that can
+hardly hold one journey's targets and textures is not asked to hold two. What
+the plan called the second deck is the prefetch: the next programme's chunk is
+loaded and its simulation walked while the offer is up.
+

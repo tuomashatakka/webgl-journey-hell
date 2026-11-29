@@ -18,7 +18,7 @@
 //   crt.draw({ ... })             // fullscreen quad, samples it, writes back
 //
 // GLSL ES 1.00 throughout, because the shell hands out both `webgl` and
-// `webgl2` contexts (withJourneyShell's `contextType`) and 1.00 compiles under
+// `webgl2` contexts (a journey's `RendererSpec.context`) and 1.00 compiles under
 // either.
 
 import type { AnyGl } from './context'

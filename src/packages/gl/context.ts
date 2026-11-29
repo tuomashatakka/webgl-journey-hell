@@ -23,5 +23,9 @@ export function createContext (
   type: 'webgl' | 'webgl2',
   attributes: WebGLContextAttributes = {},
 ): AnyGl | null {
-  return canvas.getContext(type, { ...CONFIG.gl.contextAttributes, ...attributes }) as AnyGl | null
+  const gl = canvas.getContext(type, { ...CONFIG.gl.contextAttributes, ...attributes }) as AnyGl | null
+  // Asking for it is what lets the driver compile a renderer's programs side by
+  // side (./program's createProgramSet hands them all over before waiting).
+  gl?.getExtension('KHR_parallel_shader_compile')
+  return gl
 }

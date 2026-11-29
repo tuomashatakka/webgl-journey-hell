@@ -306,7 +306,6 @@ export function createStairwellSimulation (): JourneySimulation {
         uNextSection:     state.nextSection,
         uFarSection:      state.farSection,
         uLoop:            state.loop,
-        uLoopProgress:    state.loopProgress,
         uRupture:         state.rupture,
         uDecay:           state.decay,
         uPurgatory:       state.purgatory,
@@ -323,7 +322,7 @@ export function createStairwellSimulation (): JourneySimulation {
       const state = getStairwellState(z)
       return {
         loop:         state.inPurgatory ? LOOP_COUNT + state.purgatoryLap : state.loop,
-        section:      state.section.id,
+        section:      state.inPurgatory ? 0 : state.section.id,
         sectionCount: state.inPurgatory ? 1 : STAIRWELL_SECTIONS.length,
         progress:     state.inPurgatory ? state.purgatoryProgress : state.loopProgress,
         signalAge,

@@ -1,0 +1,130 @@
+[
+  {
+    "t": 0,
+    "label": "LAP 1 · THE LESSON POOL",
+    "mean": 141.4,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 8,
+    "label": "LAP 1 · THE LESSON POOL",
+    "mean": 144.4,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 16,
+    "label": "LAP 1 · THE LESSON POOL",
+    "mean": 139.5,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 24,
+    "label": "LAP 1 · THE LESSON POOL",
+    "mean": 121.6,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 32,
+    "label": "LAP 1 · THE ANNEX",
+    "mean": 129.8,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 40,
+    "label": "LAP 1 · THE ANNEX",
+    "mean": 115.5,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 48,
+    "label": "LAP 1 · THE SPIRAL",
+    "mean": 112,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 56,
+    "label": "LAP 1 · THE SPIRAL",
+    "mean": 103.8,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 64,
+    "label": "LAP 1 · THE SPIRAL",
+    "mean": 91.5,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 72,
+    "label": "LAP 1 · THE BREAKWATER",
+    "mean": 123.7,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 80,
+    "label": "LAP 1 · THE BREAKWATER",
+    "mean": 124.9,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 88,
+    "label": "LAP 1 · THE BREAKWATER",
+    "mean": 131.6,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 96,
+    "label": "LAP 1 · THE BREAKWATER",
+    "mean": 127.5,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 104,
+    "label": "LAP 1 · THE DROWNED LOUNGE",
+    "mean": 97.8,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 112,
+    "label": "LAP 1 · THE DROWNED LOUNGE",
+    "mean": 85.3,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  },
+  {
+    "t": 120,
+    "label": "LAP 1 · LOST PROPERTY",
+    "mean": 177.5,
+    "dark": 0,
+    "blown": 0,
+    "uniforms": {}
+  }
+]

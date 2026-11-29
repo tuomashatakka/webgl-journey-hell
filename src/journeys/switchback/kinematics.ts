@@ -2,7 +2,7 @@ import { zeros } from '@wjh/math/arrays'
 import type { JourneyMarks, JourneySimulation } from '@wjh/journey/types'
 import type { CustomUniforms } from '@wjh/gl/uniforms'
 import { clamp01, mix } from '@wjh/math/scalar'
-import { getSwitchbackState, labelFor } from './kinematics/state'
+import { detailFor, getSwitchbackState, labelFor } from './kinematics/state'
 import { assertRouteSane } from './kinematics/check'
 import { FALL_BLOCK, FALL_LAPS, FALL_START, LAP_LEN, SECTIONS, SECTION_COUNT, liftAt } from './kinematics/route'
 import { DRAG, G, ROLL_RES, TYPE_FALL, V_MAX, V_MIN } from './kinematics/constants'
@@ -199,6 +199,10 @@ export function createSwitchbackSimulation (): JourneySimulation {
       return labelFor(state)
     },
 
+    detail () {
+      return detailFor(state)
+    },
+
     /**
      * `s`, not `lapF`: lapF deliberately ramps across THE OVERLOOK rather than
      * stepping at the seam, which makes it the wrong thing to draw a bar from.
@@ -210,7 +214,7 @@ export function createSwitchbackSimulation (): JourneySimulation {
         const block = Math.floor(state.fallDepth / FALL_BLOCK)
         return {
           loop:         FALL_LAPS + block,
-          section:      TYPE_FALL,
+          section:      0,
           sectionCount: 1,
           progress:     (state.fallDepth - block * FALL_BLOCK) / FALL_BLOCK,
           signalAge,

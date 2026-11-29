@@ -169,7 +169,7 @@ describe('stairwell simulation', () => {
 
     const marks = simulation.marks()
     expect(marks.loop).toBeGreaterThanOrEqual(LOOP_COUNT)
-    expect(marks.section).toBe(6)
+    expect(marks).toMatchObject({ section: 0, sectionCount: 1 })
     expect(marks.sectionCount).toBe(1)
   })
 })

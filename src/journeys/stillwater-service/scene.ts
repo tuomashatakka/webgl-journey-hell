@@ -11,7 +11,7 @@
 import { createMaterialArrays, createSkyTexture } from '@wjh/delta/gl'
 import { skyAsset, sunDirection } from '@wjh/delta/manifest'
 import { createMeshBuilder } from '@wjh/geometry/meshBuilder'
-import { createGlProgram } from '@wjh/gl/program'
+import { createProgramSet } from '@wjh/gl/program'
 import type { GlProgram } from '@wjh/gl/program'
 import { createFullscreenQuad, QUAD_VS_300 } from '@wjh/gl/quad'
 import { createMesh } from '@wjh/gl/mesh'
@@ -109,28 +109,25 @@ function aim (camera: Camera, at: number, aspect: number, pointer?: Pointer): vo
 }
 
 export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRenderer | null {
-  const programs = {
-    world:      createGlProgram(gl, worldVert, worldFrag, 'stillwater world'),
-    flume:      createGlProgram(gl, flumeVert, flumeFrag, 'stillwater flume'),
-    sea:        createGlProgram(gl, seaVert, seaFrag, 'stillwater sea'),
-    sky:        createGlProgram(gl, QUAD_VS_300, skyFrag, 'stillwater sky'),
-    down:       createGlProgram(gl, QUAD_VS_300, downFrag, 'stillwater bloom down'),
-    up:         createGlProgram(gl, QUAD_VS_300, upFrag, 'stillwater bloom up'),
-    composite:  createGlProgram(gl, QUAD_VS_300, compositeFrag, 'stillwater composite'),
-    worldDepth: createGlProgram(gl, worldVert, worldDepthFrag, 'stillwater world depth'),
-    flumeDepth: createGlProgram(gl, flumeVert, flumeDepthFrag, 'stillwater flume depth'),
-    seaDepth:   createGlProgram(gl, seaVert, seaDepthFrag, 'stillwater sea depth'),
-    ssao:       createGlProgram(gl, QUAD_VS_300, ssaoFrag, 'stillwater ssao'),
-    aoBlur:     createGlProgram(gl, QUAD_VS_300, aoBlurFrag, 'stillwater ao blur'),
-    aoApply:    createGlProgram(gl, QUAD_VS_300, aoApplyFrag, 'stillwater ao apply'),
-  }
-  const all = Object.values(programs)
-  if (all.some(p => !p)) {
-    all.forEach(p => p?.dispose())
+  const programs = createProgramSet(gl, {
+    world:      [ worldVert, worldFrag, 'stillwater world' ],
+    flume:      [ flumeVert, flumeFrag, 'stillwater flume' ],
+    sea:        [ seaVert, seaFrag, 'stillwater sea' ],
+    sky:        [ QUAD_VS_300, skyFrag, 'stillwater sky' ],
+    down:       [ QUAD_VS_300, downFrag, 'stillwater bloom down' ],
+    up:         [ QUAD_VS_300, upFrag, 'stillwater bloom up' ],
+    composite:  [ QUAD_VS_300, compositeFrag, 'stillwater composite' ],
+    worldDepth: [ worldVert, worldDepthFrag, 'stillwater world depth' ],
+    flumeDepth: [ flumeVert, flumeDepthFrag, 'stillwater flume depth' ],
+    seaDepth:   [ seaVert, seaDepthFrag, 'stillwater sea depth' ],
+    ssao:       [ QUAD_VS_300, ssaoFrag, 'stillwater ssao' ],
+    aoBlur:     [ QUAD_VS_300, aoBlurFrag, 'stillwater ao blur' ],
+    aoApply:    [ QUAD_VS_300, aoApplyFrag, 'stillwater ao apply' ],
+  })
+  if (!programs)
     return null
-  }
 
-  const { world, flume, sea, sky, down, up, composite, worldDepth, flumeDepth, seaDepth, ssao, aoBlur, aoApply } = programs as Record<keyof typeof programs, GlProgram>
+  const { world, flume, sea, sky, down, up, composite, worldDepth, flumeDepth, seaDepth, ssao, aoBlur, aoApply } = programs
 
   const materials = createMaterialArrays(gl)
   const skyMap    = createSkyTexture(gl, SKY)
@@ -324,11 +321,11 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
     progress: () => (Number(materials.ready) + Number(skyMap.ready)) / 2,
 
     draw (frame) {
-      const cue     = momentAt(frame.time)
-      const time    = frame.time - cue.signalAge
-      const quality = frame.quality ?? { tier: 2, msaa: 4, bloomLevels: 5 }
-      const width   = gl.drawingBufferWidth
-      const height  = gl.drawingBufferHeight
+      const cue         = momentAt(frame.time)
+      const time        = frame.time - cue.signalAge
+      const { quality } = frame
+      const width       = gl.drawingBufferWidth
+      const height      = gl.drawingBufferHeight
       chain.resize(width, height, { msaa: quality.msaa, bloomLevels: Math.max(2, quality.bloomLevels) })
 
       aim(now, frame.time, width / height, frame.pointer)
@@ -436,7 +433,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
       deepTargets.forEach(t => t.dispose())
       materials.dispose(gl)
       skyMap.dispose(gl)
-      all.forEach(p => p?.dispose())
+      Object.values(programs).forEach(p => p.dispose())
     },
   }
 }

@@ -34,9 +34,8 @@
 // crossfades two night skies across sixty metres.
 
 import type { JourneyRenderer } from '@wjh/journey/types'
-import { HIGH_QUALITY } from '@wjh/gl/uniforms'
 import { createFullscreenQuad } from '@wjh/gl/quad'
-import { createGlProgram } from '@wjh/gl/program'
+import { createProgramSet } from '@wjh/gl/program'
 import { createPostChain } from '@wjh/gl/targets'
 import type { GlProgram } from '@wjh/gl/program'
 import { invert, lookAt, multiply, perspective } from '@wjh/math/mat4'
@@ -75,23 +74,20 @@ interface Programs {
   compProg:  GlProgram;
 }
 
-/** Every program the scene draws with, or null (all disposed) if any failed to compile. */
+/**
+ * Every program the scene draws with, or null (all disposed) if any failed to
+ * compile. All go to the driver before any is waited on.
+ */
 function createPrograms (gl: WebGL2RenderingContext): Programs | null {
-  const made = {
-    surfProg:  createGlProgram(gl, loopLineVert, loopLineFrag('surface')),
-    wallProg:  createGlProgram(gl, loopLineVert, loopLineFrag('headwall')),
-    waterProg: createGlProgram(gl, loopLineVert, loopLineFrag('water')),
-    skyProg:   createGlProgram(gl, skyVert, skyFrag),
-    downProg:  createGlProgram(gl, postVert, bloomDownFrag),
-    upProg:    createGlProgram(gl, postVert, bloomUpFrag),
-    compProg:  createGlProgram(gl, postVert, compositeFrag),
-  }
-  const all = Object.values(made)
-  if (all.some(p => !p)) {
-    all.forEach(p => p?.dispose())
-    return null
-  }
-  return made as Programs
+  return createProgramSet(gl, {
+    surfProg:  [ loopLineVert, loopLineFrag('surface') ],
+    wallProg:  [ loopLineVert, loopLineFrag('headwall') ],
+    waterProg: [ loopLineVert, loopLineFrag('water') ],
+    skyProg:   [ skyVert, skyFrag ],
+    downProg:  [ postVert, bloomDownFrag ],
+    upProg:    [ postVert, bloomUpFrag ],
+    compProg:  [ postVert, compositeFrag ],
+  })
 }
 
 export function createLoopLineScene (
@@ -162,7 +158,7 @@ export function createLoopLineScene (
     draw ({ time, pointer, custom, heavy, quality }: FrameUniforms) {
       const w = canvas.width
       const h = canvas.height
-      const q = quality ?? HIGH_QUALITY
+      const q = quality
       chain.resize(w, h, { msaa: q.msaa, bloomLevels: Math.max(2, q.bloomLevels) })
 
       const camPos   = (custom?.uCamPos as number[]) ?? [ 0, 2, 0 ]
@@ -173,7 +169,7 @@ export function createLoopLineScene (
       const ride     = (custom?.uRide as number[]) ?? [ 0, 0, 0, 0 ]
       const decay    = (custom?.uDecay as number[]) ?? [ 0, 0, 0, 0 ]
       const loop     = (custom?.uLoop as number[]) ?? [ 0, 0, 0, 0 ]
-      const hv       = heavy ?? 1
+      const hv       = heavy
 
       const onAlt = ride[3] > 0.5
       const curve = onAlt ? circuits.alt : circuits.main

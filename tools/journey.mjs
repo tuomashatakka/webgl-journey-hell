@@ -12,6 +12,8 @@
 //   shot   natatorium --t=30 --out=/tmp/a.png
 //   film   natatorium --from=26 --to=34 --step=0.5 --out=/tmp/film
 //   probe  natatorium --from=0 --to=60 --step=2 [--json]
+//   probe  natatorium --bare --check     # against baselines/probe/natatorium.json; exit 1 on any change
+//   probe  natatorium --bare --update    # rewrite that baseline
 //   scan   natatorium --from=0 --to=60 --step=0.25 [--top=15]
 //   uv     natatorium --t=30
 //   hud    natatorium --from=0 --to=60 --step=2
@@ -21,10 +23,11 @@
 //
 // `--bare` skips the dev server entirely: tools/harness/serve.mjs bundles the
 // journey's own renderer and simulation with bun and serves them on a plain
-// canvas, speaking the same ?t= / data-journey-ready protocol. It covers the
-// journeys listed in tools/harness/entry.ts, starts in about a second, and is
-// what to reach for when the question is "what does this frame look like" rather
-// than "does the route work". `contact` is the cheap way to look: one image, a
+// canvas, speaking the same ?t= / data-journey-ready protocol. It covers every
+// journey, and is what to reach for when the question is "what does this frame
+// look like" rather than "does the route work". Under --bare one page is held
+// for the whole run and asked for each further instant (`__harnessSeek`): the
+// shader compiles once instead of once per instant, which is most of the cost. `contact` is the cheap way to look: one image, a
 // grid of small frames, each labelled with its time and section.
 //
 // `scan` is the one worth knowing about. It walks time in small increments and
@@ -45,7 +48,7 @@
 
 import { chromium } from 'playwright-core'
 
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
 import path from 'node:path'
 
@@ -92,6 +95,10 @@ if (!COMMANDS[cmd] || !journey) {
 }
 
 let harness = null
+
+// The harness page the run is holding, keyed by its URL without `t`: another
+// instant with the same everything-else is a redraw on that page, not a load.
+let heldKey = null
 
 if (flag(opts.bare, false)) {
   harness = await startHarness()
@@ -163,6 +170,9 @@ function url (journey, t, opts, extra = {}) {
     q.set('pointer', String(opts.pointer))
   if (opts.heavy !== undefined)
     q.set('heavy', flag(opts.heavy, true) ? '1' : '0')
+  // --tier=0: the phone's budgets and its lite builds (web/debugParams).
+  if (opts.tier !== undefined)
+    q.set('tier', String(opts.tier))
   // --u.uName=value: a uniform override, honoured by the bare harness.
   for (const [ k, v ] of Object.entries(opts))
     if (k.startsWith('u.'))
@@ -179,8 +189,15 @@ function url (journey, t, opts, extra = {}) {
  * short.
  */
 async function seek (page, journey, t, opts, extra) {
-  await page.goto(url(journey, t, opts, extra), { waitUntil: 'commit' })
-  await page.waitForSelector('html[data-journey-ready="1"]', { state: 'attached', timeout: 60_000 })
+  const target = url(journey, t, opts, extra)
+  const key    = target.replace(/([?&])t=[^&]*/, '$1')
+  if (harness && key === heldKey)
+    await page.evaluate(time => window.__harnessSeek(time), t)
+  else {
+    await page.goto(target, { waitUntil: 'commit' })
+    await page.waitForSelector('html[data-journey-ready="1"]', { state: 'attached', timeout: 60_000 })
+    heldKey = harness && await page.evaluate(() => typeof window.__harnessSeek === 'function') ? key : null
+  }
 
   const dbg = await page.evaluate(() => window.__journeyDebug)
   // The bare harness collects console.error into a list; a failed compile there
@@ -189,6 +206,18 @@ async function seek (page, journey, t, opts, extra) {
   for (const e of errs.splice(0))
     console.error(`  [harness] ${e.slice(0, 2000)}`)
   return dbg
+}
+
+/**
+ * The instants from `from` to `to` by `step`, each computed rather than
+ * accumulated: `t += 0.1` drifts, and a drifted `t` replays a different number
+ * of seek steps than the same instant typed into a URL.
+ */
+function instants (from, to, step) {
+  const out = []
+  for (let i = 0; from + i * step <= to + 1e-9; i++)
+    out.push(+(from + i * step).toFixed(6))
+  return out
 }
 
 // NOTE: these run in the page, so they are passed to evaluate() as real
@@ -296,7 +325,7 @@ async function cmdFilm (page, journey, opts) {
   const dir  = opts.out ?? `/tmp/${journey}-film`
   await mkdir(dir, { recursive: true })
 
-  for (let t = from; t <= to + 1e-9; t += step) {
+  for (const t of instants(from, to, step)) {
     const dbg  = await seek(page, journey, t, opts)
     const name = `${String(t.toFixed(2)).padStart(8, '0')}.png`
     await page.locator('canvas').screenshot({ path: path.join(dir, name) })
@@ -306,12 +335,13 @@ async function cmdFilm (page, journey, opts) {
 }
 
 async function cmdProbe (page, journey, opts) {
-  const from = num(opts.from, 0)
-  const to   = num(opts.to, 60)
-  const step = num(opts.step, 2)
-  const rows = []
+  const range = opts.check || opts.update ? CONFIG.tools.probe : {}
+  const from  = num(opts.from, range.from ?? 0)
+  const to    = num(opts.to, range.to ?? 60)
+  const step  = num(opts.step, range.step ?? 2)
+  const rows  = []
 
-  for (let t = from; t <= to + 1e-9; t += step) {
+  for (const t of instants(from, to, step)) {
     const dbg = await seek(page, journey, t, opts)
     const st  = await page.evaluate(statsFn)
     rows.push({ t:        +t.toFixed(2),
@@ -322,6 +352,8 @@ async function cmdProbe (page, journey, opts) {
       uniforms: dbg.uniforms })
   }
 
+  if (opts.check || opts.update)
+    return probeBaseline(journey, rows, opts)
   if (opts.json) {
     console.log(JSON.stringify(rows, null, 2))
     return
@@ -330,6 +362,55 @@ async function cmdProbe (page, journey, opts) {
   for (const r of rows)
     console.log(`${String(r.t).padStart(5)}  ${r.label.padEnd(22)} ${String(r.mean).padStart(6)} ` +
                 `${String(r.dark).padStart(6)} ${String(r.blown).padStart(6)}`)
+}
+
+/**
+ * The committed baseline: `--update` rewrites it, `--check` prints each row
+ * that moved — which statistics, which uniforms, the label — and exits 1. A
+ * refactor is a run with nothing printed. Compare like with like: the
+ * baselines are SwiftShader's, taken under --bare.
+ */
+async function probeBaseline (journey, rows, opts) {
+  const file = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'baselines', 'probe', `${journey}.json`)
+  if (opts.update) {
+    await mkdir(path.dirname(file), { recursive: true })
+    await writeFile(file, `${JSON.stringify(rows, null, 2)}\n`)
+    console.log(`${journey}: ${rows.length} rows -> baselines/probe/${journey}.json`)
+    return
+  }
+
+  const was   = JSON.parse(await readFile(file, 'utf8'))
+  let changed = 0
+  for (const row of rows) {
+    const old = was.find(r => r.t === row.t)
+    const why = probeDiff(old, row)
+    if (!why.length)
+      continue
+    changed += 1
+    console.log(`  t=${String(row.t).padStart(6)}  ${why.join('  ')}`)
+  }
+  console.log(changed ? `${journey}: ${changed} of ${rows.length} rows changed` : `${journey}: all ${rows.length} rows identical`)
+  process.exitCode = changed ? 1 : process.exitCode
+}
+
+function probeDiff (old, row) {
+  if (!old)
+    return [ 'not in the baseline' ]
+
+  const why = []
+  if (old.label !== row.label)
+    why.push(`label "${old.label}" -> "${row.label}"`)
+  for (const k of [ 'mean', 'dark', 'blown' ])
+    if (old[k] !== row[k])
+      why.push(`${k} ${old[k]} -> ${row[k]}`)
+
+  const keys  = [ ...new Set([ ...Object.keys(old.uniforms ?? {}), ...Object.keys(row.uniforms ?? {}) ]) ]
+  const moved = keys.filter(k => JSON.stringify(old.uniforms?.[k]) !== JSON.stringify(row.uniforms?.[k]))
+  if (moved.length)
+    why.push(`uniforms ${moved.join(',')}`)
+  if (!why.length && JSON.stringify(Object.keys(old.uniforms ?? {})) !== JSON.stringify(Object.keys(row.uniforms ?? {})))
+    why.push('uniform order')
+  return why
 }
 
 /**
@@ -349,7 +430,7 @@ async function cmdScan (page, journey, opts) {
   const samples = []
   let prev = null
 
-  for (let t = from; t <= to + 1e-9; t += step) {
+  for (const t of instants(from, to, step)) {
     const dbg = await seek(page, journey, t, opts)
     const st  = await page.evaluate(statsFn)
 
@@ -421,7 +502,7 @@ async function cmdHud (page, journey, opts) {
   const step = num(opts.step, 2)
   const rows = []
 
-  for (let t = from; t <= to + 1e-9; t += step) {
+  for (const t of instants(from, to, step)) {
     const dbg = await seek(page, journey, t, { ...opts, hud: true })
     rows.push({ t: +t.toFixed(2), label: dbg.label, els: await page.evaluate(hudFn, HUD_IDS) })
   }
@@ -501,15 +582,7 @@ async function cmdContact (page, journey, opts) {
   const times = opts.at
     ? String(opts.at).split(',')
       .map(Number)
-    : (() => {
-      const out  = []
-      const from = num(opts.from, 0),
-        to       = num(opts.to, 60),
-        step     = num(opts.step, 10)
-      for (let t = from; t <= to + 1e-9; t += step)
-        out.push(+t.toFixed(3))
-      return out
-    })()
+    : instants(num(opts.from, 0), num(opts.to, 60), num(opts.step, 10))
   const cols  = num(opts.cols, 4)
   const tiles = []
   for (const t of times) {

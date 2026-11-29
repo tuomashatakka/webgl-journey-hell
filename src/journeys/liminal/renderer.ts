@@ -4,17 +4,18 @@
 // size of the canvas, then the post pass (fisheye, chromatic split, the loop
 // fades) draws it to the screen. The shared CRT pass goes over the top.
 //
-// The scene comes in two builds (see LITE at the top of fsScene). A phone gets
-// the light one outright; anything else tries the full one and falls back to
-// the light one if its compiler will not take it.
+// The scene comes in two builds (see LITE at the top of fsScene), chosen by the
+// shared build chain (firstThatLinks): a phone gets the light one outright;
+// anything else tries the full one and falls back to the light one if its
+// compiler will not take it, or if it took the GPU down last time.
 
 import { QUAD_VS_100, createFullscreenQuad } from '@wjh/gl/quad'
 import { createGlProgram } from '@wjh/gl/program'
 import { createRenderTarget, rgba8 } from '@wjh/gl/targets'
 import type { AnyGl } from '@wjh/gl/context'
 import type { RenderTarget } from '@wjh/gl/targets'
+import { firstThatLinks } from '@wjh/journey/definition'
 import type { JourneyRenderer } from '@wjh/journey/types'
-import { detectDevice } from '@wjh/quality/device'
 import { fsPost, fsScene } from './shaders'
 
 
@@ -22,8 +23,7 @@ const fsSceneLite = `#define LITE\n${fsScene}`
 
 
 export function createLiminalRenderer (gl: AnyGl, canvas: HTMLCanvasElement): JourneyRenderer | null {
-  const full  = detectDevice().mobile ? null : createGlProgram(gl, QUAD_VS_100, fsScene, 'liminal')
-  const scene = full ?? createGlProgram(gl, QUAD_VS_100, fsSceneLite, 'liminal-lite')
+  const scene = firstThatLinks(gl, [ fsScene, fsSceneLite ], (source, tag) => createGlProgram(gl, QUAD_VS_100, source, `liminal ${tag}`), 1)
   const post  = createGlProgram(gl, QUAD_VS_100, fsPost, 'liminal')
   if (!scene || !post) {
     scene?.dispose()

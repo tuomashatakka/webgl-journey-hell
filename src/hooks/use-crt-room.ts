@@ -65,9 +65,11 @@ export function useCrtRoom (channels: CrtChannel[]) {
 /**
  * Channel, menu and the way in, as state for the view and as keys: ←/→ change
  * channel, M opens the menu (Esc closes it), Enter goes into the channel.
- * `enter` dollies into the tube and calls `onEnter` once the picture has failed.
+ * `enter` dollies into the tube and calls `onEnter` once the picture has failed;
+ * `enterNight` does the same on the channel the broadcast opens with, and says
+ * so (`night`), so the page goes to the whole night instead of one journey.
  */
-export function useCrtControls (roomRef: React.RefObject<CrtRoom | null>, count: number, onEnter: (index: number) => void) {
+export function useCrtControls (roomRef: React.RefObject<CrtRoom | null>, count: number, onEnter: (index: number, night: boolean) => void) {
   const [ channel, setChannel ] = useState(() => {
     try {
       return Math.min(count - 1, Math.max(0, Number(localStorage.getItem(CONFIG.index.channelKey)) || 0))
@@ -99,7 +101,7 @@ export function useCrtControls (roomRef: React.RefObject<CrtRoom | null>, count:
     roomRef.current?.setMenu(open)
     setMenu(open)
   }, [ roomRef ])
-  const enter  = useCallback((index: number) => {
+  const go     = useCallback((index: number, night: boolean) => {
     if (going)
       return
     tune(index)
@@ -108,10 +110,12 @@ export function useCrtControls (roomRef: React.RefObject<CrtRoom | null>, count:
 
     const room = roomRef.current
     if (room)
-      room.zoom(() => onEnter(index))
+      room.zoom(() => onEnter(index, night))
     else
-      onEnter(index)
+      onEnter(index, night)
   }, [ going, onEnter, roomRef, toggle, tune ])
+  const enter      = useCallback((index: number) => go(index, false), [ go ])
+  const enterNight = useCallback((index: number) => go(index, true), [ go ])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -135,5 +139,5 @@ export function useCrtControls (roomRef: React.RefObject<CrtRoom | null>, count:
     return () => window.removeEventListener('keydown', onKey)
   }, [ channel, enter, going, menu, toggle, tune ])
 
-  return { channel, menu, going, tune, toggle, enter }
+  return { channel, menu, going, tune, toggle, enter, enterNight }
 }

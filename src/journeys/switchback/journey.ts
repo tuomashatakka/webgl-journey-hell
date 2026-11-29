@@ -4,10 +4,11 @@ import { defineJourney, shaderRenderer } from '@wjh/journey/definition'
 import { createSwitchbackAudio } from './audio'
 import { createSwitchbackSimulation } from './kinematics'
 import { switchbackFrag } from './shader'
+import meta from './meta'
 
 
 const switchback = defineJourney({
-  slug:             'switchback',
+  meta,
   renderer:         shaderRenderer(switchbackFrag),
   createAudio:      createSwitchbackAudio,
   createSimulation: createSwitchbackSimulation,

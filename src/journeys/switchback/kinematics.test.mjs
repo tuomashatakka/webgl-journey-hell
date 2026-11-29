@@ -114,7 +114,8 @@ describe('switchback fall', () => {
       sim.step(1 / 60, i / 60)
 
     const entry = sim.uniforms().uCart[1]
-    expect(sim.marks().section).toBe(6)
+    // The fall is a lap of one section: in range, as every journey's marks are.
+    expect(sim.marks()).toMatchObject({ section: 0, sectionCount: 1 })
 
     const speeds = []
     for (let k = 0; k < 6; k++) {

@@ -1,4 +1,4 @@
-import { createGlProgram } from '@wjh/gl/program'
+import { createProgramSet } from '@wjh/gl/program'
 import { blurFrag, brightFrag, compositeFrag } from '../shader/post'
 import { cockpitFrag, cockpitVert } from '../shader/cockpit'
 import { depthFrag, meshVert, propDepthFrag, propFrag, propVert, seaFrag, seaVert, sweepVert, terrainFrag } from '../shader/world'
@@ -7,37 +7,36 @@ import { cutFrag, cutVert } from '../shader/cutting'
 import { fallsFrag, jawFrag, jawVert, mawFrag, railFrag, roadFrag, strandVert, tubeFrag, waterFrag } from '../shader/maw'
 import { postVert, skyDomeFrag, skyLutFrag, skyVert } from '../shader/sky'
 
-/** Every program the scene draws with, or null if any failed to build. */
+/**
+ * Every program the scene draws with, or null (and none of them left behind)
+ * if any failed to build. All 25 go to the driver before any is waited on.
+ */
 export function createPrograms (gl: WebGL2RenderingContext) {
-  const skyLutP     = createGlProgram(gl, postVert, skyLutFrag)
-  const skyDomeP    = createGlProgram(gl, skyVert, skyDomeFrag)
-  const roadP       = createGlProgram(gl, sweepVert, roadFrag)
-  const roadDepthP  = createGlProgram(gl, sweepVert, depthFrag)
-  const terrainP    = createGlProgram(gl, meshVert, terrainFrag)
-  const meshDepthP  = createGlProgram(gl, meshVert, depthFrag)
-  const seaP        = createGlProgram(gl, seaVert, seaFrag)
-  const mawP        = createGlProgram(gl, sweepVert, mawFrag)
-  const jawP        = createGlProgram(gl, jawVert, jawFrag)
-  const jawDepthP   = createGlProgram(gl, jawVert, depthFrag)
-  const strandP     = createGlProgram(gl, strandVert, jawFrag)
-  const fallsP      = createGlProgram(gl, meshVert, fallsFrag)
-  const tubeP       = createGlProgram(gl, sweepVert, tubeFrag)
-  const waterP      = createGlProgram(gl, sweepVert, waterFrag)
-  const cockpitP    = createGlProgram(gl, cockpitVert, cockpitFrag)
-  const propP       = createGlProgram(gl, propVert, propFrag)
-  const propDepthP  = createGlProgram(gl, propVert, propDepthFrag)
-  const railP       = createGlProgram(gl, sweepVert, railFrag)
-  const cutP        = createGlProgram(gl, cutVert, cutFrag)
-  const cutDepthP   = createGlProgram(gl, cutVert, depthFrag)
-  const towerP      = createGlProgram(gl, towerVert, towerFrag)
-  const towerDepthP = createGlProgram(gl, towerVert, depthFrag)
-  const brightP     = createGlProgram(gl, postVert, brightFrag)
-  const blurP       = createGlProgram(gl, postVert, blurFrag)
-  const compP       = createGlProgram(gl, postVert, compositeFrag)
-  if (!skyLutP || !skyDomeP || !roadP || !roadDepthP || !terrainP || !meshDepthP || !seaP ||
-    !propP || !propDepthP || !railP || !cutP || !cutDepthP || !towerP || !towerDepthP || !brightP || !blurP || !compP ||
-    !mawP || !jawP || !jawDepthP || !strandP || !fallsP || !tubeP || !waterP || !cockpitP)
-    return null
-
-  return { skyLutP, skyDomeP, roadP, roadDepthP, terrainP, meshDepthP, seaP, mawP, jawP, jawDepthP, strandP, fallsP, tubeP, waterP, cockpitP, propP, propDepthP, railP, cutP, cutDepthP, towerP, towerDepthP, brightP, blurP, compP }
+  return createProgramSet(gl, {
+    skyLutP:     [ postVert, skyLutFrag, 'scenic skyLut' ],
+    skyDomeP:    [ skyVert, skyDomeFrag, 'scenic skyDome' ],
+    roadP:       [ sweepVert, roadFrag, 'scenic road' ],
+    roadDepthP:  [ sweepVert, depthFrag, 'scenic roadDepth' ],
+    terrainP:    [ meshVert, terrainFrag, 'scenic terrain' ],
+    meshDepthP:  [ meshVert, depthFrag, 'scenic meshDepth' ],
+    seaP:        [ seaVert, seaFrag, 'scenic sea' ],
+    mawP:        [ sweepVert, mawFrag, 'scenic maw' ],
+    jawP:        [ jawVert, jawFrag, 'scenic jaw' ],
+    jawDepthP:   [ jawVert, depthFrag, 'scenic jawDepth' ],
+    strandP:     [ strandVert, jawFrag, 'scenic strand' ],
+    fallsP:      [ meshVert, fallsFrag, 'scenic falls' ],
+    tubeP:       [ sweepVert, tubeFrag, 'scenic tube' ],
+    waterP:      [ sweepVert, waterFrag, 'scenic water' ],
+    cockpitP:    [ cockpitVert, cockpitFrag, 'scenic cockpit' ],
+    propP:       [ propVert, propFrag, 'scenic prop' ],
+    propDepthP:  [ propVert, propDepthFrag, 'scenic propDepth' ],
+    railP:       [ sweepVert, railFrag, 'scenic rail' ],
+    cutP:        [ cutVert, cutFrag, 'scenic cut' ],
+    cutDepthP:   [ cutVert, depthFrag, 'scenic cutDepth' ],
+    towerP:      [ towerVert, towerFrag, 'scenic tower' ],
+    towerDepthP: [ towerVert, depthFrag, 'scenic towerDepth' ],
+    brightP:     [ postVert, brightFrag, 'scenic bright' ],
+    blurP:       [ postVert, blurFrag, 'scenic blur' ],
+    compP:       [ postVert, compositeFrag, 'scenic comp' ],
+  })
 }

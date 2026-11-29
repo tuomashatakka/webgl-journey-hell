@@ -202,6 +202,39 @@ export const CONFIG = {
     },
   },
 
+  broadcast: {
+
+    /**
+     * The night's running order (docs/refactor-plan.md, "the late broadcast"):
+     * up through the surface to the sky, then down without stopping to the sea.
+     * Each programme is tuned in at the start of lap `fromLap` (from zero), so
+     * the wear its laps have built up is already on screen, and runs into its
+     * ending; about two to five minutes each.
+     */
+    programmes: [
+      { slug: 'loop-line', fromLap: 3 },
+      { slug: 'scenic-route', fromLap: 2 },
+      { slug: 'skybridges', fromLap: 1 },
+      { slug: 'switchback', fromLap: 0 },
+      { slug: 'foundry', fromLap: 2 },
+      { slug: 'stairwell', fromLap: 2 },
+      { slug: 'liminal', fromLap: 2 },
+      { slug: 'hollow-orchard', fromLap: 3 },
+      { slug: 'natatorium', fromLap: 3 },
+      { slug: 'stillwater-service', fromLap: 2 },
+    ],
+
+    /**
+     * Seconds into the signal going (past `signal.graceSeconds`) before the way
+     * on is offered. Nothing moves on by itself: the programme runs on, failing,
+     * until the viewer takes the offer.
+     */
+    offerAfter: 4,
+
+    /** The seam: how long the outgoing picture takes to go to snow, in ms. */
+    seamMs: 900,
+  },
+
   settings: {
 
     /** The resolution value that hands the render scale to the adaptive governor. */
@@ -255,7 +288,32 @@ export const CONFIG = {
   quality: {
 
     /** What the prerender assumes, where there is no device to ask. */
-    serverProfile: { mobile: false, dpr: 1, tier: 2 },
+    serverProfile: { mobile: false, dpr: 1, tier: 2, lite: false, gpu: '' },
+
+    /**
+     * Renderer-string patterns (case-insensitive regular expressions) that cap
+     * the device tier: a GPU named here is never trusted with more, whatever the
+     * CPU says. Unnamed GPUs keep the CPU's verdict. See @wjh/quality/gpu.
+     */
+    gpu: {
+
+      /** Software rasterizers: tier 0, and the lightest builds first. */
+      software: [ 'SwiftShader', 'llvmpipe', 'softpipe', 'Software Rasterizer', 'Microsoft Basic Render' ],
+
+      /** Phone GPUs a raymarch is too much for, and the old integrated ones. */
+      low: [
+        'Mali-(400|450|T6|T7|T8|G31|G51|G52|G57|G68)',
+        'Adreno \\(TM\\) (3\\d\\d|4\\d\\d|5\\d\\d|60\\d|61\\d|62\\d)',
+        'PowerVR', 'GE8\\d\\d', 'Vivante', 'VideoCore',
+        'Intel.*\\bHD Graphics( [2-5]\\d{3}| [45]\\d\\d\\b|\\s*$)', 'Intel.*GMA',
+      ],
+
+      /** Capable phones and plain integrated laptops: tier 1 at most. */
+      mid: [
+        'Adreno \\(TM\\) (6[3-9]\\d|7\\d\\d)', 'Mali-G(7\\d|71\\d|72\\d)', 'Immortalis',
+        'Intel.*(UHD|HD Graphics 6\\d\\d)', 'Radeon\\(TM\\) (R[2-7]|Vega [3-8]\\b)',
+      ],
+    },
 
     /** What a renderer may spend at each device tier (0 phone .. 2 desktop). See QualityHints. */
     tiers: [
@@ -356,11 +414,15 @@ export const CONFIG = {
 
   gl: {
 
-    /** Defaults tuned for a full-screen raymarch: no depth, no MSAA, opaque. */
+    /**
+     * Defaults tuned for a full-screen raymarch: no depth, no MSAA, opaque, and
+     * the discrete GPU where a laptop has two (a journey is a heavy shader).
+     */
     contextAttributes: {
-      alpha:     false,
-      antialias: false,
-      depth:     false,
+      alpha:           false,
+      antialias:       false,
+      depth:           false,
+      powerPreference: 'high-performance' as WebGLPowerPreference,
     },
   },
 
@@ -429,12 +491,20 @@ export const CONFIG = {
     defaultWidth:  320,
     defaultHeight: 200,
 
+    /**
+     * The committed probe baseline for each journey (`baselines/probe/<slug>.json`):
+     * the instants `journey.mjs probe <slug> --bare --check` compares against.
+     * 0–120 s every 8 s reaches every journey's first sections; a journey whose
+     * ending matters to a change is probed across it by hand as well.
+     */
+    probe: { from: 0, to: 120, step: 8 },
+
     /** The DOM overlays `journey.mjs hud` measures. */
     hudIds: [ 'back-btn', 'fullscreen-btn', 'audio-btn', 'settings-btn', 'fps-display' ],
 
     posters: {
 
-      /** Where the landing-grid stills live; the registry imports them from here. */
+      /** Where the landing-grid stills live; each journey's meta.ts imports its own. */
       dir:     'assets/posters',
       quality: 82,
 
