@@ -1,9 +1,9 @@
-import { MATERIAL_GLSL, SKY_GLSL, SURFACE_GLSL } from '@wjh/delta/glsl'
+import { MATERIAL_GLSL, SKY_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
 import { SEAM_HALF } from '../kinematics'
-import { SATURATE } from '@wjh/glsl/color'
-import { HASH11, HASH12 } from '@wjh/glsl/hash'
-import { ROT, SD_BOX } from '@wjh/glsl/sdf'
-import { LOD } from '@wjh/glsl/lod'
+import { SATURATE } from '𑁦/glsl/color'
+import { HASH11, HASH12 } from '𑁦/glsl/hash'
+import { ROT, SD_BOX } from '𑁦/glsl/sdf'
+import { LOD } from '𑁦/glsl/lod'
 
 
 export const foundationGlsl = `#version 300 es

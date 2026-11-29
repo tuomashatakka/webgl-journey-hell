@@ -6,12 +6,12 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 
 * **bun, not npm.** One lockfile (`bun.lock`); a second one desyncs and breaks CI. Next is not on PATH: `bunx next dev`. Audit with `bun audit`; the GitHub alert count is not the truth. Fix stale transitives by regenerating `bun.lock`.
 * **`.github/dependabot.yml` is intentional, leave it.** It is there for version updates: Dependabot maintains `bun.lock` (under the `npm` ecosystem) and bumps the pinned GitHub Actions. Security is a separate concern and is covered by `bun audit`, not by Dependabot security PRs.
-* **The site lives under a basePath.** Local routes are `http://localhost:3000/webgl-journey-hell/...`; without the prefix they 404. A plain string handed to `new Image()`, `fetch()` or a CSS `url()` is not prefixed by Next: use `staticUrl` / `assetUrl` (`@wjh/web/assetUrl`). An unoptimized `next/image` skips the basePath for the same reason.
+* **The site lives under a basePath.** Local routes are `http://localhost:3000/webgl-journey-hell/...`; without the prefix they 404. A plain string handed to `new Image()`, `fetch()` or a CSS `url()` is not prefixed by Next: use `staticUrl` / `assetUrl` (`𑁦/web/assetUrl`). An unoptimized `next/image` skips the basePath for the same reason.
 * **There is no `public/` directory.** Every image is in `assets/` and statically imported (posters in each journey's `meta.ts`, the skybridges env map in its `journey.ts`, the delta files in `delta/urls.ts`). Do not recreate `public/` and do not reference `/journeys/<slug>.jpg`.
 * **An AI Studio sync can mutate the working tree** while you edit (it resurrects old files and strips dependencies). `metadata.json` belongs to it. Commit early, and re-check `git status` and `package.json`/`bun.lock` after structural work. A build can pass with stripped dependencies because `node_modules` is still populated.
-* **Packages ship TypeScript source.** `next.config.ts` derives `transpilePackages` from the `@wjh/*` dependencies. A new package must be added to the root `package.json` and `bun install` re-run, or Next will not transpile it. Each package's `package.json` `exports` must list every module by hand; a module that is not listed cannot be imported as `@wjh/<pkg>/<module>`.
+* **Packages are source under `src/packages/`, not workspaces.** There is no `package.json` per package and no `workspaces` in the root. `𑁦/<pkg>/<module>` resolves through the `𑁦/*` tsconfig path to `src/packages/<pkg>/<module>.ts`, and Next compiles it like app code. A new package is a new folder; nothing registers it. Do not add a `package.json` back to a package.
 * **`knip --fix` is not safe on `src/app`.** It strips `export default` from route files. If you run it, `git checkout` the route files afterwards.
-* **Tools import the config by relative `.ts` path** (`tools/*.mjs` use Node's type stripping, Node 22.18 or later). The `@wjh/*` alias is not available to plain Node.
+* **Tools import the config by relative `.ts` path** (`tools/*.mjs` use Node's type stripping, Node 22.18 or later). The `𑁦/*` alias is not available to plain Node. The root `package.json` sets `"type": "module"` so Node reads the `.ts` config as ES modules.
 * **`journey.mjs` waits for `html[data-journey-ready="1"]` with `state: 'attached'`.** The `html` element has zero size, so the default `visible` wait never resolves.
 * **Dev server on port 3000 for the tools** (`CONFIG.tools.devOrigin`). `--bare` needs no server.
 
@@ -51,7 +51,7 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 ## Runtime
 
 * **Journeys are integrators, not timelines.** A time cannot be jumped to, only replayed (`seekSimulation`). Forward seeks step the live simulation; backward seeks replay from a recorded log. Anything keyed to wall-clock time breaks `?t=`: signal loss counts simulation seconds (`JourneyMarks.signalAge`).
-* **The simulation's `step` must be deterministic**: no `Math.random`, no `Date.now`. Use `@wjh/math/rng`.
+* **The simulation's `step` must be deterministic**: no `Math.random`, no `Date.now`. Use `𑁦/math/rng`.
 * **The CRT caption is composited in GL**, not DOM, or it would sit flat and square on a curved, torn picture.
 * **Pan follows the pointer**: `use-journey-runtime` inverts nothing, and the shaders all look toward `uPointer`, so pointer right turns the view right.
 * **Resize is applied just before the next draw**, because resizing clears the canvas and a cleared canvas between a frame and its paint is a flash.
@@ -64,7 +64,7 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 * **The first key press of a journey skips the title card**, and the key bindings are off until the opening is over. A driver must wait for `#journey-title-intro` to disappear before sending keys.
 * **A held frame publishes no debug state.** `togglePause` publishes it explicitly; anything else that changes while paused has to as well, or `window.__journeyDebug` goes stale.
 * **A toolbar button's tooltip is a popover and a stacking context traps panels.** The toolbar is positioned with a z-index, so anything that must cover the page (the settings panel) is portalled to the body.
-* **Slider, field and dialog keys belong to them.** `isKeyCaptured` (`@wjh/web/keyboard`) is what keeps arrows on a slider from seeking the journey and space on a dialog button from pausing it.
+* **Slider, field and dialog keys belong to them.** `isKeyCaptured` (`𑁦/web/keyboard`) is what keeps arrows on a slider from seeking the journey and space on a dialog button from pausing it.
 
 ## Engine facts
 

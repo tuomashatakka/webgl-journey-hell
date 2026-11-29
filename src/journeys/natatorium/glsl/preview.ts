@@ -1,6 +1,6 @@
-import { ACES } from '@wjh/glsl/color'
-import { HASH21 } from '@wjh/glsl/hash'
-import { valueNoise2 } from '@wjh/glsl/noise'
+import { ACES } from '𑁦/glsl/color'
+import { HASH21 } from '𑁦/glsl/hash'
+import { valueNoise2 } from '𑁦/glsl/noise'
 
 
 // The index-card preview: one flooded bay of THE LANE POOL, drifting down the

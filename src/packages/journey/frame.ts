@@ -4,7 +4,7 @@
 // to assemble this themselves — and a harness that disagreed with the shell
 // would lie about what a URL renders. One function now.
 
-import type { CustomUniforms } from '@wjh/gl/uniforms'
+import type { CustomUniforms } from '𑁦/gl/uniforms'
 import { signalLossAt } from './signalLoss'
 import type { JourneyDefinition } from './definition'
 import type { JourneyMarks, JourneySimulation } from './types'

@@ -1,4 +1,4 @@
-import type { Mesh } from '@wjh/gl/mesh'
+import type { Mesh } from '𑁦/gl/mesh'
 
 /** Sky LUT size. Rows 0..63 are elevation, row 64 the sun's radiance. */
 export const SKY_W = 128

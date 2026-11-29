@@ -1,5 +1,5 @@
-import { ACES } from '@wjh/glsl/color'
-import { HASH_SIN } from '@wjh/glsl/hash'
+import { ACES } from '𑁦/glsl/color'
+import { HASH_SIN } from '𑁦/glsl/hash'
 
 // ---------------------------------------------------------------------------
 // post chain

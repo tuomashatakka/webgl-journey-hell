@@ -2,7 +2,7 @@
 
 // The React side of a journey page: the glue between the view
 // (components/JourneyShell) and the framework-free engine
-// (@wjh/journey/engine), which owns the context, renderer, simulation, clock,
+// (𑁦/journey/engine), which owns the context, renderer, simulation, clock,
 // transport, governor, loading sequence and the frame itself.
 //
 // This hook holds only what React has to hold: the settings and debug
@@ -11,13 +11,13 @@
 // that attach the engine to the canvas and tell it when its inputs changed.
 
 import { useEffect, useRef, useState } from 'react'
-import { createJourneyEngine, LOADING_BOOT } from '@wjh/journey/engine'
-import type { EngineHost, EngineOptions, JourneyEngine, JourneyLoading, SectionAnnouncement, TransportView } from '@wjh/journey/engine'
-import type { JourneyDefinition } from '@wjh/journey/definition'
-import type { JourneyAudioEngine } from '@wjh/journey/types'
-import type { TransportAction } from '@wjh/journey/transport'
-import { NO_DEBUG, readDebugParams } from '@wjh/web/debugParams'
-import type { DebugParams, JourneyDebugState } from '@wjh/web/debugParams'
+import { createJourneyEngine, LOADING_BOOT } from '𑁦/journey/engine'
+import type { EngineHost, EngineOptions, JourneyEngine, JourneyLoading, SectionAnnouncement, TransportView } from '𑁦/journey/engine'
+import type { JourneyDefinition } from '𑁦/journey/definition'
+import type { JourneyAudioEngine } from '𑁦/journey/types'
+import type { TransportAction } from '𑁦/journey/transport'
+import { NO_DEBUG, readDebugParams } from '𑁦/web/debugParams'
+import type { DebugParams, JourneyDebugState } from '𑁦/web/debugParams'
 import { useSettings } from '✦/components/SettingsProvider'
 import useAudioEngine from '✦/hooks/use-audio-engine'
 import type { AudioEngineHandle } from '✦/hooks/use-audio-engine'

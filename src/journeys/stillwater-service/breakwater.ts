@@ -4,7 +4,7 @@
 // with the surf and spray the sea throws at it; and the three colossi the
 // haze never resolves.
 
-import { hash1 } from '@wjh/math/scalar'
+import { hash1 } from '𑁦/math/scalar'
 import { flumeDistance, SEABED } from './rooms'
 import type { Stage, Style } from './stage'
 

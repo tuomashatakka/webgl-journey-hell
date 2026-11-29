@@ -11,7 +11,7 @@
 //   <button onClick={ audio.toggle }>{ audio.isMuted ? 'UNMUTE' : 'MUTE' }</button>
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { JourneyAudioEngine } from '@wjh/journey/types'
+import type { JourneyAudioEngine } from '𑁦/journey/types'
 
 
 export interface AudioEngineHandle<T extends JourneyAudioEngine> {

@@ -1,4 +1,4 @@
-import { occlusion } from '@wjh/glsl/march'
+import { occlusion } from '𑁦/glsl/march'
 
 
 export const sceneGlsl = `  // ---- the scene -----------------------------------------------------------

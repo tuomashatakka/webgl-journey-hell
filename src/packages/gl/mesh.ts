@@ -11,8 +11,8 @@
 // the instance list grows incrementally (e.g. a train gaining cars each lap).
 
 
-import { STANDARD_LAYOUT, VERTEX_FLOATS } from '@wjh/geometry/meshBuilder'
-import type { AttribSpec, MeshBuilder } from '@wjh/geometry/meshBuilder'
+import { STANDARD_LAYOUT, VERTEX_FLOATS } from '𑁦/geometry/meshBuilder'
+import type { AttribSpec, MeshBuilder } from '𑁦/geometry/meshBuilder'
 
 
 export interface Mesh {

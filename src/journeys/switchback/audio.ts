@@ -33,11 +33,11 @@
 //    centre, a nave, and — over the overlook — almost nothing at all, which
 //    after the nave is the loudest thing in the journey.
 
-import { createRoomReverb } from '@wjh/audio/room'
-import type { RoomReverb, RoomTone } from '@wjh/audio/room'
-import { JourneyAudio } from '@wjh/audio/engine'
-import { driftingChord } from '@wjh/audio/nodes'
-import type { CustomUniforms } from '@wjh/gl/uniforms'
+import { createRoomReverb } from '𑁦/audio/room'
+import type { RoomReverb, RoomTone } from '𑁦/audio/room'
+import { JourneyAudio } from '𑁦/audio/engine'
+import { driftingChord } from '𑁦/audio/nodes'
+import type { CustomUniforms } from '𑁦/gl/uniforms'
 import { PHASE_WRAP } from './kinematics/route'
 
 

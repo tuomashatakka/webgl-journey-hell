@@ -1,4 +1,4 @@
-import { clamp01 } from '@wjh/math/scalar'
+import { clamp01 } from '𑁦/math/scalar'
 
 // ---- surface types, read by the shader's material branch ----
 

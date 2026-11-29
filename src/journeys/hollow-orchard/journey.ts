@@ -1,6 +1,6 @@
 // The journey, declared once: its page and the bare harness both run this.
 
-import { defineJourney, shaderRenderer } from '@wjh/journey/definition'
+import { defineJourney, shaderRenderer } from '𑁦/journey/definition'
 import { createHollowOrchardAudio } from './audio'
 import { createHollowOrchardSimulation } from './kinematics'
 import { hollowOrchardFrag } from './shader'

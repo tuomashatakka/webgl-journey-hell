@@ -33,21 +33,21 @@
 // The clock holds at zero until the last of those, so a journey starts when it
 // can be seen rather than wherever it had got to behind the bar.
 
-import { CONFIG } from '@wjh/config/config'
-import { createCrtPass } from '@wjh/gl/crtPass'
-import type { CrtPass } from '@wjh/gl/crtPass'
-import { createContext } from '@wjh/gl/context'
-import { takeGlFailure } from '@wjh/gl/program'
-import type { CustomUniforms, QualityHints } from '@wjh/gl/uniforms'
-import { createGovernor } from '@wjh/quality/governor'
-import type { Governor } from '@wjh/quality/governor'
-import { detectDevice } from '@wjh/quality/device'
-import type { GraphicsSettings } from '@wjh/quality/settings'
-import { qualityForTier, scaleRange } from '@wjh/quality/tiers'
-import { publishDebugState, readDebugParams } from '@wjh/web/debugParams'
-import type { DebugParams, JourneyDebugState } from '@wjh/web/debugParams'
-import type { PanVector } from '@wjh/web/panControl'
-import type { FrameLoopManager } from '@wjh/web/frameLoopManager'
+import { CONFIG } from '𑁦/config/config'
+import { createCrtPass } from '𑁦/gl/crtPass'
+import type { CrtPass } from '𑁦/gl/crtPass'
+import { createContext } from '𑁦/gl/context'
+import { takeGlFailure } from '𑁦/gl/program'
+import type { CustomUniforms, QualityHints } from '𑁦/gl/uniforms'
+import { createGovernor } from '𑁦/quality/governor'
+import type { Governor } from '𑁦/quality/governor'
+import { detectDevice } from '𑁦/quality/device'
+import type { GraphicsSettings } from '𑁦/quality/settings'
+import { qualityForTier, scaleRange } from '𑁦/quality/tiers'
+import { publishDebugState, readDebugParams } from '𑁦/web/debugParams'
+import type { DebugParams, JourneyDebugState } from '𑁦/web/debugParams'
+import type { PanVector } from '𑁦/web/panControl'
+import type { FrameLoopManager } from '𑁦/web/frameLoopManager'
 import type { JourneyDefinition } from './definition'
 import { evaluateFrame, hudLabel } from './frame'
 import type { FrameState } from './frame'
@@ -149,7 +149,7 @@ export interface EngineHost {
 export interface EngineOptions {
 
   /**
-   * The simulation and the time to start from (@wjh/journey/tuneIn). Called
+   * The simulation and the time to start from (𑁦/journey/tuneIn). Called
    * once when the engine is built, and again whenever it is re-attached, which
    * restarts it as a remount always has. Never under `?t=`: a frozen frame
    * replays its own simulation from zero.

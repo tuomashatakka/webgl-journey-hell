@@ -18,11 +18,11 @@
 // Everything that moves is rigid about a hinge (jawVert) or strung between two
 // hinges (strandVert), so the CPU builds it once and a uniform animates it.
 
-import { createMeshBuilder } from '@wjh/geometry/meshBuilder'
-import type { MeshBuilder } from '@wjh/geometry/meshBuilder'
-import { finishSweep, levelFrame, sweepProfile } from '@wjh/geometry/sweep'
-import { newFrame } from '@wjh/geometry/curve'
-import type { ProfilePoint, SweepArrays } from '@wjh/geometry/sweep'
+import { createMeshBuilder } from '𑁦/geometry/meshBuilder'
+import type { MeshBuilder } from '𑁦/geometry/meshBuilder'
+import { finishSweep, levelFrame, sweepProfile } from '𑁦/geometry/sweep'
+import { newFrame } from '𑁦/geometry/curve'
+import type { ProfilePoint, SweepArrays } from '𑁦/geometry/sweep'
 import type { Route } from './course'
 import { hash } from './props/hash'
 

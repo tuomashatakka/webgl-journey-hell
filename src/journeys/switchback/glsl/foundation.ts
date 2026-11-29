@@ -1,8 +1,8 @@
-import { HASH21 } from '@wjh/glsl/hash'
-import { SD_BOX, SD_BOX2, SD_ROUND_BOX } from '@wjh/glsl/sdf'
-import { fbm2, valueNoise2 } from '@wjh/glsl/noise'
-import { LOD } from '@wjh/glsl/lod'
-import { POST } from '@wjh/glsl/post'
+import { HASH21 } from '𑁦/glsl/hash'
+import { SD_BOX, SD_BOX2, SD_ROUND_BOX } from '𑁦/glsl/sdf'
+import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
+import { LOD } from '𑁦/glsl/lod'
+import { POST } from '𑁦/glsl/post'
 
 
 export const foundationGlsl = `

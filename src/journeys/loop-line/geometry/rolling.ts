@@ -2,7 +2,7 @@
 // wheels under it, built in metres in the car's own frame (x left, y up from
 // the rail's foot, z along the car).
 
-import type { MeshBuilder } from '@wjh/geometry/meshBuilder'
+import type { MeshBuilder } from '𑁦/geometry/meshBuilder'
 
 /** Half a parked car's body length, metres; the cars of a set stand 18.4 m apart. */
 export const CAR_HALF = 8.6

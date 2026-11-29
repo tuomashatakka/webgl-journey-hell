@@ -4,10 +4,10 @@
 // every surface in them is a Δ scan, so the three material arrays are bound
 // before the draw. The shared CRT pass goes over the top.
 
-import type { JourneyRenderer } from '@wjh/journey/types'
-import { QUAD_VS_300, createFullscreenQuad } from '@wjh/gl/quad'
-import { createGlProgram } from '@wjh/gl/program'
-import { createMaterialArrays } from '@wjh/delta/gl'
+import type { JourneyRenderer } from '𑁦/journey/types'
+import { QUAD_VS_300, createFullscreenQuad } from '𑁦/gl/quad'
+import { createGlProgram } from '𑁦/gl/program'
+import { createMaterialArrays } from '𑁦/delta/gl'
 import { foundryFrag } from './shader'
 
 

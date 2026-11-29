@@ -1,7 +1,7 @@
-import { HASH11, HASH21 } from '@wjh/glsl/hash'
-import { SD_BOX, SD_SPHERE, SMAX, SMIN } from '@wjh/glsl/sdf'
-import { LOD } from '@wjh/glsl/lod'
-import { POST } from '@wjh/glsl/post'
+import { HASH11, HASH21 } from '𑁦/glsl/hash'
+import { SD_BOX, SD_SPHERE, SMAX, SMIN } from '𑁦/glsl/sdf'
+import { LOD } from '𑁦/glsl/lod'
+import { POST } from '𑁦/glsl/post'
 
 
 export const foundationGlsl = `

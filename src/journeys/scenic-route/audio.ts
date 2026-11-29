@@ -19,9 +19,9 @@
 // Section blending comes from uFogCol.w, the "surface" scalar the simulation
 // already blends across section windows: 0 asphalt, 2 fall, 3 gullet, 4 water.
 
-import { JourneyAudio } from '@wjh/audio/engine'
-import { whiteNoise } from '@wjh/audio/nodes'
-import type { CustomUniforms } from '@wjh/gl/uniforms'
+import { JourneyAudio } from '𑁦/audio/engine'
+import { whiteNoise } from '𑁦/audio/nodes'
+import type { CustomUniforms } from '𑁦/gl/uniforms'
 
 
 const RAMP = 0.08

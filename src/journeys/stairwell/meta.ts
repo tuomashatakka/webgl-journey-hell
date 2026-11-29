@@ -1,8 +1,8 @@
 // What the index and the title card know about this journey: light, so the
 // index can list every journey without loading any of them.
 
-import type { JourneyMeta } from '@wjh/journey/definition'
-import { staticUrl } from '@wjh/web/assetUrl'
+import type { JourneyMeta } from '𑁦/journey/definition'
+import { staticUrl } from '𑁦/web/assetUrl'
 import poster from '../../../assets/posters/stairwell.jpg'
 import { stairwellPreviewFrag } from './preview'
 

@@ -5,16 +5,6 @@
     "": {
       "name": "ai-studio-applet",
       "dependencies": {
-        "@wjh/audio": "workspace:*",
-        "@wjh/config": "workspace:*",
-        "@wjh/delta": "workspace:*",
-        "@wjh/geometry": "workspace:*",
-        "@wjh/gl": "workspace:*",
-        "@wjh/glsl": "workspace:*",
-        "@wjh/journey": "workspace:*",
-        "@wjh/math": "workspace:*",
-        "@wjh/quality": "workspace:*",
-        "@wjh/web": "workspace:*",
         "lucide-react": "^1.72.0",
         "next": "^16.4.6",
         "react": "^19.3.1",
@@ -29,82 +19,6 @@
         "knip": "^6.45.1",
         "playwright-core": "^1.65.0",
         "typescript": "5.9.3",
-      },
-    },
-    "src/packages/audio": {
-      "name": "@wjh/audio",
-      "version": "1.0.0",
-      "dependencies": {
-        "@wjh/gl": "workspace:*",
-        "@wjh/journey": "workspace:*",
-      },
-    },
-    "src/packages/config": {
-      "name": "@wjh/config",
-      "version": "1.0.0",
-    },
-    "src/packages/delta": {
-      "name": "@wjh/delta",
-      "version": "1.0.0",
-      "dependencies": {
-        "@wjh/config": "workspace:*",
-        "@wjh/gl": "workspace:*",
-        "@wjh/glsl": "workspace:*",
-        "@wjh/quality": "workspace:*",
-        "@wjh/web": "workspace:*",
-      },
-    },
-    "src/packages/geometry": {
-      "name": "@wjh/geometry",
-      "version": "1.0.0",
-      "dependencies": {
-        "@wjh/math": "workspace:*",
-      },
-    },
-    "src/packages/gl": {
-      "name": "@wjh/gl",
-      "version": "1.0.0",
-      "dependencies": {
-        "@wjh/config": "workspace:*",
-        "@wjh/geometry": "workspace:*",
-      },
-    },
-    "src/packages/glsl": {
-      "name": "@wjh/glsl",
-      "version": "1.0.0",
-    },
-    "src/packages/journey": {
-      "name": "@wjh/journey",
-      "version": "1.0.0",
-      "dependencies": {
-        "@wjh/config": "workspace:*",
-        "@wjh/gl": "workspace:*",
-        "@wjh/math": "workspace:*",
-        "@wjh/quality": "workspace:*",
-        "@wjh/web": "workspace:*",
-      },
-    },
-    "src/packages/math": {
-      "name": "@wjh/math",
-      "version": "1.0.0",
-    },
-    "src/packages/quality": {
-      "name": "@wjh/quality",
-      "version": "1.0.0",
-      "dependencies": {
-        "@wjh/config": "workspace:*",
-        "@wjh/gl": "workspace:*",
-        "@wjh/math": "workspace:*",
-      },
-    },
-    "src/packages/web": {
-      "name": "@wjh/web",
-      "version": "1.0.0",
-      "dependencies": {
-        "@wjh/config": "workspace:*",
-        "@wjh/gl": "workspace:*",
-        "@wjh/glsl": "workspace:*",
-        "@wjh/math": "workspace:*",
       },
     },
   },
@@ -406,26 +320,6 @@
     "@unrs/resolver-binding-win32-ia32-msvc": ["@unrs/resolver-binding-win32-ia32-msvc@1.13.0", "", { "os": "win32", "cpu": "ia32" }, "sha512-N4gDKkDoiyIQEcn3vTqe2ksRxUAtBvQ8c5TiT+WonSa6FHgCAY5+RggnZ134hXJoRj57JEjv4/m+i/pAKHWrTQ=="],
 
     "@unrs/resolver-binding-win32-x64-msvc": ["@unrs/resolver-binding-win32-x64-msvc@1.13.0", "", { "os": "win32", "cpu": "x64" }, "sha512-DpLMlAqlrk4zBVK3DiDjwKD0oq7pZNy+8BiIBRuByqb6dm5jsdoLMhIiyh/xR7+WejaW/1Ui+XgbgMNa4+zWJg=="],
-
-    "@wjh/audio": ["@wjh/audio@workspace:src/packages/audio"],
-
-    "@wjh/config": ["@wjh/config@workspace:src/packages/config"],
-
-    "@wjh/delta": ["@wjh/delta@workspace:src/packages/delta"],
-
-    "@wjh/geometry": ["@wjh/geometry@workspace:src/packages/geometry"],
-
-    "@wjh/gl": ["@wjh/gl@workspace:src/packages/gl"],
-
-    "@wjh/glsl": ["@wjh/glsl@workspace:src/packages/glsl"],
-
-    "@wjh/journey": ["@wjh/journey@workspace:src/packages/journey"],
-
-    "@wjh/math": ["@wjh/math@workspace:src/packages/math"],
-
-    "@wjh/quality": ["@wjh/quality@workspace:src/packages/quality"],
-
-    "@wjh/web": ["@wjh/web@workspace:src/packages/web"],
 
     "acorn": ["acorn@8.19.0", "", { "bin": { "acorn": "bin/acorn" } }, "sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw=="],
 

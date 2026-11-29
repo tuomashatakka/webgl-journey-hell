@@ -41,13 +41,13 @@
 // down the bonnet. In the cave the car floats, and the same pose picks up the
 // water's heave, roll and a slow yaw drift on the eddies.
 
-import { CONFIG } from '@wjh/config/config'
-import type { JourneyMarks, JourneySimulation } from '@wjh/journey/types'
-import { lapLabel } from '@wjh/journey/label'
-import type { CustomUniforms } from '@wjh/gl/uniforms'
-import type { Frame } from '@wjh/geometry/curve'
-import { levelFrame } from '@wjh/geometry/sweep'
-import { newFrame } from '@wjh/geometry/curve'
+import { CONFIG } from '𑁦/config/config'
+import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import { lapLabel } from '𑁦/journey/label'
+import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { Frame } from '𑁦/geometry/curve'
+import { levelFrame } from '𑁦/geometry/sweep'
+import { newFrame } from '𑁦/geometry/curve'
 import {
   DECAY_SECTION,
   SECTION_COUNT,
@@ -63,7 +63,7 @@ import {
 
 } from './course'
 import type { LookParams, Route, SpeedParams } from './course'
-import { hash1, smootherstep } from '@wjh/math/scalar'
+import { hash1, smootherstep } from '𑁦/math/scalar'
 
 
 const G = 9.81

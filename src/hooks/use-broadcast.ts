@@ -11,12 +11,12 @@
 // two before its own ending. After the last, channel one comes back.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CONFIG } from '@wjh/config/config'
-import type { JourneyDefinition, JourneyMeta } from '@wjh/journey/definition'
-import { tuneIn } from '@wjh/journey/tuneIn'
-import type { TunedIn } from '@wjh/journey/tuneIn'
-import { clamp01 } from '@wjh/math/scalar'
-import { readDebugParams } from '@wjh/web/debugParams'
+import { CONFIG } from '𑁦/config/config'
+import type { JourneyDefinition, JourneyMeta } from '𑁦/journey/definition'
+import { tuneIn } from '𑁦/journey/tuneIn'
+import type { TunedIn } from '𑁦/journey/tuneIn'
+import { clamp01 } from '𑁦/math/scalar'
+import { readDebugParams } from '𑁦/web/debugParams'
 import { journeyMeta } from '✦/journeys/catalog'
 import { loadJourney } from '✦/journeys/load'
 

@@ -36,14 +36,14 @@
 // the front of a driverless train actually does, and what makes a bend read as
 // a bend instead of the world sliding sideways.
 
-import { CONFIG } from '@wjh/config/config'
-import type { JourneyMarks, JourneySimulation } from '@wjh/journey/types'
-import { lapLabel } from '@wjh/journey/label'
-import type { CustomUniforms } from '@wjh/gl/uniforms'
-import type { Frame } from '@wjh/geometry/curve'
+import { CONFIG } from '𑁦/config/config'
+import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import { lapLabel } from '𑁦/journey/label'
+import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { Frame } from '𑁦/geometry/curve'
 import type { BaySpan, Circuits } from './stations'
 import { DECAY_BAY, SWITCH_LAP, getCircuits, spanIndexAt } from './stations'
-import { clamp01, hash1, smootherstep } from '@wjh/math/scalar'
+import { clamp01, hash1, smootherstep } from '𑁦/math/scalar'
 
 
 const G = 9.81

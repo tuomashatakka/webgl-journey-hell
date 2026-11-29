@@ -8,7 +8,7 @@
 // there, so nothing has to be replayed twice. A journey with no simulation is
 // walked through its `marksAt` the same way.
 
-import { CONFIG } from '@wjh/config/config'
+import { CONFIG } from '𑁦/config/config'
 import type { JourneyDefinition } from './definition'
 import type { JourneySimulation } from './types'
 

@@ -1,9 +1,9 @@
-import { HASH11, HASH21 } from '@wjh/glsl/hash'
-import { ROT, SD_BOX, SD_BOX2 } from '@wjh/glsl/sdf'
-import { fbm2, valueNoise2 } from '@wjh/glsl/noise'
-import { ACES } from '@wjh/glsl/color'
-import { LOD } from '@wjh/glsl/lod'
-import { POST } from '@wjh/glsl/post'
+import { HASH11, HASH21 } from '𑁦/glsl/hash'
+import { ROT, SD_BOX, SD_BOX2 } from '𑁦/glsl/sdf'
+import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
+import { ACES } from '𑁦/glsl/color'
+import { LOD } from '𑁦/glsl/lod'
+import { POST } from '𑁦/glsl/post'
 
 
 export const foundationGlsl = `

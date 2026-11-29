@@ -1,5 +1,5 @@
-import { SMIN } from '@wjh/glsl/sdf'
-import { LOD } from '@wjh/glsl/lod'
+import { SMIN } from '𑁦/glsl/sdf'
+import { LOD } from '𑁦/glsl/lod'
 
 
 export const coreGlsl = `

@@ -385,7 +385,7 @@ const SCENE = `
     col *= postVignette(uv, 0.45 + 0.2 * (1.0 - above));
     col  = postBloom(col, 0.75, 1.6, 0.4);
 
-    // Reinhard shoulder rather than clamp(col, 0.0, 1.8) (@wjh/glsl/post): the
+    // Reinhard shoulder rather than clamp(col, 0.0, 1.8) (𑁦/glsl/post): the
     // clamp was the real reason bright tile turned into featureless white paper.
     col = postReinhard(col * 1.14);
     col = pow(col, vec3(0.92));

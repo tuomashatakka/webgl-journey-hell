@@ -17,8 +17,8 @@ import type { ReactNode } from 'react'
 import {
   loadSettings,
   saveSettings
-} from '@wjh/quality/settings'
-import type { GraphicsSettings } from '@wjh/quality/settings'
+} from '𑁦/quality/settings'
+import type { GraphicsSettings } from '𑁦/quality/settings'
 import { useSettingsEffects } from '✦/hooks/use-settings-effects'
 
 

@@ -14,8 +14,8 @@
 // Layers: a wet sub-drone, a spore haze, wall plops, fibrous creak, chitin
 // clicks, a heartbeat, and a delay that opens as you fall.
 
-import { JourneyAudio } from '@wjh/audio/engine'
-import type { CustomUniforms } from '@wjh/gl/uniforms'
+import { JourneyAudio } from '𑁦/audio/engine'
+import type { CustomUniforms } from '𑁦/gl/uniforms'
 import {
   STAGE_CATHEDRAL,
   STAGE_COMPOST,

@@ -4,7 +4,7 @@
 // before the bottom of the page. A card only registers the box it wants drawn;
 // the one frame loop walks the boxes that are on screen.
 
-import { createGlProgram } from '@wjh/gl/program'
+import { createGlProgram } from '𑁦/gl/program'
 import { createMaterialArrays, createSkyTexture } from './gl'
 import type { SkyTexture } from './gl'
 import { MAP_MODES, FRAG, VERT } from './browserShader'

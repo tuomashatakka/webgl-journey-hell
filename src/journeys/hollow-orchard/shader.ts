@@ -22,7 +22,7 @@
 // rather than an absolute Y ramp — which is precisely what lets the CPU own the
 // timeline without the shader duplicating it.
 
-import { HASH21 } from '@wjh/glsl/hash'
+import { HASH21 } from '𑁦/glsl/hash'
 import { foundationGlsl } from './glsl/foundation'
 import { stagesGlsl } from './glsl/stages'
 import { lanternsGlsl } from './glsl/lanterns'

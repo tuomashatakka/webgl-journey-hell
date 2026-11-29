@@ -6,7 +6,7 @@
 // resolves to a string under bun and to StaticImageData under Next, which
 // is all `staticUrl` exists to paper over.
 
-import { staticUrl } from '@wjh/web/assetUrl'
+import { staticUrl } from '𑁦/web/assetUrl'
 import colorPage0 from './materials/color.jpg'
 import normalPage0 from './materials/normal.jpg'
 import detailPage0 from './materials/detail.jpg'

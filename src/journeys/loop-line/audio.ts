@@ -50,11 +50,11 @@
 //    plus an occasional power-cut dropout gated on uDecay[1] where everything
 //    ducks for 100-200 ms.
 
-import { createRoomReverb } from '@wjh/audio/room'
-import type { RoomReverb } from '@wjh/audio/room'
-import { JourneyAudio } from '@wjh/audio/engine'
-import type { CustomUniforms } from '@wjh/gl/uniforms'
-import { clamp01 } from '@wjh/math/scalar'
+import { createRoomReverb } from '𑁦/audio/room'
+import type { RoomReverb } from '𑁦/audio/room'
+import { JourneyAudio } from '𑁦/audio/engine'
+import type { CustomUniforms } from '𑁦/gl/uniforms'
+import { clamp01 } from '𑁦/math/scalar'
 import { birdChirp, doorChime, planAnnouncement, relayClick, splash, syllable } from './audio/events'
 import { GLIDE, buildBore, buildConcourse, buildFormant, buildMotor, buildShimmer, buildStacks, buildVoid, buildWater, buildWind } from './audio/layers'
 import type { FormantVoice } from './audio/layers'

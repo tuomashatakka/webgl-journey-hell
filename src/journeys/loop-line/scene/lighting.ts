@@ -1,7 +1,7 @@
 import { MAX_SCATTER } from '../shader/header'
 import { spanIndexAt } from '../stations'
 import type { BaySpan } from '../stations'
-import { smoothstep } from '@wjh/math/scalar'
+import { smoothstep } from '𑁦/math/scalar'
 
 import { flicker, skyFor } from './bays'
 import type { BayRender } from './bays'

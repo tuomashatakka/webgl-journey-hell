@@ -2,7 +2,7 @@
 // context and where to connect, wires its nodes, and returns the gain the
 // per-frame update rides. They hold no state: the engine owns what they return.
 
-import { driftingChord } from '@wjh/audio/nodes'
+import { driftingChord } from '𑁦/audio/nodes'
 
 /** Glide for slow-moving continuous parameters. */
 export const GLIDE = 0.45

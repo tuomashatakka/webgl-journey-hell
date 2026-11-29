@@ -1,7 +1,7 @@
-import { createMesh } from '@wjh/gl/mesh'
-import type { MeshBuilder } from '@wjh/geometry/meshBuilder'
-import type { Mesh } from '@wjh/gl/mesh'
-import type { ClosedCurve } from '@wjh/geometry/curve'
+import { createMesh } from '𑁦/gl/mesh'
+import type { MeshBuilder } from '𑁦/geometry/meshBuilder'
+import type { Mesh } from '𑁦/gl/mesh'
+import type { ClosedCurve } from '𑁦/geometry/curve'
 import { CHORD_BAY, Rupture, Theme, spanIndexAt } from '../stations'
 import type { Bay, BaySpan, Circuits } from '../stations'
 import { SURF } from '../geometry/surfaces'
@@ -11,7 +11,7 @@ import { profilesFor, rockLayer } from '../geometry/profiles'
 import type { Surface, SurfaceKey } from '../geometry/surfaces'
 import { INSTANCE_FLOATS, chordTrack, dressBay } from '../dressing'
 import type { Dressing, Lamp } from '../dressing'
-import { smoothstep } from '@wjh/math/scalar'
+import { smoothstep } from '𑁦/math/scalar'
 
 
 /** Medium blend half-width at a bay boundary, metres. */

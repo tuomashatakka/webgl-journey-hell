@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect } from 'react'
-import { saveSettings } from '@wjh/quality/settings'
-import type { GraphicsSettings } from '@wjh/quality/settings'
-import { frameLoopManager } from '@wjh/web/frameLoopManager'
+import { saveSettings } from '𑁦/quality/settings'
+import type { GraphicsSettings } from '𑁦/quality/settings'
+import { frameLoopManager } from '𑁦/web/frameLoopManager'
 
 
 /**

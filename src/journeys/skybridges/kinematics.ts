@@ -1,5 +1,5 @@
-import { CONFIG } from '@wjh/config/config'
-import type { JourneyMarks } from '@wjh/journey/types'
+import { CONFIG } from '𑁦/config/config'
+import type { JourneyMarks } from '𑁦/journey/types'
 
 // Twelve seconds per section at default speed gives each place room to land.
 // The shader is built from these (shader.ts), so they are the one source.

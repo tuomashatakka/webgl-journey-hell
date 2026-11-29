@@ -7,9 +7,9 @@
 // foot, of how far you have actually walked, so a slow-motion run reports the
 // same sections in the same order.
 
-import { zeros } from '@wjh/math/arrays'
-import type { JourneyMarks, JourneySimulation } from '@wjh/journey/types'
-import { lapLabel } from '@wjh/journey/label'
+import { zeros } from '𑁦/math/arrays'
+import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import { lapLabel } from '𑁦/journey/label'
 import { advance, createFoundryState, MODE_BOARD, pistonExtension } from './physics'
 import { decayFor, LAP_ARC, SECTION_COUNT, SECTION_LEN, SPAN_ARC, SPAN_TILES, tileArc } from './physics/route'
 import { MODE_BRAKE, OBLIVION_LOOP, shaftHeadFor } from './physics/cage'

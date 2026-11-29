@@ -1,6 +1,6 @@
 // The journey, declared once: its page and the bare harness both run this.
 
-import { defineJourney, passRendererWebGL1 } from '@wjh/journey/definition'
+import { defineJourney, passRendererWebGL1 } from '𑁦/journey/definition'
 import { createLiminalAudio } from './audio'
 import { createLiminalSimulation } from './kinematics'
 import { createLiminalRenderer } from './renderer'

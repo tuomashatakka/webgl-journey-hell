@@ -14,10 +14,10 @@
 // function of the SignalLoss it is handed, because `?t=` has to redraw the same
 // frame twice — see lib/signalLoss for why that constraint reaches this far.
 
-import { CONFIG } from '@wjh/config/config'
+import { CONFIG } from '𑁦/config/config'
 import { dbAt, signalHash } from './signalLoss'
 import type { SignalLoss } from './signalLoss'
-import { spacedText } from '@wjh/web/canvasText'
+import { spacedText } from '𑁦/web/canvasText'
 
 
 export interface SignalOverlay {

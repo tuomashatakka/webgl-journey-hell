@@ -11,9 +11,9 @@
 // frame while the title holds, so nothing in the card ever stalls a frame;
 // the tear-out then draws displaced slices from them.
 
-import { CONFIG } from '@wjh/config/config'
-import { clamp01, smoothstep } from '@wjh/math/scalar'
-import { mulberry32 } from '@wjh/math/rng'
+import { CONFIG } from '𑁦/config/config'
+import { clamp01, smoothstep } from '𑁦/math/scalar'
+import { mulberry32 } from '𑁦/math/rng'
 import { spacedText, spacedWidth } from './canvasText'
 
 

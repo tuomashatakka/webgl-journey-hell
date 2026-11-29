@@ -14,10 +14,10 @@
 //               palette sickness and (falling) walk speed
 //   • fall    — per-stage pitch amount; the camera never flips, it leans
 
-import type { JourneyMarks, JourneySimulation } from '@wjh/journey/types'
-import { lapLabel } from '@wjh/journey/label'
-import type { CustomUniforms } from '@wjh/gl/uniforms'
-import { clamp01, mix, smoothstep } from '@wjh/math/scalar'
+import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import { lapLabel } from '𑁦/journey/label'
+import type { CustomUniforms } from '𑁦/gl/uniforms'
+import { clamp01, mix, smoothstep } from '𑁦/math/scalar'
 
 // ---- Stage ids (mirrored as plain float comparisons in the shader) ----
 

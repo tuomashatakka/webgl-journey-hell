@@ -64,7 +64,7 @@ node tools/journey.mjs glsl    stairwell --bare
 ```
 
 **`--bare` needs no dev server.** `tools/harness/serve.mjs` bundles the
-journey's own renderer and simulation with bun (the `✦` alias and the workspace packages resolve, Δ's images go through bun's file loader) and serves them on a plain
+journey's own renderer and simulation with bun (the `✦` and `𑁦` aliases resolve, Δ's images go through bun's file loader) and serves them on a plain
 canvas that speaks the same protocol — `?t=&w=&h=&pointer=&dt=`, `window.__journeyDebug`,
 `data-journey-ready` — so every command works against it unchanged. It starts
 in about a second where a Next dev server compiles for a minute, and the bundle

@@ -1,8 +1,8 @@
 // smootherstep, not smoothstep, wherever an act hands over: zeroing the second
 // derivative as well is what removed the kick as a blend opened and closed.
-import type { JourneyMarks, JourneySimulation } from '@wjh/journey/types'
-import { lapLabel } from '@wjh/journey/label'
-import { clamp01, smoothstep } from '@wjh/math/scalar'
+import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import { lapLabel } from '𑁦/journey/label'
+import { clamp01, smoothstep } from '𑁦/math/scalar'
 
 
 export const LOOP_LENGTH = 500

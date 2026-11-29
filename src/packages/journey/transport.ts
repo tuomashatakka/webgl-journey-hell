@@ -25,7 +25,7 @@
 // chapter button that fast-forwards through time to get somewhere is a
 // different control from one that goes there.
 
-import { CONFIG } from '@wjh/config/config'
+import { CONFIG } from '𑁦/config/config'
 import type { JourneyMarks } from './types'
 import { seekSimulation } from './seek'
 

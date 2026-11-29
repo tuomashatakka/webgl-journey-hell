@@ -2,7 +2,7 @@
 // alone (the index attaches no simulation). Kept apart from the journey's own
 // shader so the index never has to load that.
 
-import { HASH_SIN } from '@wjh/glsl/hash'
+import { HASH_SIN } from '𑁦/glsl/hash'
 
 
 export const scenicRoutePreviewFrag = `

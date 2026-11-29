@@ -4,7 +4,7 @@
 // grain. What stays each journey's own is how much: the vignette's strength,
 // the bloom's threshold and gain, the grain's amplitude, and its tone curve.
 //
-// Needs `hash21` (@wjh/glsl/hash) before it. Valid GLSL ES 1.00 and 3.00.
+// Needs `hash21` (𑁦/glsl/hash) before it. Valid GLSL ES 1.00 and 3.00.
 
 /** Where a highlight stops being a surface and becomes a lamp. */
 const WHITE = 2.7

@@ -1,5 +1,5 @@
-import type { GlProgram } from '@wjh/gl/program'
-import type { Mat4 } from '@wjh/math/mat4'
+import type { GlProgram } from '𑁦/gl/program'
+import type { Mat4 } from '𑁦/math/mat4'
 import { Rupture } from '../stations'
 import { MAX_LAMPS } from '../shader/header'
 

@@ -137,7 +137,7 @@ const lines = [
   '// resolves to a string under bun and to StaticImageData under Next, which',
   '// is all `staticUrl` exists to paper over.',
   '',
-  'import { staticUrl } from \'@wjh/web/assetUrl\'',
+  'import { staticUrl } from \'𑁦/web/assetUrl\'',
   ...every.flatMap(p => [ 'color', 'normal', 'detail' ].map(map =>
     `import ${map}Page${p} from './materials/${p === 0 ? map : `${map}-${p}`}.jpg'`)),
   ...SKIES.map(s => `import sky_${ident(s.asset)} from './skies/${s.asset}.jpg'`),

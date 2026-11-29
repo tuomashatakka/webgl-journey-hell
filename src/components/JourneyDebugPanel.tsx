@@ -9,10 +9,10 @@
 // into a ref, and this samples that ref on its own slow interval — the numbers
 // are for reading, and nobody can read sixty updates a second anyway.
 
-import { CONFIG } from '@wjh/config/config'
+import { CONFIG } from '𑁦/config/config'
 import { useState } from 'react'
 import { useSampled } from '✦/hooks/use-sampled'
-import type { JourneyDebugState } from '@wjh/web/debugParams'
+import type { JourneyDebugState } from '𑁦/web/debugParams'
 
 
 interface Props {

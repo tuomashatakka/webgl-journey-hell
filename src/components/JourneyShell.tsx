@@ -33,15 +33,15 @@
 // journey at once: ?t= freezes an instant, ?debug publishes state, ?hud=0
 // strips the chrome, ?w=&h= fix the backing store.
 
-import type { JourneyDefinition, JourneyMeta } from '@wjh/journey/definition'
+import type { JourneyDefinition, JourneyMeta } from '𑁦/journey/definition'
 
-import { LOADING_BOOT } from '@wjh/journey/engine'
+import { LOADING_BOOT } from '𑁦/journey/engine'
 
 import { useJourneyRuntime } from '✦/hooks/use-journey-runtime'
 
 import type { RuntimeOptions } from '✦/hooks/use-journey-runtime'
 
-import { detectDevice } from '@wjh/quality/device'
+import { detectDevice } from '𑁦/quality/device'
 
 import { useMounted } from '✦/hooks/use-mounted'
 

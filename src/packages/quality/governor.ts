@@ -13,8 +13,8 @@
 // the next one waits twice as long, so a device that is exactly at its limit
 // settles instead of oscillating.
 
-import { CONFIG } from '@wjh/config/config'
-import { clamp } from '@wjh/math/scalar'
+import { CONFIG } from '𑁦/config/config'
+import { clamp } from '𑁦/math/scalar'
 
 
 export interface GovernorOptions {

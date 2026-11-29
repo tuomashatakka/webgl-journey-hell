@@ -35,7 +35,7 @@
 // triangle.
 
 
-import { grownTo } from '@wjh/math/arrays'
+import { grownTo } from '𑁦/math/arrays'
 
 /** Interleaved vertex: position(3) normal(3) uv(2) shard(4) = 12 floats, stride 48 bytes. */
 export const VERTEX_FLOATS = 12

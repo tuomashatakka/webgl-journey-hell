@@ -1,12 +1,12 @@
 // The flume: shell, flanges and the water in it, swept along the route; and
 // what holds it up, built as props.
 
-import { newFrame } from '@wjh/geometry/curve'
-import { finishSweep, levelFrame, SWEEP_FLOATS, SWEEP_LAYOUT, sweepProfile } from '@wjh/geometry/sweep'
-import type { ProfilePoint, SweepArrays } from '@wjh/geometry/sweep'
-import { createMeshFromArrays } from '@wjh/gl/mesh'
-import type { Mesh } from '@wjh/gl/mesh'
-import { smoothstep } from '@wjh/math/scalar'
+import { newFrame } from '𑁦/geometry/curve'
+import { finishSweep, levelFrame, SWEEP_FLOATS, SWEEP_LAYOUT, sweepProfile } from '𑁦/geometry/sweep'
+import type { ProfilePoint, SweepArrays } from '𑁦/geometry/sweep'
+import { createMeshFromArrays } from '𑁦/gl/mesh'
+import type { Mesh } from '𑁦/gl/mesh'
+import { smoothstep } from '𑁦/math/scalar'
 import { RIGS } from './rooms'
 import { FLUME, getRoute, SECTION } from './route'
 import type { Stage } from './stage'

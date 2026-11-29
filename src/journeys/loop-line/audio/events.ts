@@ -1,7 +1,7 @@
 // The loop line's one-shot sounds, and the plan of an announcement. Each takes
 // the context and where to connect; none hold state.
 
-import { clamp01 } from '@wjh/math/scalar'
+import { clamp01 } from '𑁦/math/scalar'
 import { SYLLABLES } from './patches'
 
 /** The door chime lasts this long before the first syllable. */

@@ -1,4 +1,4 @@
-import { mix, smootherstep } from '@wjh/math/scalar'
+import { mix, smootherstep } from '𑁦/math/scalar'
 import { Section, localFloor, sectionAt } from './route'
 
 // ---- cornering ------------------------------------------------------------

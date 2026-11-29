@@ -59,14 +59,14 @@
 // Same road, one level deeper, worse every time round — and from the second
 // lap the cracks bleed red light into the air.
 
-import { HASH21 } from '@wjh/glsl/hash'
+import { HASH21 } from '𑁦/glsl/hash'
 import { foundationGlsl } from './glsl/foundation'
 import { decayGlsl } from './glsl/decay'
 import { hallsGlsl } from './glsl/halls'
 import { shaftGlsl } from './glsl/shaft'
 import { oblivionGlsl } from './glsl/oblivion'
 import { propsGlsl } from './glsl/props'
-import { MATERIAL_GLSL, SURFACE_GLSL } from '@wjh/delta/glsl'
+import { MATERIAL_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
 import { shadingGlsl } from './glsl/shading'
 import { cameraGlsl } from './glsl/camera'
 

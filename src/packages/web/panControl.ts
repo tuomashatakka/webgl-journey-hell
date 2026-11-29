@@ -16,8 +16,8 @@
 // The controller is framework-free (the shared preview canvas on the landing
 // grid uses it directly); see hooks/use-pan-control.ts for the React wrapper.
 
-import { CONFIG } from '@wjh/config/config'
-import { clamp, easeInOutCubic } from '@wjh/math/scalar'
+import { CONFIG } from '𑁦/config/config'
+import { clamp, easeInOutCubic } from '𑁦/math/scalar'
 import { stepLookOffset } from './keymap'
 
 

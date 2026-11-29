@@ -1,4 +1,4 @@
-import { clamp01, mix, smootherstep } from '@wjh/math/scalar'
+import { clamp01, mix, smootherstep } from '𑁦/math/scalar'
 
 import { D, DECAY_SECTION, FALL_ENTRY, TYPE_FALL } from './constants'
 

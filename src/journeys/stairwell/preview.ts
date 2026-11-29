@@ -2,7 +2,7 @@
 // alone (the index attaches no simulation). Kept apart from the journey's own
 // shader so the index never has to load that.
 
-import { HASH12 } from '@wjh/glsl/hash'
+import { HASH12 } from '𑁦/glsl/hash'
 
 
 // The index preview: a lightweight stand-in for the scene, GLSL ES 1.00 and

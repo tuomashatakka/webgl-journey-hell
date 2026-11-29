@@ -90,9 +90,9 @@
     "bytes": 19289
   },
   "src/journeys/natatorium/shader.ts#natatoriumFrag": {
-    "raw": "b6d17159251ff8c6",
+    "raw": "d51d837d0372c3b2",
     "norm": "5dee5acbb6cad381",
-    "bytes": 123967
+    "bytes": 123965
   },
   "src/journeys/scenic-route/preview.ts#scenicRoutePreviewFrag": {
     "raw": "31f9ef304493ec91",
@@ -455,9 +455,9 @@
     "bytes": 1176
   },
   "src/journeys/switchback/glsl/main.ts#mainGlsl": {
-    "raw": "a1913033ed65e81f",
+    "raw": "82516aec02f7d1df",
     "norm": "4032371f5bebfad8",
-    "bytes": 9751
+    "bytes": 9749
   },
   "src/journeys/switchback/preview.ts#switchbackPreviewFrag": {
     "raw": "cd6f79adaaf6a083",
@@ -465,9 +465,9 @@
     "bytes": 2655
   },
   "src/journeys/switchback/shader.ts#switchbackFrag": {
-    "raw": "efed7de3cdf19564",
+    "raw": "9a69b32122007f7a",
     "norm": "d8499cdffbfde5fc",
-    "bytes": 152512
+    "bytes": 152510
   },
   "src/packages/delta/browserShader.ts#FRAG": {
     "raw": "dc96ef56e2074573",
@@ -479,22 +479,22 @@
     "norm": "5bd9fbb5f09b0dd5",
     "bytes": 146
   },
-  "src/packages/delta/node_modules/@wjh/gl/quad.ts#QUAD_UV_VS_100": {
+  "src/packages/gl/quad.ts#QUAD_UV_VS_100": {
     "raw": "203247e8e210a801",
     "norm": "6c4d0347ce590f0d",
     "bytes": 133
   },
-  "src/packages/delta/node_modules/@wjh/gl/quad.ts#QUAD_VS_100": {
+  "src/packages/gl/quad.ts#QUAD_VS_100": {
     "raw": "ae14448217798107",
     "norm": "3e2fdbd1e9bcfa0a",
     "bytes": 85
   },
-  "src/packages/delta/node_modules/@wjh/gl/quad.ts#QUAD_VS_300": {
+  "src/packages/gl/quad.ts#QUAD_VS_300": {
     "raw": "22440202ac5b58ae",
     "norm": "32d3346378f58c2e",
     "bytes": 114
   },
-  "src/packages/delta/node_modules/@wjh/web/crtRoomShader.ts#ROOM_FRAG": {
+  "src/packages/web/crtRoomShader.ts#ROOM_FRAG": {
     "raw": "70042b7a8e1fe547",
     "norm": "b1f15e9e06e7f927",
     "bytes": 9759

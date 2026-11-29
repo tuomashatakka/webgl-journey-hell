@@ -11,7 +11,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { seekSimulation } from '@wjh/journey/seek'
+import { seekSimulation } from '𑁦/journey/seek'
 import { JOURNEYS } from './catalog'
 import { loadJourney } from './load'
 

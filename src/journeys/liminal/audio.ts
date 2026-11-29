@@ -4,9 +4,9 @@
 // dripping in the flooded sectors and glitch clicks once the loops start to
 // break. Driven by uPlayerZ, the same distance the corridor is drawn at.
 
-import type { CustomUniforms } from '@wjh/gl/uniforms'
-import type { JourneyAudioEngine } from '@wjh/journey/types'
-import { JourneyAudio } from '@wjh/audio/engine'
+import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { JourneyAudioEngine } from '𑁦/journey/types'
+import { JourneyAudio } from '𑁦/audio/engine'
 
 
 class LiminalAudioEngine extends JourneyAudio {

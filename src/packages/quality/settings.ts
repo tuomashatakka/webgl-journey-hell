@@ -3,7 +3,7 @@
 // pass (packages/gl/crtPass), not a CSS filter, so no shader needs a uniform for
 // them. maxFrameRate drives the shared frame loop's cap (see SettingsProvider).
 
-import { CONFIG } from '@wjh/config/config'
+import { CONFIG } from '𑁦/config/config'
 import { detectDevice } from './device'
 
 

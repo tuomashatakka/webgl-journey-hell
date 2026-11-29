@@ -8,8 +8,8 @@
 // skeleton lives here; an engine builds its graph in `build()` and modulates
 // it in `update()`.
 
-import type { JourneyAudioEngine } from '@wjh/journey/types'
-import type { CustomUniforms } from '@wjh/gl/uniforms'
+import type { JourneyAudioEngine } from '𑁦/journey/types'
+import type { CustomUniforms } from '𑁦/gl/uniforms'
 import { brownNoise, createAudioContext } from './nodes'
 
 /** Longest gap between the two impacts of one joint, seconds. */

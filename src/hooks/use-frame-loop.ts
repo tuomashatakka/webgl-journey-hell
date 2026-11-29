@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect } from 'react'
-import { frameLoopManager } from '@wjh/web/frameLoopManager'
-import type { FrameLoopManager } from '@wjh/web/frameLoopManager'
+import { frameLoopManager } from '𑁦/web/frameLoopManager'
+import type { FrameLoopManager } from '𑁦/web/frameLoopManager'
 
 
 /**

@@ -17,9 +17,9 @@
 // array rather than an error. getImageData is one well-trodden path everywhere,
 // and JPEG has no alpha for the canvas to premultiply.
 
-import { CONFIG } from '@wjh/config/config'
-import { detectDevice } from '@wjh/quality/device'
-import { readDebugParams } from '@wjh/web/debugParams'
+import { CONFIG } from '𑁦/config/config'
+import { detectDevice } from '𑁦/quality/device'
+import { readDebugParams } from '𑁦/web/debugParams'
 import { MATERIALS, skyAsset } from './manifest'
 import { MATERIAL_URLS, SKY_URLS } from './urls'
 

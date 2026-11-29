@@ -1,4 +1,4 @@
-import { CONFIG } from '@wjh/config/config'
+import { CONFIG } from '𑁦/config/config'
 
 // What every GL helper here accepts, and how to tell the two apart.
 //

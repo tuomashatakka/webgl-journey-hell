@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { createGlitchTitle } from '@wjh/web/glitchTitle'
-import type { GlitchTitleOptions } from '@wjh/web/glitchTitle'
-import { detectDevice } from '@wjh/quality/device'
+import { createGlitchTitle } from '𑁦/web/glitchTitle'
+import type { GlitchTitleOptions } from '𑁦/web/glitchTitle'
+import { detectDevice } from '𑁦/quality/device'
 import useLatestRef from './use-latest-ref'
 
 

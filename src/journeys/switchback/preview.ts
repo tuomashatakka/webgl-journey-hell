@@ -2,7 +2,7 @@
 // alone (the index attaches no simulation). Kept apart from the journey's own
 // shader so the index never has to load that.
 
-import { HASH21 } from '@wjh/glsl/hash'
+import { HASH21 } from '𑁦/glsl/hash'
 
 
 // Hover preview. Self-driving from iTime alone: the index's CRT attaches no

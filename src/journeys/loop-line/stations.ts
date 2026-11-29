@@ -51,10 +51,10 @@
 // boundary is carried across by it, with no nearest-point search to snap a
 // boundary onto the wrong branch.
 
-import { zeros } from '@wjh/math/arrays'
-import { createClosedCurve } from '@wjh/geometry/curve'
-import type { ClosedCurve, Frame, Vec3 } from '@wjh/geometry/curve'
-import { smootherstep } from '@wjh/math/scalar'
+import { zeros } from '𑁦/math/arrays'
+import { createClosedCurve } from '𑁦/geometry/curve'
+import type { ClosedCurve, Frame, Vec3 } from '𑁦/geometry/curve'
+import { smootherstep } from '𑁦/math/scalar'
 
 /** What a bay is built as. */
 export const enum Theme {

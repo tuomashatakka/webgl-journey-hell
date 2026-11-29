@@ -1,5 +1,5 @@
-import { createPostChain } from '@wjh/gl/targets'
-import type { GlProgram } from '@wjh/gl/program'
+import { createPostChain } from '𑁦/gl/targets'
+import type { GlProgram } from '𑁦/gl/program'
 
 
 type Chain = ReturnType<typeof createPostChain>

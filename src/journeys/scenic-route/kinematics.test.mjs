@@ -1,4 +1,4 @@
-import { CONFIG } from '@wjh/config/config'
+import { CONFIG } from '𑁦/config/config'
 import { describe, expect, test } from 'bun:test'
 import {
   BANK_GAIN,

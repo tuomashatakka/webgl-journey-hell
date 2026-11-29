@@ -1,8 +1,8 @@
 // The journey, declared once: its page and the bare harness both run this.
 
-import { staticUrl } from '@wjh/web/assetUrl'
+import { staticUrl } from '𑁦/web/assetUrl'
 import skybridgesEnv from '../../../assets/textures/skybridges-env.png'
-import { defineJourney, shaderRenderer } from '@wjh/journey/definition'
+import { defineJourney, shaderRenderer } from '𑁦/journey/definition'
 import { getSkybridgesMarks, getSkybridgesSectionName } from './kinematics'
 import { skybridgesFrag, skybridgesLastResort, skybridgesLighter, skybridgesPreviewFrag, skybridgesProbe } from './shader'
 import meta from './meta'

@@ -1,4 +1,4 @@
-import { valueNoise2 } from '@wjh/glsl/noise'
+import { valueNoise2 } from '𑁦/glsl/noise'
 
 
 export const waterSurfacesGlsl = `  // --- water ----------------------------------------------------------------

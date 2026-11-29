@@ -1,7 +1,7 @@
 // The one config file: every tunable, path, default and feature flag.
 //
 // Pure data, no imports, no side effects, so it can be read from anywhere:
-// the workspace packages, the React app, next.config.ts and the CLI tools.
+// the packages, the React app, next.config.ts and the CLI tools.
 //
 // The boundary. What lives here is anything a person might reasonably want to
 // turn: deployment paths, quality and frame-pacing budgets, input feel, timings
@@ -300,7 +300,7 @@ export const CONFIG = {
     /**
      * Renderer-string patterns (case-insensitive regular expressions) that cap
      * the device tier: a GPU named here is never trusted with more, whatever the
-     * CPU says. Unnamed GPUs keep the CPU's verdict. See @wjh/quality/gpu.
+     * CPU says. Unnamed GPUs keep the CPU's verdict. See 𑁦/quality/gpu.
      */
     gpu: {
 

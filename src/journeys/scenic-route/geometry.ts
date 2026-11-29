@@ -42,13 +42,13 @@
 // only on the sections that run on the ground — the fall, the throat and the
 // cave are elsewhere, and downtown is the plaza.
 
-import { VERTEX_FLOATS, createMeshBuilder } from '@wjh/geometry/meshBuilder'
-import type { MeshBuilder } from '@wjh/geometry/meshBuilder'
-import { hash2 } from '@wjh/math/rng'
+import { VERTEX_FLOATS, createMeshBuilder } from '𑁦/geometry/meshBuilder'
+import type { MeshBuilder } from '𑁦/geometry/meshBuilder'
+import { hash2 } from '𑁦/math/rng'
 import type { Route } from './course'
 import type { CutAt } from './cutting'
 import { tubeRadius, tubeWidth } from './maw'
-import { smoothstep } from '@wjh/math/scalar'
+import { smoothstep } from '𑁦/math/scalar'
 
 // --- the coastline -------------------------------------------------------------
 

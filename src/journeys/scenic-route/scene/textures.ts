@@ -1,5 +1,5 @@
 import type { Route } from '../course'
-import { createRenderTarget, sceneFormat } from '@wjh/gl/targets'
+import { createRenderTarget, sceneFormat } from '𑁦/gl/targets'
 
 import { SKY_W, SKY_H, BANK_TEX_W } from './shared'
 

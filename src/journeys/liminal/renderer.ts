@@ -9,13 +9,13 @@
 // anything else tries the full one and falls back to the light one if its
 // compiler will not take it, or if it took the GPU down last time.
 
-import { QUAD_VS_100, createFullscreenQuad } from '@wjh/gl/quad'
-import { createGlProgram } from '@wjh/gl/program'
-import { createRenderTarget, rgba8 } from '@wjh/gl/targets'
-import type { AnyGl } from '@wjh/gl/context'
-import type { RenderTarget } from '@wjh/gl/targets'
-import { firstThatLinks } from '@wjh/journey/definition'
-import type { JourneyRenderer } from '@wjh/journey/types'
+import { QUAD_VS_100, createFullscreenQuad } from '𑁦/gl/quad'
+import { createGlProgram } from '𑁦/gl/program'
+import { createRenderTarget, rgba8 } from '𑁦/gl/targets'
+import type { AnyGl } from '𑁦/gl/context'
+import type { RenderTarget } from '𑁦/gl/targets'
+import { firstThatLinks } from '𑁦/journey/definition'
+import type { JourneyRenderer } from '𑁦/journey/types'
 import { fsPost, fsScene } from './shaders'
 
 

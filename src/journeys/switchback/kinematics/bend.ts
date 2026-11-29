@@ -1,4 +1,4 @@
-import { mix } from '@wjh/math/scalar'
+import { mix } from '𑁦/math/scalar'
 import { gradeAt, yawAt } from './route'
 import { FIT_Z2 } from './constants'
 

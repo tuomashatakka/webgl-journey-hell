@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import type { JourneyDefinition } from '@wjh/journey/definition'
+import type { JourneyDefinition } from '𑁦/journey/definition'
 import { loadJourney } from '✦/journeys/load'
 
 

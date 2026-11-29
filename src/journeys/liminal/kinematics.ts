@@ -1,6 +1,6 @@
-import type { CustomUniforms } from '@wjh/gl/uniforms'
-import type { JourneyMarks, JourneySimulation } from '@wjh/journey/types'
-import { mix, smoothstep } from '@wjh/math/scalar'
+import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import { mix, smoothstep } from '𑁦/math/scalar'
 
 /** One traversal. The literals below predate this constant; it is not a rename. */
 const LIMINAL_LOOP_Z = 500

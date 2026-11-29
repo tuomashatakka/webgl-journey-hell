@@ -1,5 +1,4 @@
 import type { NextConfig } from 'next'
-import pkg from './package.json'
 import { CONFIG } from './src/packages/config/config'
 
 
@@ -10,9 +9,6 @@ const nextConfig: NextConfig = {
   env:               { NEXT_PUBLIC_BASE_PATH: basePath },
   output:            'export',
   reactStrictMode:   true,
-
-  // The workspace packages ship TypeScript source, not a build.
-  transpilePackages: Object.keys(pkg.dependencies).filter(name => name.startsWith('@wjh/')),
 
   // Dev-only overlay, and it sits in the bottom-left corner — which is exactly
   // where tools/shoot-posters.mjs and `journey.mjs shot --hud=0` are trying to

@@ -24,11 +24,11 @@
 // each point; rotated by the same bank it is the world normal, so shading stays
 // smooth without a second pass.
 
-import { zeros } from '@wjh/math/arrays'
+import { zeros } from '𑁦/math/arrays'
 import { newFrame } from './curve'
 import type { ClosedCurve, Frame } from './curve'
 import type { AttribSpec } from './meshBuilder'
-import { grownTo } from '@wjh/math/arrays'
+import { grownTo } from '𑁦/math/arrays'
 
 
 export const SWEEP_FLOATS = 16

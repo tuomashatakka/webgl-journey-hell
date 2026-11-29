@@ -1,8 +1,8 @@
-import { newFrame } from '@wjh/geometry/curve'
-import { createMeshBuilder, fracture } from '@wjh/geometry/meshBuilder'
-import type { MeshBuilder } from '@wjh/geometry/meshBuilder'
-import { mulberry32 } from '@wjh/math/rng'
-import type { ClosedCurve, Frame } from '@wjh/geometry/curve'
+import { newFrame } from '𑁦/geometry/curve'
+import { createMeshBuilder, fracture } from '𑁦/geometry/meshBuilder'
+import type { MeshBuilder } from '𑁦/geometry/meshBuilder'
+import { mulberry32 } from '𑁦/math/rng'
+import type { ClosedCurve, Frame } from '𑁦/geometry/curve'
 import { SurfaceKey } from './surfaces'
 import { Profile, refine } from './profiles'
 

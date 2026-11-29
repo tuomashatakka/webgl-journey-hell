@@ -1,7 +1,7 @@
-import { createPostChain } from '@wjh/gl/targets'
-import type { GlProgram } from '@wjh/gl/program'
-import type { RenderTarget } from '@wjh/gl/targets'
-import type { Mat4 } from '@wjh/math/mat4'
+import { createPostChain } from '𑁦/gl/targets'
+import type { GlProgram } from '𑁦/gl/program'
+import type { RenderTarget } from '𑁦/gl/targets'
+import type { Mat4 } from '𑁦/math/mat4'
 import { DIAL, SPEEDO, TACHO, needleAngle } from '../cockpit'
 
 import type { CockpitRig } from './rig'

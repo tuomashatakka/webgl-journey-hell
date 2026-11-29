@@ -2,7 +2,7 @@
 
 An index of WebGL shader **journeys**: ten raymarched or rasterized descents, each a route you ride through rooms that should not connect, with a CPU simulation under it, a synthesised soundtrack, a tape-deck transport, and a signal that eventually fails. No three.js, no 3D dependencies: every pixel is a hand-written GLSL program.
 
-Next.js (App Router, static export), React 19, TypeScript, bun workspaces.
+Next.js (App Router, static export), React 19, TypeScript, bun.
 
 | | |
 | --- | --- |
@@ -46,7 +46,7 @@ src/app/         Next routes, layout, icons, CSS (styles/)
 src/components/  React views
 src/hooks/       React hooks: every useState and useEffect lives here or in a provider
 src/journeys/    framework-free journey content, one folder per journey + catalog (metadata) and load (code by slug)
-src/packages/    bun workspaces, framework-free, never import react or next
+src/packages/    framework-free packages, one folder per concern, imported as 𑁦/<pkg>/<module>; never import react or next
 assets/          posters, screenshots, textures, archive: every image in the repo
 docs/            architecture, design system, tooling, runtime, per-journey specs
 tools/           CLI: journey.mjs, shoot-posters.mjs, shoot-ui.mjs, shoot-gifs.mjs, gif.mjs, chromium.mjs, verify-geometry.ts, harness/

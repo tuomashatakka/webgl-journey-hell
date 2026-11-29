@@ -2,7 +2,7 @@
 // into a picture the way a camera would: exposure, motion blur over the
 // shutter, the lens, ACES, the print and the sensor.
 
-import { ACES } from '@wjh/glsl/color'
+import { ACES } from '𑁦/glsl/color'
 import { HEAD } from './shaders'
 
 

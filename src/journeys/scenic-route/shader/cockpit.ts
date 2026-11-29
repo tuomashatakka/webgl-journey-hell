@@ -1,4 +1,4 @@
-import { ACES } from '@wjh/glsl/color'
+import { ACES } from '𑁦/glsl/color'
 import { brdfChunk, lightingChunk, noiseChunk, skyLookupChunk } from './chunks'
 
 // ---------------------------------------------------------------------------

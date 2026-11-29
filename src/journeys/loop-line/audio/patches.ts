@@ -1,7 +1,7 @@
 // The loop line's audio data: the joint constants, one room tone per bay, and
 // the syllable pattern of each bay's announcement.
 
-import type { RoomTone } from '@wjh/audio/room'
+import type { RoomTone } from '𑁦/audio/room'
 
 
 /** Rail length in metres — joint impacts fire every JOINT_PITCH of travel. */

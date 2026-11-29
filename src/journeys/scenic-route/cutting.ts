@@ -18,9 +18,9 @@
 // the top where the land is (shader/cutting.ts), so a banked lap 3 does not
 // tilt a wall out of the ground.
 
-import { finishSweep, sweepProfile } from '@wjh/geometry/sweep'
-import type { ProfilePoint, SweepArrays } from '@wjh/geometry/sweep'
-import { smoothstep } from '@wjh/math/scalar'
+import { finishSweep, sweepProfile } from '𑁦/geometry/sweep'
+import type { ProfilePoint, SweepArrays } from '𑁦/geometry/sweep'
+import { smoothstep } from '𑁦/math/scalar'
 import type { Route } from './course'
 
 /** (metres past the incline's start, face height) knots, eased knot to knot. */

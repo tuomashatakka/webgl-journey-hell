@@ -12,18 +12,18 @@
 // sitting behind the camera. The current act's sky and the next act's are both
 // bound, because the next act is visible through the portal at the far seam.
 
-import { scalar } from '@wjh/gl/uniforms'
-import type { JourneyRenderer } from '@wjh/journey/types'
-import { QUAD_VS_300, createFullscreenQuad } from '@wjh/gl/quad'
-import { createGlProgram } from '@wjh/gl/program'
-import { createRenderTarget, sceneFormat } from '@wjh/gl/targets'
-import type { RenderTarget } from '@wjh/gl/targets'
-import { createMaterialArrays, createSkyTexture } from '@wjh/delta/gl'
-import type { SkyTexture } from '@wjh/delta/gl'
-import { skyAsset, sunDirection } from '@wjh/delta/manifest'
+import { scalar } from '𑁦/gl/uniforms'
+import type { JourneyRenderer } from '𑁦/journey/types'
+import { QUAD_VS_300, createFullscreenQuad } from '𑁦/gl/quad'
+import { createGlProgram } from '𑁦/gl/program'
+import { createRenderTarget, sceneFormat } from '𑁦/gl/targets'
+import type { RenderTarget } from '𑁦/gl/targets'
+import { createMaterialArrays, createSkyTexture } from '𑁦/delta/gl'
+import type { SkyTexture } from '𑁦/delta/gl'
+import { skyAsset, sunDirection } from '𑁦/delta/manifest'
 import { fsPost, fsScene } from './shaders'
 import { PURGATORY_LENGTH, SEAM_HALF, STAIRWELL_SECTIONS } from './kinematics'
-import { smoothstep } from '@wjh/math/scalar'
+import { smoothstep } from '𑁦/math/scalar'
 
 /** Index 6 is purgatory. */
 const ACTS: ActLight[] = [

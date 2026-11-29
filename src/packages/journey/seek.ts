@@ -1,4 +1,4 @@
-import { CONFIG } from '@wjh/config/config'
+import { CONFIG } from '𑁦/config/config'
 
 // Replaying a journey to an instant.
 

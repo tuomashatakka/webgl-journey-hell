@@ -42,8 +42,8 @@
 // (sun inscattering and extinction kept separate). Soft shadows are iq's
 // penumbra estimate along the shadow ray.
 
-import { ACES } from '@wjh/glsl/color'
-import { HASH12 } from '@wjh/glsl/hash'
+import { ACES } from '𑁦/glsl/color'
+import { HASH12 } from '𑁦/glsl/hash'
 import { foundationGlsl } from './glsl/foundation'
 import { shapeGlsl } from './glsl/shape'
 import { actsGlsl } from './glsl/acts'

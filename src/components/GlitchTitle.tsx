@@ -8,7 +8,7 @@
 // a pause may stretch it), and it unmounts itself — completely, not faded to a
 // ghost — when it is done.
 
-import type { GlitchTitleOptions } from '@wjh/web/glitchTitle'
+import type { GlitchTitleOptions } from '𑁦/web/glitchTitle'
 import { useGlitchTitle, useHeadingFontScale } from '✦/hooks/use-glitch-title'
 
 

@@ -4,7 +4,7 @@
 // the city goes. Nine sections, each its own place. See
 // docs/journeys/skybridges.md for the full design.
 //
-// Single-pass raymarch via @wjh/gl/shaderQuad. WebGL 1.0 / GLSL ES 1.00 — no
+// Single-pass raymarch via 𑁦/gl/shaderQuad. WebGL 1.0 / GLSL ES 1.00 — no
 // bitwise ops, constant loop bounds only, no dynamic array indexing. Uniforms:
 // iResolution, iTime, uPointer, uHeavy (the view carries on through glass),
 // uEnv (equirect env), uEnvLoaded.

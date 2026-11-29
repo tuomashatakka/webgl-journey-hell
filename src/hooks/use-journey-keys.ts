@@ -1,14 +1,14 @@
 import { useEffect } from 'react'
-import { isKeyCaptured } from '@wjh/web/keyboard'
-import { bindingFor, isLookKey, lookDirection } from '@wjh/web/keymap'
-import type { KeyBinding } from '@wjh/web/keymap'
+import { isKeyCaptured } from '𑁦/web/keyboard'
+import { bindingFor, isLookKey, lookDirection } from '𑁦/web/keymap'
+import type { KeyBinding } from '𑁦/web/keymap'
 import type { JourneyRuntime } from '✦/hooks/use-journey-runtime'
 import { useSettings } from '✦/components/SettingsProvider'
 
 
 /**
  * The journey's keyboard, bound on window (the map is CONFIG.keys, the meaning
- * of a press is @wjh/web/keymap). Keys that belong to a field, a slider or an
+ * of a press is 𑁦/web/keymap). Keys that belong to a field, a slider or an
  * open dialog are left alone; every key handled here is preventDefault-ed.
  * Space acts on keydown and is swallowed on keyup, so a focused button does not
  * also read the press as a click.

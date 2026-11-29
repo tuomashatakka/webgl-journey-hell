@@ -1,7 +1,7 @@
 // GLSL ES 3.00 for the stillwater service: one shared chunk for the warp, the
 // fog, the light and the rooms, and a program per kind of thing drawn.
 
-import { MATERIAL_GLSL, SKY_GLSL, SURFACE_GLSL } from '@wjh/delta/glsl'
+import { MATERIAL_GLSL, SKY_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
 import { FLUME, SECTION } from './route'
 import { BREAKWATER } from './breakwater'
 import { ROOM_COUNT } from './rooms'

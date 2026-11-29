@@ -1,6 +1,6 @@
 'use client'
 
-// React wrapper around @wjh/web/panControl — pointer + gyroscope view panning with
+// React wrapper around 𑁦/web/panControl — pointer + gyroscope view panning with
 // jump tweening. Every journey drives `uPointer` from this, so the input feel
 // (and the iOS orientation-permission dance) lives in exactly one place.
 //
@@ -10,8 +10,8 @@
 //   gl.uniform2f(loc, pointerRef.current.x, pointerRef.current.y)
 
 import { useCallback, useEffect, useRef } from 'react'
-import { createPanControl } from '@wjh/web/panControl'
-import type { PanControl, PanControlOptions, PanVector } from '@wjh/web/panControl'
+import { createPanControl } from '𑁦/web/panControl'
+import type { PanControl, PanControlOptions, PanVector } from '𑁦/web/panControl'
 
 
 interface PanControlHandle {

@@ -31,7 +31,7 @@ export interface QualityHints {
   /** Edge of a shadow map, in texels: a 2048² depth texture rendered every frame is a desktop's. */
   shadowMap: number;
 
-  /** Edge one Δ material layer is uploaded at (@wjh/delta/gl): half the strip's on a phone. */
+  /** Edge one Δ material layer is uploaded at (𑁦/delta/gl): half the strip's on a phone. */
   materialSize: number;
 }
 
@@ -48,7 +48,7 @@ export interface FrameUniforms {
   heavy: number;
 
   /**
-   * 0..1, the quality ladder below the resolution floor (@wjh/quality/governor):
+   * 0..1, the quality ladder below the resolution floor (𑁦/quality/governor):
    * 1 is everything, lower spends less on step budgets, shadows, reflections
    * and volumetrics. Uploaded as `uLod`. 1 under `?t=` unless `?lod=` says.
    */

@@ -5,7 +5,7 @@
 // Adding a journey = a folder with journey.ts and meta.ts, one line here, one
 // line in ./load, a poster and a spec (docs/adding-a-journey.md).
 
-import type { JourneyMeta } from '@wjh/journey/definition'
+import type { JourneyMeta } from '𑁦/journey/definition'
 import liminal from './liminal/meta'
 import switchback from './switchback/meta'
 import natatorium from './natatorium/meta'

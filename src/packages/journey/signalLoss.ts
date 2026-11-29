@@ -14,8 +14,8 @@
 // The seconds themselves are counted inside each journey's own `step`, and
 // arrive here through JourneyMarks.signalAge.
 
-import { CONFIG } from '@wjh/config/config'
-import { smootherstep } from '@wjh/math/scalar'
+import { CONFIG } from '𑁦/config/config'
+import { smootherstep } from '𑁦/math/scalar'
 
 
 export interface SignalLoss {

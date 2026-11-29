@@ -71,7 +71,7 @@
 //   uSun     (sun direction in the track's frame, intensity)
 //   uUp      (world up in the track's frame, sky of the current room)
 
-import { HASH21 } from '@wjh/glsl/hash'
+import { HASH21 } from '𑁦/glsl/hash'
 import { foundationGlsl } from './glsl/foundation'
 import { roomsGlsl } from './glsl/rooms'
 import { sceneGlsl } from './glsl/scene'

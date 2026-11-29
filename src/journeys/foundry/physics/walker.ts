@@ -1,4 +1,4 @@
-import { smoothstep } from '@wjh/math/scalar'
+import { smoothstep } from '𑁦/math/scalar'
 import { FoundryState } from './types'
 import { EYE_HEIGHT, G, LANDING_Y, MODE_WALK } from './constants'
 import { LAP_ARC, RoutePoint, SPAN_TILES, TILE_HALF, cycDelta, cyclic, decayFor, routeAt, tileArc, tileX, tileZ } from './route'

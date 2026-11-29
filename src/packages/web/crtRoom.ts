@@ -10,21 +10,21 @@
 // The HTML laid over the tube face is placed with screenRect(), which
 // projects the face with the same camera the shader uses.
 
-import { CONFIG } from '@wjh/config/config'
+import { CONFIG } from '𑁦/config/config'
 
-import { clamp01, smoothstep } from '@wjh/math/scalar'
+import { clamp01, smoothstep } from '𑁦/math/scalar'
 
-import { createGlProgram } from '@wjh/gl/program'
+import { createGlProgram } from '𑁦/gl/program'
 
-import type { GlProgram } from '@wjh/gl/program'
+import type { GlProgram } from '𑁦/gl/program'
 
-import { QUAD_VS_100, createFullscreenQuad } from '@wjh/gl/quad'
+import { QUAD_VS_100, createFullscreenQuad } from '𑁦/gl/quad'
 
-import type { FullscreenQuad } from '@wjh/gl/quad'
+import type { FullscreenQuad } from '𑁦/gl/quad'
 
-import { createRenderTarget, rgba8 } from '@wjh/gl/targets'
+import { createRenderTarget, rgba8 } from '𑁦/gl/targets'
 
-import type { RenderTarget } from '@wjh/gl/targets'
+import type { RenderTarget } from '𑁦/gl/targets'
 
 import { ROOM_FRAG } from './crtRoomShader'
 

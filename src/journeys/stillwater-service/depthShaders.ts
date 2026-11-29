@@ -5,7 +5,7 @@
 // and multiplied into the resolved scene; the film reads the same depth for
 // its motion blur.
 
-import { MATERIAL_GLSL, SURFACE_GLSL } from '@wjh/delta/glsl'
+import { MATERIAL_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
 import { SECTION } from './route'
 import { HEAD, LIGHT } from './shaders'
 

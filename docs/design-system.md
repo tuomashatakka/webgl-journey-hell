@@ -11,7 +11,7 @@ Small on purpose: tokens, a handful of rules, and the tooling that enforces them
 | No barrel files: no `index.ts`, no `export *`; import from the defining module | convention; `grep -rn "export \*" src` is the check |
 | `src/packages/**` never imports react, react-dom or next | convention; `grep -rnE "from '(react\|next)" src/packages` is the check |
 | One config file: tunables go in `CONFIG`, content stays beside its owner | convention; boundary stated in `config.ts` |
-| Package modules are addressed as `@wjh/<pkg>/<module>`, app code as `✦/<path>` | `tsconfig` paths, workspace `exports` |
+| Package modules are addressed as `𑁦/<pkg>/<module>`, app code as `✦/<path>` | `tsconfig` paths (`𑁦/*`, `✦/*`) |
 | Shaders and simulations that matter have a probe baseline | `tools/journey.mjs probe --bare --json` diffed byte for byte |
 | Journey modules over about 600 lines are split by concern | convention |
 

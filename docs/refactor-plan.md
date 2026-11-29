@@ -12,9 +12,9 @@ Decisions taken: snapshot seeks may re-baseline `?t=` once; post constants are u
 
 * Phase 0: held-page probes (`__harnessSeek`, ~13× faster), committed probe baselines with `probe --check/--update`, `tools/shader-digest.ts` with `baselines/shaders.json`, the contract test over all ten journeys (nothing excused), `?tier=` and `?lod=`.
 * One interface: `meta.ts` per journey carried by the definition, `src/journeys/catalog.ts` and `load.ts` (each journey its own chunk), one `src/app/journeys/[slug]/page.tsx`; the lite-build chain generic (`firstThatLinks`, liminal on it); every frame carries pointer, heavy, lod and quality on every path; marks in range everywhere, the orchard terminal, the switchback's speed in `detail()`.
-* The broadcast: `/broadcast` and channel 00 on the index; `@wjh/journey/tuneIn`; the offer, the seam, the carried sound (`docs/runtime.md`). One programme on the canvas at a time; the next one's code and simulation are prefetched while the offer is up.
-* Performance: GPU-name tiering (`@wjh/quality/gpu`), lite builds on any tier-0 GPU, a 30 fps default at tier 0, `powerPreference`; programs compiled side by side (`createProgramSet`, `KHR_parallel_shader_compile`); the quality ladder below the resolution floor (`lod`, `@wjh/glsl/lod`) in every raymarcher; liminal's post skipping zero-strength taps; shadow maps sized by tier.
-* Shaders: `@wjh/glsl/post` (one luma, vignette, white point and grain, used by the four single-pass journeys), `@wjh/glsl/march` (normal and AO generators, byte for byte at five sites).
+* The broadcast: `/broadcast` and channel 00 on the index; `𑁦/journey/tuneIn`; the offer, the seam, the carried sound (`docs/runtime.md`). One programme on the canvas at a time; the next one's code and simulation are prefetched while the offer is up.
+* Performance: GPU-name tiering (`𑁦/quality/gpu`), lite builds on any tier-0 GPU, a 30 fps default at tier 0, `powerPreference`; programs compiled side by side (`createProgramSet`, `KHR_parallel_shader_compile`); the quality ladder below the resolution floor (`lod`, `𑁦/glsl/lod`) in every raymarcher; liminal's post skipping zero-strength taps; shadow maps sized by tier.
+* Shaders: `𑁦/glsl/post` (one luma, vignette, white point and grain, used by the four single-pass journeys), `𑁦/glsl/march` (normal and AO generators, byte for byte at five sites).
 * Fixes from section 1: all but #9 (the foundry's unread `uHeavy` and its substep cap).
 * Tooling: CI builds, runs the geometry invariants and compiles every journey as a tier-0 device; the archive's GIFs are LFS objects.
 
@@ -25,7 +25,7 @@ Decisions taken: snapshot seeks may re-baseline `?t=` once; post constants are u
 | area | lines | note |
 | --- | ---: | --- |
 | `src/journeys/` (10 journeys) | ~44,100 | ~22,300 of them GLSL in template literals |
-| `src/packages/` (10 packages) | ~9,400 | the engine; `@wjh/glsl` is only 155 lines |
+| `src/packages/` (10 packages) | ~9,400 | the engine; `𑁦/glsl` is only 155 lines |
 | `src/app`, `src/components`, `src/hooks`, `tools/` | ~5,800 | |
 
 By journey: scenic-route 8.8k, loop-line 6.3k, switchback 5.5k, foundry 4.5k, natatorium 4.3k, liminal 3.2k, stillwater 3.2k, stairwell 3.1k, hollow-orchard 2.8k, skybridges 2.5k.
@@ -97,7 +97,7 @@ Three ending kinds, three motion kinds, three renderer shapes. That is small eno
 ### The manifest (sketch)
 
 ```ts
-// @wjh/journey/manifest
+// 𑁦/journey/manifest
 
 export interface JourneyMeta {      // src/journeys/<slug>/meta.ts: light; the index imports only these
   slug:     string;
@@ -207,10 +207,10 @@ An adapter, `fromLegacy(definition)`, lets the engine run both shapes, so journe
 
 A `.glsl` loader with `#include` would be needed in four places (Next/Turbopack, the bun harness, `bun test`, Node type stripping in `tools/`), tsc and knip would lose sight of the imports, and "GLSL constants mirror their TS source" needs TS anyway. Keep the strings; add structure to them.
 
-### `@wjh/glsl`, grown from 4 modules to 10
+### `𑁦/glsl`, grown from 4 modules to 10
 
 ```ts
-// @wjh/glsl/chunk
+// 𑁦/glsl/chunk
 export type Dialect = 'any' | '300'
 
 export interface Chunk {
@@ -223,7 +223,7 @@ export interface Chunk {
 
 export function chunk (id: string, source: string, deps?: readonly Chunk[], dialect?: Dialect): Chunk
 
-// @wjh/glsl/program
+// 𑁦/glsl/program
 export interface ProgramSpec {
   dialect:   '100' | '300';
   stage:     'vertex' | 'fragment';
@@ -243,21 +243,21 @@ export function builds (base: Omit<ProgramSpec, 'defines'>, ladder: readonly Pro
 * **Dialect shim.** `'300'` emits `#version 300 es`, precision, the defines, `out vec4 fragColor`. `'100'` maps `fragColor`, `texture` and `in`/`out` with defines. Previews stop hand-writing their header (`uniform vec2 iResolution` is declared in 19 files, `precision highp float` appears 54 times).
 * **One mechanism for lite builds.** `builds()` replaces the skybridges ladder and its `.replace('#define NO_BLAST', …)` surgery (`skybridges/shader.ts:26-100`), liminal's `#define LITE` prefix (`liminal/renderer.ts:21`), foundry's hand-placed defines after `#version` (`foundry/shader.ts:78-83`) and the regex that cuts varyings out of loop-line's `FRAG_COMMON` (`loop-line/shader/world.ts:299`). Emitting each define as `\n#define K V` reproduces every current skybridges string byte for byte (checked).
 * **Kits, as generators** (ES 1.00 has no function pointers, so they take the map function's name, as `noise.ts`'s `valueNoise2('hash21')` already does):
-  * `@wjh/glsl/march`: `normalTetra({ map, eps })`, `normalLoop` (the driver-safe form skybridges needs), `occlusion({ map, taps, h0, dh, decay, gain })`, `softShadow({ map, steps, k })`, `march({ map, steps, t0, eps: [ a, b ], k, tMax, onStep, rescue })`. The eight march loops share one skeleton and differ in every parameter (step counts 80–120, epsilons fixed or cone, step factors 0.48–0.95, three different out-of-steps rescues); `onStep` carries foundry's steam and liminal's god rays.
-  * `@wjh/glsl/camera`: `cameraRay({ yaw, pitch, roll, focal, handed })`. The forward-vector line is written seven times under two conventions (`cross(Y, fwd)` with `+uPointer.x` in switchback, foundry, skybridges; `cross(fwd, Y)` with `-uPointer.x` in hollow-orchard, natatorium). The kit encodes the convention once, as a parameter.
-  * `@wjh/glsl/post`: `grain(salt, amp)`, `vignette(kind)`, `reinhardWhite(W)`, `gamma`, `ldrEncode`/`ldrDecode` as one pair (loop-line and the stairwell encode and decode in separate files with nothing tying them together), `pointScatter` (the in-scatter integral, three copies with three clamps).
-  * `@wjh/glsl/evals`: `EVAL_TICK`, an empty statement unless `#define WJH_EVALS`; with it, scene evaluations per pixel come out as R·256+G. This makes the count `docs/tooling.md` recommends a first-class probe mode instead of a hand edit nobody commits.
+  * `𑁦/glsl/march`: `normalTetra({ map, eps })`, `normalLoop` (the driver-safe form skybridges needs), `occlusion({ map, taps, h0, dh, decay, gain })`, `softShadow({ map, steps, k })`, `march({ map, steps, t0, eps: [ a, b ], k, tMax, onStep, rescue })`. The eight march loops share one skeleton and differ in every parameter (step counts 80–120, epsilons fixed or cone, step factors 0.48–0.95, three different out-of-steps rescues); `onStep` carries foundry's steam and liminal's god rays.
+  * `𑁦/glsl/camera`: `cameraRay({ yaw, pitch, roll, focal, handed })`. The forward-vector line is written seven times under two conventions (`cross(Y, fwd)` with `+uPointer.x` in switchback, foundry, skybridges; `cross(fwd, Y)` with `-uPointer.x` in hollow-orchard, natatorium). The kit encodes the convention once, as a parameter.
+  * `𑁦/glsl/post`: `grain(salt, amp)`, `vignette(kind)`, `reinhardWhite(W)`, `gamma`, `ldrEncode`/`ldrDecode` as one pair (loop-line and the stairwell encode and decode in separate files with nothing tying them together), `pointScatter` (the in-scatter integral, three copies with three clamps).
+  * `𑁦/glsl/evals`: `EVAL_TICK`, an empty statement unless `#define WJH_EVALS`; with it, scene evaluations per pixel come out as R·256+G. This makes the count `docs/tooling.md` recommends a first-class probe mode instead of a hand edit nobody commits.
 * **Proven on real code.** `normalTetra` and `occlusion` regenerate natatorium's `calcNormal`/`calcAO`, hollow-orchard's `calcNormal`/`calcAO` and switchback's `calcAO` byte for byte. Five functions become two generators with every md5 unchanged.
 
 ### The scene kit, for the three rasterized journeys (and the two pass renderers)
 
-All in existing packages: `createProgramSet(gl, specs)` in `@wjh/gl/program` (all-or-nothing, disposes on failure; fixes §1 #3), `createCamera()` in `@wjh/math/camera` (perspective → lookAt → multiply → invert, four copies), `runBloom` and `bindComposite` beside `createPostChain` in `@wjh/gl/targets`, `QUAD_UV_VS_300` in `@wjh/gl/quad` (three byte-identical copies), `createSweepMesh` in `@wjh/gl/mesh` (seven call sites), `materials.bindSamplers()` on Δ's material arrays (six sites), `sphereVisible()` for culling (two), and `createPassChain` in `@wjh/gl/passes` for liminal, stairwell and foundry (compile, target re-creation on resize, final draw).
+All in existing packages: `createProgramSet(gl, specs)` in `𑁦/gl/program` (all-or-nothing, disposes on failure; fixes §1 #3), `createCamera()` in `𑁦/math/camera` (perspective → lookAt → multiply → invert, four copies), `runBloom` and `bindComposite` beside `createPostChain` in `𑁦/gl/targets`, `QUAD_UV_VS_300` in `𑁦/gl/quad` (three byte-identical copies), `createSweepMesh` in `𑁦/gl/mesh` (seven call sites), `materials.bindSamplers()` on Δ's material arrays (six sites), `sphereVisible()` for culling (two), and `createPassChain` in `𑁦/gl/passes` for liminal, stairwell and foundry (compile, target re-creation on resize, final draw).
 
 ### Staging, by what has to stay identical
 
 | stage | what | gate |
 | --- | --- | --- |
-| S1 | `@wjh/glsl` constants become chunks; define emitter; `normalTetra`/`occlusion` at the five proven sites; uniform schema with an indent option | raw md5 of every program unchanged |
+| S1 | `𑁦/glsl` constants become chunks; define emitter; `normalTetra`/`occlusion` at the five proven sites; uniform schema with an indent option | raw md5 of every program unchanged |
 | S2 | `stairwell/shaders.ts:163` becomes `valueNoise2('hash12')`; crtRoom uses the shared `SD_BOX`/`SD_ROUND_BOX`; `QUAD_UV_VS_300` | normalised md5 unchanged |
 | S3 | renames (`stainNoise`, `vnoise2`, `rot2`, stillwater's `hash12`); every program assembled through `program()`; Δ's `SURFACE_GLSL` split into one chunk per function, which drops the ~1,725 dead lines | md5 changes, pixels do not: probe byte-identical, `glsl` on every build |
 | S4 | march, camera and post kits, with today's constants as parameters | probe byte-identical |
@@ -271,21 +271,21 @@ Ranked by payoff against risk. Lines are net of the new shared code.
 
 | # | similarity | copies | home | lines | gate |
 | --- | --- | ---: | --- | ---: | --- |
-| 1 | all-or-nothing program sets | 3 | `@wjh/gl/program` `createProgramSet` | ~60 | probe, `glsl` |
+| 1 | all-or-nothing program sets | 3 | `𑁦/gl/program` `createProgramSet` | ~60 | probe, `glsl` |
 | 2 | repeating audio timers (two dead, §1 #2) and epsilon-guarded `ramp` | 9 + 5 | `JourneyAudio.every()`, `.glide()` | ~110 | listen |
-| 3 | rail-joint odometer (one broken, §1 #1) | 3 | `@wjh/audio/engine` `createOdometer` | ~20 | listen |
-| 4 | filter / LFO / oscillator wiring (~33 filters, 12 LFOs) | 8 files | `@wjh/audio/nodes` (promote loop-line's local helpers) | ~150 | listen |
-| 5 | section-table lookup and cumulative starts | 9 + 4 | `@wjh/math/segments`, wrapped by `Track` | ~90 | probe all ten, contract test |
-| 6 | `signalAge` counters and marks builders | 8 + 10 | `EndingClock`, `marksFrom` in `@wjh/journey/track` | ~130 | probe across each ending |
+| 3 | rail-joint odometer (one broken, §1 #1) | 3 | `𑁦/audio/engine` `createOdometer` | ~20 | listen |
+| 4 | filter / LFO / oscillator wiring (~33 filters, 12 LFOs) | 8 files | `𑁦/audio/nodes` (promote loop-line's local helpers) | ~150 | listen |
+| 5 | section-table lookup and cumulative starts | 9 + 4 | `𑁦/math/segments`, wrapped by `Track` | ~90 | probe all ten, contract test |
+| 6 | `signalAge` counters and marks builders | 8 + 10 | `EndingClock`, `marksFrom` in `𑁦/journey/track` | ~130 | probe across each ending |
 | 7 | labels parsed back by regex | 1 parser, 10 producers | structured `SectionLabel` | ~50 | probe (labels identical except switchback) |
 | 8 | scene kit: camera, sampler binding, loads, culling, composite | 4 + 6 + 5 + 2 + 3 | §4 | ~110 | probe on 5 journeys |
 | 9 | closed-curve ride (step cap, lap wrap, lap band, km/h, marks) | 2 near-identical | `createCurveRide` | ~70 | probe across the ending |
-| 10 | march / normal / AO / shadow | 8 / 8 / 6 / 3 | `@wjh/glsl/march` | ~200 GLSL | md5 then probe |
-| 11 | camera basis | 7 | `@wjh/glsl/camera` | ~60 GLSL | probe |
-| 12 | folded post (vignette, soft bloom, Reinhard, grain, gamma) | 4 journeys, 17 grains | `@wjh/glsl/post` | ~120 GLSL | probe (S4), posters (S5) |
-| 13 | bloom pyramids over the same targets | 4 | `@wjh/gl/targets` | ~80 | probe |
-| 14 | CRT interference post: the stairwell's is a copy of liminal's | 2 | `@wjh/glsl/post` | ~35 GLSL | probe |
-| 15 | exponential approach, small vector maths, nearest arc length | 6 + ~10 + 2 | `@wjh/math/scalar` `approach`, `@wjh/math/vec3`, `curve.nearestDistance` | ~60 | probe |
+| 10 | march / normal / AO / shadow | 8 / 8 / 6 / 3 | `𑁦/glsl/march` | ~200 GLSL | md5 then probe |
+| 11 | camera basis | 7 | `𑁦/glsl/camera` | ~60 GLSL | probe |
+| 12 | folded post (vignette, soft bloom, Reinhard, grain, gamma) | 4 journeys, 17 grains | `𑁦/glsl/post` | ~120 GLSL | probe (S4), posters (S5) |
+| 13 | bloom pyramids over the same targets | 4 | `𑁦/gl/targets` | ~80 | probe |
+| 14 | CRT interference post: the stairwell's is a copy of liminal's | 2 | `𑁦/glsl/post` | ~35 GLSL | probe |
+| 15 | exponential approach, small vector maths, nearest arc length | 6 + ~10 + 2 | `𑁦/math/scalar` `approach`, `𑁦/math/vec3`, `curve.nearestDistance` | ~60 | probe |
 
 Roughly 1,200 TypeScript lines and 800 GLSL lines, plus the ~1,725 dead GLSL lines S3 drops.
 
@@ -297,15 +297,15 @@ Ranked by payoff over effort. The first three are partly in Phase 0.
 
 1. **Held-page seeks** (S). One page per run, `__harnessFrame(t)` per instant: ~13× faster probe, scan, film and contact.
 2. **Committed baselines and `probe --check`** (M). Row diffs instead of `cmp`'s "differ"; merge-base against HEAD in CI.
-3. **One CLI, `wjh`** (M). `tools/wjh/` under bun: one `util.parseArgs` parser (there are five today, `journey.mjs:140`, `shoot-gifs.mjs:54`, `shoot-posters.mjs:213`, `serve.mjs:171`, `delta/build.mjs:42`), one `launch({ gl, mobile })` (five launch sites; `mobile` sets Playwright's `isMobile` and reaches the phone builds), one URL builder (three env names for one base URL), one ready-wait, one pixel reader, slugs validated against the definitions, `--bare` the default. Under bun the tools can import `@wjh/*` directly instead of relative `.ts` paths. `package.json` scripts for it; `journey.mjs` stays as a thin shim for one release because the docs quote it.
+3. **One CLI, `wjh`** (M). `tools/wjh/` under bun: one `util.parseArgs` parser (there are five today, `journey.mjs:140`, `shoot-gifs.mjs:54`, `shoot-posters.mjs:213`, `serve.mjs:171`, `delta/build.mjs:42`), one `launch({ gl, mobile })` (five launch sites; `mobile` sets Playwright's `isMobile` and reaches the phone builds), one URL builder (three env names for one base URL), one ready-wait, one pixel reader, slugs validated against the definitions, `--bare` the default. Under bun the tools can import `𑁦/*` directly instead of relative `.ts` paths. `package.json` scripts for it; `journey.mjs` stays as a thin shim for one release because the docs quote it.
 4. **GLSL dump, lint and breadth compile** (M). `wjh glsl dump` captures every source a page compiles (patch `shaderSource` in an init script), every build included. `wjh glsl lint`, in `bun run check`: `pow(` with an unguarded first argument unless annotated `/* pow-ok: reason */` (61 of 137 sites are not syntactically guarded), a backtick on a GLSL comment line found in the TS source so the message points at the right line, preview shaders reading anything but `iTime`/`iResolution`/`uPointer`, `#version` not first. `glslangValidator` on every dumped build (milliseconds each, against 8–27 s of SwiftShader compile) so lite, diag and preview builds are compiled in CI at all; the browser `glsl` gate stays for what ANGLE enforces. Compile errors mapped from the assembled line back to a TS file and line.
 5. **Shader stats and budgets** (S–M). Bytes, lines, loops, call sites of `map` per program, time to first frame; `perf/budgets.json` in CI (for example: more than N `map` call sites requires a light build).
 6. **Scene evaluations per pixel as a probe mode** (M). `wjh probe --evals`: mean, p95, max per instant and a heatmap. The perf signal that is the same on every machine.
 7. **Route and timeline inspector** (M). `wjh sweep <slug>` steps the simulation headless (all ten run 120 s in under a second) and plots every uniform and the marks with section bands; journeys declare continuity per channel (`{ uCam: 'C1', uSection: 'step' }`) and `continuity.test.mjs` applies the 2 cm `|df|/ds` rule from `gotchas.md` to all of them.
 8. **Harness dev mode** (M–L). `serve.mjs --dev`: file watch, hot-swap of the renderer in the same context keeping `t` when only shaders changed (a deterministic re-seek when the simulation changed), a vanilla-DOM panel with a scrubber, section and lap jumps, uniform sliders (`?u.name=` already exists in the harness), `?def.NAME=` define overrides, heavy/build/tier/size toggles, the evals heatmap, and "copy repro" (the URL and the matching `wjh shot`).
-9. **Lint teeth** (S). The rules `docs/design-system.md` lists as conventions: `no-restricted-imports` for react, next and `✦/*` in packages; `useState`/`useEffect` in components (three files hold `useState` today: `AssetBrowser.tsx:42`, `JourneyDebugPanel.tsx:51`, `SettingsButton.tsx:17`); `ExportAllDeclaration`; `Math.random`/`Date.now`/`performance.now` in simulation files; stylelint against hex outside `base.css` (40 today); `wjh check-workspace` for package `exports` and the root dependency list.
+9. **Lint teeth** (S). The rules `docs/design-system.md` lists as conventions: `no-restricted-imports` for react, next and `✦/*` in packages; `useState`/`useEffect` in components (three files hold `useState` today: `AssetBrowser.tsx:42`, `JourneyDebugPanel.tsx:51`, `SettingsButton.tsx:17`); `ExportAllDeclaration`; `Math.random`/`Date.now`/`performance.now` in simulation files; stylelint against hex outside `base.css` (40 today); a check that every `𑁦/` import names a module that exists (no barrels).
 10. **Journey consistency test, then `wjh new`** (S + M). Adding a journey touches seven places; a test that every journey folder has all seven catches drift with no codegen. The scaffold comes after the manifest (§3) has shrunk the seven to three.
-11. **Pre-commit hook and `wjh doctor`** (S). Static gates only, under 15 s. The doctor checks Node, a full Chromium rather than the headless shell, `public/` and `package-lock.json` absent, every `@wjh/*` dependency present, and untracked files matching paths deleted in history: the signature of the AI Studio sync resurrecting files.
+11. **Pre-commit hook and `wjh doctor`** (S). Static gates only, under 15 s. The doctor checks Node, a full Chromium rather than the headless shell, `public/` and `package-lock.json` absent, every `𑁦/*` dependency present, and untracked files matching paths deleted in history: the signature of the AI Studio sync resurrecting files.
 12. **CI hygiene** (S). Build, `verify-geometry.ts`, a `glsl --mobile` pass, the glslang job, bun and Playwright caches, Playwright's pinned Chromium instead of the runner's, a matrix instead of the shell loop, aligned action versions.
 13. **Perf lab** (M). A harness route `/__perf` run on real devices: every journey at fixed sizes at every section's instant, ms per frame from `EXT_disjoint_timer_query_webgl2` where available, evals per pixel, a JSON to commit as `perf/devices/<gpu>.json`.
 14. **Film diff and the archive** (S). `shoot-gifs` also writes the 48×48 plates before quantisation; `wjh film-diff` says which time ranges changed between two archives, which gives the archive commit something factual to say. The archive is 396 MB of GIFs in a 242 MB `.git`; it wants LFS or a size budget (a decision, not a refactor).
@@ -393,7 +393,7 @@ Natatorium into stillwater is the strongest seam (stillwater's tiled sea is desc
 * **The night wears the tape.** One cheap thread through everything, with no per-journey work: the CRT pass's idle parameters (scanline weight, chromatic offset, wear, hiss) ramp across the whole broadcast, so the late programmes come through a worse signal than the early ones.
 * **The timetable is computed, not authored.** Each programme's exit is a function of its simulation (the instant its signal has fully gone, or the instant it reaches its exit section), so durations come from replaying the simulations headless (all ten run 120 s in under a second) and are written to a generated `schedule.ts`. Broadcast time maps to a programme and a local time, so `?t=` addresses the whole night and stays a pure function of the URL: every tool works on the broadcast unchanged.
 * **The transport** treats programmes as chapters: `CH 04 · THE SWITCHBACK · LAP 3 · THE CHALK DRIFT`; ⏮/⏭ move between programmes, ◀◀/▶▶ between sections as today.
-* **Sound.** `JourneyAudio` creates its own `AudioContext` (`audio/engine.ts:84`); it takes an injected context and output bus instead, so programmes crossfade on one graph under the room tone of the dark room, with the shared reverb (`@wjh/audio/room`) retuned at each seam.
+* **Sound.** `JourneyAudio` creates its own `AudioContext` (`audio/engine.ts:84`); it takes an injected context and output bus instead, so programmes crossfade on one graph under the room tone of the dark room, with the shared reverb (`𑁦/audio/room`) retuned at each seam.
 * **The way in.** The index menu gains a channel 0, THE WHOLE NIGHT; ENTER on it is the dolly into the tube. The single-journey routes stay. Where the viewer left off is remembered per browser, as a convenience.
 
 ### What the engine needs for it

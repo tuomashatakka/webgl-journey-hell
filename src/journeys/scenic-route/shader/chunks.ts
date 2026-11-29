@@ -1,6 +1,6 @@
-import { MATERIAL_GLSL, SURFACE_GLSL } from '@wjh/delta/glsl'
-import { HASH11, HASH12 } from '@wjh/glsl/hash'
-import { fbm2, valueNoise2 } from '@wjh/glsl/noise'
+import { MATERIAL_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
+import { HASH11, HASH12 } from '𑁦/glsl/hash'
+import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
 
 
 export const noiseChunk = /* glsl */`

@@ -183,7 +183,7 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     // Cheap bloom: the bright half of the image added back to itself.
     col = postBloom(col, 0.70, 1.7, 0.40);
 
-    // Reinhard with a white point rather than a clamp (@wjh/glsl/post).
+    // Reinhard with a white point rather than a clamp (𑁦/glsl/post).
     col = postReinhard(col);
 
     // atzedent's lift, kept on a short leash and on a very long falloff. Grid Run

@@ -37,7 +37,7 @@ scale is not a constant (`src/packages/quality`):
   is off and the bloom chain is three levels deep; heavy effects default off, and
   so does the 60 fps cap (tier 0 is capped at 30, so the governor keeps more
   resolution and frames arrive evenly). The tier is the CPU's and the browser's
-  verdict capped by **the GPU's own name** (`@wjh/quality/gpu`, patterns in
+  verdict capped by **the GPU's own name** (`𑁦/quality/gpu`, patterns in
   `CONFIG.quality.gpu`), read once from a throwaway context: a Mali-G52 or an
   Adreno 610 is tier 0 however many cores the phone has, an Intel HD 4000 laptop
   is tier 0 and starts at the lite builds, a software rasterizer is tier 0. The
@@ -59,7 +59,7 @@ scale is not a constant (`src/packages/quality`):
   governor's floor and frames still run over, it lowers `lod` (0..1, a rung of
   `CONFIG.governor.lodStep` per window) instead; once frames hold it climbs back,
   `lod` first, then the scale. Every frame carries it (`FrameUniforms.lod`, the
-  `uLod` uniform, `@wjh/glsl/lod`): each raymarcher spends it on its march
+  `uLod` uniform, `𑁦/glsl/lod`): each raymarcher spends it on its march
   budget (`lodSteps`, under half the steps at 0; liminal and the orchard, which
   step short, keep more with `lodShare`), and liminal on its shadow and its two
   reflection marches, which a cut makes a miss rather than a surface. At 1 the
@@ -141,7 +141,7 @@ A journey's page opens in three beats, none of them under `?t=` or `?hud=0`:
 
 ## Keyboard
 
-Bound on `window` by `JourneyKeys` (`src/hooks/use-journey-keys.ts`) while the journey is live (not under `?t=`, and not during the opening). The key map is `CONFIG.keys` (physical key codes); what a press means is `@wjh/web/keymap`. A key whose target is a field, a slider or an open dialog is left alone; every key that is handled is `preventDefault`-ed.
+Bound on `window` by `JourneyKeys` (`src/hooks/use-journey-keys.ts`) while the journey is live (not under `?t=`, and not during the opening). The key map is `CONFIG.keys` (physical key codes); what a press means is `𑁦/web/keymap`. A key whose target is a field, a slider or an open dialog is left alone; every key that is handled is `preventDefault`-ed.
 
 | key | does |
 | --- | --- |
@@ -266,7 +266,7 @@ under (liminal, the hollow orchard, the natatorium) to the sea the stillwater
 service fades into. After the last, channel one comes back.
 
 * **Tuned in late.** Each programme starts at the beginning of lap `fromLap`
-  (`@wjh/journey/tuneIn` walks a fresh simulation there and hands the engine
+  (`𑁦/journey/tuneIn` walks a fresh simulation there and hands the engine
   the simulation itself, so nothing is replayed twice), with the wear its laps
   have built up already on screen, and runs into its ending: two to five minutes
   each.

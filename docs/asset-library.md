@@ -1,6 +1,6 @@
 # Δ — the asset library
 
-`src/packages/delta` is a workspace package (`@wjh/delta`, its own `package.json`) holding
+`src/packages/delta` is a package (`𑁦/delta/<module>`) holding
 every surface and sky the journeys borrow from the real world: twenty-five CC0
 material sets and ten HDRI skies from [ambientCG](https://ambientcg.com), packed
 for WebGL2.
@@ -19,7 +19,7 @@ for WebGL2.
 * **A phone gets half-size layers.** Each layer is uploaded at its tier's
   `materialSize` (`CONFIG.quality.tiers`: 256 at tier 0, 512 otherwise): a
   quarter of the memory, about 26 MB for all three arrays instead of 100. A
-  frozen `?t=` frame uploads the full size unless `?tier=` says otherwise. `@wjh/delta/glsl` samples all of them: normal mapping on a
+  frozen `?t=` frame uploads the full size unless `?tier=` says otherwise. `𑁦/delta/glsl` samples all of them: normal mapping on a
   derivative-built tangent frame, GGX on the roughness, parallax occlusion on
   the displacement, AO on indirect light only, metalness into the Fresnel.
 * **Skies are the HDRIs' tonemapped equirectangulars**, 2048×1024 JPEG, a tenth

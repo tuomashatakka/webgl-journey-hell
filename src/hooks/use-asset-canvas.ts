@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { startAssetBrowser } from '@wjh/delta/browser'
-import type { AssetSlot, AssetView } from '@wjh/delta/browser'
+import { startAssetBrowser } from '𑁦/delta/browser'
+import type { AssetSlot, AssetView } from '𑁦/delta/browser'
 import useLatestRef from './use-latest-ref'
 
 

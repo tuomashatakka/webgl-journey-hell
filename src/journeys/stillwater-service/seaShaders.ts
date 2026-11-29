@@ -2,7 +2,7 @@
 // it a short chop, foam lace, whitecaps, and surf wherever it meets tile or
 // the breakwater; seen from below, a Snell window.
 
-import { MATERIAL_GLSL, SURFACE_GLSL } from '@wjh/delta/glsl'
+import { MATERIAL_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
 import { breakwater, HEAD, LIGHT, WARP } from './shaders'
 import { SURF } from './tiledSea'
 

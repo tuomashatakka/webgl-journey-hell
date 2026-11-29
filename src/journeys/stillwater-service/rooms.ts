@@ -5,7 +5,7 @@
 // and a grid of lamps. The shader lights from the same table the fittings are
 // placed from, so a lamp that fails is dark in both.
 
-import { hash1 } from '@wjh/math/scalar'
+import { hash1 } from '𑁦/math/scalar'
 import { getRoute } from './route'
 import type { Stage, Style } from './stage'
 

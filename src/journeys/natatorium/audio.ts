@@ -19,8 +19,8 @@
 //    slow constant smears those dips into one dull fade instead of rendering
 //    every individual moment the ears break the surface.
 
-import { JourneyAudio } from '@wjh/audio/engine'
-import type { CustomUniforms } from '@wjh/gl/uniforms'
+import { JourneyAudio } from '𑁦/audio/engine'
+import type { CustomUniforms } from '𑁦/gl/uniforms'
 import { TYPE_PLANT, TYPE_RAW } from './kinematics/route'
 
 

@@ -1,4 +1,4 @@
-import { SD_BOX } from '@wjh/glsl/sdf'
+import { SD_BOX } from '𑁦/glsl/sdf'
 
 
 export const paletteGlsl = `    // Domain-warped ridged noise tightened into thin glowing veins.

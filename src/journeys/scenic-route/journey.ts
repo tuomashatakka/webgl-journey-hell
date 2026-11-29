@@ -1,6 +1,6 @@
 // The journey, declared once: its page and the bare harness both run this.
 
-import { defineJourney, geometryRenderer } from '@wjh/journey/definition'
+import { defineJourney, geometryRenderer } from '𑁦/journey/definition'
 import { createScenicRouteAudio } from './audio'
 import { createScenicRouteSimulation } from './kinematics'
 import { createScenicRouteScene } from './scene'

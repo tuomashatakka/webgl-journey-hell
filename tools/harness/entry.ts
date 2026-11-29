@@ -13,37 +13,37 @@
 // Every journey is here, because every journey is a definition
 // (src/journeys/<slug>/journey.ts, loaded by slug through src/journeys/load)
 // and the harness runs definitions exactly as the shell does: same context,
-// same renderer factory, same seek, same frame evaluation (@wjh/journey). A
+// same renderer factory, same seek, same frame evaluation (𑁦/journey). A
 // harness that disagreed with the shell would lie.
 //
 // /journeys/previews compiles every index channel's preview shader in one WebGL 1
 // context, and the CRT room they play in, and reports any that fail.
 
-import type { JourneyDefinition } from '@wjh/journey/definition'
+import type { JourneyDefinition } from '𑁦/journey/definition'
 
 import { loadJourney } from '✦/journeys/load'
 
 import { JOURNEYS } from '✦/journeys/catalog'
 
-import { publishDebugState, readDebugParams } from '@wjh/web/debugParams'
+import { publishDebugState, readDebugParams } from '𑁦/web/debugParams'
 
-import type { DebugParams } from '@wjh/web/debugParams'
+import type { DebugParams } from '𑁦/web/debugParams'
 
-import type { FrameUniforms } from '@wjh/gl/uniforms'
+import type { FrameUniforms } from '𑁦/gl/uniforms'
 
-import { createContext } from '@wjh/gl/context'
+import { createContext } from '𑁦/gl/context'
 
-import { createShaderQuad } from '@wjh/gl/shaderQuad'
+import { createShaderQuad } from '𑁦/gl/shaderQuad'
 
-import { createCrtRoom } from '@wjh/web/crtRoom'
+import { createCrtRoom } from '𑁦/web/crtRoom'
 
-import { evaluateFrame } from '@wjh/journey/frame'
+import { evaluateFrame } from '𑁦/journey/frame'
 
-import { seekSimulation } from '@wjh/journey/seek'
+import { seekSimulation } from '𑁦/journey/seek'
 
-import { CONFIG } from '@wjh/config/config'
+import { CONFIG } from '𑁦/config/config'
 
-import { qualityForTier } from '@wjh/quality/tiers'
+import { qualityForTier } from '𑁦/quality/tiers'
 
 
 const errors: string[] = []
@@ -168,7 +168,7 @@ function signalOnset (journey: JourneyDefinition, dt: number, limit: number): nu
 
 /**
  * What every frame is drawn with besides time and uniforms. heavyEffects
- * defaults on for a desktop (@wjh/quality/settings), so the harness does too;
+ * defaults on for a desktop (𑁦/quality/settings), so the harness does too;
  * ?heavy=0 renders the cheap branches and ?tier=0 a phone's budgets.
  */
 function frameInputs (d: DebugParams): Omit<FrameUniforms, 'time' | 'custom'> {

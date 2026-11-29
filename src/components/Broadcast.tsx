@@ -5,7 +5,7 @@
 // channel it is on, and — once its signal has been going a while — the way on,
 // which waits for the viewer.
 
-import type { JourneyMeta } from '@wjh/journey/definition'
+import type { JourneyMeta } from '𑁦/journey/definition'
 import { useBroadcast } from '✦/hooks/use-broadcast'
 import JourneyShell, { JourneyPending } from './JourneyShell'
 

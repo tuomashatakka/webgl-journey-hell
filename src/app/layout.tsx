@@ -1,4 +1,4 @@
-import { CONFIG } from '@wjh/config/config'
+import { CONFIG } from '𑁦/config/config'
 import type { Metadata } from 'next'
 import './styles/base.css'
 import './styles/debug.css'

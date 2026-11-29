@@ -12,7 +12,7 @@
 // Farmland is gentle ground on the valley side of the ridge, below the
 // heath; `farmWeight` is that mask, shared the same way.
 
-import { smoothstep } from '@wjh/math/scalar'
+import { smoothstep } from '𑁦/math/scalar'
 
 /** Rotation of the field grid against the world axes, radians. */
 const FIELD_ROT = 0.38

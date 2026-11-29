@@ -1,4 +1,4 @@
-import { normalTetra, occlusion } from '@wjh/glsl/march'
+import { normalTetra, occlusion } from '𑁦/glsl/march'
 
 
 export const fittingsGlsl = `  // --- the fittings ---------------------------------------------------------

@@ -1,4 +1,4 @@
-import { createProgramSet } from '@wjh/gl/program'
+import { createProgramSet } from '𑁦/gl/program'
 import { blurFrag, brightFrag, compositeFrag } from '../shader/post'
 import { cockpitFrag, cockpitVert } from '../shader/cockpit'
 import { depthFrag, meshVert, propDepthFrag, propFrag, propVert, seaFrag, seaVert, sweepVert, terrainFrag } from '../shader/world'

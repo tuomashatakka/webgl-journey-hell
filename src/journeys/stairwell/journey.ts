@@ -1,6 +1,6 @@
 // The journey, declared once: its page and the bare harness both run this.
 
-import { defineJourney, passRenderer } from '@wjh/journey/definition'
+import { defineJourney, passRenderer } from '𑁦/journey/definition'
 import { createStairwellAudio } from './audio'
 import { createStairwellSimulation } from './kinematics'
 import { createStairwellRenderer } from './renderer'

@@ -1,7 +1,7 @@
-import { lapLabel } from '@wjh/journey/label'
+import { lapLabel } from '𑁦/journey/label'
 
-import type { JourneyMarks } from '@wjh/journey/types'
-import { smoothstep } from '@wjh/math/scalar'
+import type { JourneyMarks } from '𑁦/journey/types'
+import { smoothstep } from '𑁦/math/scalar'
 
 
 export const ACTS = [

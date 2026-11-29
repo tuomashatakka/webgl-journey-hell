@@ -8,11 +8,11 @@
 // every journey without loading one, and carried by the definition so it is
 // written in exactly one place.
 
-import type { AnyGl } from '@wjh/gl/context'
-import { noteGlFailure, takeGlFailure } from '@wjh/gl/program'
-import { createShaderQuad } from '@wjh/gl/shaderQuad'
-import { detectDevice } from '@wjh/quality/device'
-import { readDebugParams } from '@wjh/web/debugParams'
+import type { AnyGl } from '𑁦/gl/context'
+import { noteGlFailure, takeGlFailure } from '𑁦/gl/program'
+import { createShaderQuad } from '𑁦/gl/shaderQuad'
+import { detectDevice } from '𑁦/quality/device'
+import { readDebugParams } from '𑁦/web/debugParams'
 import type { JourneyAudioEngine, JourneyMarks, JourneyRenderer, JourneySimulation } from './types'
 
 /** How to get a context and build the renderer in it. */

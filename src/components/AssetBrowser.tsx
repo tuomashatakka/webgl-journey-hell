@@ -16,9 +16,9 @@
 
 import { useCallback, useState } from 'react'
 import Link from 'next/link'
-import { MATERIALS, SKIES } from '@wjh/delta/manifest'
-import type { AssetSlot } from '@wjh/delta/browser'
-import { MAP_MODES } from '@wjh/delta/browserShader'
+import { MATERIALS, SKIES } from '𑁦/delta/manifest'
+import type { AssetSlot } from '𑁦/delta/browser'
+import { MAP_MODES } from '𑁦/delta/browserShader'
 import { useAssetCanvas } from '✦/hooks/use-asset-canvas'
 
 
