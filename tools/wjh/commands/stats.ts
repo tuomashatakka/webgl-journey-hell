@@ -21,6 +21,14 @@ export const stats: Command = {
   run,
 }
 
+const MAP_CALL = /\b(?:map|mapScene|mapTrack)\s*\(/g
+const MAP_DEF  = /\b(?:float|vec[234]|void|int|bool)\s+(?:map|mapScene|mapTrack)\s*\(/g
+const LOOP     = /\b(?:for|while)\s*\(/g
+
+const PERF         = path.join(ROOT, 'perf')
+const SHADER_STATS = path.join(PERF, 'shader-stats.json')
+const BUDGETS      = path.join(PERF, 'budgets.json')
+
 interface Row {
   id:           string
   journey:      string | null
@@ -38,14 +46,6 @@ interface Budgets {
     mapCallSitesWithoutLiteBuild: number
   }
 }
-
-const MAP_CALL = /\b(?:map|mapScene|mapTrack)\s*\(/g
-const MAP_DEF  = /\b(?:float|vec[234]|void|int|bool)\s+(?:map|mapScene|mapTrack)\s*\(/g
-const LOOP     = /\b(?:for|while)\s*\(/g
-
-const PERF         = path.join(ROOT, 'perf')
-const SHADER_STATS = path.join(PERF, 'shader-stats.json')
-const BUDGETS      = path.join(PERF, 'budgets.json')
 
 async function run (cli: Cli): Promise<void> {
   const programs = await shaderPrograms()
