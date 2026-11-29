@@ -1,7 +1,7 @@
-// Serve the bare harness (tools/harness/entry.ts) for tools/journey.mjs.
+// Serve the bare harness (tools/harness/entry.ts) for the wjh commands.
 //
-//   node tools/harness/serve.mjs [--port=N]   # standalone, for a browser
-//   node tools/journey.mjs <cmd> <journey> --bare …   # started in-process
+//   bun tools/harness/serve.mjs [--port=N]   # standalone, for a browser
+//   bun run wjh shot <journey> …             # started in-process (the default, --bare)
 //
 // The bundle is rebuilt on every request for it, which takes a few tens of
 // milliseconds and means an edit to a shader is picked up by the next shot with
@@ -17,7 +17,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { CONFIG } from '../../src/packages/config/config.ts'
+import { CONFIG } from '𑁦/config/config'
 
 
 const run   = promisify(execFile)

@@ -16,14 +16,17 @@ import { contact } from './commands/contact'
 import { film } from './commands/film'
 import { fps } from './commands/fps'
 import { glsl } from './commands/glsl'
+import { gifs } from './commands/gifs'
 import { hud } from './commands/hud'
+import { posters } from './commands/posters'
 import { probe } from './commands/probe'
 import { scan } from './commands/scan'
 import { shot } from './commands/shot'
+import { ui } from './commands/ui'
 import { uv } from './commands/uv'
 
 
-const COMMANDS: Command[] = [ shot, film, probe, scan, uv, hud, fps, contact, glsl ]
+const COMMANDS: Command[] = [ shot, film, probe, scan, uv, hud, fps, contact, glsl, posters, ui, gifs ]
 
 const cli     = parseCli(process.argv.slice(2))
 

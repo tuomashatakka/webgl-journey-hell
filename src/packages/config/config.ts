@@ -583,5 +583,25 @@ export const CONFIG = {
       /** A journey whose signal has not started to go by here is taken to start losing it here. */
       maxSeconds: 1500,
     },
+
+    /**
+     * The plates: the grey thumbnail of each archived frame, before quantisation,
+     * written beside each film (`<slug>.plates.json`) for `wjh film-diff`.
+     */
+    plates: {
+
+      /** A plate is size x size pixels. */
+      size: 48,
+    },
+
+    filmDiff: {
+
+      /**
+       * Mean grey-level difference per plate pixel above which a frame counts as
+       * changed. Deterministic code gives exactly zero for an unchanged frame, so
+       * this only has to clear the difference between two backends.
+       */
+      threshold: 0.5,
+    },
   },
 } as const

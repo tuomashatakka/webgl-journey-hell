@@ -11,9 +11,9 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 * **An AI Studio sync can mutate the working tree** while you edit (it resurrects old files and strips dependencies). `metadata.json` belongs to it. Commit early, and re-check `git status` and `package.json`/`bun.lock` after structural work. A build can pass with stripped dependencies because `node_modules` is still populated.
 * **Packages are source under `src/packages/`, not workspaces.** There is no `package.json` per package and no `workspaces` in the root. `𑁦/<pkg>/<module>` resolves through the `𑁦/*` tsconfig path to `src/packages/<pkg>/<module>.ts`, and Next compiles it like app code. A new package is a new folder; nothing registers it. Do not add a `package.json` back to a package.
 * **`knip --fix` is not safe on `src/app`.** It strips `export default` from route files. If you run it, `git checkout` the route files afterwards.
-* **Tools import the config by relative `.ts` path** (`tools/*.mjs` use Node's type stripping, Node 22.18 or later). The `𑁦/*` alias is not available to plain Node. The root `package.json` sets `"type": "module"` so Node reads the `.ts` config as ES modules.
-* **`journey.mjs` waits for `html[data-journey-ready="1"]` with `state: 'attached'`.** The `html` element has zero size, so the default `visible` wait never resolves.
-* **Dev server on port 3000 for the tools** (`CONFIG.tools.devOrigin`). `--bare` needs no server.
+* **The tools run under bun, so they import `𑁦/*` directly** (`bun run wjh …`, `bun tools/*.ts`). `tools/journey.mjs` is a shim that forwards to `wjh` under bun, and a plain `node` run of a tool that imports `𑁦/*` will not resolve the alias. `doctor.mjs` and `chromium.mjs` stay plain Node.
+* **`wjh` waits for `html[data-journey-ready="1"]` with `state: 'attached'`.** The `html` element has zero size, so the default `visible` wait never resolves.
+* **Dev server on port 3000 for the tools** (`CONFIG.tools.devOrigin`). `--bare` is the default and needs no server; `--dev` seeks the dev server.
 
 ## Shaders
 

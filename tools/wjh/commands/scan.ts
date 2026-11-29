@@ -1,4 +1,5 @@
 import { writeFile } from 'node:fs/promises'
+import { CONFIG } from '𑁦/config/config'
 import { num, str } from '../args'
 import type { Cli } from '../args'
 import type { Command } from '../command'
@@ -39,7 +40,7 @@ async function run (cli: Cli): Promise<void> {
     let prev: number[] | null = null
     for (const t of instants(from, to, step)) {
       const dbg = await seek(slug, t)
-      const st  = await page.evaluate(pixelStats)
+      const st  = await page.evaluate(pixelStats, CONFIG.tools.plates.size)
 
       let delta = 0
       if (prev) {

@@ -44,7 +44,7 @@ async function run (cli: Cli): Promise<void> {
   await withSession(opts, async ({ page, seek }) => {
     for (const t of instants(from, to, step)) {
       const dbg = await seek(slug, t)
-      const st  = await page.evaluate(pixelStats)
+      const st  = await page.evaluate(pixelStats, CONFIG.tools.plates.size)
       rows.push({ t:        +t.toFixed(2),
         label:    dbg.label,
         mean:     +st.mean.toFixed(1),

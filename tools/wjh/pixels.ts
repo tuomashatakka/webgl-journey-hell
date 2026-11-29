@@ -1,10 +1,11 @@
 // The one pixel reader. The two page functions here run inside the journey's
 // page (page.evaluate serialises them), so they must stay self-contained: no
-// imports, no closures over this module. greyPlate is the node-side twin of the
-// plate statsFn publishes, for a frame that arrived as bytes.
+// imports, no closures over this module; everything they need is an argument.
+// greyPlate is the node-side twin of the plate pixelStats publishes, for a frame
+// that arrived as bytes.
 
-/** The side of a plate: a 48 by 48 grey thumbnail of the frame. */
-export const PLATE = 48
+import { CONFIG } from '𑁦/config/config'
+
 
 export interface PixelStats {
   mean: number
@@ -18,7 +19,7 @@ export interface PixelStats {
   /** Fraction of pixels above luminance 250. */
   blown: number
 
-  /** A PLATE x PLATE grey thumbnail, row by row, for frame-to-frame comparison. */
+  /** A side x side grey thumbnail, row by row, for frame-to-frame comparison. */
   plate: number[]
 }
 
@@ -29,7 +30,7 @@ export interface UvStats {
 }
 
 /** Mean luminance, clipping counts and a small plate of the canvas. Read with readPixels. */
-export function pixelStats (): PixelStats {
+export function pixelStats (side: number): PixelStats {
   const c = document.querySelector('canvas')!
   // A canvas hands back only the context it was created with, so asking for
   // 'webgl' on a WebGL2 journey returns null. Try the newer one first.
@@ -60,14 +61,13 @@ export function pixelStats (): PixelStats {
   }
 
   const n   = w * h
-  const S   = 48
-  const out = new Uint8Array(S * S)
-  for (let y = 0; y < S; y++)
-    for (let x = 0; x < S; x++) {
-      const sx       = Math.floor(x * w / S),
-        sy           = Math.floor(y * h / S)
-      const i        = (sy * w + sx) * 4
-      out[y * S + x] = (px[i] + px[i + 1] + px[i + 2]) / 3
+  const out = new Uint8Array(side * side)
+  for (let y = 0; y < side; y++)
+    for (let x = 0; x < side; x++) {
+      const sx          = Math.floor(x * w / side),
+        sy              = Math.floor(y * h / side)
+      const i           = (sy * w + sx) * 4
+      out[y * side + x] = (px[i] + px[i + 1] + px[i + 2]) / 3
     }
   return {
     mean:  sum / n,
@@ -109,17 +109,18 @@ export function uvStats (): UvStats {
 }
 
 /**
- * The plate of an RGBA frame (rows top first), the same downsampling statsFn
+ * The plate of an RGBA frame (rows top first), the same downsampling pixelStats
  * does on the canvas: nearest sample per cell, grey by the channel mean.
  */
 export function greyPlate (rgba: Uint8Array, w: number, h: number): Uint8Array {
-  const out = new Uint8Array(PLATE * PLATE)
-  for (let y = 0; y < PLATE; y++)
-    for (let x = 0; x < PLATE; x++) {
-      const sx           = Math.floor(x * w / PLATE),
-        sy               = Math.floor(y * h / PLATE)
-      const i            = (sy * w + sx) * 4
-      out[y * PLATE + x] = (rgba[i] + rgba[i + 1] + rgba[i + 2]) / 3
+  const side = CONFIG.tools.plates.size
+  const out  = new Uint8Array(side * side)
+  for (let y = 0; y < side; y++)
+    for (let x = 0; x < side; x++) {
+      const sx          = Math.floor(x * w / side),
+        sy              = Math.floor(y * h / side)
+      const i           = (sy * w + sx) * 4
+      out[y * side + x] = (rgba[i] + rgba[i + 1] + rgba[i + 2]) / 3
     }
   return out
 }
