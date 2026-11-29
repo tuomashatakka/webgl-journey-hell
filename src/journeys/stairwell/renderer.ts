@@ -1,10 +1,10 @@
 // THE STAIRWELL — the renderer.
 //
-// Two passes on WebGL2: the scene is raymarched into a half-float target (or
+// Two passes: the scene is raymarched into a half-float target (or
 // an encoded RGBA8 one where float targets are unavailable), its mip chain is
 // rebuilt, and the post pass takes bloom from those mips, grades, tonemaps and
-// tears the picture as the rupture demands. The shared CRT pass then goes over
-// the top without either knowing about the other.
+// tears the picture as the rupture demands, into the pipeline's scene target
+// (8-bit: the grade is this journey's own).
 //
 // Each act stands under its own photographed sky from Δ, and its sun comes
 // from where that photograph puts it: the sky's sun position plus a per-act
@@ -13,7 +13,7 @@
 // bound, because the next act is visible through the portal at the far seam.
 
 import { scalar } from '𑁦/gl/uniforms'
-import type { JourneyRenderer } from '𑁦/journey/types'
+import type { SceneRenderer } from '𑁦/gl/scene'
 import { QUAD_VS_300, createFullscreenQuad } from '𑁦/gl/quad'
 import { createGlProgram } from '𑁦/gl/program'
 import { createRenderTarget, sceneFormat } from '𑁦/gl/targets'
@@ -63,16 +63,7 @@ function lightFrom (d: [ number, number, number ]): [ number, number, number ] {
   return [ d[0] / h * c, minY, d[2] / h * c ]
 }
 
-export function createStairwellRenderer (
-  gl: WebGLRenderingContext | WebGL2RenderingContext,
-  canvas: HTMLCanvasElement,
-): JourneyRenderer | null {
-  const g2 = gl as WebGL2RenderingContext
-  if (typeof g2.texImage3D !== 'function') {
-    console.error('[stairwell] needs WebGL2')
-    return null
-  }
-
+export function createStairwellRenderer (g2: WebGL2RenderingContext): SceneRenderer | null {
   const scene = createGlProgram(g2, QUAD_VS_300, fsScene, 'stairwell')
   const post  = createGlProgram(g2, QUAD_VS_300, fsPost, 'stairwell')
   if (!scene || !post) {
@@ -104,11 +95,11 @@ export function createStairwellRenderer (
   const quad   = createFullscreenQuad(g2)
   let target: RenderTarget | null = null
 
-  const resize = () => {
-    if (target && target.width === canvas.width && target.height === canvas.height)
+  const resize = (w: number, h: number) => {
+    if (target && target.width === w && target.height === h)
       return
     target?.dispose()
-    target = createRenderTarget(g2, canvas.width, canvas.height, format, { mips: true })
+    target = createRenderTarget(g2, w, h, format, { mips: true })
   }
 
   return {
@@ -121,8 +112,8 @@ export function createStairwellRenderer (
       return done / (skies.size + 1)
     },
 
-    draw (frame) {
-      resize()
+    draw (frame, out) {
+      resize(out.width, out.height)
 
       const section  = Math.round(scalar(frame.custom, 'uSection'))
       const progress = scalar(frame.custom, 'uSectionProgress')
@@ -144,7 +135,7 @@ export function createStairwellRenderer (
       g2.disable(g2.DEPTH_TEST)
       target!.bind()
       scene.use()
-      scene.frame(frame, canvas.width, canvas.height)
+      scene.frame(frame, out.width, out.height)
       materials.bind(g2, 0)
       scene.uniform1i('uMatColor', 0)
       scene.uniform1i('uMatNormal', 1)
@@ -160,10 +151,9 @@ export function createStairwellRenderer (
       g2.generateMipmap(g2.TEXTURE_2D)
 
       // --- post ---
-      g2.bindFramebuffer(g2.FRAMEBUFFER, null)
-      g2.viewport(0, 0, canvas.width, canvas.height)
+      out.bind()
       post.use()
-      post.frame(frame, canvas.width, canvas.height)
+      post.frame(frame, out.width, out.height)
       g2.activeTexture(g2.TEXTURE0)
       g2.bindTexture(g2.TEXTURE_2D, target!.tex)
       post.uniform1i('uTexture', 0)

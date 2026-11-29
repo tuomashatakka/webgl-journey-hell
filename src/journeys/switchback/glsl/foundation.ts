@@ -2,7 +2,7 @@ import { HASH21 } from '𑁦/glsl/hash'
 import { SD_BOX, SD_BOX2, SD_ROUND_BOX } from '𑁦/glsl/sdf'
 import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
 import { LOD } from '𑁦/glsl/lod'
-import { POST } from '𑁦/glsl/post'
+import { POST_ENCODE } from '𑁦/glsl/post'
 
 
 export const foundationGlsl = `
@@ -12,6 +12,7 @@ export const foundationGlsl = `
   uniform float iTime;
   uniform vec2  uPointer;
   uniform float uHeavy;
+  uniform float uEncode;
 ${LOD}
 
   uniform vec4 uSecA[3];
@@ -107,7 +108,7 @@ ${LOD}
   };
 
   ${HASH21}
-  ${POST}
+  ${POST_ENCODE}
 
   ${valueNoise2('hash21')}
   ${fbm2({ octaves: 4, next: 'p = mat2(1.6, 1.2, -1.2, 1.6) * p;' })}
@@ -183,8 +184,8 @@ ${LOD}
     // The patch term is what keeps this a set of cracks rather than a texture.
     // Without it — or with it opened too far — the seams reach everywhere at
     // once and the wall stops reading as broken and starts reading as red.
-    float patch = smoothstep(0.60 - a * 0.30, 0.88 - a * 0.30, fbm(uv * 0.12 + 4.7));
-    return seam * patch;
+    float splotch = smoothstep(0.60 - a * 0.30, 0.88 - a * 0.30, fbm(uv * 0.12 + 4.7));
+    return seam * splotch;
   }
 
   /**

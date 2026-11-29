@@ -1,15 +1,15 @@
 // The journey, declared once: its page and the bare harness both run this.
 
-import { defineJourney, passRendererWebGL1 } from '𑁦/journey/definition'
+import { defineJourney } from '𑁦/journey/definition'
 import { createLiminalAudio } from './audio'
 import { createLiminalSimulation } from './kinematics'
-import { createLiminalRenderer } from './renderer'
+import { LIMINAL_BUILDS, createLiminalRenderer } from './renderer'
 import meta from './meta'
 
 
 const liminal = defineJourney({
   meta,
-  renderer:         passRendererWebGL1(createLiminalRenderer),
+  render:           { builds: LIMINAL_BUILDS, mobileFrom: 1, hdr: false, create: createLiminalRenderer },
   createAudio:      createLiminalAudio,
   createSimulation: createLiminalSimulation,
 })

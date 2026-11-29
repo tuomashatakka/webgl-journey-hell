@@ -32,7 +32,7 @@
 
 import { createMaterialArrays } from '𑁦/delta/gl'
 import { vector } from '𑁦/gl/uniforms'
-import type { JourneyRenderer } from '𑁦/journey/types'
+import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
 import { createFullscreenQuad } from '𑁦/gl/quad'
 import { createPostChain, createRenderTarget, rgba8 } from '𑁦/gl/targets'
 import type { GlProgram } from '𑁦/gl/program'
@@ -92,10 +92,7 @@ function ortho (out: Mat4, half: number, near: number, far: number): Mat4 {
   return out
 }
 
-export function createScenicRouteScene (
-  gl: WebGL2RenderingContext,
-  canvas: HTMLCanvasElement,
-): JourneyRenderer | null {
+export function createScenicRouteScene (gl: WebGL2RenderingContext): SceneRenderer | null {
   const programs = createPrograms(gl)
   if (!programs)
     return null
@@ -219,9 +216,9 @@ export function createScenicRouteScene (
     ready:    () => materials.ready,
     progress: () => materials.ready ? 1 : 0,
 
-    draw ({ time, pointer, heavy, custom, quality }: FrameUniforms) {
-      const w = canvas.width
-      const h = canvas.height
+    draw ({ time, pointer, heavy, custom, quality }: FrameUniforms, out: SceneTarget) {
+      const w = out.width
+      const h = out.height
       resize(w, h, quality.msaa)
       if (shadowSize !== quality.shadowMap) {
         shadowSize = quality.shadowMap
@@ -622,7 +619,7 @@ export function createScenicRouteScene (
       const fallsD = Math.hypot(camPos[0] - falls.centre.x, camPos[1] - falls.centre.y, camPos[2] - falls.centre.z)
       const splash = 1 - Math.max(0, Math.min(1, (fallsD - 4) / 40))
 
-      postPass(gl, { chain, blur, brightP, blurP, compP, drawQuad, w, h, exposure, ride, time, sunUv, outdoor: env[1], splash })
+      postPass(gl, { chain, blur, brightP, blurP, compP, drawQuad, out, w, h, exposure, ride, time, sunUv, outdoor: env[1], splash })
       cockpitPass(gl, rig, { viewProj, camPos, sun, env, fogCol, time, shadowOn, exposure, ride, loop, car, fall, carPos, carFwd, carRight, carUp, cockpitP, bindLit })
     },
 

@@ -5,7 +5,7 @@ It never stops running because the timetable has no last train, and it comes bac
 round a little more broken every time.
 
 This is the repo's rasterized journey: actual triangles through a WebGL2 context
-with a depth buffer (`geometryRenderer`, `src/packages/journey/definition.ts`), shaded from the Δ library
+with a depth buffer (`scene()`, `src/packages/journey/render.ts`; its bloom, exposure, ACES, vignette and grain are the shared film's, its streak a scene effect: `look.ts`), shaded from the Δ library
 — photographed CC0 surfaces and skies from ambientCG (`src/packages/delta`, see `docs/asset-library.md`).
 
 ## Why a closed loop is allowed to cheat

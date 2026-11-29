@@ -26,7 +26,7 @@ The journeys are fragment-bound raymarches and HDR rasterizers, and a phone's GP
 is a tenth of a desktop's driving a screen with as many pixels, so the render
 scale is not a constant (`src/packages/quality`):
 
-* **AUTO resolution** (the default) hands the backing-store scale to a governor.
+* **AUTO resolution** (the default) hands the scene target's scale to a governor (the canvas stays at display size, and the output pass upscales it with a sharp filter: `docs/pipeline.md`).
   It measures windows of real frame times, steps the scale down by √(budget /
   frame time) when a window runs over (fragment cost is proportional to pixel
   count), and probes back up 10% at a time once frames have held the budget for a
@@ -92,7 +92,7 @@ scale is not a constant (`src/packages/quality`):
 
 The canvas is always the viewport — `100vw` × `100vh` (the dynamic height where a
 browser has one, so a phone's toolbars never cover it) — and a `ResizeObserver`
-re-fits the backing store whenever that box changes: a rotation, a resized window,
+re-fits the backing store (display size: CSS size times the capped device pixel ratio) whenever that box changes: a rotation, a resized window,
 fullscreen. The resize is applied by the next frame, just before it draws, since
 resizing clears the canvas and a cleared canvas between a frame and its paint is a
 flash.
@@ -193,20 +193,10 @@ into equal steps rather than stepping until it overshoots. A scrub applies at mo
 once per frame, the latest pointer position winning, so a fast drag never queues
 replays.
 
-`src/packages/gl/crtPass.ts` is the one post-process every journey shares: tube curvature,
-chromatic offset, aperture mask, vignette, the tape treatment the transport
-plays over the top — and the display grade (brightness, contrast), so the canvas
-never needs a CSS filter. It does **not** re-plumb the renderers to draw into an FBO —
-every journey already finishes its frame on the default framebuffer, so the pass
-copies that back buffer into a texture mid-frame and draws over it. Nothing
-upstream knows it exists. Two constraints worth knowing before touching it: the
-capture texture must be `RGB`, not `RGBA` (the shell asks for `alpha: false`
-contexts, and copying into a format that needs a component the read buffer lacks
-is a silent `INVALID_OPERATION` that leaves every journey black), and the shader
-is GLSL ES 1.00 because the shell hands out both `webgl` and `webgl2` contexts.
+`src/packages/gl/outputPass.ts` is the last pass of the pipeline, shared by every journey: it samples the finished picture directly (the film's result, or the scene itself) and draws it to the canvas. Plain, it is a copy (same size) or a sharp upscale (Catmull-Rom plus an RCAS-style sharpen); with the CRT it adds tube curvature, chromatic offset, aperture mask, vignette, the tape treatment the transport plays over the top, and the display grade (brightness, contrast), so the canvas never needs a CSS filter. Nothing draws to the default framebuffer and nothing is copied from it: the pass reads a texture. The shader is GLSL ES 3.00 in the one WebGL 2 context.
 
-Both are suppressed under `?t=` and `?hud=0`, so `tools/journey.mjs` stays
-deterministic. The CRT pass can be switched off in Settings.
+The tube is suppressed under `?t=` (the output is then a 1:1 copy), so `tools/journey.mjs` stays
+deterministic. The CRT can be switched off in Settings; the pass still runs, as a copy or an upscale, for the display grade and the signal going.
 
 ## The signal going
 
@@ -223,8 +213,8 @@ drops in under it with the reception falling away.
 
 Three things about it are worth knowing before touching it.
 
-**The caption is composited in GL, not DOM.** `src/packages/gl/crtPass.ts` works by reading the
-canvas back buffer and drawing over it, so anything in DOM ends up flat and square
+**The caption is composited in GL, not DOM.** `src/packages/gl/outputPass.ts` draws the picture
+warped, so anything in DOM ends up flat and square
 on top of a curved, torn, fringed picture — which gives the whole effect away in
 one frame. `src/packages/journey/signalOverlay.ts` draws to a 2D canvas instead, and the pass samples
 it at the same warped uv and through the same chromatic offset as the scene. It
@@ -250,7 +240,7 @@ the four that lap forever trigger on a per-journey lap count in
 standing in for an ending they do not have.
 
 One trap, already paid for: anything that hashes on time must wrap the clock
-first (`tickAt` in `src/packages/gl/crtPass.ts`). These journeys run for an hour, and `hash()` takes
+first (`tickAt` in `src/packages/gl/outputPass.ts`). These journeys run for an hour, and `hash()` takes
 `sin()` of a dot product — feed it an unwrapped clock and the argument runs past
 what a highp float carries, `sin()` stops varying, and the noise freezes into a
 constant. A constant offset does not read as noise; at signal-loss amplitudes it

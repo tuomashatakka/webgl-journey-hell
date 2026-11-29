@@ -1,0 +1,101 @@
+// How a journey is drawn: one contract for all ten.
+//
+// A journey's `render` declares what it needs of the engine's frame and gives a
+// `create` that builds a SceneRenderer; the pipeline (./pipeline) owns the rest:
+// the scene target the renderer draws into, the journey's effects, the shared
+// film (bloom, tone, grade, vignette, grain) steered by its `look`, and the
+// output pass that puts the result on the canvas. A renderer never touches the
+// default framebuffer.
+
+import { createShaderQuad } from '𑁦/gl/shaderQuad'
+import type { FrameUniforms } from '𑁦/gl/uniforms'
+import type { SceneRenderer } from '𑁦/gl/scene'
+import type { LookSource } from '𑁦/gl/look'
+
+/**
+ * A full-screen ES 3.00 fragment pass the pipeline runs over the picture. It
+ * gets `in vec2 vUv`, `uScene` (unit 0; the colour so far), `uSceneDepth` (unit
+ * 1; the scene's depth, where the journey has any), `iResolution`, `iTime`,
+ * `uPointer`, `uHeavy`, `uLod` and the frame's custom uniforms, and writes
+ * `out vec4`. Stage 'scene' runs on the HDR scene before the film; 'display'
+ * on the film's 8-bit result, after it.
+ */
+export interface EffectSpec {
+  name:     string;
+  stage:    'scene' | 'display';
+  fragment: string;
+
+  /** Skip the pass on frames where this says no. */
+  enabled?: (frame: FrameUniforms) => boolean;
+}
+
+export interface RenderSpec {
+
+  /** Sources of the same program, heaviest first; `create` gets the first that links. */
+  builds?: readonly string[];
+
+  /** Where in `builds` a phone starts. */
+  mobileFrom?: number;
+
+  /** Named builds linked and released on `?diag=1`, to bisect a driver that rejects the shader. */
+  probe?: readonly (readonly [string, string])[];
+
+  /** Half-float scene colour where the device has it (the default); false is 8-bit. */
+  hdr?: boolean;
+
+  /** Multisampled scene (the quality tier's samples), resolved before the effects. */
+  msaa?: boolean;
+
+  /** A depth buffer in the scene target (and `uSceneDepth` for the effects). */
+  depth?: boolean;
+
+  create(gl: WebGL2RenderingContext, build?: string, tag?: string): SceneRenderer | null;
+  effects?: readonly EffectSpec[];
+  look?:    LookSource;
+}
+
+/** What a journey says besides how to draw its frame. */
+export interface RenderOptions {
+  hdr?:     boolean;
+  msaa?:    boolean;
+  depth?:   boolean;
+  effects?: readonly EffectSpec[];
+  look?:    LookSource;
+}
+
+export interface RaymarchOptions extends RenderOptions {
+
+  /** Optional equirectangular environment map URL (sampled as `uEnv`). */
+  envMapUrl?: string;
+
+  /** Lighter builds of the same shader, heaviest first. */
+  lite?: readonly string[];
+
+  /** Where in `lite` a phone starts (the full build is never a phone's). */
+  mobileFrom?: number;
+
+  /** Named builds compiled only on `?diag=1`. */
+  probe?: readonly (readonly [string, string])[];
+}
+
+/**
+ * One fragment shader over a full-screen quad: the raymarched journeys. The
+ * shader is GLSL ES 1.00 or 3.00 (the quad's vertex stage follows its first
+ * line) and reads what 𑁦/gl/shaderQuad lists.
+ */
+export function raymarch (fragment: string, options: RaymarchOptions = {}): RenderSpec {
+  const { envMapUrl, lite, mobileFrom, probe, ...rest } = options
+  return {
+    ...rest,
+    builds:     lite?.length ? [ fragment, ...lite ] : undefined,
+    // The full build is never a phone's: `mobileFrom` counts in `lite`.
+    mobileFrom: lite?.length ? (mobileFrom ?? 0) + 1 : undefined,
+    probe,
+    create:     (gl, build = fragment, tag) => createShaderQuad(gl, build, { envUrl: envMapUrl, tag }),
+  }
+}
+
+/** A hand-built renderer: passes of its own, or rasterized geometry, with a depth buffer unless it says not. */
+export function scene (create: (gl: WebGL2RenderingContext) => SceneRenderer | null, options: RenderOptions = {}): RenderSpec {
+  return { depth: true, ...options, create: gl => create(gl) }
+}

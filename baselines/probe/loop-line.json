@@ -2,7 +2,7 @@
   {
     "t": 0,
     "label": "LAP 1 · PLATFORM SIX",
-    "mean": 44.8,
+    "mean": 45.1,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -60,7 +60,7 @@
   {
     "t": 8,
     "label": "LAP 1 · PLATFORM SIX",
-    "mean": 65.7,
+    "mean": 66.2,
     "dark": 0,
     "blown": 0.0009,
     "uniforms": {
@@ -118,7 +118,7 @@
   {
     "t": 16,
     "label": "LAP 1 · PLATFORM SIX",
-    "mean": 66.7,
+    "mean": 67.2,
     "dark": 0,
     "blown": 0.0011,
     "uniforms": {
@@ -176,9 +176,9 @@
   {
     "t": 24,
     "label": "LAP 1 · THE RUNNING TUNNEL",
-    "mean": 27.7,
+    "mean": 27.8,
     "dark": 0,
-    "blown": 0.0002,
+    "blown": 0.0003,
     "uniforms": {
       "uCamPos": [
         312.3719787597656,
@@ -234,7 +234,7 @@
   {
     "t": 32,
     "label": "LAP 1 · THE RUNNING TUNNEL",
-    "mean": 25.4,
+    "mean": 25.6,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -292,7 +292,7 @@
   {
     "t": 40,
     "label": "LAP 1 · THE CONCOURSE",
-    "mean": 65.2,
+    "mean": 65.7,
     "dark": 0,
     "blown": 0.0004,
     "uniforms": {
@@ -350,9 +350,9 @@
   {
     "t": 48,
     "label": "LAP 1 · THE CONCOURSE",
-    "mean": 68.5,
+    "mean": 69,
     "dark": 0,
-    "blown": 0.0005,
+    "blown": 0.0003,
     "uniforms": {
       "uCamPos": [
         26.939321517944336,
@@ -408,7 +408,7 @@
   {
     "t": 56,
     "label": "LAP 1 · THE CUT",
-    "mean": 74.1,
+    "mean": 74.6,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -466,7 +466,7 @@
   {
     "t": 64,
     "label": "LAP 1 · THE CUT",
-    "mean": 73.6,
+    "mean": 74.1,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -524,7 +524,7 @@
   {
     "t": 72,
     "label": "LAP 1 · THE ANNEX",
-    "mean": 47.6,
+    "mean": 47.9,
     "dark": 0,
     "blown": 0.0007,
     "uniforms": {
@@ -582,7 +582,7 @@
   {
     "t": 80,
     "label": "LAP 1 · THE ANNEX",
-    "mean": 73.6,
+    "mean": 74,
     "dark": 0,
     "blown": 0.0022,
     "uniforms": {
@@ -640,7 +640,7 @@
   {
     "t": 88,
     "label": "LAP 1 · THE VIADUCT",
-    "mean": 106.3,
+    "mean": 107.1,
     "dark": 0,
     "blown": 0.0004,
     "uniforms": {
@@ -698,7 +698,7 @@
   {
     "t": 96,
     "label": "LAP 1 · THE STACKS",
-    "mean": 44,
+    "mean": 44.2,
     "dark": 0,
     "blown": 0.0009,
     "uniforms": {
@@ -756,9 +756,9 @@
   {
     "t": 104,
     "label": "LAP 1 · THE STACKS",
-    "mean": 47.9,
+    "mean": 48.1,
     "dark": 0,
-    "blown": 0.002,
+    "blown": 0.0019,
     "uniforms": {
       "uCamPos": [
         -97.41650390625,
@@ -814,9 +814,9 @@
   {
     "t": 112,
     "label": "LAP 1 · THE DEPOT",
-    "mean": 35.5,
+    "mean": 35.7,
     "dark": 0.001,
-    "blown": 0,
+    "blown": 0.0001,
     "uniforms": {
       "uCamPos": [
         -0.7285976409912109,
@@ -872,7 +872,7 @@
   {
     "t": 120,
     "label": "LAP 1 · THE DEPOT",
-    "mean": 37.9,
+    "mean": 38.1,
     "dark": 0,
     "blown": 0,
     "uniforms": {

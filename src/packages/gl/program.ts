@@ -9,7 +9,6 @@
 // rather than one per frame. A name that misses falls back to `name[0]`, the
 // GLSL convention for array uniforms.
 
-import type { AnyGl } from './context'
 import type { CustomUniforms, ProgramFrame } from './uniforms'
 import { uploadCustomUniforms } from './uniforms'
 
@@ -100,7 +99,7 @@ function gist (log: string): string {
  * bound to attribute 0 before the link, so a GLSL ES 1.00 full-screen pass and
  * a 3.00 one with `layout(location = 0)` can share one quad and one vertex array.
  */
-function beginProgram (gl: AnyGl, vertexSource: string, fragmentSource: string, tag: string): PendingProgram | null {
+function beginProgram (gl: WebGL2RenderingContext, vertexSource: string, fragmentSource: string, tag: string): PendingProgram | null {
   const vs      = gl.createShader(gl.VERTEX_SHADER)
   const fs      = gl.createShader(gl.FRAGMENT_SHADER)
   const program = gl.createProgram()
@@ -126,7 +125,7 @@ function beginProgram (gl: AnyGl, vertexSource: string, fragmentSource: string, 
  * always means the context was lost (a reused canvas whose context had been
  * released), not a source error, and it is reported as such.
  */
-function stageFailure (gl: AnyGl, shader: WebGLShader, stage: 'vertex' | 'fragment', tag: string): boolean {
+function stageFailure (gl: WebGL2RenderingContext, shader: WebGLShader, stage: 'vertex' | 'fragment', tag: string): boolean {
   if (gl.getShaderParameter(shader, gl.COMPILE_STATUS))
     return false
 
@@ -140,7 +139,7 @@ function stageFailure (gl: AnyGl, shader: WebGLShader, stage: 'vertex' | 'fragme
 }
 
 /** Wait for a pending program: linked, or null with the failure noted (takeGlFailure). */
-function finishProgram (gl: AnyGl, pending: PendingProgram): LinkedProgram | null {
+function finishProgram (gl: WebGL2RenderingContext, pending: PendingProgram): LinkedProgram | null {
   const { program, vs, fs, tag } = pending
   if (gl.getProgramParameter(program, gl.LINK_STATUS))
     return { program, vs, fs }
@@ -159,7 +158,7 @@ function finishProgram (gl: AnyGl, pending: PendingProgram): LinkedProgram | nul
 }
 
 export function createGlProgram (
-  gl: AnyGl,
+  gl: WebGL2RenderingContext,
   vertexSource: string,
   fragmentSource: string,
   tag = 'glProgram',
@@ -175,7 +174,7 @@ export function createGlProgram (
  * driver before any is waited on, so a driver that compiles in parallel builds
  * them side by side (see beginProgram).
  */
-export function createProgramSet<K extends string> (gl: AnyGl, specs: Readonly<Record<K, ProgramSpec>>): Record<K, GlProgram> | null {
+export function createProgramSet<K extends string> (gl: WebGL2RenderingContext, specs: Readonly<Record<K, ProgramSpec>>): Record<K, GlProgram> | null {
   const keys    = Object.keys(specs) as K[]
   const pending = keys.map(k => beginProgram(gl, specs[k][0], specs[k][1], specs[k][2] ?? k))
   const linked  = pending.map(p => p && finishProgram(gl, p))
@@ -192,7 +191,7 @@ export function createProgramSet<K extends string> (gl: AnyGl, specs: Readonly<R
 }
 
 /** The cached-location wrapper every caller uses. */
-function wrapProgram (gl: AnyGl, linked: LinkedProgram): GlProgram {
+function wrapProgram (gl: WebGL2RenderingContext, linked: LinkedProgram): GlProgram {
   const { program, vs, fs } = linked
 
   const uniformLocs = new Map<string, WebGLUniformLocation | null>()

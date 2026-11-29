@@ -27,6 +27,9 @@ const LIMIT    = 1200
  */
 const KNOWN = {}
 
+/** The rasterized journeys: their simulations are read on the CPU, not uploaded as they are. */
+const RASTERIZED = [ 'loop-line', 'scenic-route', 'stillwater-service' ]
+
 /** Uniforms a journey's soundtrack reads from the frame's map and no shader does. */
 const AUDIO_ONLY = {
   stairwell: [ 'uSeam' ],
@@ -128,7 +131,7 @@ for (const [ meta, definition ] of DEFINITIONS)
     // one reads it on the CPU (cameras, matrices), so only the first is held to
     // what its shaders declare.
     test('every uniform a raymarcher uploads is declared by a shader', () => {
-      if (!definition.createSimulation || definition.renderer.attributes?.depth)
+      if (!definition.createSimulation || RASTERIZED.includes(meta.slug))
         return
 
       const declared = new Set([ ...glslText(path.join(import.meta.dir, meta.slug)).matchAll(/uniform\s+\w+\s+(\w+)/g) ].map(m => m[1]))

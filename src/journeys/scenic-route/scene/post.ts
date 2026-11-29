@@ -1,5 +1,6 @@
 import { createPostChain } from '𑁦/gl/targets'
 import type { GlProgram } from '𑁦/gl/program'
+import type { SceneTarget } from '𑁦/gl/scene'
 import type { RenderTarget } from '𑁦/gl/targets'
 import type { Mat4 } from '𑁦/math/mat4'
 import { DIAL, SPEEDO, TACHO, needleAngle } from '../cockpit'
@@ -16,6 +17,7 @@ interface PostArgs {
   blurP:    GlProgram;
   compP:    GlProgram;
   drawQuad: () => void;
+  out:      SceneTarget;
   w:        number;
   h:        number;
   exposure: number;
@@ -53,9 +55,9 @@ interface CockpitArgs {
   bindLit:  (prog: GlProgram, camPos: number[], sun: number[], env: number[], fogCol: number[], time: number, shadowOn: number) => void;
 }
 
-/** Resolve the MSAA scene, bright-pass and blur it, composite to the screen. */
+/** Resolve the MSAA scene, bright-pass and blur it, composite into the pipeline's scene target. */
 export function postPass (gl: WebGL2RenderingContext, a: PostArgs): void {
-  const { chain, blur, brightP, blurP, compP, drawQuad, w, h, exposure, ride, time, sunUv, outdoor, splash } = a
+  const { chain, blur, brightP, blurP, compP, drawQuad, out, w, h, exposure, ride, time, sunUv, outdoor, splash } = a
 
   chain.resolve()
 
@@ -87,8 +89,7 @@ export function postPass (gl: WebGL2RenderingContext, a: PostArgs): void {
   }
 
   // --- 6. composite ---
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-  gl.viewport(0, 0, w, h)
+  out.bind()
   compP.use()
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(gl.TEXTURE_2D, chain.scene.tex)
@@ -137,14 +138,14 @@ function bindCockpitTextures (gl: WebGL2RenderingContext, program: GlProgram, di
 }
 
 /**
- * The cockpit, straight onto the back buffer after the composite, with its own
- * depth, so the world's speed blur never smears the dashboard.
+ * The cockpit, straight into the scene target after the composite, with its own
+ * depth (the target's), so the world's speed blur never smears the dashboard.
  */
 export function cockpitPass (gl: WebGL2RenderingContext, rig: CockpitRig, a: CockpitArgs): void {
   const { viewProj, camPos, sun, env, fogCol, time, shadowOn, exposure, ride, loop, car, fall, carPos, carFwd, carRight, carUp, cockpitP, bindLit } = a
   const { carMat, dialTex, mirror, cockpit, cabinMesh, wheelMesh, dialN, speedoPivot, tachoPivot, speedoMesh, tachoMesh }                           = rig
 
-  // Straight onto the back buffer after the composite, with its own depth,
+  // Straight into the scene target after the composite, with its own depth,
   // so the world's speed blur never smears the dashboard. The car's frame
   // is the model matrix: columns right, up, forward, position.
   carMat.set([

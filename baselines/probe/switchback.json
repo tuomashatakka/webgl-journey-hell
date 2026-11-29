@@ -2,7 +2,7 @@
   {
     "t": 0,
     "label": "THE BOARDING PLATFORM",
-    "mean": 51.3,
+    "mean": 50.8,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -95,7 +95,7 @@
   {
     "t": 8,
     "label": "THE BOARDING PLATFORM",
-    "mean": 53.8,
+    "mean": 53.4,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -188,8 +188,8 @@
   {
     "t": 16,
     "label": "THE BOARDING PLATFORM",
-    "mean": 40.2,
-    "dark": 0,
+    "mean": 40,
+    "dark": 0.001,
     "blown": 0,
     "uniforms": {
       "uSecA": [
@@ -281,9 +281,9 @@
   {
     "t": 24,
     "label": "THE CHALK DRIFT",
-    "mean": 48.5,
+    "mean": 48.2,
     "dark": 0,
-    "blown": 0.0004,
+    "blown": 0,
     "uniforms": {
       "uSecA": [
         -91.04523413389197,
@@ -374,9 +374,9 @@
   {
     "t": 32,
     "label": "THE CHALK DRIFT",
-    "mean": 36,
+    "mean": 35.7,
     "dark": 0,
-    "blown": 0.0005,
+    "blown": 0,
     "uniforms": {
       "uSecA": [
         -124.79353349441195,
@@ -467,8 +467,8 @@
   {
     "t": 40,
     "label": "THE SCAFFOLD VOID",
-    "mean": 27.8,
-    "dark": 0.004,
+    "mean": 27.3,
+    "dark": 0.012,
     "blown": 0,
     "uniforms": {
       "uSecA": [
@@ -560,7 +560,7 @@
   {
     "t": 48,
     "label": "THE CARPET CONCOURSE",
-    "mean": 61,
+    "mean": 61.1,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -653,7 +653,7 @@
   {
     "t": 56,
     "label": "THE CHAPEL OF FOLDS",
-    "mean": 54.6,
+    "mean": 54.1,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -746,7 +746,7 @@
   {
     "t": 64,
     "label": "THE OVERLOOK",
-    "mean": 81.3,
+    "mean": 80.8,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -839,7 +839,7 @@
   {
     "t": 72,
     "label": "THE OVERLOOK",
-    "mean": 80.9,
+    "mean": 80.2,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -932,7 +932,7 @@
   {
     "t": 80,
     "label": "LAP 2 · THE BOARDING PLATFORM",
-    "mean": 37.5,
+    "mean": 36.8,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1025,7 +1025,7 @@
   {
     "t": 88,
     "label": "LAP 2 · THE CHALK DRIFT",
-    "mean": 35.9,
+    "mean": 35.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1118,8 +1118,8 @@
   {
     "t": 96,
     "label": "LAP 2 · THE SCAFFOLD VOID",
-    "mean": 43.4,
-    "dark": 0.003,
+    "mean": 43.1,
+    "dark": 0.008,
     "blown": 0,
     "uniforms": {
       "uSecA": [
@@ -1211,7 +1211,7 @@
   {
     "t": 104,
     "label": "LAP 2 · THE OVERLOOK",
-    "mean": 76.5,
+    "mean": 75.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1304,7 +1304,7 @@
   {
     "t": 112,
     "label": "LAP 3 · THE BOARDING PLATFORM",
-    "mean": 36.9,
+    "mean": 36.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1397,7 +1397,7 @@
   {
     "t": 120,
     "label": "LAP 3 · THE CHALK DRIFT",
-    "mean": 25.5,
+    "mean": 25.1,
     "dark": 0,
     "blown": 0,
     "uniforms": {

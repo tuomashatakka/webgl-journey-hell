@@ -15,6 +15,7 @@
 // clicks, a heartbeat, and a delay that opens as you fall.
 
 import { JourneyAudio } from '𑁦/audio/engine'
+import { bandpass, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 import {
   STAGE_CATHEDRAL,
@@ -32,8 +33,11 @@ import {
 /** Smoothing constant for the per-frame parameter ramps, in seconds. */
 const GLIDE = 0.7
 
-/** Don't re-target an AudioParam for a move smaller than this. */
+/** Don't re-target the cutoff for a move smaller than this, in Hz. */
 const EPS = 0.01
+
+/** The same threshold for gains, which are compared at 200x their scale. */
+const GAIN_EPS = EPS / 200
 
 export class HollowOrchardAudioEngine extends JourneyAudio {
   private droneLow: OscillatorNode | null = null
@@ -48,14 +52,10 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
   private creakGain: GainNode | null = null
   private wetBus:    GainNode | null = null
   private delayFb:   GainNode | null = null
-  // Last-written parameter values, so `update` only touches what actually moved.
+  // The stage last seen, so a change of stage fires one burst.
   private lastStage = 0
 
 
-  private lastCutoff = -1
-  private lastDrone = -1
-  private lastHaze = -1
-  private lastCreak = -1
   private plopDensity = 0.2
 
 
@@ -76,15 +76,10 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
     const delay = this.ctx.createDelay(1)
     delay.delayTime.setValueAtTime(0.42, this.ctx.currentTime)
 
-    this.delayFb = this.ctx.createGain()
-    this.delayFb.gain.setValueAtTime(0.12, this.ctx.currentTime)
+    this.delayFb = gainAt(this.ctx, 0.12)
 
-    const damp = this.ctx.createBiquadFilter()
-    damp.type  = 'lowpass'
-    damp.frequency.setValueAtTime(1600, this.ctx.currentTime)
-
-    this.wetBus = this.ctx.createGain()
-    this.wetBus.gain.setValueAtTime(0.9, this.ctx.currentTime)
+    const damp  = lowpass(this.ctx, 1600)
+    this.wetBus = gainAt(this.ctx, 0.9)
 
     this.wetBus.connect(delay)
     delay.connect(damp)
@@ -98,20 +93,11 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
   private buildDrone (): void {
     if (!this.ctx || !this.main)
       return
-    this.droneLow       = this.ctx.createOscillator()
-    this.droneHigh      = this.ctx.createOscillator()
-    this.droneLow.type  = 'sine'
-    this.droneHigh.type = 'triangle'
-    this.droneLow.frequency.setValueAtTime(41.2, this.ctx.currentTime)
-    this.droneHigh.frequency.setValueAtTime(42.5, this.ctx.currentTime)
+    this.droneLow  = osc(this.ctx, 'sine', 41.2)
+    this.droneHigh = osc(this.ctx, 'triangle', 42.5)
 
-    this.droneFilt      = this.ctx.createBiquadFilter()
-    this.droneFilt.type = 'lowpass'
-    this.droneFilt.frequency.setValueAtTime(95, this.ctx.currentTime)
-    this.droneFilt.Q.setValueAtTime(3, this.ctx.currentTime)
-
-    this.droneGain = this.ctx.createGain()
-    this.droneGain.gain.setValueAtTime(0.16, this.ctx.currentTime)
+    this.droneFilt = lowpass(this.ctx, 95, 3)
+    this.droneGain = gainAt(this.ctx, 0.16)
 
     this.droneLow.connect(this.droneFilt)
     this.droneHigh.connect(this.droneFilt)
@@ -130,22 +116,10 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
     if (!src)
       return
 
-    this.hazeFilt      = this.ctx.createBiquadFilter()
-    this.hazeFilt.type = 'bandpass'
-    this.hazeFilt.frequency.setValueAtTime(520, this.ctx.currentTime)
-    this.hazeFilt.Q.setValueAtTime(1.4, this.ctx.currentTime)
+    this.hazeFilt = bandpass(this.ctx, 520, 1.4)
+    lfo(this.ctx, 0.05, 260, this.hazeFilt.frequency)
 
-    const sweep = this.ctx.createOscillator()
-    sweep.frequency.setValueAtTime(0.05, this.ctx.currentTime)
-
-    const sweepAmt = this.ctx.createGain()
-    sweepAmt.gain.setValueAtTime(260, this.ctx.currentTime)
-    sweep.connect(sweepAmt)
-    sweepAmt.connect(this.hazeFilt.frequency)
-    sweep.start()
-
-    this.hazeGain = this.ctx.createGain()
-    this.hazeGain.gain.setValueAtTime(0, this.ctx.currentTime)
+    this.hazeGain = gainAt(this.ctx, 0)
 
     src.connect(this.hazeFilt)
     this.hazeFilt.connect(this.hazeGain)
@@ -158,22 +132,15 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
     if (!this.ctx || !this.main)
       return
 
-    const osc = this.ctx.createOscillator()
-    osc.type  = 'sawtooth'
-    osc.frequency.setValueAtTime(62, this.ctx.currentTime)
+    const saw  = osc(this.ctx, 'sawtooth', 62)
+    const band = bandpass(this.ctx, 240, 9)
 
-    const band = this.ctx.createBiquadFilter()
-    band.type  = 'bandpass'
-    band.frequency.setValueAtTime(240, this.ctx.currentTime)
-    band.Q.setValueAtTime(9, this.ctx.currentTime)
+    this.creakGain = gainAt(this.ctx, 0)
 
-    this.creakGain = this.ctx.createGain()
-    this.creakGain.gain.setValueAtTime(0, this.ctx.currentTime)
-
-    osc.connect(band)
+    saw.connect(band)
     band.connect(this.creakGain)
     this.creakGain.connect(this.main)
-    osc.start()
+    saw.start()
 
     // Random-walk the pitch so it never settles into a note.
     const walk = () => {
@@ -181,10 +148,10 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
         return
 
       const next = 44 + Math.random() * 46
-      osc.frequency.setTargetAtTime(next, this.ctx.currentTime, 1.1)
-      this.after(2000 + Math.random() * 2600, walk)
+      saw.frequency.setTargetAtTime(next, this.ctx.currentTime, 1.1)
     }
     walk()
+    this.every(() => 2000 + Math.random() * 2600, walk)
   }
 
   // ---- one-shots ----------------------------------------------------------
@@ -195,32 +162,25 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
     if (!this.ctx || !this.wetBus || this.isMuted)
       return
 
-    const now = this.ctx.currentTime
-    const osc = this.ctx.createOscillator()
-    osc.type  = 'sine'
-    osc.frequency.setValueAtTime(380 + Math.random() * 180, now)
-    osc.frequency.exponentialRampToValueAtTime(70, now + 0.12)
+    const now  = this.ctx.currentTime
+    const tone = osc(this.ctx, 'sine', 380 + Math.random() * 180)
+    tone.frequency.exponentialRampToValueAtTime(70, now + 0.12)
 
-    const env = this.ctx.createGain()
-    env.gain.setValueAtTime(0, now)
+    const env = gainAt(this.ctx, 0)
     env.gain.linearRampToValueAtTime(gain, now + 0.006)
     env.gain.exponentialRampToValueAtTime(0.0001, now + 0.22)
 
-    osc.connect(env)
+    tone.connect(env)
     env.connect(this.wetBus)
-    osc.start(now)
-    osc.stop(now + 0.25)
+    tone.start(now)
+    tone.stop(now + 0.25)
   }
 
   private schedulePlops (): void {
-    const tick = () => {
-      if (!this.ctx)
-        return
+    this.every(() => 240 + Math.random() * 1400 * (1 - this.plopDensity), () => {
       if (!this.isMuted && Math.random() < 0.55)
         this.plop(0.1 + Math.random() * 0.16)
-      this.after(240 + Math.random() * 1400 * (1 - this.plopDensity), tick)
-    }
-    this.after(900, tick)
+    }, 900)
   }
 
   /** Dry chitin ticks, panned. Dense in the root labyrinth. */
@@ -233,13 +193,9 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
     if (!src)
       return
 
-    const band = this.ctx.createBiquadFilter()
-    band.type  = 'bandpass'
-    band.frequency.setValueAtTime(1800 + Math.random() * 2600, now)
-    band.Q.setValueAtTime(6, now)
+    const band = bandpass(this.ctx, 1800 + Math.random() * 2600, 6)
 
-    const env = this.ctx.createGain()
-    env.gain.setValueAtTime(0, now)
+    const env = gainAt(this.ctx, 0)
     env.gain.linearRampToValueAtTime(0.06 + Math.random() * 0.05, now + 0.001)
     env.gain.exponentialRampToValueAtTime(0.0001, now + 0.02 + Math.random() * 0.03)
 
@@ -255,14 +211,10 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
   }
 
   private scheduleClicks (): void {
-    const tick = () => {
-      if (!this.ctx)
-        return
+    this.every(() => 60 + Math.random() * 220, () => {
       if (!this.isMuted && Math.random() < this.clickDensity)
         this.click()
-      this.after(60 + Math.random() * 220, tick)
-    }
-    this.after(1500, tick)
+    }, 1500)
   }
 
   /** Two thumps, phase-locked to the same breath value that moves the walls. */
@@ -270,35 +222,28 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
     if (!this.ctx || !this.main || this.isMuted)
       return
 
-    const now = this.ctx.currentTime
-    const osc = this.ctx.createOscillator()
-    osc.type  = 'sine'
-    osc.frequency.setValueAtTime(freq, now)
-    osc.frequency.exponentialRampToValueAtTime(freq * 0.6, now + 0.16)
+    const now  = this.ctx.currentTime
+    const tone = osc(this.ctx, 'sine', freq)
+    tone.frequency.exponentialRampToValueAtTime(freq * 0.6, now + 0.16)
 
-    const env = this.ctx.createGain()
-    env.gain.setValueAtTime(0, now)
+    const env = gainAt(this.ctx, 0)
     env.gain.linearRampToValueAtTime(gain, now + 0.012)
     env.gain.exponentialRampToValueAtTime(0.0001, now + 0.3)
 
-    osc.connect(env)
+    tone.connect(env)
     env.connect(this.main)
-    osc.start(now)
-    osc.stop(now + 0.34)
+    tone.start(now)
+    tone.stop(now + 0.34)
   }
 
   private scheduleHeartbeat (): void {
-    const tick = () => {
-      if (!this.ctx)
-        return
+    // Slows toward a stop as the descent runs out — the body is giving up.
+    this.every(() => 700 + this.beatSlow * 1500, () => {
       if (!this.isMuted && this.beatAmount > 0.05) {
         this.thump(0.22 * this.beatAmount, 48)
         this.after(190, () => this.thump(0.15 * this.beatAmount, 40))
       }
-      // Slows toward a stop as the descent runs out — the body is giving up.
-      this.after(700 + this.beatSlow * 1500, tick)
-    }
-    this.after(2000, tick)
+    }, 2000)
   }
 
   /** A soft burst of spores — fired when the stage changes under you. */
@@ -317,8 +262,7 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
     band.frequency.exponentialRampToValueAtTime(180, now + 1.4)
     band.Q.setValueAtTime(1.2, now)
 
-    const env = this.ctx.createGain()
-    env.gain.setValueAtTime(0, now)
+    const env = gainAt(this.ctx, 0)
     env.gain.linearRampToValueAtTime(0.3, now + 0.05)
     env.gain.exponentialRampToValueAtTime(0.0001, now + 1.6)
 
@@ -327,23 +271,6 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
     env.connect(this.wetBus)
     src.start(now)
     src.stop(now + 1.7)
-  }
-
-  /** setTargetAtTime with an epsilon guard, keyed by the field caching the last write. */
-  private ramp (
-    param: AudioParam | undefined,
-    value: number,
-    now: number,
-    key: 'lastCutoff' | 'lastDrone' | 'lastHaze' | 'lastCreak',
-  ): void {
-    if (!param)
-      return
-
-    const scale = key === 'lastCutoff' ? 1 : 200
-    if (Math.abs(value - this[key]) * scale < EPS)
-      return
-    this[key] = value
-    param.setTargetAtTime(value, now, GLIDE)
   }
 
   protected teardown (): void {
@@ -392,14 +319,14 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
     }
 
     // The room opens up as you fall.
-    this.ramp(this.droneFilt?.frequency, 95 + descent * 260 + rot * 90, now, 'lastCutoff')
-    this.ramp(this.droneGain?.gain, 0.16 + descent * 0.12 + rot * 0.06, now, 'lastDrone')
-    this.ramp(this.hazeGain?.gain,
-              0.04 + (stage === STAGE_CATHEDRAL ? 0.16 : 0) + rot * 0.09 + descent * 0.05,
-              now, 'lastHaze')
-    this.ramp(this.creakGain?.gain,
-              stage === STAGE_NURSERY || stage === STAGE_MARROW ? 0.05 + rot * 0.03 : 0,
-              now, 'lastCreak')
+    this.glide(this.droneFilt?.frequency, 95 + descent * 260 + rot * 90, GLIDE, EPS)
+    this.glide(this.droneGain?.gain, 0.16 + descent * 0.12 + rot * 0.06, GLIDE, GAIN_EPS)
+    this.glide(this.hazeGain?.gain,
+               0.04 + (stage === STAGE_CATHEDRAL ? 0.16 : 0) + rot * 0.09 + descent * 0.05,
+               GLIDE, GAIN_EPS)
+    this.glide(this.creakGain?.gain,
+               stage === STAGE_NURSERY || stage === STAGE_MARROW ? 0.05 + rot * 0.03 : 0,
+               GLIDE, GAIN_EPS)
 
     if (this.delayFb)
       this.delayFb.gain.setTargetAtTime(0.12 + descent * 0.42, now, GLIDE)

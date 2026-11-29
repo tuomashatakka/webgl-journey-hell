@@ -20,7 +20,7 @@
 // already blends across section windows: 0 asphalt, 2 fall, 3 gullet, 4 water.
 
 import { JourneyAudio } from '𑁦/audio/engine'
-import { whiteNoise } from '𑁦/audio/nodes'
+import { gainAt, lfo, osc, whiteNoise } from '𑁦/audio/nodes'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 
 
@@ -59,8 +59,7 @@ export class ScenicRouteAudio extends JourneyAudio {
   }
 
   private voice (ctx: AudioContext, src: AudioNode, type?: BiquadFilterType, freq = 1000, q = 0.7): Voice {
-    const gain      = ctx.createGain()
-    gain.gain.value = 0
+    const gain = gainAt(ctx, 0)
 
     let filter: BiquadFilterNode | undefined
     if (type) {
@@ -81,25 +80,18 @@ export class ScenicRouteAudio extends JourneyAudio {
     if (!this.echo)
       return
 
-    const osc           = ctx.createOscillator()
-    osc.type            = 'sine'
-    osc.frequency.value = 1500 + Math.random() * 1900
+    const tone = osc(ctx, 'sine', 1500 + Math.random() * 1900)
 
     const g = ctx.createGain()
     const t = ctx.currentTime
     g.gain.setValueAtTime(0.0001, t)
     g.gain.exponentialRampToValueAtTime(0.12 * strength, t + 0.008)
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16)
-    osc.connect(g)
+    tone.connect(g)
     g.connect(this.echo)
     g.connect(this.main!)
-    osc.start(t)
-    osc.stop(t + 0.2)
-  }
-
-  private set (param: AudioParam | undefined, value: number, now: number, tc = RAMP): void {
-    if (param)
-      param.setTargetAtTime(value, now, tc)
+    tone.start(t)
+    tone.stop(t + 0.2)
   }
 
   protected build (): void {
@@ -123,14 +115,7 @@ export class ScenicRouteAudio extends JourneyAudio {
     // Gullet: brown noise with a wobble on its gain.
     this.gullet         = this.voice(ctx, this.noise(ctx, buf), 'lowpass', 160, 0.8)
 
-    const lfo           = ctx.createOscillator()
-    lfo.frequency.value = 0.45
-
-    const lfoGain      = ctx.createGain()
-    lfoGain.gain.value = 0
-    lfo.connect(lfoGain)
-    lfoGain.connect(this.gullet.gain.gain)
-    lfo.start()
+    lfo(ctx, 0.45, 0, this.gullet.gain.gain)
 
     // Cave: water rush and an echo bus for the drips.
     this.cave            = this.voice(ctx, this.noise(ctx, buf), 'lowpass', 420, 0.7)
@@ -138,8 +123,7 @@ export class ScenicRouteAudio extends JourneyAudio {
     const echo           = ctx.createDelay(1)
     echo.delayTime.value = 0.27
 
-    const fb      = ctx.createGain()
-    fb.gain.value = 0.42
+    const fb = gainAt(ctx, 0.42)
     echo.connect(fb)
     fb.connect(echo)
     echo.connect(this.main!)
@@ -151,7 +135,6 @@ export class ScenicRouteAudio extends JourneyAudio {
     if (!ctx || this.isMuted || !state)
       return
 
-    const now    = ctx.currentTime
     const ride   = (state.uRide as number[] | undefined) ?? [ 0, 0, 0, 0 ]
     const car    = (state.uCar as number[] | undefined) ?? [ 0.1, 1, 0, 0 ]
     const env    = (state.uEnv as number[] | undefined) ?? [ 0, 1, 0, 0 ]
@@ -172,37 +155,37 @@ export class ScenicRouteAudio extends JourneyAudio {
     // Engine: firing frequency of a four, lowpass opening with revs.
     const f0     = Math.max(rpm, 500) / 60 * 2
     const ratios = [ 1, 2.01, 0.5 ]
-    this.engineOsc.forEach((osc, i) => this.set(osc.frequency, f0 * ratios[i], now, 0.05))
-    this.set(this.engine?.filter?.frequency, 350 + rpm * 0.28, now)
+    this.engineOsc.forEach((osc, i) => this.glide(osc.frequency, f0 * ratios[i], 0.05))
+    this.glide(this.engine?.filter?.frequency, 350 + rpm * 0.28, RAMP)
 
     const load = 0.35 + 0.65 * Math.min(1, rpm / 6500)
-    this.set(this.engine?.gain.gain, (0.05 + 0.13 * load) * alive * (1 - wCave * 0.85), now)
+    this.glide(this.engine?.gain.gain, (0.05 + 0.13 * load) * alive * (1 - wCave * 0.85), RAMP)
 
     // Tyres and wind.
-    this.set(this.tyres?.gain.gain, Math.min(1, v / 38) * 0.11 * onRoad * alive, now)
-    this.set(this.tyres?.filter?.frequency, 450 + v * 9, now)
+    this.glide(this.tyres?.gain.gain, Math.min(1, v / 38) * 0.11 * onRoad * alive, RAMP)
+    this.glide(this.tyres?.filter?.frequency, 450 + v * 9, RAMP)
 
     const windAmt = Math.min(1, v / 55 * (v / 55)) * (0.08 + wFall * 0.35)
-    this.set(this.wind?.gain.gain, windAmt * alive * (1 - wCave), now)
-    this.set(this.wind?.filter?.frequency, 900 + v * 28, now)
+    this.glide(this.wind?.gain.gain, windAmt * alive * (1 - wCave), RAMP)
+    this.glide(this.wind?.filter?.frequency, 900 + v * 28, RAMP)
 
     // Radio: outside only, quieter and further off-station every lap, static
     // takes over with the signal.
     const drift = lapF * 0.06
     this.radioOsc.forEach((osc, i) => {
       const base = [ 220, 277.2, 329.6 ][i]
-      this.set(osc.frequency, base * (1 + drift * (i + 1) * 0.5) + Math.sin(time * (0.7 + i)) * lapF * 2, now, 0.2)
+      this.glide(osc.frequency, base * (1 + drift * (i + 1) * 0.5) + Math.sin(time * (0.7 + i)) * lapF * 2, 0.2)
     })
 
     const tuned = Math.max(0, 1 - lapF * 0.3) * alive
-    this.set(this.radio?.gain.gain, 0.045 * sky * tuned, now)
+    this.glide(this.radio?.gain.gain, 0.045 * sky * tuned, RAMP)
 
     const hiss = 0.012 + lapF * 0.01 + (1 - alive) * 0.06 + (signal[0] > 0 ? 0.03 : 0)
-    this.set(this.staticV?.gain.gain, hiss * Math.max(sky, 0.3), now)
+    this.glide(this.staticV?.gain.gain, hiss * Math.max(sky, 0.3), RAMP)
 
     // Gullet and cave.
-    this.set(this.gullet?.gain.gain, 0.32 * wGut, now, 0.3)
-    this.set(this.cave?.gain.gain, (0.12 + Math.min(1, v / 14) * 0.1) * wCave, now, 0.3)
+    this.glide(this.gullet?.gain.gain, 0.32 * wGut, 0.3)
+    this.glide(this.cave?.gain.gain, (0.12 + Math.min(1, v / 14) * 0.1) * wCave, 0.3)
 
     // Drips, spaced at random while in the cave.
     if (wCave > 0.3 && time > this.nextDrip) {
@@ -215,16 +198,12 @@ export class ScenicRouteAudio extends JourneyAudio {
 /** Start one oscillator per [type, Hz, level] partial, summed into `out`. */
 function oscStack (ctx: AudioContext, out: AudioNode, partials: readonly Partial[]): OscillatorNode[] {
   return partials.map(([ type, hz, level ]) => {
-    const osc           = ctx.createOscillator()
-    osc.type            = type
-    osc.frequency.value = hz
-
-    const g      = ctx.createGain()
-    g.gain.value = level
-    osc.connect(g)
+    const tone = osc(ctx, type, hz)
+    const g    = gainAt(ctx, level)
+    tone.connect(g)
     g.connect(out)
-    osc.start()
-    return osc
+    tone.start()
+    return tone
   })
 }
 
