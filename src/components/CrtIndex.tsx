@@ -12,24 +12,24 @@ import { useRouter } from 'next/navigation'
 
 import type { CrtChannel } from '@wjh/web/crtRoom'
 
-import { JOURNEYS } from '✦/journeys/registry'
+import { JOURNEYS } from '✦/journeys/catalog'
 
-import type { Journey } from '✦/journeys/registry'
+import type { JourneyMeta } from '@wjh/journey/definition'
 
 import { useCrtControls, useCrtRoom } from '✦/hooks/use-crt-room'
 
 
-const CHANNELS: CrtChannel[] = JOURNEYS.map(j => ({ preview: j.previewShader, accent: j.accent }))
+const CHANNELS: CrtChannel[] = JOURNEYS.map(j => ({ preview: j.preview, accent: j.accent }))
 
 interface OsdProps {
   index:   number;
-  journey: Journey;
+  journey: JourneyMeta;
   onEnter: () => void;
 }
 
 interface ItemProps {
   index:   number;
-  journey: Journey;
+  journey: JourneyMeta;
   current: boolean;
   onPick:  (index: number) => void;
 }

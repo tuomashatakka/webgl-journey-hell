@@ -4,10 +4,11 @@ import { defineJourney, geometryRenderer } from '@wjh/journey/definition'
 import { createScenicRouteAudio } from './audio'
 import { createScenicRouteSimulation } from './kinematics'
 import { createScenicRouteScene } from './scene'
+import meta from './meta'
 
 
 const scenicRoute = defineJourney({
-  slug:             'scenic-route',
+  meta,
   renderer:         geometryRenderer(createScenicRouteScene),
   createAudio:      createScenicRouteAudio,
   createSimulation: createScenicRouteSimulation,

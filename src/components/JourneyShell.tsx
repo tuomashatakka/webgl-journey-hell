@@ -1,11 +1,11 @@
 'use client'
 
-// withJourneyShell(definition) — every journey route.
+// JourneyShell — a journey's page, given its loaded definition.
 //
-// A journey is declared once (src/journeys/<slug>/journey.ts) and its page is
-// one line: `export default withJourneyShell(definition)`. Everything that runs
-// it lives in hooks/use-journey-runtime; this file is only the view over that
-// engine — the canvas, the HUD, the transport, the overlays.
+// A journey is declared once (src/journeys/<slug>/journey.ts); its route
+// (components/JourneyRoute) loads it by slug and hands it here. Everything that
+// runs it lives in hooks/use-journey-runtime; this file is only the view over
+// that engine — the canvas, the HUD, the transport, the overlays.
 //
 // A page opens in three beats:
 //
@@ -33,11 +33,9 @@
 // journey at once: ?t= freezes an instant, ?debug publishes state, ?hud=0
 // strips the chrome, ?w=&h= fix the backing store.
 
-import type { JourneyDefinition } from '@wjh/journey/definition'
+import type { JourneyDefinition, JourneyMeta } from '@wjh/journey/definition'
 
-import { getJourney } from '✦/journeys/registry'
-
-import type { Journey } from '✦/journeys/registry'
+import { LOADING_BOOT } from '@wjh/journey/engine'
 
 import { useJourneyRuntime } from '✦/hooks/use-journey-runtime'
 
@@ -67,9 +65,13 @@ import { SectionHeading, TitleCard } from './GlitchTitle'
 type AccentStyleProps = { accent?: string }
 
 interface OpeningProps {
-  meta:    Journey | undefined;
+  meta:    JourneyMeta;
   opening: ReturnType<typeof useOpening>;
 }
+
+type JourneyShellProps = { definition: JourneyDefinition }
+
+type JourneyPendingProps = { meta: JourneyMeta }
 
 function AccentStyle ({ accent }: AccentStyleProps) {
   return accent ? <style>{`#app-container { --accent: ${accent}; }`}</style> : null
@@ -92,7 +94,7 @@ function Scanlines () {
 function Opening ({ meta, opening }: OpeningProps) {
   const { loading, begin } = useJourneyRuntimeContext()
   return <>
-    {opening.showIntro && meta &&
+    {opening.showIntro &&
       <TitleCard title={ meta.title } subtitle={ meta.tagline } accent={ meta.accent } onDone={ opening.finishIntro } onOut={ begin } />
     }
 
@@ -100,41 +102,47 @@ function Opening ({ meta, opening }: OpeningProps) {
   </>
 }
 
-export function withJourneyShell (definition: JourneyDefinition) {
-  const meta = getJourney(definition.slug)
+/**
+ * The page while the journey's code is still on its way: the same container,
+ * accent and loading bar the shell opens with, so the prerendered HTML and the
+ * first paint are the bar, and nothing moves when the shell takes over.
+ */
+export function JourneyPending ({ meta }: JourneyPendingProps) {
+  return <main className="app-container" id="app-container">
+    <AccentStyle accent={ meta.accent } />
+    <JourneyLoader { ...LOADING_BOOT } />
+  </main>
+}
 
-  function JourneyShell () {
-    const rt                        = useJourneyRuntime(definition)
-    const { dbg, loading, section } = rt
-    const staged                    = dbg.hud && dbg.t === null
-    const opening                   = useOpening({ staged, hasCard: !!meta, begin: rt.begin, loading, sectionKey: section.key, sectionNamed: !!section.name })
+export default function JourneyShell ({ definition }: JourneyShellProps) {
+  const { meta }                  = definition
+  const rt                        = useJourneyRuntime(definition)
+  const { dbg, loading, section } = rt
+  const staged                    = dbg.hud && dbg.t === null
+  const opening                   = useOpening({ staged, hasCard: true, begin: rt.begin, loading, sectionKey: section.key, sectionNamed: !!section.name })
 
-    return <JourneyRuntimeProvider value={ rt }>
-      <main className="app-container" id="app-container" data-fullscreen={ rt.fullscreen ? '1' : undefined }>
-        <AccentStyle accent={ meta?.accent } />
-        <canvas ref={ rt.canvasRef } className="gl-canvas" id="gl-canvas" />
-        <Scanlines />
+  return <JourneyRuntimeProvider value={ rt }>
+    <main className="app-container" id="app-container" data-fullscreen={ rt.fullscreen ? '1' : undefined }>
+      <AccentStyle accent={ meta.accent } />
+      <canvas ref={ rt.canvasRef } className="gl-canvas" id="gl-canvas" />
+      <Scanlines />
 
-        {opening.showHeading &&
-        <SectionHeading
-          key={ section.key }
-          title={ section.name }
-          index={ section.index }
-          loop={ section.loop }
-          accent={ meta?.accent ?? '#ffffff' }
-          onDone={ opening.finishHeading } />
-        }
+      {opening.showHeading &&
+      <SectionHeading
+        key={ section.key }
+        title={ section.name }
+        index={ section.index }
+        loop={ section.loop }
+        accent={ meta.accent }
+        onDone={ opening.finishHeading } />
+      }
 
-        {dbg.hud && <JourneyToolbar />}
-        {/* Frozen ?t= mode gets no transport: the frame is a pure function of the URL. */}
-        {dbg.hud && dbg.t === null && <JourneyTransport />}
-        <Opening meta={ meta } opening={ opening } />
-        {dbg.debug && <JourneyDebugPanel getState={ () => window.__journeyDebug ?? rt.debugState() } />}
-        <JourneyKeys enabled={ dbg.t === null && opening.opened } />
-      </main>
-    </JourneyRuntimeProvider>
-  }
-
-  JourneyShell.displayName = `JourneyShell(${definition.slug})`
-  return JourneyShell
+      {dbg.hud && <JourneyToolbar />}
+      {/* Frozen ?t= mode gets no transport: the frame is a pure function of the URL. */}
+      {dbg.hud && dbg.t === null && <JourneyTransport />}
+      <Opening meta={ meta } opening={ opening } />
+      {dbg.debug && <JourneyDebugPanel getState={ () => window.__journeyDebug ?? rt.debugState() } />}
+      <JourneyKeys enabled={ dbg.t === null && opening.opened } />
+    </main>
+  </JourneyRuntimeProvider>
 }

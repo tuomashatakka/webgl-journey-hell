@@ -5,7 +5,7 @@
 A journey is a clock, so everything interesting about it — which room you are in,
 how flooded it is, how far a doorway has assembled — is a function of elapsed
 time. Every journey therefore accepts a set of query parameters, honoured
-centrally by `withJourneyShell`, that let you ask for one exact moment:
+centrally by the journey shell (`JourneyShell`), that let you ask for one exact moment:
 
 | param | meaning |
 | --- | --- |

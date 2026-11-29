@@ -27,7 +27,7 @@ Small on purpose: tokens, a handful of rules, and the tooling that enforces them
 ### Naming
 
 * Files: `camelCase.ts` for modules in packages and journeys, `PascalCase.tsx` for components, `use-kebab-case.ts` for hooks, `kebab-case` for folders and assets.
-* Journey slugs are kebab-case and are the folder name, the route and the registry key.
+* Journey slugs are kebab-case and are the folder name, the route and the catalog key.
 * GLSL constants mirror their TS source (`${...}` interpolation), never a second hand-copied number.
 
 ## UI
@@ -37,7 +37,7 @@ Small on purpose: tokens, a handful of rules, and the tooling that enforces them
 | token | value | use |
 | --- | --- | --- |
 | `--signal` | `#00ffaa` | the UI's own green: labels, readouts, focus rings |
-| `--accent` | per journey | set inline by the shell from the registry; the index tints the room with it |
+| `--accent` | per journey | set inline by the shell from the journey's meta; the index tints the room with it |
 | `--violet` | `#c9b6ff` | selection: the checked option, a lit control |
 | `--ink` | `#f2f1f6` | text on a panel |
 | `--panel`, `--panel-deep` | `#1a1e24`, `#15181f` | surfaces |
@@ -55,7 +55,7 @@ One file per concern, imported in cascade order by `layout.tsx`: `base` (page, c
 
 | component | role |
 | --- | --- |
-| `withJourneyShell` | the journey page: canvas, HUD, overlays |
+| `JourneyRoute`, `JourneyShell` | the journey page: loads the journey by slug, then canvas, HUD, overlays |
 | `JourneyTransport` | the tape deck; chapters, laps, scrubbing |
 | `JourneyLoader`, `GlitchTitle` | the opening: the bar, the title card, section headings (small type, wide tracking; every journey's label normalised to the place's name over "SECTOR x / ITERATION y": the label's own section number where it gives one, else the marks' index + 1, and the marks' lap + 1) |
 | `SettingsProvider` | graphics settings state, persisted |

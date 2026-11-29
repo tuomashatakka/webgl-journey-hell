@@ -4,10 +4,11 @@ import { defineJourney, shaderRenderer } from '@wjh/journey/definition'
 import { createHollowOrchardAudio } from './audio'
 import { createHollowOrchardSimulation } from './kinematics'
 import { hollowOrchardFrag } from './shader'
+import meta from './meta'
 
 
 const hollowOrchard = defineJourney({
-  slug:             'hollow-orchard',
+  meta,
   renderer:         shaderRenderer(hollowOrchardFrag),
   createAudio:      createHollowOrchardAudio,
   createSimulation: createHollowOrchardSimulation,

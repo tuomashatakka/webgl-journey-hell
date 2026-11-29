@@ -1,6 +1,6 @@
 'use client'
 
-// The running journey, for the components under withJourneyShell that need it
+// The running journey, for the components under JourneyShell that need it
 // (the toolbar, the transport, the key bindings): they read it from here
 // instead of having it handed down prop by prop.
 

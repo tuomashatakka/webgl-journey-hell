@@ -8,15 +8,15 @@ Dependencies point down. Nothing lower knows anything about what is above it.
 src/app/          Next routes: layout, pages, icons, styles/*.css          (React, Next)
 src/components/   views: markup and CSS hooks, no state of their own       (React)
 src/hooks/        every useState / useEffect / useRef in the app           (React)
-src/journeys/     registry + one folder per journey: content               (no React)
+src/journeys/     catalog + load + one folder per journey: content         (no React)
 src/packages/*    generic engine code, one workspace package per concern   (no React, no Next)
 ```
 
 * **`src/packages/` is framework-free.** `grep -rnE "from '(react|react-dom|next)" src/packages` finds nothing, and no package contains a `.tsx` file. A package can run under bun, in the bare harness or in a worker without a framework.
 * **`src/journeys/` is content, not engine.** A journey's route table, physical constants, audio patches and GLSL are authored work: they are not generic and are not packages. They are also framework-free, so the bare harness bundles them without Next.
-* **React lives only in `src/app`, `src/components`, `src/hooks`.** Routes are one line: `export default withJourneyShell(journey)`.
+* **React lives only in `src/app`, `src/components`, `src/hooks`.** Every journey is one route, `src/app/journeys/[slug]/page.tsx`, prerendered per catalog entry; it loads the journey's code by slug (`src/journeys/load.ts`), so each journey is its own chunk.
 * **No barrel files.** There is no `index.ts` and no `export *`. Every import names the module that defines the symbol (`@wjh/math/scalar`, not `@wjh/math`). Each package's `package.json` `exports` maps `./<module>` to a concrete file.
-* **One config file.** `src/packages/config/config.ts` exports `CONFIG`. See the boundary in its header: anything a person might turn (paths, budgets, input feel, timings, defaults, tool defaults) is there; authored content (route tables, sim constants, audio patches, GLSL constants, the delta manifest, the journey registry) stays beside the code that owns it.
+* **One config file.** `src/packages/config/config.ts` exports `CONFIG`. See the boundary in its header: anything a person might turn (paths, budgets, input feel, timings, defaults, tool defaults) is there; authored content (route tables, sim constants, audio patches, GLSL constants, the delta manifest, the journey catalog) stays beside the code that owns it.
 
 ## Packages
 
@@ -51,12 +51,12 @@ transport actions (buttons, keys, seek, scrub)   --/                         |
                                                                        v
                          use-journey-runtime: React state for what is *shown* (loading bar, section heading, paused)
                                                                        v
-                         withJourneyShell: markup only
+                         JourneyShell: markup only
 ```
 
 * `src/packages/journey/engine.ts` (`createJourneyEngine`) owns the GL context, renderer, simulation and its clock, transport, pause, governor, CRT pass, signal-loss overlay and loading stages. It is framework-free and testable without a DOM framework.
 * `src/hooks/use-journey-runtime.ts` is the glue: it builds the `EngineHost` from the settings, the pan control and the transport ref, forwards the frame loop's ticks, and exposes the few facts the view displays. Per-frame readouts (FPS, the transport tape) are written to the DOM through refs, never through React state.
-* `src/components/withJourneyShell.tsx` is the view: canvas, HUD, transport, overlays. Its flags (`useOpening`) and mount check (`useMounted`) are hooks; the keyboard is `JourneyKeys`; the runtime reaches the toolbar, the transport and the keys through `JourneyRuntimeContext`, not through props.
+* `src/components/JourneyShell.tsx` is the view: canvas, HUD, transport, overlays. Its flags (`useOpening`) and mount check (`useMounted`) are hooks; the keyboard is `JourneyKeys`; the runtime reaches the toolbar, the transport and the keys through `JourneyRuntimeContext`, not through props.
 * Two frame paths. **Live**: the transport observes, the simulation steps on the speed-scaled delta, the governor moves the render scale, audio follows the uniforms. **Frozen** (`?t=`): seek once, redraw that instant every frame; no integration, no audio, no governor. The frame is a pure function of the URL, which is what every shot and probe relies on.
 
 ## State rules

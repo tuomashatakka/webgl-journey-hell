@@ -4,10 +4,11 @@ import { defineJourney, shaderRenderer } from '@wjh/journey/definition'
 import { createNatatoriumAudio } from './audio'
 import { createNatatoriumSimulation } from './kinematics'
 import { natatoriumFrag } from './shader'
+import meta from './meta'
 
 
 const natatorium = defineJourney({
-  slug:             'natatorium',
+  meta,
   renderer:         shaderRenderer(natatoriumFrag),
   createAudio:      createNatatoriumAudio,
   createSimulation: createNatatoriumSimulation,

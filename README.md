@@ -45,7 +45,7 @@ bun run check               # tsc, eslint, knip, bun test: the gate for every co
 src/app/         Next routes, layout, icons, CSS (styles/)
 src/components/  React views
 src/hooks/       React hooks: every useState and useEffect lives here or in a provider
-src/journeys/    framework-free journey content, one folder per journey + registry
+src/journeys/    framework-free journey content, one folder per journey + catalog (metadata) and load (code by slug)
 src/packages/    bun workspaces, framework-free, never import react or next
 assets/          posters, screenshots, textures, archive: every image in the repo
 docs/            architecture, design system, tooling, runtime, per-journey specs

@@ -11,16 +11,19 @@
 // compiling the route: a second rather than a minute.
 //
 // Every journey is here, because every journey is a definition
-// (app/journeys/<slug>/journey.ts) and the harness runs definitions exactly as
-// the shell does: same context, same renderer factory, same seek, same frame
-// evaluation (lib/journey). A harness that disagreed with the shell would lie.
+// (src/journeys/<slug>/journey.ts, loaded by slug through src/journeys/load)
+// and the harness runs definitions exactly as the shell does: same context,
+// same renderer factory, same seek, same frame evaluation (@wjh/journey). A
+// harness that disagreed with the shell would lie.
 //
 // /journeys/previews compiles every index channel's preview shader in one WebGL 1
 // context, and the CRT room they play in, and reports any that fail.
 
-import { JOURNEY_DEFINITIONS } from '✦/journeys/definitions'
+import type { JourneyDefinition } from '@wjh/journey/definition'
 
-import { JOURNEYS } from '✦/journeys/registry'
+import { loadJourney } from '✦/journeys/load'
+
+import { JOURNEYS } from '✦/journeys/catalog'
 
 import { publishDebugState, readDebugParams } from '@wjh/web/debugParams'
 
@@ -45,8 +48,6 @@ console.error          = (...args: unknown[]) => {
   errors.push(args.map(String).join(' '))
   origError(...args)
 }
-
-type JourneyType = (typeof JOURNEY_DEFINITIONS)[string]
 
 /** What a held page answers to: another instant, where a film ends, the frame again. */
 interface HeldPage {
@@ -103,7 +104,7 @@ function checkPreviews (): void {
     return publishStatus('previews', 'BROKEN')
   }
   for (const j of JOURNEYS) {
-    const quad = createShaderQuad(gl, j.previewShader)
+    const quad = createShaderQuad(gl, j.preview)
     if (!quad) {
       errors.push(`preview ${j.slug} failed to compile`)
       continue
@@ -117,7 +118,7 @@ function checkPreviews (): void {
   const tv   = document.createElement('canvas')
   document.body.appendChild(tv)
 
-  const room = createCrtRoom(tv, JOURNEYS.map(j => ({ preview: j.previewShader, accent: j.accent })))
+  const room = createCrtRoom(tv, JOURNEYS.map(j => ({ preview: j.preview, accent: j.accent })))
   if (!room)
     errors.push('crt room failed to compile')
   room?.resize(64, 64, 1)
@@ -147,7 +148,7 @@ function withOverrides (custom: Record<string, number | number[]>): Record<strin
  * been in its ending for longer than the grace it is given. `limit` if it never
  * is. Walked at the seek's own timestep, like everything else here.
  */
-function signalOnset (journey: JourneyType, dt: number, limit: number): number {
+function signalOnset (journey: JourneyDefinition, dt: number, limit: number): number {
   const sim = journey.createSimulation?.() ?? null
   for (let time = dt; time < limit; time += dt) {
     sim?.step(dt, time)
@@ -208,9 +209,9 @@ async function main (): Promise<void> {
   if (slug === 'previews')
     return checkPreviews()
 
-  const journey = JOURNEY_DEFINITIONS[slug]
+  const journey = await loadJourney(slug)
   if (!journey) {
-    document.body.textContent = `no journey "${slug}" — see app/journeys/definitions.ts`
+    document.body.textContent = `no journey "${slug}" — see src/journeys/load.ts`
     errors.push(`unknown journey ${slug}`)
     return publishStatus(slug, 'UNKNOWN')
   }

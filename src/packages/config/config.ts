@@ -434,7 +434,7 @@ export const CONFIG = {
 
     posters: {
 
-      /** Where the landing-grid stills live; the registry imports them from here. */
+      /** Where the landing-grid stills live; each journey's meta.ts imports its own. */
       dir:     'assets/posters',
       quality: 82,
 

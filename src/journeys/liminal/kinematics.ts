@@ -29,7 +29,7 @@ interface KinematicState {
 /**
  * The route as a replayable object.
  *
- * This journey predates withJourneyShell and integrates its walk inline in the
+ * This journey predates the journey shell and integrates its walk inline in the
  * render loop (see page.tsx). The transport controls need to *replay* that walk
  * to an arbitrary time, which an inline `currentZ += speed * dt` cannot do — so
  * the integration lives here instead, and the loop drives this.

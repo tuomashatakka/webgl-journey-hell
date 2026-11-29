@@ -341,7 +341,7 @@ one quiet place on the route, and it is where the soundscape changes over.
 
 ## index preview
 
-`stairwellPreviewFrag` (in `shaders.ts`, imported by the registry) is act II
+`stairwellPreviewFrag` (in `preview.ts`, imported by `meta.ts`) is act II
 seen down its own flight: nosed treads with a worn path and a balustrade of
 posts, knee rail and signal-yellow top rail, descending onto the weather
 bridge — pylons with beacons and catenary with hangers over a cloud sea —

@@ -1,7 +1,7 @@
 'use client'
 
 // The React side of a journey page: the glue between the view
-// (components/withJourneyShell) and the framework-free engine
+// (components/JourneyShell) and the framework-free engine
 // (@wjh/journey/engine), which owns the context, renderer, simulation, clock,
 // transport, governor, loading sequence and the frame itself.
 //

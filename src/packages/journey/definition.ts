@@ -1,16 +1,16 @@
 // A journey, declared once.
 //
-// Every route used to be a page that called one of three HOCs with its own
-// options bag, and the dev harness kept a second, hand-maintained table of the
-// same facts. Now each journey exports one definition (app/journeys/<slug>/
-// journey.ts) and everything that runs a journey reads it: the page through
-// the shell, the bare harness, the tools. Its title and accent come from the
-// landing registry, so they are written in exactly one place too.
+// Each journey exports one definition (src/journeys/<slug>/journey.ts) and
+// everything that runs a journey reads it: the page through the shell, the
+// broadcast, the bare harness, the tools. What the index and the title card
+// need — the title, the accent, the poster, the channel's preview — is its
+// `meta` (src/journeys/<slug>/meta.ts), light enough that the index can list
+// every journey without loading one, and carried by the definition so it is
+// written in exactly one place.
 
 import type { AnyGl } from '@wjh/gl/context'
 import { noteGlFailure, takeGlFailure } from '@wjh/gl/program'
 import { createShaderQuad } from '@wjh/gl/shaderQuad'
-import type { ShaderQuad } from '@wjh/gl/shaderQuad'
 import { detectDevice } from '@wjh/quality/device'
 import type { JourneyAudioEngine, JourneyMarks, JourneyRenderer, JourneySimulation } from './types'
 
@@ -55,10 +55,33 @@ export interface ShaderRendererOptions {
   probe?: readonly (readonly [string, string])[];
 }
 
-export interface JourneyDefinition {
+/** What is known about a journey without loading it. */
+export interface JourneyMeta {
 
-  /** Route segment and folder name under app/journeys/; keys the registry. */
-  slug: string;
+  /** Route segment and folder name under src/journeys/; keys the catalog. */
+  slug:    string;
+  title:   string;
+  tagline: string;
+  tags:    readonly string[];
+
+  /** The chrome's --accent, and the index's tint for the channel. */
+  accent: string;
+
+  /** The poster's backdrop where even the poster is missing. */
+  gradient: readonly [ string, string ];
+
+  /**
+   * A still of the running journey (assets/posters), shown wherever the live
+   * channel cannot run. Captured with `tools/shoot-posters.mjs`.
+   */
+  poster: string;
+
+  /** The index channel: GLSL ES 1.00, self-driving from iTime/iResolution/uPointer alone. */
+  preview: string;
+}
+
+export interface JourneyDefinition {
+  meta: JourneyMeta;
 
   renderer: RendererSpec;
 
@@ -102,8 +125,10 @@ export function shaderRenderer (fragment: string, options: ShaderRendererOptions
       if (lite.length === 0)
         return createShaderQuad(gl, fragment, { envUrl: options.envMapUrl })
 
-      const builds = detectDevice().mobile ? lite.slice(options.mobileFrom ?? 0) : [ fragment, ...lite ]
-      return firstThatLinks(gl, builds, options.envMapUrl)
+      // The full build is never a phone's: `mobileFrom` counts in `lite`.
+      return firstThatLinks(gl, [ fragment, ...lite ],
+                            (source, tag) => createShaderQuad(gl, source, { envUrl: options.envMapUrl, tag }),
+                            (options.mobileFrom ?? 0) + 1)
     },
   }
 }
@@ -125,21 +150,31 @@ function probeBuilds (gl: AnyGl, probe: readonly (readonly [string, string])[]):
 }
 
 /**
- * The first build that links, from the first one not already known to take
- * this device's GPU down. A build that fails with the context lost has done
- * exactly that: nothing more can link until the context comes back, and when
- * it does (the engine rebuilds on restore) the chain must start past it, or it
- * loses the context again, forever. Remembered across reloads too, because a
- * browser that loses a context to the same page twice may block WebGL on it.
+ * Builds of one renderer, heaviest first, and the one to build here: the first
+ * that links, from the first one this device is known to manage. Phones start
+ * at `mobileFrom`; anything else at the full build.
+ *
+ * A build that fails with the context lost has taken this device's GPU down:
+ * nothing more can link until the context comes back, and when it does (the
+ * engine rebuilds on restore) the chain must start past it, or it loses the
+ * context again, forever. Remembered across reloads too, because a browser that
+ * loses a context to the same page twice may block WebGL on it.
  */
-function firstThatLinks (gl: AnyGl, builds: readonly string[], envUrl?: string): ShaderQuad | null {
-  const key                = `wjh.gl.from.${builds.map(b => b.length).join('.')}`
+export function firstThatLinks<T> (
+  gl: AnyGl,
+  builds: readonly string[],
+  make: (source: string, tag: string) => T | null,
+  mobileFrom = 0,
+): T | null {
+  const chain              = detectDevice().mobile ? builds.slice(mobileFrom) : builds
+  const key                = `wjh.gl.from.${chain.map(b => b.length).join('.')}`
   const failures: string[] = []
-  for (let i = recall(key); i < builds.length; i++) {
-    const quad = createShaderQuad(gl, builds[i], { envUrl, tag: `build ${i + 1}/${builds.length}` })
-    if (quad)
-      return quad
-    failures.push(takeGlFailure() ?? `build ${i + 1}/${builds.length} failed`)
+  for (let i = recall(key); i < chain.length; i++) {
+    const tag   = `build ${i + 1}/${chain.length}`
+    const built = make(chain[i], tag)
+    if (built)
+      return built
+    failures.push(takeGlFailure() ?? `${tag} failed`)
     if (gl.isContextLost()) {
       remember(key, i + 1)
       failures.push('context lost')

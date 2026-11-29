@@ -35,7 +35,6 @@ import { fittingsGlsl } from './glsl/fittings'
 import { waterSurfacesGlsl } from './glsl/waterSurfaces'
 import { propsGlsl } from './glsl/props'
 import { dressingGlsl } from './glsl/dressing'
-import { previewGlsl } from './glsl/preview'
 
 
 const COMMON = foundationGlsl + routeGlsl + fittingsGlsl + waterSurfacesGlsl + propsGlsl + dressingGlsl
@@ -413,6 +412,3 @@ const SCENE = `
 `
 
 export const natatoriumFrag = COMMON + SCENE
-
-// Hover preview: a closed-form pool hall, no march (see glsl/preview.ts).
-export const natatoriumPreviewFrag = previewGlsl

@@ -251,7 +251,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       return
     }
     if (!ready && load.warm === 0)
-      console.warn(`${definition.slug}: assets still loading after ${runtime.assetTimeoutSeconds}s; starting without them`)
+      console.warn(`${definition.meta.slug}: assets still loading after ${runtime.assetTimeoutSeconds}s; starting without them`)
 
     load.warm += 1
     if (load.warm < runtime.warmFrames) {
@@ -347,7 +347,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   }
 
   const debugState = (): JourneyDebugState => ({
-    journey:  definition.slug,
+    journey:  definition.meta.slug,
     time:     iTime,
     label,
     seeking:  host.debug().t !== null,
