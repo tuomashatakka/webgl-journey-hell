@@ -26,33 +26,32 @@ export default meta
 // src/journeys/<slug>/journey.ts
 export default defineJourney({
   meta,
-  renderer:         shaderRenderer(frag),          // or geometryRenderer / passRenderer
+  render:           raymarch(frag),                // or scene(createRenderer)
   createSimulation: createMySimulation,             // optional
   createAudio:      createMyAudio,                  // optional: renders the mute button
 })
 ```
 
-Pick the renderer by what the journey is (`src/packages/journey/definition.ts`):
+Every journey is drawn through one pipeline (`docs/pipeline.md`): a scene target the renderer draws into, then the shared film and the output pass. Pick the helper by what the journey is (`src/packages/journey/render.ts`):
 
-* **`shaderRenderer(frag, { envMapUrl, lite })`** — one GLSL ES 1.00 fragment shader on a
-  full-screen quad, WebGL 1, no depth buffer. Six of the journeys are this. `lite`
-  is an optional list of lighter builds, heaviest first: phones start at the
-  first of them, anything else at the full build, and each is tried until one
-  links. If none does, the failure screen names every build's error and the GPU.
-  `probe` is a list of named builds linked only on `?diag=1`, whose results the
-  failure screen lists: a way to bisect a driver that refuses a shader silently.
-* **`geometryRenderer(createScene)`** — triangles: WebGL 2 with `depth: true`; hand
-  back your own scene object. Reach for `src/packages/math/mat4.ts`, `src/packages/geometry/curve.ts`, `src/packages/geometry/meshBuilder.ts` and `src/packages/gl/mesh.ts`, and
-  `src/packages/gl`'s `createPostChain` for the MSAA → resolve → bloom frame. `loop-line` is
-  the worked example. (A rasterizer without a depth buffer draws its rooms in
-  submission order and you see straight through the walls.)
-* **`passRenderer(create)`** / **`passRendererWebGL1(create)`** — a hand-built
-  multi-pass renderer (raymarch into a target, then post): `stairwell/` on WebGL 2,
-  `liminal/` on WebGL 1. A pass renderer with lighter builds runs them through
-  the same chain `shaderRenderer` uses, `firstThatLinks(gl, builds, make,
-  mobileFrom)` (liminal's `LITE` is the example): phones start at `mobileFrom`,
-  each build is tried until one links, and a build that took the GPU down is
-  skipped from then on.
+* **`raymarch(frag, { envMapUrl, lite, mobileFrom, probe, ...options })`** — one
+  fragment shader (GLSL ES 1.00 or 3.00; `es300` in `𑁦/glsl/dialect` converts a 1.00
+  source) on a full-screen quad, no depth buffer. `lite` is an optional list of
+  lighter builds, heaviest first: phones start at the first of them, anything else at the full
+  build, and each is tried until one links. If none does, the failure screen names
+  every build's error and the GPU. `probe` is a list of named builds linked only
+  on `?diag=1`, whose results the failure screen lists: a way to bisect a driver
+  that refuses a shader silently.
+* **`scene(create, options)`** — a hand-built renderer, `create(gl) => SceneRenderer`, for
+  triangles or several passes: it gets a depth buffer unless it says
+  `depth: false`, and `msaa: true` gives it the tier's multisampled target. Reach
+  for `src/packages/math/mat4.ts`, `src/packages/geometry/curve.ts`,
+  `src/packages/geometry/meshBuilder.ts` and `src/packages/gl/mesh.ts`. `loop-line` is the worked
+  example of a rasterizer (the film does its bloom and grade), `stairwell/` of a
+  multi-pass raymarcher. A renderer with lighter builds sets `builds` and
+  `mobileFrom` on its spec by hand (liminal's `LITE`): `create(gl, build)` gets the first that links.
+
+Whichever you pick, `draw(frame, target)` draws into `target` (`target.bind()`; never the default framebuffer), and the options say the rest: `hdr` (half-float scene colour, the default; `false` for a journey that finishes its own 8-bit image), `msaa`, `depth`, `effects` (full-screen ES 3.00 passes, before or after the film) and `look` (what the film does: exposure, tone, bloom, vignette, grade, grain; an object or a function of the frame). A new journey should be `hdr` with its finishing in the `look`, as `switchback` and `loop-line` are.
 
 The rest of the definition:
 
@@ -80,7 +79,7 @@ Then register it:
    loads that module too.
 
    A preview is **always GLSL ES 1.00**, even for a geometry journey whose own
-   renderer is WebGL2: every channel draws in the index's one WebGL 1.0 context, so the
+   renderer is the pipeline: every channel draws in the index's one context (WebGL 2, compiling the ES 1.00 previews as they are), so the
    preview cannot be the journey's real renderer and has to fake the shot.
 3. Add a poster screenshot at `assets/posters/<slug>.jpg` and import it
    statically in `meta.ts`, wrapped in `staticUrl(...)` (posters are bundled

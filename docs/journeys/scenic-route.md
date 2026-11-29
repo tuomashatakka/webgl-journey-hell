@@ -5,7 +5,7 @@ It goes off the cliff at the end, something down there has its mouth open, and
 the road comes out the other side of it. Three laps, and then the picture goes.
 
 This is the second rasterized journey in the repo (after `loop-line`), built on
-`geometryRenderer` (`src/packages/journey`): a WebGL2 context with a depth buffer, real
+`scene()` (`src/packages/journey/render.ts`): a WebGL2 context with a depth buffer, real
 triangles, GLSL ES 3.00, MSAA + a post chain. It is **not** three.js — the repo
 has zero 3D dependencies and `src/packages/geometry/curve.ts`, `src/packages/geometry/meshBuilder.ts` and `src/packages/gl/mesh.ts`, `src/packages/math/mat4.ts`, `src/packages/gl`
 already cover everything a swept-road, instanced-city, lathe-monster scene needs.
@@ -213,7 +213,7 @@ the same BRDF, and the shadows are real. Concretely:
   over daylight), ACES fit after
   [Narkowicz](https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/),
   a speed-driven radial blur that only bites in the fall, a light vignette. The
-  shared `src/packages/gl/crtPass.ts` then adds curvature, aberration and the signal loss on top
+  shared `src/packages/gl/outputPass.ts` then adds curvature, aberration and the signal loss on top
   without knowing any of this exists.
 
 The sun is drawn as a small emissive disc *in the geometry pass*, depth-tested,

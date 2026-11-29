@@ -25,10 +25,10 @@ src/packages/*    generic engine code, one folder per concern, imported as 𑁦/
 | `𑁦/config` | `CONFIG`: the one config file |
 | `𑁦/math` | `scalar` (clamp, mix, smoothstep, hash1), `rng` (mulberry32, hash2), `mat4`, `arrays` |
 | `𑁦/geometry` | `curve` (closed Catmull-Rom, arc-length LUT, transported frames), `sweep` (profile sweeps), `meshBuilder` (CPU mesh + pre-fracturing) |
-| `𑁦/gl` | `context`, `program`, `quad`, `shaderQuad`, `targets` (+ post chain), `texture`, `uniforms`, `mesh` (VAO/VBO), `crtPass` |
-| `𑁦/glsl` | shared GLSL source: `hash`, `noise`, `sdf`, `color`, `lod` (the quality ladder: `uLod`, `lodSteps`), `march` (generators for a journey's normal and ambient occlusion around its own map function, byte for byte), `post` (the single-pass journeys' finishing: one luma, vignette, white point and grain) |
+| `𑁦/gl` | `context` (the one WebGL 2 context), `program`, `quad`, `shaderQuad`, `scene` (target and renderer types), `targets` (+ post chain), `texture`, `uniforms`, `mesh` (VAO/VBO), `look`, `filmPass` (bloom, tone, grade), `outputPass` (copy, sharp upscale, the CRT) |
+| `𑁦/glsl` | shared GLSL source: `hash`, `noise`, `sdf`, `color`, `lod` (the quality ladder: `uLod`, `lodSteps`), `march` (generators for a journey's normal and ambient occlusion around its own map function, byte for byte), `post` (the finishing maths the film and the shaders share: one luma, vignette, white point and grain), `dialect` (`es300`, GLSL ES 1.00 to 3.00) |
 | `𑁦/audio` | `engine` (`JourneyAudio` base), `nodes`, `room` (the shared reverb) |
-| `𑁦/journey` | `definition`, `types`, `frame`, `seek`, `transport`, `label`, `signalLoss`, `signalOverlay`, `engine` |
+| `𑁦/journey` | `definition`, `render` (the contract and its helpers), `pipeline` (the one frame), `builds`, `types`, `frame`, `seek`, `transport`, `label`, `signalLoss`, `signalOverlay`, `engine` |
 | `𑁦/quality` | `device`, `tiers`, `governor`, `settings` |
 | `𑁦/web` | `assetUrl`, `debugParams`, `frameLoopManager`, `panControl`, `glitchTitle`, `canvasText`, `keyboard` |
 | `𑁦/delta` | the CC0 asset library: manifest, loaders, GLSL, the asset-browser renderer, `build.mjs` |
@@ -45,7 +45,7 @@ pan input (pointer, touch, gyro, look keys)     ---+-->  EngineHost  -->  create
 transport actions (buttons, keys, seek, scrub)   --/                         |
                                                                        v
                                        frame loop tick --> engine.frame(dt)
-                                                           simulation.step -> uniforms -> renderer -> canvas
+                                                           simulation.step -> uniforms -> pipeline (renderer -> film -> output) -> canvas
                                                                        |
                          onLoading / onSection / onPaused / stats <----+   (callbacks, never a store)
                                                                        v
@@ -54,7 +54,7 @@ transport actions (buttons, keys, seek, scrub)   --/                         |
                          JourneyShell: markup only
 ```
 
-* `src/packages/journey/engine.ts` (`createJourneyEngine`) owns the GL context, renderer, simulation and its clock, transport, pause, governor, CRT pass, signal-loss overlay and loading stages. It is framework-free and testable without a DOM framework.
+* `src/packages/journey/engine.ts` (`createJourneyEngine`) owns the GL context, the pipeline (`𑁦/journey/pipeline`: scene target, effects, film, output and CRT; `docs/pipeline.md`), simulation and its clock, transport, pause, governor, signal-loss overlay and loading stages. It is framework-free and testable without a DOM framework.
 * The broadcast (`src/components/Broadcast.tsx`, `src/hooks/use-broadcast.ts`) is the same page per programme with three more inputs through the same host: where the journey starts (`EngineOptions.start`, from `𑁦/journey/tuneIn`), the seam out of it (`EngineHost.seam`), and word that its signal is going (`EngineHost.onSignal`). See `docs/runtime.md`.
 * `src/hooks/use-journey-runtime.ts` is the glue: it builds the `EngineHost` from the settings, the pan control and the transport ref, forwards the frame loop's ticks, and exposes the few facts the view displays. Per-frame readouts (FPS, the transport tape) are written to the DOM through refs, never through React state.
 * `src/components/JourneyShell.tsx` is the view: canvas, HUD, transport, overlays. Its flags (`useOpening`) and mount check (`useMounted`) are hooks; the keyboard is `JourneyKeys`; the runtime reaches the toolbar, the transport and the keys through `JourneyRuntimeContext`, not through props.

@@ -19,12 +19,13 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 
 * **Never put a backtick in a GLSL comment.** Every shader is inside a JS template literal; a backtick ends it, and the error (Next's "Expected a semicolon") points at a comment line. Use asterisks or plain quotes. This has broken the build three times.
 * **`pow(x, 2.0)` on a negative `x` is NaN.** The NaN reaches `gl_FragColor` and the frame is completely black, indistinguishable from a dark scene, with nothing logged. Square by multiplication. After editing a `shader*.ts`, grep the diff for backticks on comment lines and for `pow(` whose first argument is not wrapped in `abs`/`max`/`clamp`.
-* **Journey shaders are GLSL ES 1.00** (raymarched ones) or ES 3.00 (the rasterized journeys and the stairwell). Previews on the index are always ES 1.00 and must be self-driving from `iTime` alone.
+* **Journey shaders are GLSL ES 1.00 or 3.00**, both in the one WebGL 2 context (`es300` in `𑁦/glsl/dialect` converts). Moving a 1.00 shader to 3.00 trips on identifiers ES 3.00 reserves (`patch` in the switchback; the compiler names them). Previews on the index are always ES 1.00 and must be self-driving from `iTime` alone.
 * **Large shaders are split into concatenated template strings** (`glsl/<pass>.ts` pieces joined in `shader.ts`). Splitting must not change a single byte of the assembled source: compare an md5 of every exported shader string before and after.
 * **A shader that fails to compile still leaves a black frame.** `node tools/journey.mjs glsl <slug>` reports the errors and exits 1; run it after every shader edit.
 * **Hash on a wrapped clock.** `tickAt` in the CRT pass exists because `sin()` of an unwrapped hour-long clock stops varying and the noise freezes into a constant that subtracts the whole picture.
 * **Phone compilers inline and unroll everything.** The liminal `LITE` build exists because the full raymarcher did not compile on some phones. Anything with many `map()` call sites needs a light build.
-* **The CRT capture texture must be `RGB`**, not `RGBA`, because the contexts are created `alpha: false`; the wrong format is a silent `INVALID_OPERATION` and every journey goes black.
+* **A renderer never binds the default framebuffer.** It draws into `target.bind()` (the pipeline's scene target; multisampled when asked) and binds it again after any pass of its own. A raster journey needs `depth` (the default of `scene()`): without it the scene target has none and the rooms draw in submission order. A journey that finishes its own 8-bit image says `hdr: false`; otherwise the film's `look` is what finishes it (`docs/pipeline.md`).
+* **`target.encoded`**: where float targets are missing an `hdr` journey's scene is 8-bit Reinhard-encoded (`postEncode`), and the film decodes it. A shader that skips `uEncode` clips its highlights there.
 * **An early-out bound smaller than the hit epsilon is a surface.** A cone epsilon grows with range (the switchback's is 0.15 m at its march limit, more after a Lipschitz divisor), so a bound handed back "while it is clear" at 0.05 m stops every far ray on the bounding plane. It stays hidden only while real solid sits behind it. Hand bounds back from a metre out (`docs/journeys/switchback.md`, the overlook).
 * Route-bending traps (min vs smin, bounds that reach zero, quantised fields through a pinhole, resolve-the-owner rules) are in `docs/routes.md`.
 
@@ -68,6 +69,6 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 
 ## Engine facts
 
-* The journeys are raymarched or rasterized by hand: zero 3D dependencies. "Real geometry" means a new renderer path (`geometryRenderer`), not a new shader.
+* The journeys are raymarched or rasterized by hand: zero 3D dependencies. "Real geometry" means a `scene()` renderer, not a new shader.
 * Before reading about a Next.js API, read the matching guide in `node_modules/next/dist/docs/`: this Next.js version has breaking changes (see `AGENTS.md`).
 * **Browser tools need full Chromium, not the headless shell.** Without a GPU process a live journey never paints and the headless shell exits cleanly after ~30 s. `tools/chromium.mjs` picks the full build; see `docs/tooling.md`. `data-journey-ready` is raised only by the debug overlay (`?t=` / `debug=1`), so do not wait on it for a live page.

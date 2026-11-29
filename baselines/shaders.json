@@ -34,6 +34,11 @@
     "norm": "5cf10632b4521357",
     "bytes": 855
   },
+  "src/journeys/liminal/renderer.ts#LIMINAL_BUILDS[1]": {
+    "raw": "a32baaeec818e1e9",
+    "norm": "a10bf3d0462c6a30",
+    "bytes": 107452
+  },
   "src/journeys/liminal/shaders.ts#fsPost": {
     "raw": "6d20a9166463522f",
     "norm": "9040069d1282a936",
@@ -44,30 +49,15 @@
     "norm": "e086e77ef82e3d69",
     "bytes": 107439
   },
+  "src/journeys/loop-line/look.ts#loopLineStreak.fragment": {
+    "raw": "dfcf0387b652bec2",
+    "norm": "067180879b469dd4",
+    "bytes": 1483
+  },
   "src/journeys/loop-line/preview.ts#loopLinePreviewFrag": {
     "raw": "7f93927d8396e2e5",
     "norm": "8d20b55b4db7b4ce",
     "bytes": 2405
-  },
-  "src/journeys/loop-line/shader/post.ts#bloomDownFrag": {
-    "raw": "c5760e6978faa080",
-    "norm": "f220a8d10a527253",
-    "bytes": 1456
-  },
-  "src/journeys/loop-line/shader/post.ts#bloomUpFrag": {
-    "raw": "3dcf0374c4fefdb3",
-    "norm": "3482de541aaab469",
-    "bytes": 682
-  },
-  "src/journeys/loop-line/shader/post.ts#compositeFrag": {
-    "raw": "a0b1981d2593f41f",
-    "norm": "5750b96a69490ef1",
-    "bytes": 2196
-  },
-  "src/journeys/loop-line/shader/post.ts#postVert": {
-    "raw": "77bea726cfa28b7c",
-    "norm": "4630dd9def38d19f",
-    "bytes": 191
   },
   "src/journeys/loop-line/shader/world.ts#loopLineVert": {
     "raw": "59067782b51960bc",
@@ -455,9 +445,14 @@
     "bytes": 1176
   },
   "src/journeys/switchback/glsl/main.ts#mainGlsl": {
-    "raw": "82516aec02f7d1df",
-    "norm": "4032371f5bebfad8",
-    "bytes": 9749
+    "raw": "051cbc33f71ac3ad",
+    "norm": "d9ac23aa63b994e4",
+    "bytes": 8853
+  },
+  "src/journeys/switchback/look.ts#switchbackLift.fragment": {
+    "raw": "3c9076255438551f",
+    "norm": "70bbe08aabbd81d7",
+    "bytes": 367
   },
   "src/journeys/switchback/preview.ts#switchbackPreviewFrag": {
     "raw": "cd6f79adaaf6a083",
@@ -465,9 +460,9 @@
     "bytes": 2655
   },
   "src/journeys/switchback/shader.ts#switchbackFrag": {
-    "raw": "9a69b32122007f7a",
-    "norm": "d8499cdffbfde5fc",
-    "bytes": 152510
+    "raw": "c92ba59dc70fcb98",
+    "norm": "d4fb87280d9d9037",
+    "bytes": 150691
   },
   "src/packages/delta/browserShader.ts#FRAG": {
     "raw": "dc96ef56e2074573",
@@ -479,10 +474,10 @@
     "norm": "5bd9fbb5f09b0dd5",
     "bytes": 146
   },
-  "src/packages/gl/quad.ts#QUAD_UV_VS_100": {
-    "raw": "203247e8e210a801",
-    "norm": "6c4d0347ce590f0d",
-    "bytes": 133
+  "src/packages/gl/quad.ts#QUAD_UV_VS_300": {
+    "raw": "a1e645642f3a560b",
+    "norm": "69b9862c7080f38c",
+    "bytes": 158
   },
   "src/packages/gl/quad.ts#QUAD_VS_100": {
     "raw": "ae14448217798107",
