@@ -12,8 +12,9 @@ goes.
 One unbroken route, nine sections. Each section is its own place — its own
 architecture, its own time of day, its own way of breaking — joined by the
 physical moves between them (a climb, a jump, a train, a fall, a catch).
-Implemented as a single-pass raymarched WebGL 1.0 / GLSL ES 1.00 fragment
-shader (`shader.ts` and `glsl/`).
+Implemented as a single-pass raymarched GLSL ES 3.00 fragment shader
+(`shader.ts` and `glsl/`, each build assembled and converted with `es300`). The
+index's preview stays ES 1.00, because the index compiles it as it is.
 
 ---
 
@@ -125,7 +126,8 @@ the laps, and the blast's shockfront finishes the job.
 - **Shadows** are analytic: tower boxes along the sun's projection (a ray–box
   test per nearby tower), balustrades and handrails as lines projected on the
   deck, the Crown's space frame as its two chord grids and its diagonals. No shadow march.
-- **ACES** tone map; exposure per section.
+- **ACES** tone map (the film's, `look.ts`); exposure per section (the shader's,
+  before it).
 
 ---
 
@@ -381,6 +383,15 @@ Things to keep true:
   `STUB_MAP`, and a trivial control; then the same with the view's event
   globals, the crack noise or the dust storm left out, `PROBE_NO_VIEW` /
   `PROBE_NO_CRACK` / `PROBE_NO_STORM`) and lists which link.
+- The finish. Every build hands the film linear light: the exposure and the
+  ending are the shader's, before the tone curve, and the film does the ACES and
+  the 2.2 encode (`look.ts`). The run's own falloff, `1 - r²/4`, is a display
+  effect: the film's vignette is a smoothstep, and the two darken different
+  amounts across the frame. The white-out and the crown's seam are mixes toward
+  values the tone curve maps to white (aces(40) is 1) and to the seam's tint at
+  1.0. The index's preview is an ES 1.00 assembly of its own (`INDEX_FINISH`, no
+  `uEncode`), finished by its own main, because the index draws it with no film;
+  the phone ladder's preview build is the linear ES 3.00 one.
 - Heavy effects (`uHeavy`) add the see-through continuation march; everything
   else is the same at every tier. Frost takes no see-through march (it
   blurs what is behind it with `frostBeyond`, towers only), which more than

@@ -49,7 +49,7 @@ When a journey asks for HDR and the device has no float targets the scene is 8-b
 
 ## The film and the look
 
-`𑁦/gl/filmPass`. A bloom chain under the scene (`max(CONFIG.pipeline.minBloomLevels, quality.bloomLevels)` levels: a soft-knee bright pass with a 13-tap downsample, tent upsamples added back down), then one composite in this order: scene (decoded if encoded), plus bloom times its strength, times exposure, the tone curve, vignette, contrast, saturation, lift/gamma/gain, grain, into an 8-bit target. The maths is `𑁦/glsl/post` (Rec. 709 luma, one vignette curve, one grain) and `𑁦/glsl/color` (ACES).
+`𑁦/gl/filmPass`. A bloom chain under the scene (`max(CONFIG.pipeline.minBloomLevels, quality.bloomLevels)` levels: a soft-knee bright pass with a 13-tap downsample, tent upsamples added back down), then one composite in this order: scene (decoded if encoded), plus bloom times its strength, times exposure, the tone curve, vignette (or, with `vignetteAfterEncode`, after the lift/gamma/gain), contrast, saturation, lift/gamma/gain, grain, into an 8-bit target. The maths is `𑁦/glsl/post` (Rec. 709 luma, one vignette curve, one grain) and `𑁦/glsl/color` (ACES).
 
 `Look` (`𑁦/gl/look`), every field optional over the identity:
 
@@ -62,6 +62,7 @@ When a journey asks for HDR and the device has no float targets the scene is 8-b
 | `lift`, `gamma`, `gain` | `pow(max(c * gain + lift, 0), 1 / gamma)` per channel (`gamma` 2.2 is a display encode) | 0, 1, 1 |
 | `bloom` | `{ threshold, strength, radius }`; strength 0 builds no chain | strength 0 |
 | `vignette` | 0..1 | 0 |
+| `vignetteAfterEncode` | the vignette darkens after the gamma encode, on the picture as a display shows it (the default darkens before it, in linear light, so a corner is darker by the encode's curve) | `false` |
 | `grain` | amplitude | 0 |
 
 A `look` may be a function of the frame, so a journey can tighten its vignette with speed or lift its exposure with where it is. When the look is the identity (and the scene is not encoded) the film does not run at all and the output samples the scene directly.
@@ -78,4 +79,4 @@ The canvas backing store is the display: its CSS size times `min(dpr, CONFIG.run
 
 ## Step 1 and what is left
 
-Every journey is on the contract. Eight draw their own finished 8-bit image into the scene target with the identity look (`hdr: false`). The pilots, switchback and the loop line, moved their finishing into the film: they are `hdr` journeys whose shaders output linear light and whose `look` does the rest. The other eight move the same way one at a time: port to ES 3.00 with `es300`, take bloom/tone/grade/vignette/grain out of the shader into a `look`, keep the journey-specific remainder as an effect, set `hdr` (and `msaa` for a rasterizer), compare contact sheets, then `probe --update`.
+Every journey is on the contract. Eight draw their own finished 8-bit image into the scene target with the identity look (`hdr: false`). The pilots, switchback and the loop line, moved their finishing into the film: they are `hdr` journeys whose shaders output linear light and whose `look` does the rest. Foundry and skybridges have moved the same way. Foundry's look follows its lap (the grades, the grain and the vignette are functions of its uniforms), and its lens split and scanlines are display effects. Skybridges' blast ending stays in its shader, in linear light before the tone curve: its inputs are the route's own state, which an effect cannot read, and the same build runs as the index preview, which has no film. The index preview is its own ES 1.00 assembly that finishes itself. The other six move the same way one at a time: port to ES 3.00 with `es300`, take bloom/tone/grade/vignette/grain out of the shader into a `look`, keep the journey-specific remainder as an effect, set `hdr` (and `msaa` for a rasterizer), compare contact sheets, then `probe --update`.
