@@ -1,6 +1,7 @@
 // The index uses WebGL 1 with no journey state. The same print as the ride:
 // down the throat of the flume, the water running ahead, and either side of
-// the lips a sea that fades into the haze with no line where it stops.
+// the lips a sea that fades into the haze with no line where it stops, tiled
+// pillars standing up out of it.
 export const stillwaterPreview = /* glsl */`
   precision highp float;
   uniform vec2 iResolution;
@@ -20,6 +21,22 @@ export const stillwaterPreview = /* glsl */`
       float swell = sin(uv.x * d * 2.0 + d * 0.8 - iTime * 1.3) * 0.5 + 0.5;
       vec3 sea = mix(vec3(0.06, 0.09, 0.09), vec3(0.2, 0.24, 0.24), swell * 0.4);
       c = mix(sea, haze, smoothstep(2.0, 18.0, d));
+    }
+
+    // Tiled pillars standing in the sea, half lost in the haze.
+    float ux = uv.x + sway * uv.y;
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      float px = -0.86 + fi * 0.74;
+      float w = 0.06 + 0.03 * fi;
+      float top = 0.6 - fi * 0.2;
+      if (abs(ux - px) < w && uv.y > -0.02 && uv.y < top) {
+        vec2 g = abs(fract(vec2(ux - px, uv.y) * 40.0) - 0.5);
+        float grout = smoothstep(0.4, 0.47, max(g.x, g.y));
+        vec3 tile = vec3(0.66, 0.72, 0.74) * (1.0 - grout * 0.3) * (0.72 + 0.28 * step(px, ux));
+        tile = mix(tile, vec3(0.08, 0.11, 0.12), smoothstep(0.08, -0.02, uv.y));
+        c = mix(tile, haze, 0.3 + fi * 0.18);
+      }
     }
 
     // The trough: a U opening up toward the camera.

@@ -3,8 +3,10 @@
 A municipal water slide that was built out over a sea with no shore. One
 fibreglass flume, running water in it, threads six rooms of a service
 building whose pieces stand on piles in open water. Between the rooms the
-flume runs outside, on trestles, over a flat grey sea that fades into haze in
-every direction: no horizon, no coast, no sky that is not also the sea. You
+flume runs outside, on trestles, over a dark grey sea that fades into haze in
+every direction: no horizon, no coast, no sky that is not also the sea.
+White-tiled walls, pillars and piers stand up out of that sea as if a pool
+hall had been built in it and the water let in. You
 ride it, seated in the water, three times. Each time round the building is
 less sure of its own shape. On the third arrival at the top of the lift the
 flume stops, the rooms dissolve, and only the sea is left.
@@ -18,7 +20,10 @@ and the sea's colour is the fog's colour, so whichever way the rider looks the
 world ends the same way: it fades out, evenly, at the same distance. The water
 in the flume is the same water as the pool, the flood in the annex, the swell
 under the trestles and the sea over the drowned lounge. Nothing in the
-journey is dry.
+journey is dry. And the tile of the pool is the tile of the sea: white
+square mosaic in dark grout, wet and slimed where the swell reaches it, the
+sea breaking white against it and lacing out round it, mist lying on the
+water between.
 
 ## Experience contract
 
@@ -35,7 +40,7 @@ All times are journey-clock seconds at 1×. Lap 2 starts at 2:24, lap 3 at
 | act | lap time | where the flume runs | what is seen | motion |
 | --- | ---: | --- | --- | --- |
 | I. the lesson pool | 0–26 s | a raised tiled channel along the deck of a pool hall | a shallow teaching pool with lane ropes and a black lane line, white tile walls, a glazed roof; the east side is an open colonnade and the pool's north end is an infinity edge that spills into the sea | lazy, 1.5 m/s; a right-angle bend out through the colonnade |
-| II. the annex | 26–48 s | out over the sea in a steep drop, then a channel cut through the floor of a flooded open-plan office | carpet under standing water, cubicle partitions, square columns, a lay-in ceiling with lamp panels, a curtain wall of fogged glass on every side | two tight banked right angles, about 3 m/s |
+| II. the annex | 26–48 s | out over the sea in a steep drop between two rows of tiled pillars, then a channel cut through the floor of a flooded open-plan office | carpet under standing water, cubicle partitions, square columns, a lay-in ceiling with lamp panels, a curtain wall of fogged glass on every side | two tight banked right angles, about 3 m/s |
 | III. the spiral | 48–68 s | a helix of two and a quarter turns round a shuttered-concrete core standing in the sea | the core's lit slots, the cantilever brackets, the turns of the flume above and below; the sea opening on every quarter | 5 m/s, banked hard on the outer wall |
 | IV. the breakwater | 68–100 s | a steel trestle 3.5 m above the sea beside a ruined concrete breakwater | tetrapods, broken sea, spray; three colossal silhouettes 1.4–3.2 km out (a split fork, a ring on legs, a stepped blade) that the haze never resolves | fast, an S of long bends |
 | V. the drowned lounge | 100–120 s | the flume closes into a clear acrylic tube and dives under the sea | a tiled spectators' lounge on the sea bed: benches, stepped bleachers, lane targets, drowned lamps, an open roof light; the underside of the sea, caustics | dive, glide through, climb out of a sump in the next hall's floor |
@@ -104,32 +109,44 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   windowed over ±3 m, clamped to ±70°.
 * **Surfaces**: Δ library materials throughout (subway tile, quarry tile,
   terrazzo, shuttered and spalled concrete, weathered and corrugated steel,
-  timber, plaster, hazard plate) under GGX; gelcoat, carpet, ceiling tile and
-  glass are procedural. The sky and every reflection are Δ's fog morning
+  timber, plaster, hazard plate) under GGX; gelcoat, carpet, ceiling tile,
+  glass and the sea's mosaic are procedural. The mosaic is 0.2 m square
+  tiles with 1.5 cm grout fading to its mean with range, wet below 4 m (more
+  each lap), slimed green-black at the swell line, streaked with rust. The sky and every reflection are Δ's fog morning
   under the pall. The gelcoat is a bleached aqua inside and a yellowed
   white outside, stained and grimed; its panel joints are 1 cm sealant
   lines.
 * **The pall**: every sky sample, reflection and skylight term goes through
   one grade (`pall` in `shaders.ts`): drained to 20 % of its colour, cast
-  grey-green, dimmed to 0.82 and its bright patch pressed flat
-  (`/ (1 + 0.5 L)`), so the morning is a dead overcast with no sun showing.
+  blue-grey (0.84, 0.95, 1), dimmed to 0.84 and its bright patch pressed
+  flat (`/ (1 + 0.5 L)`), so the morning is a dead overcast with no sun
+  showing.
 * **Light**: outside, the overcast's skylight and a sun that does not get
   through (0.62, 0.66, 0.66: no hard light to speak of, and a dull sheen
   where the sea would glint); inside each room, its own grid of sickly
   green-white fluorescents evaluated as the four nearest point lights, with
   per-lap failures. Fog (0.0047 per metre at sea level) is the horizon colour
   of the sky, so sea and sky are the same colour where they meet, and the
-  colossi are ghosts in it.
+  colossi are ghosts in it. Under it, **sea mist**: an exponential layer
+  3.2 m deep, 0.013 per metre at the surface (40 % more a lap), its depth
+  along each sight line taken exactly and modulated by drifting banks
+  (0.12–2x) sampled at the middle and the end of the line, so banks lie on
+  the water and the rider rides in and out of them.
 * **Sea**: a 224-cell grid (128 on the low tier) with cubic spacing to 6 km,
-  eight Gerstner swells plus fragment ripples, foam on crests, Fresnel sky
-  reflection; seen from below, a Snell window. Swell grows each lap.
+  eight Gerstner swells plus fragment ripples and a short chop over them,
+  whitecaps on the highest crests, a dark blue body under a dull Fresnel sky
+  reflection (0.3 of it); seen from below, a Snell window. Swell grows each
+  lap. Foam lace: the edges of two drifting, warped Voronoi layers, in
+  patches, thicker where the sea is churned. Wherever it meets tile (`SURF`
+  in `tiledSea.ts`: every tiled block that crosses sea level) it breaks white
+  for a few metres and laces further out (`seaShaders.ts`).
   The sea never enters the flume: a plan map of the flume's volume (0.25 m
   cells; for each, the lowest flume floor less 8 cm and the highest floor plus
   2.3 m of head room, within 0.77 m of the axis) is baked once, and any sea
   fragment inside it is discarded. Whatever the lap or the wave phase, no swell
   passes through the trough, the tube or the rider's view of them.
 * **Breakwater**: a rubble mound running straight along z from 34 to -40,
-  west of the trestle (`BREAKWATER` in `rooms.ts`), built so it reads over
+  west of the trestle (`BREAKWATER` in `breakwater.ts`), built so it reads over
   the flume's lip: a poured crown wall at x 49.6 in 6 m panels, its top walk
   at 7.4 with a wave-return nose to seaward, a handrail and a lamp post on
   every other panel; a crest berm to x 53.4 at 5; an armour slope falling
@@ -145,6 +162,18 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   plume (two crossed sheets leaning 0.7 m per metre toward the trestle) is
   thrown up on its own 6.5–10.5 s clock, 4.5–7.5 m high and growing 55 % a
   lap, thin on lap 1 and over the trestle on lap 3.
+* **The tiled sea** (`tiledSea.ts`): the pool hall stands on a mosaic
+  podium from the sea bed to its deck, so the infinity edge's gutter sits on
+  a tiled face that drops straight into the sea. The drop to the annex runs
+  between two rows of three tiled pillars (2.2 m square, 15–19 m tall, 3.4 m
+  either side of the axis at x 6.8, 12.2, 17.6). Inside the circuit, where
+  the pool, the annex run, the lift and the breakwater all look out, a
+  2.4 m tiled pier runs at sea level (top 0.9 m) along x 24.2 from z -40 to
+  24, broken twice with its slab sunk under the swell, between two rows of
+  five 4.4 m pillars (14–30 m, two of them broken off with a block fallen in
+  the sea); pool ladders hang off it into the water; and two open tiled
+  rooms (three walls, a doorway, one side open to the sea) stand in the
+  water either side of it.
 * **Underwater**: there is no global underwater state. Each fragment is murked
   by the part of its sight line that lies below sea level, so crossing the
   surface in the tube is continuous; the exposure opens by up to 1.7x over the
