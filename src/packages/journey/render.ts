@@ -8,7 +8,7 @@
 // default framebuffer.
 
 import { createShaderQuad } from '𑁦/gl/shaderQuad'
-import type { FrameUniforms } from '𑁦/gl/uniforms'
+import type { CustomUniforms, FrameUniforms } from '𑁦/gl/uniforms'
 import type { SceneRenderer } from '𑁦/gl/scene'
 import type { LookSource } from '𑁦/gl/look'
 
@@ -27,6 +27,9 @@ export interface EffectSpec {
 
   /** Skip the pass on frames where this says no. */
   enabled?: (frame: FrameUniforms) => boolean;
+
+  /** Uniforms of this pass alone, over the frame's own: what only the journey's camera knows. */
+  uniforms?: (frame: FrameUniforms, width: number, height: number) => CustomUniforms;
 }
 
 export interface RenderSpec {

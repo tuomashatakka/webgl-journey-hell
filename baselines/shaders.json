@@ -84,15 +84,25 @@
     "norm": "5dee5acbb6cad381",
     "bytes": 123965
   },
+  "src/journeys/scenic-route/look.ts#scenicDashboard.fragment": {
+    "raw": "ffc48214563a3b7c",
+    "norm": "48c1ba9442c2a869",
+    "bytes": 300
+  },
+  "src/journeys/scenic-route/look.ts#scenicLens.fragment": {
+    "raw": "98f24c9d05dcbb15",
+    "norm": "b1d658f9b80c261b",
+    "bytes": 6660
+  },
   "src/journeys/scenic-route/preview.ts#scenicRoutePreviewFrag": {
     "raw": "31f9ef304493ec91",
     "norm": "bdcb868f6a0acf9f",
     "bytes": 2410
   },
   "src/journeys/scenic-route/shader/cockpit.ts#cockpitFrag": {
-    "raw": "4dd9e321bebea3e6",
-    "norm": "4494f86f9cad9987",
-    "bytes": 10831
+    "raw": "b73dfea1e91073c0",
+    "norm": "274cdde24d43eddf",
+    "bytes": 10661
   },
   "src/journeys/scenic-route/shader/cockpit.ts#cockpitVert": {
     "raw": "3695bc8b1027f411",
@@ -153,21 +163,6 @@
     "raw": "c643e85d5557b2da",
     "norm": "1304acdd010943b8",
     "bytes": 10861
-  },
-  "src/journeys/scenic-route/shader/post.ts#blurFrag": {
-    "raw": "348f638ff039b470",
-    "norm": "8a910d08e8a2c829",
-    "bytes": 455
-  },
-  "src/journeys/scenic-route/shader/post.ts#brightFrag": {
-    "raw": "1f3a2b260159ba01",
-    "norm": "be5038e993f0c782",
-    "bytes": 291
-  },
-  "src/journeys/scenic-route/shader/post.ts#compositeFrag": {
-    "raw": "2c4b1fdfef8cba69",
-    "norm": "9318ed8b820df5ce",
-    "bytes": 7352
   },
   "src/journeys/scenic-route/shader/sky.ts#postVert": {
     "raw": "d6c36e0035a9dd7d",

@@ -45,7 +45,7 @@ When a journey asks for HDR and the device has no float targets the scene is 8-b
 
 ## Effects
 
-`EffectSpec { name, stage: 'scene' | 'display', fragment, enabled?(frame) }`. The fragment is a complete ES 3.00 source with `in vec2 vUv`, and gets `uScene` (unit 0, the colour so far), `uSceneDepth` (unit 1), `iResolution`, `iTime`, `uPointer`, `uHeavy`, `uLod` and the frame's custom uniforms. Effects of a stage run in order, ping-ponged between two targets. Use a 'scene' effect for what wants HDR input (a radial smear, chromatic aberration), a 'display' effect for what is a property of the finished picture.
+`EffectSpec { name, stage: 'scene' | 'display', fragment, enabled?(frame), uniforms?(frame, width, height) }`; `uniforms` adds uniforms to this pass alone over the frame's own (what only the journey's camera knows: a view matrix, where the sun is on screen), and is absent for every journey that has no use for it. The fragment is a complete ES 3.00 source with `in vec2 vUv`, and gets `uScene` (unit 0, the colour so far), `uSceneDepth` (unit 1), `iResolution`, `iTime`, `uPointer`, `uHeavy`, `uLod` and the frame's custom uniforms. Effects of a stage run in order, ping-ponged between two targets. Use a 'scene' effect for what wants HDR input (a radial smear, chromatic aberration), a 'display' effect for what is a property of the finished picture.
 
 ## The film and the look
 
