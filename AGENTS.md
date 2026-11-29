@@ -36,7 +36,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 A scheduled enhancement run ends by filming the site as it now is:
 
 1. `node tools/shoot-gifs.mjs` once the work is finished and the gates are green. It needs no dev server and writes one GIF for each journey the run changed (since the last archive commit; `--all` for every journey), from the first frame until the signal is lost, to `assets/archive/<yyyymmdd><noon|eve>/` (`docs/tooling.md`).
-2. Commit that folder with the run: the films go in with the work they are a record of. Do not edit or prune earlier folders.
+2. Commit that folder with the run: the films go in with the work they are a record of. Do not edit or prune earlier folders. The films are Git LFS objects (`.gitattributes`): run `git lfs install` first if the tool warns that LFS is not set up.
 
 ## Commits
 

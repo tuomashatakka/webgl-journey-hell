@@ -64,6 +64,11 @@ const known = (await readdir(JOURNEYS, { withFileTypes: true }))
 
 const unknown = requested.filter(slug => !known.includes(slug))
 
+// The films are kept in Git LFS (.gitattributes). Without its filter the next
+// commit would put megabytes of GIF into the repository itself.
+if (!lfsReady())
+  console.warn('warning: Git LFS is not set up here (git lfs install): the films would be committed as plain files')
+
 if (unknown.length)
   throw new Error(`unknown journey slug: ${unknown.join(', ')}`)
 
@@ -163,5 +168,14 @@ async function film (slug) {
   }
   finally {
     await page.close()
+  }
+}
+
+function lfsReady () {
+  try {
+    return execFileSync('git', [ 'config', '--get', 'filter.lfs.clean' ], { cwd: ROOT, encoding: 'utf8' }).trim() !== ''
+  }
+  catch {
+    return false
   }
 }

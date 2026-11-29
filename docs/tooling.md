@@ -159,6 +159,13 @@ first. Size, frame count and palette are in `CONFIG.tools.gifs`: 240x150, a
 frame every 2 s of journey time thinned to at most 240, 128 colours, which
 lands each film between one and five megabytes.
 
+The films are kept in **Git LFS** (`.gitattributes` tracks
+`assets/archive/**/*.gif`): the repository carries a pointer per film and the
+GIFs themselves live in LFS storage. Run `git lfs install` once in a clone that
+commits films (the tool warns when the filter is missing, because without it a
+commit puts the GIF into the repository itself). The site never reads the
+archive, so a checkout without LFS (CI, the deploy) builds the same.
+
 It runs on the bare harness. One page per journey is held and asked for each
 instant in turn (`window.__harnessFrame`), so a film costs one bundle and one
 shader compile rather than one per frame. The harness says where the picture
