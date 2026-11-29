@@ -26,7 +26,7 @@
   {
     "t": 24,
     "label": "SECTION 3: THE CURTAIN WALL",
-    "mean": 155.5,
+    "mean": 155.4,
     "dark": 0,
     "blown": 0.0001,
     "uniforms": {}
@@ -90,7 +90,7 @@
   {
     "t": 88,
     "label": "SECTION 8: NIGHT HELIX",
-    "mean": 72.5,
+    "mean": 72.6,
     "dark": 0,
     "blown": 0,
     "uniforms": {}

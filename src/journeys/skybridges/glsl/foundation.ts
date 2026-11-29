@@ -5,6 +5,7 @@
 import { HASH21 } from '𑁦/glsl/hash'
 import { ROT, SD_BOX, SMIN } from '𑁦/glsl/sdf'
 import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
+import { ACES } from '𑁦/glsl/color'
 import { POST_ENCODE } from '𑁦/glsl/post'
 import { LOD } from '𑁦/glsl/lod'
 
@@ -18,7 +19,13 @@ export interface SkybridgesTimeline {
 
 const f = (n: number) => n.toFixed(3)
 
-export function foundationGlsl ({ speed, loopZ, blastT }: SkybridgesTimeline): string {
+/**
+ * The shared ground. `index` is the index's channel: no film draws it, so it
+ * finishes its own picture (ACES and the gamma are in its main) and declares no
+ * `uEncode`, which the index never sets (tools/glsl-lint.ts holds previews to
+ * the clock's uniforms).
+ */
+export function foundationGlsl ({ speed, loopZ, blastT }: SkybridgesTimeline, index = false): string {
   return /* glsl */`
   precision highp float;
   // A channel with no ending carries none of the ending's code either.
@@ -33,7 +40,7 @@ export function foundationGlsl ({ speed, loopZ, blastT }: SkybridgesTimeline): s
 ${LOD}
   uniform sampler2D uEnv;      // equirectangular environment map (unit 0)
   uniform float uEnvLoaded;    // 1.0 once uEnv's image has uploaded
-  uniform float uEncode;       // 1.0 when the scene is the encoded 8-bit fallback
+${index ? '' : '  uniform float uEncode;       // 1.0 when the scene is the encoded 8-bit fallback'}
 
   const float PI = 3.14159265359;
   const float SPEED = ${f(speed)};
@@ -89,7 +96,7 @@ ${LOD}
   ${ROT}
   ${SD_BOX}
   ${SMIN}
-  ${POST_ENCODE}
+  ${index ? ACES : POST_ENCODE}
 
   float sdSeg(vec3 p, vec3 a, vec3 b, float r) {
     vec3 pa = p - a, ba = b - a;

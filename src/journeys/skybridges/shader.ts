@@ -22,8 +22,13 @@ import { structuresGlsl } from './glsl/structures'
 import { SKYBRIDGES_BLAST_T, SKYBRIDGES_LOOP_Z, SKYBRIDGES_SPEED } from './kinematics'
 
 
-const COMMON = foundationGlsl({ speed: SKYBRIDGES_SPEED, loopZ: SKYBRIDGES_LOOP_Z, blastT: SKYBRIDGES_BLAST_T }) +
-  blastGlsl + atmosphereGlsl + cracksGlsl + structuresGlsl + materialsGlsl + cameraGlsl
+const TIMELINE = { speed: SKYBRIDGES_SPEED, loopZ: SKYBRIDGES_LOOP_Z, blastT: SKYBRIDGES_BLAST_T }
+
+const COMMON = foundationGlsl(TIMELINE) + blastGlsl + atmosphereGlsl + cracksGlsl + structuresGlsl + materialsGlsl + cameraGlsl
+
+// The index's channel: the same scene, finished by its own main (ES 1.00).
+const INDEX_COMMON = foundationGlsl(TIMELINE, true) + blastGlsl + atmosphereGlsl + cracksGlsl + structuresGlsl +
+  materialsGlsl + cameraGlsl
 
 // The route page: env map bound, see-through glass when heavy effects are on.
 export const skybridgesFrag = es300(`
@@ -71,16 +76,25 @@ export const skybridgesLighter = [
 ] as const
 
 // The index's channel: fewer steps, coarser noise, no env map, and no ending —
-// the channel loops on the run itself. ES 1.00, as the index compiles it.
-export const skybridgesPreviewFrag = `
+// the channel loops on the run itself. ES 1.00, as the index compiles it, and
+// finished by its own main, because the index draws it with no film.
+const PREVIEW_DEFINES = `
 #define RM_STEPS 52
 #define MAX_DIST 120.0
 #define STEP_K 0.85
 #define FBM_OCTAVES 2
 #define SEETHRU_STEPS 8
 #define SEETHRU_DIST 20.0
-#define NO_BLAST
-${COMMON}`
+#define NO_BLAST`
+
+export const skybridgesPreviewFrag = `${PREVIEW_DEFINES}
+#define INDEX_FINISH
+${INDEX_COMMON}`
+
+// The same channel as one of the journey's own builds: linear light for the
+// film, ES 3.00. Phones reach it only after the lighter builds fail to link.
+export const skybridgesPreviewLite = es300(`${PREVIEW_DEFINES}
+${COMMON}`)
 
 // Past the index channel: the same, on smaller and smaller budgets. Nothing
 // should ever get here; if a phone does, its screen still shows the run, and a

@@ -83,76 +83,59 @@
       "1.0 - vdh",
       "1.0 - ndv"
     ],
-    "src/journeys/skybridges/glsl/camera.ts#cameraGlsl": [
-      "col"
-    ],
     "src/journeys/skybridges/shader.ts#skybridgesFrag": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesLastResort[0]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesLastResort[1]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesLighter[0]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesLighter[1]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesLighter[2]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesLighter[3]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesPreviewFrag": [
-      "c",
-      "col"
+      "c"
+    ],
+    "src/journeys/skybridges/shader.ts#skybridgesPreviewLite": [
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesProbe[-all]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesProbe[-crack]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesProbe[-map]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesProbe[-shade-sky]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesProbe[-shade]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesProbe[-sky]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesProbe[-storm]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesProbe[-three]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesProbe[-view]": [
-      "c",
-      "col"
+      "c"
     ],
     "src/journeys/stairwell/shaders.ts#fsPost": [
       "color"
