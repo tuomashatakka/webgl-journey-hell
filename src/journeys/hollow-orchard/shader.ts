@@ -1,8 +1,8 @@
 // THE HOLLOW ORCHARD — twelve stages of a fungal descent, one raymarch.
 //
 // Single-pass via lib/gl/shaderQuad.ts, driven by createHollowOrchardSimulation in
-// kinematics.ts. WebGL 1.0 / GLSL ES 1.00: constant loop bounds only, no switch,
-// no dynamic array indexing, no bitwise ops.
+// kinematics.ts. Written as GLSL ES 1.00 and converted to 3.00 by es300: constant
+// loop bounds only, no switch, no dynamic array indexing, no bitwise ops.
 //
 // The shader owns *geometry and light, nothing else*. Pacing, palette, camera
 // and the stage crossfade all arrive as uniforms, so — unlike app/journeys/liminal,
@@ -28,6 +28,7 @@ import { stagesGlsl } from './glsl/stages'
 import { lanternsGlsl } from './glsl/lanterns'
 import { riftGlsl } from './glsl/rift'
 import { dispatchGlsl } from './glsl/dispatch'
+import { es300 } from '𑁦/glsl/dialect'
 
 
 const COMMON = foundationGlsl + riftGlsl + stagesGlsl + lanternsGlsl + dispatchGlsl
@@ -319,16 +320,16 @@ const SCENE = `
     col += spores(uv, iTime) * (0.6 + 0.8 * xfade);
     col += uTint * uPulse.w * 0.10 * (0.5 + 0.5 * sin(uPulse.x * TAU));   // glow pulse
 
-    // --- folded post ---
-    col *= postVignette(uv, 0.55 + 0.25 * uWalk.w);
-    col  = postBloom(col, 0.75, 1.5, 0.5);
-    col  = pow(clamp(col, 0.0, 1.7), vec3(0.90));
-    col  = mix(col, col * vec3(1.08, 0.90, 1.06), uWalk.w);                     // sickness grade
-    col *= 0.94 + 0.06 * uPulse.x;                                              // it breathes
-    col += postGrain(gl_FragCoord.xy, iTime, 0.035);
+    // --- what the shader hands the film ---
+    //
+    // The vignette, the bloom, the gamma, the sickness grade, the breathing and the
+    // grain are the shared film's (look.ts, 𑁦/gl/filmPass): this shader hands it
+    // linear light. Where the device has no float targets the scene is 8-bit and
+    // encoded.
+    if (uEncode > 0.5) col = postEncode(col);
 
     gl_FragColor = vec4(col, 1.0);
   }
 `
 
-export const hollowOrchardFrag = COMMON + SCENE
+export const hollowOrchardFrag = es300(COMMON + SCENE)
