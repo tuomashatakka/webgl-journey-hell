@@ -11,7 +11,7 @@ import meta from './meta'
 
 const liminal = defineJourney({
   meta,
-  render:           raymarch(LIMINAL_BUILDS[0], {
+  render: raymarch(LIMINAL_BUILDS[0], {
     lite:    LIMINAL_BUILDS.slice(1),
     effects: [ liminalLens, liminalScreen ],
     look:    liminalLook,

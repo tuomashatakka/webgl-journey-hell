@@ -7,13 +7,6 @@ import { smoothstep } from '𑁦/math/scalar'
 import { PURGATORY_LENGTH, SEAM_HALF, STAIRWELL_SECTIONS } from './kinematics'
 
 
-export interface ActLight {
-  sky:      string;
-  yaw:      number;
-  sun:      number;
-  exposure: number;
-}
-
 /** Index 6 is purgatory. */
 export const ACTS: ActLight[] = [
   { sky: 'DAWN', yaw: -0.3, sun: 5, exposure: 0.95 },
@@ -27,6 +20,13 @@ export const ACTS: ActLight[] = [
 
 const LENGTHS = [ ...STAIRWELL_SECTIONS.map(s => s.end - s.start), PURGATORY_LENGTH ]
 const SEAM    = SEAM_HALF
+
+export interface ActLight {
+  sky:      string;
+  yaw:      number;
+  sun:      number;
+  exposure: number;
+}
 
 /** The act the frame is in, the one behind it, the one ahead and the one framed in the far bore. */
 export function actsAt (custom: FrameUniforms['custom']) {

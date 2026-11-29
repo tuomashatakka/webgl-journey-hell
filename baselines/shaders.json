@@ -25,29 +25,34 @@
     "bytes": 71401
   },
   "src/journeys/liminal/glsl/shading.ts#shadingGlsl": {
-    "raw": "294fa2eedc0ede29",
-    "norm": "3af2a5b3740e6a19",
-    "bytes": 29593
+    "raw": "69f5393334268c86",
+    "norm": "c51a3a42a8d3b952",
+    "bytes": 29957
+  },
+  "src/journeys/liminal/look.ts#liminalLens.fragment": {
+    "raw": "fc6650d89c87085f",
+    "norm": "80edbbd58f63e049",
+    "bytes": 3374
+  },
+  "src/journeys/liminal/look.ts#liminalScreen.fragment": {
+    "raw": "c0cd9a1aaf0976d5",
+    "norm": "2c4f9fad3bed24c6",
+    "bytes": 2203
   },
   "src/journeys/liminal/preview.ts#liminalPreviewFrag": {
     "raw": "202ee3c5322ae7b0",
     "norm": "5cf10632b4521357",
     "bytes": 855
   },
-  "src/journeys/liminal/renderer.ts#LIMINAL_BUILDS[1]": {
-    "raw": "a32baaeec818e1e9",
-    "norm": "a10bf3d0462c6a30",
-    "bytes": 107452
+  "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[0]": {
+    "raw": "1f9b012849679731",
+    "norm": "795941d585b7857c",
+    "bytes": 107839
   },
-  "src/journeys/liminal/shaders.ts#fsPost": {
-    "raw": "6d20a9166463522f",
-    "norm": "9040069d1282a936",
-    "bytes": 7367
-  },
-  "src/journeys/liminal/shaders.ts#fsScene": {
-    "raw": "0e9a56c07fcc5fd0",
-    "norm": "e086e77ef82e3d69",
-    "bytes": 107439
+  "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[1]": {
+    "raw": "c2067ad6efb8636a",
+    "norm": "162022fe78ff2b5b",
+    "bytes": 107857
   },
   "src/journeys/loop-line/look.ts#loopLineStreak.fragment": {
     "raw": "dfcf0387b652bec2",
@@ -344,15 +349,15 @@
     "norm": "508b547b26d25f33",
     "bytes": 22927
   },
+  "src/journeys/stairwell/look.ts#stairwellTear.fragment": {
+    "raw": "f238f087cd42760b",
+    "norm": "7a339eb547bac9c9",
+    "bytes": 2567
+  },
   "src/journeys/stairwell/preview.ts#stairwellPreviewFrag": {
     "raw": "282bb6d18cff18fd",
     "norm": "81ac07ffcdd730c8",
     "bytes": 9935
-  },
-  "src/journeys/stairwell/shaders.ts#fsPost": {
-    "raw": "7cbbdb0f5ae94181",
-    "norm": "714b5d17b8111cad",
-    "bytes": 3320
   },
   "src/journeys/stairwell/shaders.ts#fsScene": {
     "raw": "9b4d9a9262635d97",

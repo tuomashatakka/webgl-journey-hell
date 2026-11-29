@@ -16,8 +16,15 @@ settles the march and the look of the tiled halls.
 
 ## the shader
 
-GLSL ES 1.00, two passes (`renderer.ts`): the scene into an 8-bit target, then
-`fsPost` (fisheye, chromatic split, flares, the loop fades). the scene is
+GLSL ES 1.00 converted to 3.00 by `es300`, drawn straight into the pipeline's
+scene target (half-float; `shaders.ts` holds the builds). its post is the
+pipeline's (`look.ts`): a scene effect for the lens (fisheye, chromatic split,
+anamorphic flares, the interference of the rot and of sector 666, from
+`𑁦/glsl/interference`), the film for the long bloom (strength follows the lap,
+calmed in the abyss) and the vignette (`mix(0.18, 1, ...)` as an ellipse of the
+frame), and a display effect for the scanlines, the oxblood drain, the pentagram
+and the loop fades. a NaN or Inf from a grazing march is written as black. the
+scene is
 built from `glsl/` pieces in this order: `core` (uniforms, the segment table,
 the camera's path), `palette` (biome colours, the abyss palette, helpers),
 `setpieces` (sector 666), `labyrinth` (sector 5: its solid, its lamps

@@ -62,6 +62,8 @@ When a journey asks for HDR and the device has no float targets the scene is 8-b
 | `lift`, `gamma`, `gain` | `pow(max(c * gain + lift, 0), 1 / gamma)` per channel (`gamma` 2.2 is a display encode) | 0, 1, 1 |
 | `bloom` | `{ threshold, strength, radius }`; strength 0 builds no chain | strength 0 |
 | `vignette` | 0..1 | 0 |
+| `vignetteInner`, `vignetteOuter` | where the darkening starts and is complete, as a distance from the centre | 0.42, 1.12 |
+| `vignetteFrame` | measure that distance in fractions of the frame (an ellipse) instead of frame heights (a circle) | false |
 | `grain` | amplitude | 0 |
 
 A `look` may be a function of the frame, so a journey can tighten its vignette with speed or lift its exposure with where it is. When the look is the identity (and the scene is not encoded) the film does not run at all and the output samples the scene directly.
@@ -78,4 +80,4 @@ The canvas backing store is the display: its CSS size times `min(dpr, CONFIG.run
 
 ## Step 1 and what is left
 
-Every journey is on the contract. Eight draw their own finished 8-bit image into the scene target with the identity look (`hdr: false`). The pilots, switchback and the loop line, moved their finishing into the film: they are `hdr` journeys whose shaders output linear light and whose `look` does the rest. The other eight move the same way one at a time: port to ES 3.00 with `es300`, take bloom/tone/grade/vignette/grain out of the shader into a `look`, keep the journey-specific remainder as an effect, set `hdr` (and `msaa` for a rasterizer), compare contact sheets, then `probe --update`.
+`𑁦/glsl/interference` is the signal-going shared by the liminal and the stairwell (tear, red flash, jolt); `look.ts` carries the vignette's shape for journeys whose old one was an ellipse. Every journey is on the contract. Six draw their own finished 8-bit image into the scene target with the identity look (`hdr: false`). Four (switchback, the loop line, the liminal, the stairwell) moved their finishing into the film: they are `hdr` journeys whose shaders output linear light and whose `look` does the rest. The other six move the same way one at a time: port to ES 3.00 with `es300`, take bloom/tone/grade/vignette/grain out of the shader into a `look`, keep the journey-specific remainder as an effect, set `hdr` (and `msaa` for a rasterizer), compare contact sheets, then `probe --update`.
