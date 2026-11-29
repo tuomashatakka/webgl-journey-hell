@@ -9,6 +9,7 @@
     "./color": "./color.ts",
     "./hash": "./hash.ts",
     "./lod": "./lod.ts",
+    "./march": "./march.ts",
     "./noise": "./noise.ts",
     "./post": "./post.ts",
     "./sdf": "./sdf.ts"

@@ -1,3 +1,6 @@
+import { occlusion } from '@wjh/glsl/march'
+
+
 export const sceneGlsl = `  // ---- the scene -----------------------------------------------------------
   //
   // gMat is written as the map runs, so during the march it holds whatever the
@@ -137,15 +140,7 @@ export const sceneGlsl = `  // ---- the scene ----------------------------------
       k.xxx * mapTrack(q + k.xxx * e));
   }
 
-  float calcAO(vec3 q, vec3 n) {
-    float occ = 0.0, sca = 1.0;
-    for (int i = 0; i < 5; i++) {
-      float h = 0.02 + 0.13 * float(i);
-      occ += (h - mapTrack(q + n * h)) * sca;
-      sca *= 0.62;
-    }
-    return clamp(1.0 - 2.2 * occ, 0.0, 1.0);
-  }
+  ${occlusion({ map: 'mapTrack', p: 'q', taps: 5, first: '0.02', spacing: '0.13', falloff: '0.62', gain: '2.2' })}
 
   /** Soft shadow toward a light, in track space. */
   float shadowTo(vec3 q, vec3 l, float maxd) {
