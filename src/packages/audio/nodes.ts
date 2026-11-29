@@ -54,6 +54,51 @@ export function whiteNoise (ctx: BaseAudioContext, seconds = 2): AudioBuffer {
   return buffer
 }
 
+/** A bandpass filter at `f` with quality `q`. */
+export function bandpass (ctx: BaseAudioContext, f: number, q: number): BiquadFilterNode {
+  const bp = ctx.createBiquadFilter()
+  bp.type  = 'bandpass'
+  bp.frequency.setValueAtTime(f, ctx.currentTime)
+  bp.Q.setValueAtTime(q, ctx.currentTime)
+  return bp
+}
+
+/** A lowpass filter at `f`, with a resonance `q` when one is given. */
+export function lowpass (ctx: BaseAudioContext, f: number, q?: number): BiquadFilterNode {
+  const lp = ctx.createBiquadFilter()
+  lp.type  = 'lowpass'
+  lp.frequency.setValueAtTime(f, ctx.currentTime)
+  if (q !== undefined)
+    lp.Q.setValueAtTime(q, ctx.currentTime)
+  return lp
+}
+
+/** A gain node starting at `value`. */
+export function gainAt (ctx: BaseAudioContext, value: number): GainNode {
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(value, ctx.currentTime)
+  return g
+}
+
+/** An oscillator of `type` at `freq`, not yet started or connected. */
+export function osc (ctx: BaseAudioContext, type: OscillatorType, freq: number): OscillatorNode {
+  const o = ctx.createOscillator()
+  o.type  = type
+  o.frequency.setValueAtTime(freq, ctx.currentTime)
+  return o
+}
+
+/**
+ * A sine LFO at `rate` Hz, scaled by `depth` into `target` and started now. It
+ * returns the oscillator, so a caller that retunes the rate keeps the handle.
+ */
+export function lfo (ctx: BaseAudioContext, rate: number, depth: number, target: AudioParam): OscillatorNode {
+  const o = osc(ctx, 'sine', rate)
+  o.connect(gainAt(ctx, depth)).connect(target)
+  o.start()
+  return o
+}
+
 /**
  * The muzak recipe: every voice detuned by a different amount so the chord
  * beats against itself instead of sounding played, and a tape wow that makes

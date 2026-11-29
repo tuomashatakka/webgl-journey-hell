@@ -25,11 +25,19 @@ export interface RoomReverb {
 
   /** Glide every parameter to a room. Only call it when the room changes. */
   tune(room: RoomTone, now: number, glide: number): void;
+
+  /**
+   * `tune`, but only when `key` differs from the key last tuned to. The key is
+   * whatever says which room the mix is in (a section, a bay); a retune at 60 Hz
+   * would turn the reverb into a chorus, so a key is never retuned to itself.
+   */
+  tuneIfChanged(key: number, room: RoomTone, now: number, glide: number): void;
 }
 
 /** Build the reverb into `out`, tuned to `room` and sending at `wetLevel`. */
 export function createRoomReverb (ctx: AudioContext, out: AudioNode, room: RoomTone, wetLevel: number): RoomReverb {
   const now = ctx.currentTime
+  let tuned = -1
 
   const wet = ctx.createGain()
   wet.gain.setValueAtTime(wetLevel, now)
@@ -60,15 +68,23 @@ export function createRoomReverb (ctx: AudioContext, out: AudioNode, room: RoomT
   tail.connect(out)
   damp.connect(out)
 
+  const tune = (r: RoomTone, at: number, glide: number): void => {
+    tap.delayTime.setTargetAtTime(r.time, at, glide)
+    tail.delayTime.setTargetAtTime(r.time * TAIL_RATIO, at, glide)
+    tapFb.gain.setTargetAtTime(r.fb, at, glide)
+    tailFb.gain.setTargetAtTime(r.fb * TAIL_FEEDBACK, at, glide)
+    damp.frequency.setTargetAtTime(r.damp, at, glide)
+    wet.gain.setTargetAtTime(r.wet, at, glide)
+  }
+
   return {
     wet,
-    tune (r, at, glide) {
-      tap.delayTime.setTargetAtTime(r.time, at, glide)
-      tail.delayTime.setTargetAtTime(r.time * TAIL_RATIO, at, glide)
-      tapFb.gain.setTargetAtTime(r.fb, at, glide)
-      tailFb.gain.setTargetAtTime(r.fb * TAIL_FEEDBACK, at, glide)
-      damp.frequency.setTargetAtTime(r.damp, at, glide)
-      wet.gain.setTargetAtTime(r.wet, at, glide)
+    tune,
+    tuneIfChanged (key, r, at, glide) {
+      if (key === tuned)
+        return
+      tuned = key
+      tune(r, at, glide)
     },
   }
 }
