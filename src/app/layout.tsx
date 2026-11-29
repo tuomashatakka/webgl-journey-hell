@@ -6,6 +6,7 @@ import './styles/settings.css'
 import './styles/index.css'
 import './styles/toolbar.css'
 import './styles/transport.css'
+import './styles/broadcast.css'
 import './styles/assets.css'
 import { SettingsProvider } from '✦/components/SettingsProvider'
 

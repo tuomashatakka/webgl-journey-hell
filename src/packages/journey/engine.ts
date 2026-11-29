@@ -57,6 +57,7 @@ import { createSignalOverlay } from './signalOverlay'
 import type { SignalOverlay } from './signalOverlay'
 import { createJourneyTransport } from './transport'
 import type { JourneyTransport, TransportAction, TransportMode, TransportState } from './transport'
+import type { TunedIn } from './tuneIn'
 import type { JourneyMarks, JourneyRenderer, JourneySimulation } from './types'
 
 
@@ -129,6 +130,31 @@ export interface EngineHost {
   onLoading(loading: JourneyLoading): void;
   onSection(section: SectionAnnouncement): void;
   onPaused(paused: boolean): void;
+
+  /**
+   * Every live frame once the signal has started to go, with its age in
+   * journey seconds (JourneyMarks.signalAge): how the broadcast knows to offer
+   * the next programme.
+   */
+  onSignal?(age: number): void;
+
+  /**
+   * 0..1, how far the picture has gone into the seam between two programmes:
+   * the tape shuttles off into noise over it. Absent or 0 outside the broadcast.
+   */
+  seam?(): number;
+}
+
+/** How a journey starts, when not from the top. */
+export interface EngineOptions {
+
+  /**
+   * The simulation and the time to start from (@wjh/journey/tuneIn). Called
+   * once when the engine is built, and again whenever it is re-attached, which
+   * restarts it as a remount always has. Never under `?t=`: a frozen frame
+   * replays its own simulation from zero.
+   */
+  start?: () => TunedIn;
 }
 
 export interface JourneyEngine {
@@ -181,16 +207,31 @@ function backingSize (
   }
 }
 
-export function createJourneyEngine (definition: JourneyDefinition, host: EngineHost): JourneyEngine {
+/** What the transport bar shows for one live frame. */
+function transportView (ts: TransportState, m: JourneyMarks | null, now: Pick<TransportView, 'paused' | 'time' | 'label'>): TransportView {
+  return {
+    mode:         ts.mode,
+    paused:       now.paused,
+    loop:         m?.loop ?? 0,
+    section:      m?.section ?? 0,
+    sectionCount: m?.sectionCount ?? 1,
+    progress:     m?.progress ?? 0,
+    time:         now.time,
+    label:        now.label,
+    hasMarks:     m !== null,
+  }
+}
+
+export function createJourneyEngine (definition: JourneyDefinition, host: EngineHost, options: EngineOptions = {}): JourneyEngine {
+  const begin = (): TunedIn => options.start?.() ?? { sim: definition.createSimulation?.() ?? null, time: 0 }
+
   // --- state ---------------------------------------------------------------
   let canvas: HTMLCanvasElement | null = null
   let renderer: JourneyRenderer | null = null
   let crt: CrtPass | null              = null
   let overlay: SignalOverlay | null    = null
-  let sim: JourneySimulation | null    = definition.createSimulation?.() ?? null
-
-  let iTime  = 0
-  let paused = false
+  let { sim, time: iTime }             = begin()
+  let paused                           = false
 
   // The title card is tearing away (or there is none): the clock may run.
   let started                       = false
@@ -307,13 +348,13 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     if (!crt)
       return
 
-    const s      = host.settings()
-    const loss   = signalLossAt(signalAge)
-    const graded = s.brightness !== 1 || s.contrast !== 1
+    const s    = host.settings()
+    const loss = signalLossAt(signalAge)
+    const seam = host.seam?.() ?? 0
 
     // The CRT setting governs the *display treatment*, not whether the story
     // beat happens: once the signal is going, the pass runs either way.
-    if (!s.crt && !graded && loss.level <= 0.001 && scrubMix <= 0)
+    if (!s.crt && s.brightness === 1 && s.contrast === 1 && Math.max(loss.level, scrubMix, seam) <= 0.001)
       return
 
     if (overlay && canvas && overlay.update(loss, canvas.width, canvas.height))
@@ -322,9 +363,10 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     crt.draw({
       time,
       ...s.crt ? CONFIG.crt.idle : CONFIG.crt.bypass,
-      scrub,
-      scrubMix,
-      signal:     loss.level,
+      // The seam between two programmes: the tape shuttles off into noise.
+      scrub:      seam > 0 ? 1 : scrub,
+      scrubMix:   Math.max(scrubMix, seam),
+      signal:     Math.max(loss.level, seam),
       brightness: s.brightness,
       contrast:   s.contrast,
     })
@@ -432,6 +474,8 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
   const attach = (target: HTMLCanvasElement): () => void => {
     canvas = target
+    if (!sim && options.start)
+      ({ sim, time: iTime } = begin())
     sim ??= definition.createSimulation?.() ?? null
 
     let teardown: (() => void) | null = null
@@ -531,8 +575,11 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
    * canvas (an undrawn frame is not cleared), and the GPU gets to rest.
    */
   const idle = (ts: TransportState, pan: PanVector, s: GraphicsSettings, target: HTMLCanvasElement) =>
-    paused && load.done && ts.mode === 'play' && ts.scrubMix === 0 && drawn.held &&
-    drawn.time === iTime && drawn.settings === s && drawn.w === target.width && drawn.h === target.height &&
+    paused && !(host.seam?.() ?? 0) && load.done && ts.mode === 'play' && ts.scrubMix === 0 && unchanged(pan, s, target)
+
+  /** The last frame drawn is the one this would draw. */
+  const unchanged = (pan: PanVector, s: GraphicsSettings, target: HTMLCanvasElement) =>
+    drawn.held && drawn.time === iTime && drawn.settings === s && drawn.w === target.width && drawn.h === target.height &&
     Math.abs(drawn.x - pan.x) < runtime.panEpsilon && Math.abs(drawn.y - pan.y) < runtime.panEpsilon
 
   /**
@@ -543,6 +590,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   const governs = (d: DebugParams, s: GraphicsSettings) =>
     load.done && !paused && s.resolution === CONFIG.settings.autoResolution && d.res === null && !(d.w && d.h)
 
+
   /** The HUD's share of a live frame: the label, the heading, the transport, the stats. */
   const publishLive = (ts: TransportState, frame: FrameState, d: DebugParams) => {
     const m       = frame.marks
@@ -551,18 +599,10 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     if (ts.mode !== 'scrub')
       announce(frame.label, m)
 
-    host.transportView()?.update({
-      mode:         ts.mode,
-      paused,
-      loop:         m?.loop ?? 0,
-      section:      m?.section ?? 0,
-      sectionCount: m?.sectionCount ?? 1,
-      progress:     m?.progress ?? 0,
-      time:         iTime,
-      label,
-      hasMarks:     m !== null,
-    })
+    host.transportView()?.update(transportView(ts, m, { paused, time: iTime, label }))
     countFrame()
+    if (m?.signalAge)
+      host.onSignal?.(m.signalAge)
     if (d.debug)
       publishDebugState(debugState())
   }

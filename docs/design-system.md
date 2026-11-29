@@ -49,13 +49,14 @@ Add a token before adding a literal colour. Spacing is multiples of 4 px; the HU
 
 ### Stylesheets (`src/app/styles/`)
 
-One file per concern, imported in cascade order by `layout.tsx`: `base` (page, canvas, title card, loader), `debug`, `settings` (the panel), `index` (the CRT room), `toolbar`, `transport` (the deck, fullscreen), `assets`. A class or id exists in CSS if and only if a component uses it; there are no orphaned stylesheets.
+One file per concern, imported in cascade order by `layout.tsx`: `base` (page, canvas, title card, loader), `debug`, `settings` (the panel), `index` (the CRT room), `toolbar`, `transport` (the deck, fullscreen), `broadcast` (the channel and the way on), `assets`. A class or id exists in CSS if and only if a component uses it; there are no orphaned stylesheets.
 
 ### Components
 
 | component | role |
 | --- | --- |
 | `JourneyRoute`, `JourneyShell` | the journey page: loads the journey by slug, then canvas, HUD, overlays |
+| `Broadcast` | the whole night: each programme in a `JourneyShell`, the channel it is on, and the way on (`use-broadcast`) |
 | `JourneyTransport` | the tape deck; chapters, laps, scrubbing |
 | `JourneyLoader`, `GlitchTitle` | the opening: the bar, the title card, section headings (small type, wide tracking; every journey's label normalised to the place's name over "SECTOR x / ITERATION y": the label's own section number where it gives one, else the marks' index + 1, and the marks' lap + 1) |
 | `SettingsProvider` | graphics settings state, persisted |

@@ -1,0 +1,154 @@
+'use client'
+
+// The late broadcast as React state (docs/refactor-plan.md, CONFIG.broadcast):
+// which programme is on, the one after it on its way, whether the way on is
+// offered, the seam between them, and the sound carried across it.
+//
+// Nothing moves on by itself. A programme runs into its ending; a few seconds
+// into its signal going, the next programme is offered and fetched, and the
+// programme runs on, failing, until the viewer takes the offer. Then the tape
+// shuttles off into noise (the seam), and the next one is tuned in, a lap or
+// two before its own ending. After the last, channel one comes back.
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { CONFIG } from '@wjh/config/config'
+import type { JourneyDefinition, JourneyMeta } from '@wjh/journey/definition'
+import { tuneIn } from '@wjh/journey/tuneIn'
+import type { TunedIn } from '@wjh/journey/tuneIn'
+import { clamp01 } from '@wjh/math/scalar'
+import { readDebugParams } from '@wjh/web/debugParams'
+import { journeyMeta } from '✦/journeys/catalog'
+import { loadJourney } from '✦/journeys/load'
+
+
+const { programmes, offerAfter, seamMs } = CONFIG.broadcast
+
+interface Programme {
+
+  /** Its place in the running order, from zero. */
+  index:      number;
+  definition: JourneyDefinition;
+
+  /** Where it is tuned in; absent under `?t=`, which replays from zero. */
+  start?: () => TunedIn;
+}
+
+export interface Broadcast {
+
+  /** The programme on air; null until the first has loaded. */
+  programme: Programme | null;
+  meta:      JourneyMeta;
+  next:      JourneyMeta;
+  channel:   number;
+  count:     number;
+
+  /** The way on is offered: the programme has been going long enough. */
+  offered: boolean;
+
+  /** The offer was taken: the seam is running. */
+  going: boolean;
+
+  /** Whether the viewer had the sound on, carried from one programme to the next. */
+  muted:    boolean;
+  setMuted: (muted: boolean) => void;
+  onSignal: (age: number) => void;
+  seam:     () => number;
+  proceed:  () => void;
+}
+
+const wrap = (i: number) => (i % programmes.length + programmes.length) % programmes.length
+
+/** A programme's code, tuned in where the running order says. */
+async function prepare (index: number, frozen: boolean): Promise<Programme | null> {
+  const { slug, fromLap } = programmes[index]
+  const definition        = await loadJourney(slug)
+  if (!definition)
+    return null
+  if (frozen)
+    return { index, definition }
+
+  // Walked once now, while there is time; a remount (StrictMode, a lost
+  // context) walks it again rather than reusing a simulation already run on.
+  let first: TunedIn | null = tuneIn(definition, fromLap)
+  const start               = () => {
+    const s = first ?? tuneIn(definition, fromLap)
+    first   = null
+    return s
+  }
+  return { index, definition, start }
+}
+
+/** `?p=3` starts the night at the third programme. */
+function firstProgramme (): number {
+  const p = Number(new URLSearchParams(location.search).get('p'))
+  return Number.isInteger(p) && p >= 1 && p <= programmes.length ? p - 1 : 0
+}
+
+export function useBroadcast (): Broadcast {
+  const [ programme, setProgramme ] = useState<Programme | null>(null)
+  const [ offered, setOffered ]     = useState(false)
+  const [ going, setGoing ]         = useState(false)
+  const [ muted, setMuted ]         = useState(true)
+
+  const offeredRef = useRef(false)
+  const nextRef    = useRef<Promise<Programme | null> | null>(null)
+  const seamFrom   = useRef<number | null>(null)
+
+  useEffect(() => {
+    let live = true
+    prepare(firstProgramme(), readDebugParams().t !== null).then(p => {
+      if (live)
+        setProgramme(p)
+    })
+    return () => {
+      live = false
+    }
+  }, [])
+
+  const channel   = programme?.index ?? 0
+  const following = wrap(channel + 1)
+
+  const onSignal = useCallback((age: number) => {
+    if (offeredRef.current || age < CONFIG.signal.graceSeconds + offerAfter)
+      return
+    offeredRef.current = true
+    setOffered(true)
+    nextRef.current ??= prepare(following, false)
+  }, [ following ])
+
+  const proceed = useCallback(() => {
+    if (seamFrom.current !== null)
+      return
+    seamFrom.current = performance.now()
+    setGoing(true)
+
+    const next = nextRef.current ?? prepare(following, false)
+    const seam = new Promise(resolve => setTimeout(resolve, seamMs))
+    Promise.all([ next, seam ]).then(([ p ]) => {
+      nextRef.current    = null
+      seamFrom.current   = null
+      offeredRef.current = false
+      setOffered(false)
+      setGoing(false)
+      if (p)
+        setProgramme(p)
+    })
+  }, [ following ])
+
+  const seam = useCallback(() => seamFrom.current === null ? 0 : clamp01((performance.now() - seamFrom.current) / seamMs), [])
+
+  return {
+    programme,
+    meta:  journeyMeta(programmes[channel].slug)!,
+    next:  journeyMeta(programmes[following].slug)!,
+    channel,
+    count: programmes.length,
+    offered,
+    going,
+    muted,
+    setMuted,
+    onSignal,
+    seam,
+    proceed,
+  }
+}

@@ -230,3 +230,42 @@ first (`tickAt` in `src/packages/gl/crtPass.ts`). These journeys run for an hour
 what a highp float carries, `sin()` stops varying, and the noise freezes into a
 constant. A constant offset does not read as noise; at signal-loss amplitudes it
 subtracts the entire picture.
+
+## The late broadcast
+
+`/broadcast` (channel 00 on the index, THE WHOLE NIGHT) plays every journey as
+one night on the index's set, in the running order of `CONFIG.broadcast.programmes`:
+up through the surface to the sky (the loop line, the scenic route, skybridges),
+then down without stopping (the switchback, the foundry, the stairwell), and
+under (liminal, the hollow orchard, the natatorium) to the sea the stillwater
+service fades into. After the last, channel one comes back.
+
+* **Tuned in late.** Each programme starts at the beginning of lap `fromLap`
+  (`@wjh/journey/tuneIn` walks a fresh simulation there and hands the engine
+  the simulation itself, so nothing is replayed twice), with the wear its laps
+  have built up already on screen, and runs into its ending: two to five minutes
+  each.
+* **Nothing moves on by itself.** Once a programme's signal has been going for
+  `CONFIG.signal.graceSeconds + CONFIG.broadcast.offerAfter` seconds the engine
+  has said so (`EngineHost.onSignal`), and the way on is offered: a button naming
+  the next programme. The programme runs on, failing, for as long as the viewer
+  leaves it. The offer also fetches the next programme's code and tunes it in,
+  so the click costs only its compile. The button is not `.hud`: it stays in
+  fullscreen, because nothing moves on without it.
+* **The seam.** Taking the offer runs the outgoing picture's tape off into
+  noise over `CONFIG.broadcast.seamMs` (`EngineHost.seam` drives the CRT pass's
+  scrub and signal to full), then the next programme's page takes over: its
+  loading bar, its title card out of black, its sections.
+* **Sound carries across.** A programme that follows one the viewer was
+  listening to starts with its sound on (the click that took the offer is the
+  gesture an AudioContext needs); a programme without a soundtrack passes the
+  setting through untouched.
+* **Addressing it.** `?p=3` starts the night at the third programme; `?t=`
+  holds an instant of the programme on air exactly as on its own page (replayed
+  from zero, never tuned in), so every tool works on it unchanged.
+
+One programme is on the canvas at a time, in one context: a phone that can
+hardly hold one journey's targets and textures is not asked to hold two. What
+the plan called the second deck is the prefetch: the next programme's chunk is
+loaded and its simulation walked while the offer is up.
+

@@ -12,7 +12,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createJourneyEngine, LOADING_BOOT } from '@wjh/journey/engine'
-import type { EngineHost, JourneyEngine, JourneyLoading, SectionAnnouncement, TransportView } from '@wjh/journey/engine'
+import type { EngineHost, EngineOptions, JourneyEngine, JourneyLoading, SectionAnnouncement, TransportView } from '@wjh/journey/engine'
 import type { JourneyDefinition } from '@wjh/journey/definition'
 import type { JourneyAudioEngine } from '@wjh/journey/types'
 import type { TransportAction } from '@wjh/journey/transport'
@@ -82,7 +82,49 @@ export interface JourneyRuntime {
   debugState: () => JourneyDebugState;
 }
 
-export function useJourneyRuntime (definition: JourneyDefinition): JourneyRuntime {
+/**
+ * What the broadcast adds to a journey: where it starts, the seam out of it,
+ * word of its ending, and the sound carried over from the programme before.
+ */
+export interface RuntimeOptions extends EngineOptions {
+  seam?:     () => number;
+  onSignal?: (age: number) => void;
+
+  /** Start with the sound on, as the viewer last had it (taken once, at mount). */
+  unmuted?: boolean;
+
+  /** The viewer turned the sound on or off. */
+  onMuted?: (muted: boolean) => void;
+}
+
+/**
+ * The sound across a seam: a programme that follows one the viewer was
+ * listening to starts listening too, once it is up (the click that took the
+ * offer is the gesture an AudioContext needs), and every change the viewer
+ * makes is reported for the next. A journey without a soundtrack reports
+ * nothing, so passing through one does not lose the setting.
+ */
+function useCarriedSound (definition: JourneyDefinition, audio: AudioEngineHandle<JourneyAudioEngine>, up: boolean, options: RuntimeOptions): void {
+  const resume              = useRef(options.unmuted === true)
+  const report              = useLatestRef(options.onMuted)
+  const { isMuted, toggle } = audio
+  const sounded             = !!definition.createAudio
+
+  useEffect(() => {
+    if (!up || !resume.current || !sounded)
+      return
+    resume.current = false
+    if (isMuted)
+      toggle()
+  }, [ up, sounded, isMuted, toggle ])
+
+  useEffect(() => {
+    if (sounded && !resume.current)
+      report.current?.(isMuted)
+  }, [ sounded, isMuted, report ])
+}
+
+export function useJourneyRuntime (definition: JourneyDefinition, options: RuntimeOptions = {}): JourneyRuntime {
   const { settings } = useSettings()
   const settingsRef  = useLatestRef(settings)
 
@@ -117,6 +159,7 @@ export function useJourneyRuntime (definition: JourneyDefinition): JourneyRuntim
   })
   const audioRef   = audio.engineRef
   const fullscreen = useFullscreen()
+  const optionsRef = useLatestRef(options)
 
   // Built once per mount. Everything it reads comes through the host, whose
   // members read refs, so settings changes never rebuild it.
@@ -142,8 +185,10 @@ export function useJourneyRuntime (definition: JourneyDefinition): JourneyRuntim
         pausedRef.current = next
         setPaused(next)
       },
+      onSignal: age => optionsRef.current.onSignal?.(age),
+      seam:     () => optionsRef.current.seam?.() ?? 0,
     }
-    engineRef.current = createJourneyEngine(definition, host)
+    engineRef.current = createJourneyEngine(definition, host, { start: options.start })
   }
 
   const engine = engineRef.current
@@ -158,6 +203,7 @@ export function useJourneyRuntime (definition: JourneyDefinition): JourneyRuntim
   }, [ engine, settings.resolution, settings.maxFrameRate, settings.brightness, settings.contrast, dbg.w, dbg.h, dbg.res ])
 
   useFrameLoop(engine.frame)
+  useCarriedSound(definition, audio, loading.done, options)
 
   return {
     dbg,

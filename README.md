@@ -37,7 +37,7 @@ bun run check               # tsc, eslint, knip, bun test: the gate for every co
 | `scenic-route` | a rasterized coaster road with a cockpit and a mouth at the end |
 | `stillwater-service` | one water slide through six rooms standing in a sea that fades out in every direction, three laps, coming apart |
 
-`/` is the index (a CRT in a dark room: ◀ ▶ change the channel, MENU lists every journey, ENTER goes in), `/assets` is the Δ asset library, `/journeys/<slug>` is a journey.
+`/` is the index (a CRT in a dark room: ◀ ▶ change the channel, MENU lists every journey, ENTER goes in), `/broadcast` is the whole night (every journey as one broadcast, channel 00 in the menu), `/assets` is the Δ asset library, `/journeys/<slug>` is a journey.
 
 ## Where things are
 

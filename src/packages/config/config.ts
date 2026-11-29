@@ -202,6 +202,39 @@ export const CONFIG = {
     },
   },
 
+  broadcast: {
+
+    /**
+     * The night's running order (docs/refactor-plan.md, "the late broadcast"):
+     * up through the surface to the sky, then down without stopping to the sea.
+     * Each programme is tuned in at the start of lap `fromLap` (from zero), so
+     * the wear its laps have built up is already on screen, and runs into its
+     * ending; about two to five minutes each.
+     */
+    programmes: [
+      { slug: 'loop-line', fromLap: 3 },
+      { slug: 'scenic-route', fromLap: 2 },
+      { slug: 'skybridges', fromLap: 1 },
+      { slug: 'switchback', fromLap: 0 },
+      { slug: 'foundry', fromLap: 2 },
+      { slug: 'stairwell', fromLap: 2 },
+      { slug: 'liminal', fromLap: 2 },
+      { slug: 'hollow-orchard', fromLap: 3 },
+      { slug: 'natatorium', fromLap: 3 },
+      { slug: 'stillwater-service', fromLap: 2 },
+    ],
+
+    /**
+     * Seconds into the signal going (past `signal.graceSeconds`) before the way
+     * on is offered. Nothing moves on by itself: the programme runs on, failing,
+     * until the viewer takes the offer.
+     */
+    offerAfter: 4,
+
+    /** The seam: how long the outgoing picture takes to go to snow, in ms. */
+    seamMs: 900,
+  },
+
   settings: {
 
     /** The resolution value that hands the render scale to the adaptive governor. */

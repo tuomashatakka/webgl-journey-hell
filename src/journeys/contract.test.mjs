@@ -68,6 +68,8 @@ function breachesOf (m, prev) {
   return out
 }
 
+const marksOf = (definition, sim, t) => sim?.marks?.() ?? definition.marksAt?.(t)
+
 /** Walk a journey to past its ending; the contract breaches seen, by kind. */
 function walk (definition) {
   const sim      = definition.createSimulation?.() ?? null
@@ -78,7 +80,7 @@ function walk (definition) {
     const t = i * DT
     sim?.step(DT, t)
 
-    const m = sim?.marks?.() ?? definition.marksAt?.(t)
+    const m = marksOf(definition, sim, t)
     for (const b of breachesOf(m, prev))
       breaches.add(b)
     if (ended === null && (m.signalAge ?? 0) > 0)

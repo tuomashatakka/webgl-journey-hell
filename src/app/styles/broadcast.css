@@ -1,0 +1,98 @@
+/* ---- the late broadcast (components/Broadcast) --------------------------- */
+/*
+ * The journey's own page, with two things over it: the channel the programme
+ * is on, small, under the toolbar; and, once the programme's signal has been
+ * going a while, the way on. The way on is not `hud`: it stays in fullscreen,
+ * because nothing moves on without it.
+ */
+
+.broadcast-channel {
+  position:           absolute;
+  inset-block-start:  max(64px, calc(env(safe-area-inset-top) + 52px));
+  inset-inline-start: max(16px, env(safe-area-inset-left));
+  z-index:            10;
+  margin:             0;
+  font-family:        var(--font-ui);
+  font-size:          0.6875rem;
+  letter-spacing:     0.32em;
+  color:              var(--accent, var(--signal));
+  pointer-events:     none;
+  transition:         opacity 0.35s ease;
+}
+
+
+.broadcast-next {
+  position:           absolute;
+  inset-block-end:    calc(var(--hud-row) + 24px);
+  inset-inline-start: 50%;
+  translate:          -50% 0;
+  z-index:            14;
+  display:            grid;
+  justify-items:      center;
+  gap:                6px;
+  min-inline-size:    min(420px, calc(100vi - 32px));
+  padding:            14px 24px;
+  border:             1px solid var(--accent, var(--signal));
+  background:         color-mix(in srgb, var(--panel-deep) 82%, transparent);
+  color:              var(--ink);
+  font-family:        var(--font-ui);
+  font-weight:        300;
+  cursor:             pointer;
+  animation:          broadcastOffer 1.4s ease-out both;
+
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+  }
+
+  &:focus-visible {
+    outline:        1px solid var(--signal);
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    cursor:    progress;
+    animation: broadcastTuning 0.3s steps(2) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+
+    &:disabled {
+      animation: none;
+    }
+  }
+}
+
+
+.bn-label {
+  font-size:      0.6875rem;
+  letter-spacing: 0.32em;
+  color:          var(--accent, var(--signal));
+}
+
+
+.bn-title {
+  font-size:      0.9375rem;
+  letter-spacing: 0.24em;
+}
+
+
+@keyframes broadcastOffer {
+  from {
+    opacity: 0;
+    filter:  blur(6px);
+  }
+
+  to {
+    opacity: 1;
+    filter:  blur(0);
+  }
+}
+
+
+@keyframes broadcastTuning {
+  50% {
+    opacity: 0.4;
+  }
+}

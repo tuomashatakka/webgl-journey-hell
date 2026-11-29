@@ -39,6 +39,8 @@ import { LOADING_BOOT } from '@wjh/journey/engine'
 
 import { useJourneyRuntime } from '✦/hooks/use-journey-runtime'
 
+import type { RuntimeOptions } from '✦/hooks/use-journey-runtime'
+
 import { detectDevice } from '@wjh/quality/device'
 
 import { useMounted } from '✦/hooks/use-mounted'
@@ -69,7 +71,12 @@ interface OpeningProps {
   opening: ReturnType<typeof useOpening>;
 }
 
-type JourneyShellProps = { definition: JourneyDefinition }
+interface JourneyShellProps extends RuntimeOptions {
+  definition: JourneyDefinition;
+
+  /** Chrome of the page's own over the journey (the broadcast's way on). */
+  children?: React.ReactNode;
+}
 
 type JourneyPendingProps = { meta: JourneyMeta }
 
@@ -114,9 +121,9 @@ export function JourneyPending ({ meta }: JourneyPendingProps) {
   </main>
 }
 
-export default function JourneyShell ({ definition }: JourneyShellProps) {
+export default function JourneyShell ({ definition, children, ...options }: JourneyShellProps) {
   const { meta }                  = definition
-  const rt                        = useJourneyRuntime(definition)
+  const rt                        = useJourneyRuntime(definition, options)
   const { dbg, loading, section } = rt
   const staged                    = dbg.hud && dbg.t === null
   const opening                   = useOpening({ staged, hasCard: true, begin: rt.begin, loading, sectionKey: section.key, sectionNamed: !!section.name })
@@ -142,6 +149,7 @@ export default function JourneyShell ({ definition }: JourneyShellProps) {
       {dbg.hud && dbg.t === null && <JourneyTransport />}
       <Opening meta={ meta } opening={ opening } />
       {dbg.debug && <JourneyDebugPanel getState={ () => window.__journeyDebug ?? rt.debugState() } />}
+      {children}
       <JourneyKeys enabled={ dbg.t === null && opening.opened } />
     </main>
   </JourneyRuntimeProvider>
