@@ -174,7 +174,8 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     // --- inline post (no FBO in a single-pass journey) ---
 
     // A power cut arriving one lap at a time.
-    col *= 1.0 - uAtm.x * 0.28 * step(0.965, hash21(vec2(floor(iTime * 15.0), 3.0)));
+    // The tick wrapped before it is hashed: sin() of an hour's ticks stops varying.
+    col *= 1.0 - uAtm.x * 0.28 * step(0.965, hash21(vec2(mod(floor(iTime * 15.0), 1009.0), 3.0)));
 
     // Vignette, tightened by speed. The tunnel closing in is the sensation.
     col *= 1.0 - smoothstep(0.38, 1.20, length(uv * vec2(1.0, 1.08)))

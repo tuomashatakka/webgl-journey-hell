@@ -832,9 +832,9 @@
   {
     "t": 80,
     "label": "THE DRAIN ↓",
-    "mean": 34.7,
+    "mean": 32.8,
     "dark": 0,
-    "blown": 0.0001,
+    "blown": 0,
     "uniforms": {
       "uSecA": [
         0.08715574274765814,
@@ -915,7 +915,7 @@
   {
     "t": 88,
     "label": "THE CISTERN ↓",
-    "mean": 21.3,
+    "mean": 20.1,
     "dark": 0,
     "blown": 0,
     "uniforms": {

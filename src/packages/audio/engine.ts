@@ -56,7 +56,7 @@ export interface RailJoint {
 }
 
 export abstract class JourneyAudio implements JourneyAudioEngine {
-  private timers:        ReturnType<typeof setTimeout>[] = []
+  private timers = new Set<ReturnType<typeof setTimeout>>()
   protected ctx:         AudioContext | null = null
   protected main:        GainNode | null = null
   protected masterLP:    BiquadFilterNode | null = null
@@ -145,7 +145,7 @@ export abstract class JourneyAudio implements JourneyAudioEngine {
   destroy (): void {
     for (const t of this.timers)
       clearTimeout(t)
-    this.timers = []
+    this.timers.clear()
     this.teardown()
     void this.ctx?.close()
     this.ctx  = null
@@ -161,9 +161,16 @@ export abstract class JourneyAudio implements JourneyAudioEngine {
   /** Anything to stop before the context closes. */
   protected teardown (): void {}
 
-  /** setTimeout that destroy() cancels. */
+  /**
+   * setTimeout that destroy() cancels. A timer forgets itself when it fires,
+   * so the chains that reschedule all night do not pile up handles.
+   */
   protected after (ms: number, fn: () => void): void {
-    this.timers.push(setTimeout(fn, ms))
+    const id = setTimeout(() => {
+      this.timers.delete(id)
+      fn()
+    }, ms)
+    this.timers.add(id)
   }
 
   /** True while there is a running graph and it is not muted. */

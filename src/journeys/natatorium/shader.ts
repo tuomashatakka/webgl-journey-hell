@@ -379,7 +379,8 @@ const SCENE = `
 
     // stairwell's flicker trick: the cheapest convincing fluorescent buzz.
     float age = clamp(uWave.y * 0.12, 0.0, 0.45);
-    col *= 1.0 - age * 0.5 * step(0.96, hash21(vec2(floor(iTime * 14.0), 7.0)));
+    // The tick wrapped before it is hashed: sin() of an hour's ticks stops varying.
+    col *= 1.0 - age * 0.5 * step(0.96, hash21(vec2(mod(floor(iTime * 14.0), 1009.0), 7.0)));
 
     col *= 1.0 - smoothstep(0.42, 1.15, length(uv)) * (0.45 + 0.2 * (1.0 - above));
     float lum = dot(col, vec3(0.299, 0.587, 0.114));

@@ -24,7 +24,7 @@ export const liminalPreviewFrag = `
 
     vec3 col = mix(vec3(0.02, 0.0, 0.04), vec3(0.0, 1.0, 0.667), grid);
     col *= smoothstep(0.0, 0.6, r);            // fade into the central void
-    col += vec3(0.6, 0.0, 0.2) * pow(1.0 - r, 3.0) * 0.5; // red core glow
+    col += vec3(0.6, 0.0, 0.2) * pow(max(1.0 - r, 0.0), 3.0) * 0.5; // red core glow (r passes 1 in the corners)
     col -= sin(gl_FragCoord.y * 1.5 + iTime * 10.0) * 0.06; // scanlines
 
     gl_FragColor = vec4(col, 1.0);

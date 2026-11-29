@@ -129,12 +129,13 @@ export const fsPost = `
         // --- 4. DIGITAL INTERFERENCE GLITCHES ---
         float glitchStrength = (decayFactor * 0.22 + (is666 ? 0.45 : 0.0)) * (1.0 - calm * 0.9);
         if (glitchStrength > 0.05) {
-            float bandY = floor(uvDistorted.y * 28.0 + iTime * 35.0);
+            // Ticks wrapped before they are hashed: sin() of an hour's ticks stops varying.
+            float bandY = floor(uvDistorted.y * 28.0 + mod(iTime * 35.0, 1009.0));
             float hashVal = hash(vec2(bandY, 91.0));
             if (hashVal < glitchStrength * 0.25) {
                 uvDistorted.x += (hash(vec2(bandY, 15.0)) - 0.5) * glitchStrength * 0.07;
             }
-            if (hash(vec2(floor(iTime * 18.0), 3.0)) < glitchStrength * 0.18) {
+            if (hash(vec2(mod(floor(iTime * 18.0), 1009.0), 3.0)) < glitchStrength * 0.18) {
                 col += vec3(0.18, 0.01, 0.02) * glitchStrength * sin(uvDistorted.y * 30.0);
             }
         }
