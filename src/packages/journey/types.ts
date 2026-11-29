@@ -77,33 +77,6 @@ export interface JourneySimulation {
   dispose?(): void;
 }
 
-/**
- * Anything that can put one frame on the canvas. The shader quad satisfies
- * this structurally; a geometry journey returns its own scene object.
- */
-export interface JourneyRenderer {
-
-  /** Render one frame at the canvas's current pixel size. */
-  draw(frame: FrameUniforms): void;
-
-  /** Release every GL resource the renderer owns. */
-  dispose(): void;
-
-  /**
-   * Optional: false while the renderer is still waiting on something it loads
-   * asynchronously (Δ's textures). The frozen `?t=` path keeps redrawing but
-   * does not raise `data-journey-ready` until this is true, so a driver never
-   * captures the placeholder frame.
-   */
-  ready?(): boolean;
-
-  /**
-   * Optional: how much of what `ready()` waits on has arrived, 0..1 — the
-   * loading bar shows it. Without it the bar jumps when `ready()` turns true.
-   */
-  progress?(): number;
-}
-
 /** Minimum surface a journey's audio engine exposes. */
 export interface JourneyAudioEngine {
 

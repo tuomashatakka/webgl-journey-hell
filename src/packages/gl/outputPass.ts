@@ -1,36 +1,41 @@
-// The one post-process every journey shares: barrel curvature, chromatic
-// offset, aperture mask, vignette — and the VHS scrub treatment the transport
-// controls play over the top of it.
+// The output pass: the last thing between a journey and the canvas.
 //
-// The reason this reads the back buffer rather than being handed a target:
-// every journey already finishes its frame on the *default* framebuffer. A
-// conventional post chain would have to hand each renderer a target to draw
-// into instead, which means touching shaderQuad, the geometry path, and both
-// hand-rolled two-pass routes. So this pass reads what is already there —
-// copyTexSubImage2D pulls the back buffer into a texture mid-frame — and then
-// draws over it. Nothing upstream knows this exists.
+// It samples the pipeline's finished picture (the film's result, or the scene
+// itself when nothing needed to run) directly, at the picture's own resolution,
+// and draws to the canvas at display resolution. Three ways to do it:
 //
-// It is also where the display grade (brightness, contrast) is applied, so
-// that a canvas never carries a CSS filter.
+//   copy    the picture and the canvas are the same size and nothing is asked
+//           of the tube: texel for texel, bit for bit (`?t=` frames are this)
+//   upscale the picture is smaller than the canvas: Catmull-Rom through five
+//           bilinear taps, then an RCAS-style sharpen (the cross of FSR 1's
+//           final pass, limited so it cannot ring)
+//   tube    the CRT treatment: barrel curvature, chromatic offset, aperture
+//           mask, vignette, the VHS scrub the transport plays over it, the
+//           signal going (tearing, ghosts, snow, the caption) and the display
+//           grade, on top of the same upscale
 //
-//   renderer.draw(...)            // unchanged, presents to the back buffer
-//   copyTexSubImage2D(...)        // back buffer -> our texture
-//   crt.draw({ ... })             // fullscreen quad, samples it, writes back
-//
-// GLSL ES 1.00 throughout, because the shell hands out both `webgl` and
-// `webgl2` contexts (a journey's `RendererSpec.context`) and 1.00 compiles under
-// either.
+// There is no back-buffer read: nothing upstream draws to the default
+// framebuffer, so the pass never needs to copy it.
 
-import type { AnyGl } from './context'
+import { CONFIG } from '𑁦/config/config'
 import { createGlProgram } from './program'
-import { QUAD_UV_VS_100, createFullscreenQuad } from './quad'
+import { QUAD_UV_VS_300, createFullscreenQuad } from './quad'
 
 
-const CRT_FS = `
+const OUTPUT_FS = `#version 300 es
   precision highp float;
 
   uniform sampler2D uTex;
+
+  /** The picture's size in texels, and the canvas's in pixels. */
+  uniform vec2  uSize;
   uniform vec2  uRes;
+
+  /** 0: copy texel for texel (picture and canvas are the same size). 1: upscale. 2: the tube. */
+  uniform int   uMode;
+
+  /** RCAS strength, 0 off. */
+  uniform float uSharp;
   uniform float uTime;
   uniform float uCurve;
   uniform float uAberration;
@@ -56,7 +61,8 @@ const CRT_FS = `
    */
   uniform vec2 uGrade;
 
-  varying vec2 vUv;
+  in vec2 vUv;
+  out vec4 fragColor;
 
   float hash (vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -77,7 +83,65 @@ const CRT_FS = `
     return floor(fract(uTime * rate / 512.0) * 512.0);
   }
 
+
+  /** Catmull-Rom through five bilinear taps (the corners are left out and the weights renormalised). */
+  vec3 bicubic (vec2 uv) {
+    vec2 pos = uv * uSize;
+    vec2 c   = floor(pos - 0.5) + 0.5;
+    vec2 f   = pos - c;
+    vec2 w0  = f * (-0.5 + f * (1.0 - 0.5 * f));
+    vec2 w1  = 1.0 + f * f * (-2.5 + 1.5 * f);
+    vec2 w2  = f * (0.5 + f * (2.0 - 1.5 * f));
+    vec2 w3  = f * f * (-0.5 + 0.5 * f);
+    vec2 w12 = w1 + w2;
+    vec2 t0  = (c - 1.0) / uSize;
+    vec2 t3  = (c + 2.0) / uSize;
+    vec2 t12 = (c + w2 / w12) / uSize;
+    float k0 = w12.x * w0.y;
+    float k1 = w0.x * w12.y;
+    float k2 = w12.x * w12.y;
+    float k3 = w3.x * w12.y;
+    float k4 = w12.x * w3.y;
+    vec3 r = texture(uTex, vec2(t12.x, t0.y)).rgb * k0
+      + texture(uTex, vec2(t0.x, t12.y)).rgb * k1
+      + texture(uTex, vec2(t12.x, t12.y)).rgb * k2
+      + texture(uTex, vec2(t3.x, t12.y)).rgb * k3
+      + texture(uTex, vec2(t12.x, t3.y)).rgb * k4;
+    return max(r / (k0 + k1 + k2 + k3 + k4), 0.0);
+  }
+
+  /** What RCAS (FSR 1) adds to the centre tap e: the cross's sharpening, limited so it cannot ring. */
+  vec3 rcasDelta (vec2 uv, vec3 e) {
+    vec2 px = 1.0 / uSize;
+    vec3 b  = texture(uTex, uv + vec2(0.0, -px.y)).rgb;
+    vec3 d  = texture(uTex, uv + vec2(-px.x, 0.0)).rgb;
+    vec3 f  = texture(uTex, uv + vec2(px.x, 0.0)).rgb;
+    vec3 h  = texture(uTex, uv + vec2(0.0, px.y)).rgb;
+    vec3 mn4 = min(min(b, d), min(f, h));
+    vec3 mx4 = max(max(b, d), max(f, h));
+    vec3 hitMin = min(mn4, e) / (4.0 * mx4 + 1e-5);
+    vec3 hitMax = (1.0 - max(mx4, e)) / (4.0 * mn4 - 4.0);
+    vec3 lobeRgb = max(-hitMin, hitMax);
+    float lobe = max(-0.1875, min(max(lobeRgb.r, max(lobeRgb.g, lobeRgb.b)), 0.0)) * uSharp;
+    return ((lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0)) - e;
+  }
+
+  /** The picture at uv, split by the lens: red and blue sampled at +dir and -dir, sharpened by lift. */
+  vec3 pic (vec2 uv, vec2 dir, vec3 lift) {
+    return vec3(bicubic(uv + dir).r, bicubic(uv).g, bicubic(uv - dir).b) + lift;
+  }
+
   void main () {
+    if (uMode == 0) {
+      fragColor = vec4(texelFetch(uTex, ivec2(gl_FragCoord.xy), 0).rgb, 1.0);
+      return;
+    }
+    if (uMode == 1) {
+      vec3 e = bicubic(vUv);
+      fragColor = vec4(clamp(e + (uSharp > 0.0 ? rcasDelta(vUv, e) : vec3(0.0)), 0.0, 1.0), 1.0);
+      return;
+    }
+
     vec2 c = vUv * 2.0 - 1.0;
 
     // Barrel distortion. Squaring the radius keeps the centre of the picture
@@ -146,22 +210,16 @@ const CRT_FS = `
     float ab = uAberration * (1.0 + mix_ * 3.0);
     vec2  dir = c * (dot(c, c) + 0.05) * ab;
 
-    vec3 col = vec3(
-      texture2D(uTex, uv + dir).r,
-      texture2D(uTex, uv).g,
-      texture2D(uTex, uv - dir).b
-    );
+    vec3 e    = bicubic(uv);
+    vec3 lift = uSharp > 0.0 ? rcasDelta(uv, e) : vec3(0.0);
+    vec3 col  = pic(uv, dir, lift);
 
     if (sig > 0.001) {
       // Multipath: a second, later, weaker copy of the picture offset to the
       // right. Taken as a max rather than a sum so the ghost sits *behind* the
       // image instead of doubling its brightness.
       vec2 gh = vec2(0.006 + sig * 0.022, 0.0);
-      vec3 ghost = vec3(
-        texture2D(uTex, uv + gh + dir).r,
-        texture2D(uTex, uv + gh).g,
-        texture2D(uTex, uv + gh - dir).b
-      );
+      vec3 ghost = pic(uv + gh, dir, lift);
       col = mix(col, max(col, ghost * 0.82), sig * 0.55);
 
       // Chroma first, then level. The colour burst is the first thing a weak
@@ -187,11 +245,11 @@ const CRT_FS = `
       ouv.x += tear * 0.22;
       ouv.y  = fract(ouv.y + roll * 0.30);
 
-      vec4 og = texture2D(uOverlay, ouv);
+      vec4 og = texture(uOverlay, ouv);
       vec3 oc = vec3(
-        texture2D(uOverlay, ouv + dir).r,
+        texture(uOverlay, ouv + dir).r,
         og.g,
-        texture2D(uOverlay, ouv - dir).b
+        texture(uOverlay, ouv - dir).b
       );
       col = mix(col, oc, og.a);
     }
@@ -239,11 +297,11 @@ const CRT_FS = `
     col *= clamp(v, 0.0, 1.0);
 
     col  = (col * inside * uGrade.x - 0.5) * uGrade.y + 0.5;
-    gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
   }
 `
 
-interface CrtDrawOptions {
+export interface CrtDrawOptions {
   time:       number;
   curve:      number;
   aberration: number;
@@ -262,24 +320,29 @@ interface CrtDrawOptions {
   contrast?:   number;
 }
 
-export interface CrtPass {
 
-  /** Re-allocate the capture texture. Call whenever the backing store resizes. */
-  resize(w: number, h: number): void;
+/** The picture the pass puts on the canvas. */
+export interface OutputInput {
+  tex:    WebGLTexture;
+  width:  number;
+  height: number;
+}
+
+export interface OutputPass {
 
   /**
    * Upload the signal-loss caption, or clear it with null. The overlay only
-   * redraws a few times a second (lib/signalOverlay), so callers should only
-   * call this when it reports that it changed.
+   * redraws a few times a second (𑁦/journey/signalOverlay), so callers should
+   * only call this when it reports that it changed.
    */
   setOverlay(source: HTMLCanvasElement | null): void;
 
-  /** Capture the current back buffer and composite the treatment over it. */
-  draw(options: CrtDrawOptions): void;
+  /** Draw `input` to the canvas: with the tube's treatment, or without (null). */
+  draw(input: OutputInput, options: CrtDrawOptions | null): void;
   dispose(): void;
 }
 
-function screenTexture (gl: AnyGl): WebGLTexture {
+function overlayTexture (gl: WebGL2RenderingContext): WebGLTexture {
   const tex = gl.createTexture()!
   gl.bindTexture(gl.TEXTURE_2D, tex)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
@@ -290,50 +353,22 @@ function screenTexture (gl: AnyGl): WebGLTexture {
 }
 
 /**
- * Build the shared CRT pass for a context. Returns null if it cannot compile,
- * which callers should treat as "render without it" rather than as fatal — the
- * journey underneath is complete on its own.
+ * Build the output pass for a context. Null if it cannot compile: with nothing
+ * to present the image, the journey cannot run.
  */
-export function createCrtPass (gl: AnyGl): CrtPass | null {
-  const prog = createGlProgram(gl, QUAD_UV_VS_100, CRT_FS, 'crtPass')
+export function createOutputPass (gl: WebGL2RenderingContext): OutputPass | null {
+  const prog = createGlProgram(gl, QUAD_UV_VS_300, OUTPUT_FS, 'outputPass')
   if (!prog)
     return null
 
   const quad = createFullscreenQuad(gl)
 
-  // Two constraints meet here.
-  //
-  // NPOT: CLAMP_TO_EDGE + LINEAR + no mipmaps is the one NPOT configuration
-  // WebGL 1 allows, and it is exactly what a screen copy wants anyway.
-  //
-  // RGB, not RGBA: the shell asks for `alpha: false` contexts, so the default
-  // framebuffer has no alpha channel — and copyTexSubImage2D into a texture
-  // whose format needs a component the read buffer does not have is an
-  // INVALID_OPERATION. It fails silently, the texture stays black, and every
-  // journey renders as an empty tube. Match the read buffer's format instead.
-  const tex = screenTexture(gl)
-
-  // The caption's texture. Uploaded from a 2D canvas rather than copied from
-  // the framebuffer, so unlike the capture texture it can be — and has to be —
-  // RGBA: the alpha is what says where the caption is not.
-  const overlayTex = screenTexture(gl)
+  // The caption's texture, uploaded from a 2D canvas: RGBA, because the alpha
+  // is what says where the caption is not.
+  const overlayTex = overlayTexture(gl)
   let hasOverlay   = false
 
-  let texW = 0
-  let texH = 0
-
-  const resize = (w: number, h: number) => {
-    if (w === texW && h === texH || w <= 0 || h <= 0)
-      return
-    gl.bindTexture(gl.TEXTURE_2D, tex)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, w, h, 0, gl.RGB, gl.UNSIGNED_BYTE, null)
-    texW = w
-    texH = h
-  }
-
   return {
-    resize,
-
     setOverlay (source) {
       if (!source || source.width <= 0 || source.height <= 0) {
         hasOverlay = false
@@ -343,9 +378,7 @@ export function createCrtPass (gl: AnyGl): CrtPass | null {
       gl.activeTexture(gl.TEXTURE1)
       gl.bindTexture(gl.TEXTURE_2D, overlayTex)
 
-      // A canvas is top-down and a GL texture is bottom-up. The capture texture
-      // comes from copyTexSubImage2D and is already in GL's order, so the flip
-      // has to happen here or the caption arrives upside down.
+      // A canvas is top-down and a GL texture is bottom-up.
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
@@ -353,47 +386,49 @@ export function createCrtPass (gl: AnyGl): CrtPass | null {
       hasOverlay = true
     },
 
-    draw (o: CrtDrawOptions) {
+    draw (input, o) {
       const canvas = gl.canvas as HTMLCanvasElement
       const w      = canvas.width
       const h      = canvas.height
       if (w <= 0 || h <= 0)
         return
 
-      resize(w, h)
+      const same = input.width === w && input.height === h
 
-      // Grab the frame the journey just presented. This is the whole trick:
-      // the back buffer is still intact until the compositor swaps it, so it
-      // can be read now and written back to in the same pass.
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, tex)
-      gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h)
-
       gl.viewport(0, 0, w, h)
       gl.disable(gl.DEPTH_TEST)
       gl.disable(gl.BLEND)
       gl.disable(gl.CULL_FACE)
+      gl.colorMask(true, true, true, true)
 
       prog.use()
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, input.tex)
       prog.uniform1i('uTex', 0)
+      prog.uniform2f('uSize', input.width, input.height)
       prog.uniform2f('uRes', w, h)
-      prog.uniform1f('uTime', o.time)
-      prog.uniform1f('uCurve', o.curve)
-      prog.uniform1f('uAberration', o.aberration)
-      prog.uniform1f('uScanline', o.scanline)
-      prog.uniform1f('uVignette', o.vignette)
-      prog.uniform1f('uScrub', o.scrub)
-      prog.uniform1f('uScrubMix', o.scrubMix)
-      prog.uniform2f('uGrade', o.brightness ?? 1, o.contrast ?? 1)
+      prog.uniform1i('uMode', o ? 2 : same ? 0 : 1)
+      prog.uniform1f('uSharp', same ? 0 : 2 ** -CONFIG.pipeline.sharpenStops)
 
-      const showOverlay = hasOverlay && o.signal > 0.001
-      prog.uniform2f('uSignal', o.signal, showOverlay ? 1 : 0)
-      prog.uniform1i('uOverlay', 1)
-      if (showOverlay) {
-        gl.activeTexture(gl.TEXTURE1)
-        gl.bindTexture(gl.TEXTURE_2D, overlayTex)
-        gl.activeTexture(gl.TEXTURE0)
+      if (o) {
+        prog.uniform1f('uTime', o.time)
+        prog.uniform1f('uCurve', o.curve)
+        prog.uniform1f('uAberration', o.aberration)
+        prog.uniform1f('uScanline', o.scanline)
+        prog.uniform1f('uVignette', o.vignette)
+        prog.uniform1f('uScrub', o.scrub)
+        prog.uniform1f('uScrubMix', o.scrubMix)
+        prog.uniform2f('uGrade', o.brightness ?? 1, o.contrast ?? 1)
+
+        const showOverlay = hasOverlay && o.signal > 0.001
+        prog.uniform2f('uSignal', o.signal, showOverlay ? 1 : 0)
+        prog.uniform1i('uOverlay', 1)
+        if (showOverlay) {
+          gl.activeTexture(gl.TEXTURE1)
+          gl.bindTexture(gl.TEXTURE_2D, overlayTex)
+          gl.activeTexture(gl.TEXTURE0)
+        }
       }
 
       quad.draw()
@@ -401,7 +436,6 @@ export function createCrtPass (gl: AnyGl): CrtPass | null {
 
     dispose () {
       quad.dispose()
-      gl.deleteTexture(tex)
       gl.deleteTexture(overlayTex)
       prog.dispose()
     },

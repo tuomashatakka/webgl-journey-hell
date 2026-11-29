@@ -35,6 +35,10 @@ import { createContext } from '𑁦/gl/context'
 
 import { createShaderQuad } from '𑁦/gl/shaderQuad'
 
+import { createPipeline } from '𑁦/journey/pipeline'
+
+import type { Pipeline } from '𑁦/journey/pipeline'
+
 import { createCrtRoom } from '𑁦/web/crtRoom'
 
 import { evaluateFrame } from '𑁦/journey/frame'
@@ -87,12 +91,6 @@ main().catch(err => {
   publishStatus('?', 'CRASHED')
 })
 
-/**
- * Assets load asynchronously (Δ). The shell holds its frozen frame on the
- * same flag, so a plate is never of the placeholder.
- */
-type RendererType = { ready?(): boolean }
-
 function publishStatus (journey: string, label: string, width = 0, height = 0): void {
   publishDebugState({ journey, time: 0, label, seeking: true, ready: true, width, height, fps: 0, paused: false, speed: 1, pan: [ 0, 0 ], uniforms: {}})
 }
@@ -104,7 +102,7 @@ function checkPreviews (): void {
   canvas.height = 64
   document.body.appendChild(canvas)
 
-  const gl = createContext(canvas, 'webgl', { preserveDrawingBuffer: true })
+  const gl = createContext(canvas, { preserveDrawingBuffer: true })
   if (!gl) {
     errors.push('no webgl context')
     return publishStatus('previews', 'BROKEN')
@@ -115,7 +113,13 @@ function checkPreviews (): void {
       errors.push(`preview ${j.slug} failed to compile`)
       continue
     }
-    quad.draw({ time: 1.5, pointer: { x: 0, y: 0 }, heavy: 1, lod: 1, quality: qualityForTier(2) })
+    quad.draw({ time: 1.5, pointer: { x: 0, y: 0 }, heavy: 1, lod: 1, quality: qualityForTier(2) }, {
+      width: 64, height: 64, hdr: false, encoded: false,
+      bind:  () => {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        gl.viewport(0, 0, 64, 64)
+      },
+    })
     quad.dispose()
   }
   gl.finish()
@@ -215,9 +219,9 @@ function holdPage ({ frame, seek, onset, again }: HeldPage): void {
   requestAnimationFrame(tick)
 }
 
-async function whenReady (renderer: RendererType): Promise<void> {
+async function whenReady (renderer: Pipeline): Promise<void> {
   const deadline = performance.now() + 20_000
-  while (renderer.ready && !renderer.ready() && performance.now() < deadline)
+  while (!renderer.ready() && performance.now() < deadline)
     await new Promise(r => setTimeout(r, 30))
 }
 
@@ -242,18 +246,17 @@ async function main (): Promise<void> {
   canvas.height = d.h ?? 360
   document.body.appendChild(canvas)
 
-  const gl = createContext(canvas, journey.renderer.context, {
-    ...journey.renderer.attributes,
-    preserveDrawingBuffer: true,
-  })
+  const gl = createContext(canvas, { preserveDrawingBuffer: true })
   if (!gl) {
-    errors.push(`no ${journey.renderer.context} context`)
+    errors.push('no webgl2 context')
     return publishStatus(slug, 'BROKEN')
   }
 
-  const renderer = journey.renderer.create(gl, canvas)
+  // The pipeline the page runs: the scene target, the effects, the film and the
+  // output, here a 1:1 copy to a canvas the size of the scene (as under ?t=).
+  const renderer = createPipeline(gl, journey.render)
   if (!renderer) {
-    errors.push('renderer factory returned null (a program failed to compile or link)')
+    errors.push('pipeline returned null (a program failed to compile or link)')
     return publishStatus(slug, 'BROKEN', canvas.width, canvas.height)
   }
 
@@ -267,7 +270,7 @@ async function main (): Promise<void> {
 
   const inputs = frameInputs(d)
   const draw   = (time: number, uniforms: typeof custom) => {
-    renderer.draw({ ...inputs, time, custom: uniforms })
+    renderer.draw({ ...inputs, time, custom: uniforms }, { scene: { w: canvas.width, h: canvas.height }, crt: null })
     gl.finish()
   }
   draw(t, custom)

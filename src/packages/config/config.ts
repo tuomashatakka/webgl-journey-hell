@@ -419,6 +419,16 @@ export const CONFIG = {
     },
   },
 
+  /** The shared frame (𑁦/journey/pipeline): film and output pass. */
+  pipeline: {
+
+    /** The output pass's RCAS-style sharpen when it upscales, in stops below full (0 = full, higher = softer). */
+    sharpenStops: 0.4,
+
+    /** The film's bloom chain is never shallower than this, whatever the tier says. */
+    minBloomLevels: 2,
+  },
+
   gl: {
 
     /**

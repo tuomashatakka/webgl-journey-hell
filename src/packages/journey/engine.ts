@@ -2,8 +2,8 @@
 //
 // Given a journey definition it owns the WebGL context and the renderer, the
 // simulation and its clock, the transport and the pause, the adaptive
-// resolution governor, the CRT pass and the signal-loss caption, the loading
-// state, and the one frame callback that ties them together. It is framework
+// resolution governor, the pipeline (scene target, film, output and the CRT) and
+// the signal-loss caption, the loading state, and the one frame callback that ties them together. It is framework
 // free: the React side (hooks/use-journey-runtime) only supplies an `EngineHost`
 // — how to read settings, where the pan input is, where to report state — and
 // forwards the frame loop's ticks. Data flows one way: the host's inputs go in,
@@ -14,8 +14,9 @@
 //
 //   live    — the transport observes and may move the clock; the simulation
 //             steps on the speed-scaled delta unless paused or still loading;
-//             the governor watches real frame times and moves the render
-//             scale; audio follows the uniforms.
+//             the governor watches real frame times and moves the scene
+//             target's scale (the canvas stays the display's); audio follows
+//             the uniforms.
 //   frozen  — `?t=`: seek once, then redraw that instant every frame. No
 //             integration, no pan tween, no audio, no governor: the frame is a
 //             pure function of the URL, which is the whole contract a
@@ -34,9 +35,9 @@
 // can be seen rather than wherever it had got to behind the bar.
 
 import { CONFIG } from '𑁦/config/config'
-import { createCrtPass } from '𑁦/gl/crtPass'
-import type { CrtPass } from '𑁦/gl/crtPass'
+import type { CrtDrawOptions } from '𑁦/gl/outputPass'
 import { createContext } from '𑁦/gl/context'
+import type { FrameUniforms } from '𑁦/gl/uniforms'
 import { takeGlFailure } from '𑁦/gl/program'
 import type { CustomUniforms, QualityHints } from '𑁦/gl/uniforms'
 import { createGovernor } from '𑁦/quality/governor'
@@ -51,6 +52,8 @@ import type { FrameLoopManager } from '𑁦/web/frameLoopManager'
 import type { JourneyDefinition } from './definition'
 import { evaluateFrame, hudLabel } from './frame'
 import type { FrameState } from './frame'
+import { createPipeline } from './pipeline'
+import type { Pipeline } from './pipeline'
 import { seekSimulation } from './seek'
 import { signalLossAt } from './signalLoss'
 import { createSignalOverlay } from './signalOverlay'
@@ -58,7 +61,7 @@ import type { SignalOverlay } from './signalOverlay'
 import { createJourneyTransport } from './transport'
 import type { JourneyTransport, TransportAction, TransportMode, TransportState } from './transport'
 import type { TunedIn } from './tuneIn'
-import type { JourneyMarks, JourneyRenderer, JourneySimulation } from './types'
+import type { JourneyMarks, JourneySimulation } from './types'
 
 
 const { runtime } = CONFIG
@@ -183,28 +186,43 @@ export interface JourneyEngine {
   debugState(): JourneyDebugState;
 }
 
-/** Real pixel size for the backing store: an exact `?w=&h=`, or the viewport times the scale. */
-type BackingSizeReturnType = { w: number; h: number }
-
 const stage = (progress: number, status: string): JourneyLoading =>
   ({ progress, status, done: false, failed: false })
 
-function backingSize (
-  debug: DebugParams, settings: GraphicsSettings, governorScale: number, canvas: HTMLCanvasElement,
-): BackingSizeReturnType {
-  // An exact size beats everything: a screenshot compared against another
-  // cannot be at the mercy of the window.
+/** The canvas's backing store is the display: its CSS box times the device's pixel ratio, capped. Under `?w=&h=` it is exactly that. */
+function displaySize (debug: DebugParams, canvas: HTMLCanvasElement): Size {
   if (debug.w && debug.h)
     return { w: debug.w, h: debug.h }
+
+  const dpr = Math.min(window.devicePixelRatio || 1, runtime.maxDpr)
+  return {
+    w: Math.max(1, Math.floor((canvas.clientWidth || window.innerWidth) * dpr)),
+    h: Math.max(1, Math.floor((canvas.clientHeight || window.innerHeight) * dpr)),
+  }
+}
+
+/**
+ * The scene target's size: the display's times the scale. The governor's scale
+ * (or the fixed resolution setting's) is in CSS pixels, as it always was; the
+ * scene is never larger than the display, and under `?w=&h=` it is exactly it.
+ */
+function sceneSize (debug: DebugParams, settings: GraphicsSettings, governorScale: number, canvas: HTMLCanvasElement, display: Size): Size {
+  if (debug.w && debug.h)
+    return display
 
   const res   = debug.res ?? settings.resolution
   const scale = res === CONFIG.settings.autoResolution
     ? governorScale
     : Math.min(window.devicePixelRatio || 1, runtime.maxDpr) * res
   return {
-    w: Math.max(1, Math.floor((canvas.clientWidth || window.innerWidth) * scale)),
-    h: Math.max(1, Math.floor((canvas.clientHeight || window.innerHeight) * scale)),
+    w: Math.min(display.w, Math.max(1, Math.floor((canvas.clientWidth || window.innerWidth) * scale))),
+    h: Math.min(display.h, Math.max(1, Math.floor((canvas.clientHeight || window.innerHeight) * scale))),
   }
+}
+
+interface Size {
+  w: number;
+  h: number;
 }
 
 /** The quality ladder: held by `?lod=`, the governor's while resolution is AUTO, else all of it. */
@@ -232,8 +250,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
   // --- state ---------------------------------------------------------------
   let canvas: HTMLCanvasElement | null = null
-  let renderer: JourneyRenderer | null = null
-  let crt: CrtPass | null              = null
+  let pipeline: Pipeline | null        = null
   let overlay: SignalOverlay | null    = null
   let { sim, time: iTime }             = begin()
   let paused                           = false
@@ -244,6 +261,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   let debugUniforms: CustomUniforms = {}
   let label                         = ''
   let size                          = { w: 0, h: 0 }
+  let display                       = { w: 0, h: 0 }
   let resizeDue                     = true
 
   const load = { shown: LOADING_BOOT, done: false, warm: 0, since: 0 }
@@ -253,7 +271,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
   // What the last live frame was drawn with — a paused frame that would come
   // out the same is not drawn again.
-  const drawn = { x: NaN, y: NaN, time: NaN, w: 0, h: 0, held: false, settings: null as GraphicsSettings | null }
+  const drawn = { x: NaN, y: NaN, time: NaN, w: 0, h: 0, cw: 0, ch: 0, held: false, settings: null as GraphicsSettings | null }
 
   const device   = detectDevice()
   // `?tier=` renders as another device; a frozen frame is tier 2 unless told,
@@ -289,7 +307,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   }
 
   /** Once per live frame until done: where the renderer's assets are. */
-  const pollLoading = (r: JourneyRenderer) => {
+  const pollLoading = (r: Pipeline) => {
     const ready                       = r.ready?.() ?? true
     const waited                      = (performance.now() - load.since) / 1000
     const { textures, warming, done } = runtime.loading
@@ -311,33 +329,27 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   }
 
   // --- resize ----------------------------------------------------------------
-  // The canvas is laid out at the full viewport by CSS; this matches its
-  // backing store to that box (times the render scale). A ResizeObserver only
-  // marks it due and the next frame applies it, just before drawing: resizing
-  // clears the canvas, and between a frame and its paint is the one moment a
-  // cleared canvas would be seen.
+  // The canvas is laid out at the full viewport by CSS; its backing store is
+  // matched to that box (times the device pixel ratio, capped). A ResizeObserver
+  // only marks it due and the next frame applies it, just before drawing:
+  // resizing clears the canvas, and between a frame and its paint is the one
+  // moment a cleared canvas would be seen. The governor moves only the scene
+  // target's size, which the pipeline reallocates when it next draws.
+  const fitScene = () => {
+    if (canvas)
+      size = sceneSize(host.debug(), host.settings(), governor.scale, canvas, display)
+  }
+
   const resize = () => {
     if (!canvas)
       return
 
-    const next = backingSize(host.debug(), host.settings(), governor.scale, canvas)
-    if (canvas.width !== next.w || canvas.height !== next.h) {
-      canvas.width  = next.w
-      canvas.height = next.h
+    display = displaySize(host.debug(), canvas)
+    if (canvas.width !== display.w || canvas.height !== display.h) {
+      canvas.width  = display.w
+      canvas.height = display.h
     }
-    size = next
-  }
-
-  // The display grade rides on the CRT pass; the canvas only falls back to a
-  // CSS filter — a full-screen compositing pass per frame — if that pass could
-  // not be built and the grade is not the identity.
-  const applyDisplayFilter = () => {
-    if (!canvas)
-      return
-
-    const s             = host.settings()
-    const graded        = s.brightness !== 1 || s.contrast !== 1
-    canvas.style.filter = !crt && graded ? `brightness(${s.brightness}) contrast(${s.contrast})` : ''
+    fitScene()
   }
 
   // --- per-frame helpers -----------------------------------------------------
@@ -348,33 +360,44 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     host.onSection(section)
   }
 
-  /** The CRT treatment and the display grade, over what the renderer drew. */
-  const composite = (time: number, scrub: number, scrubMix: number, signalAge: number) => {
-    if (!crt)
-      return
+  /**
+   * The CRT treatment and the display grade for this frame, or null when
+   * nothing asks for them and the output is a plain copy. A frozen frame has no
+   * tube (so it is the same pixels on every display) but keeps the signal going,
+   * which is a pure function of the URL.
+   */
+  const crtOptions = (time: number, scrub: number, scrubMix: number, signalAge: number, frozen: boolean): CrtDrawOptions | null => {
+    if (!pipeline)
+      return null
 
     const s    = host.settings()
     const loss = signalLossAt(signalAge)
     const seam = host.seam?.() ?? 0
+    const tube = s.crt && !frozen
 
     // The CRT setting governs the *display treatment*, not whether the story
     // beat happens: once the signal is going, the pass runs either way.
-    if (!s.crt && s.brightness === 1 && s.contrast === 1 && Math.max(loss.level, scrubMix, seam) <= 0.001)
-      return
+    if (!tube && s.brightness === 1 && s.contrast === 1 && Math.max(loss.level, scrubMix, seam) <= 0.001)
+      return null
 
     if (overlay && canvas && overlay.update(loss, canvas.width, canvas.height))
-      crt.setOverlay(loss.level > 0.001 ? overlay.canvas : null)
+      pipeline.setOverlay(loss.level > 0.001 ? overlay.canvas : null)
 
-    crt.draw({
+    return {
       time,
-      ...s.crt ? CONFIG.crt.idle : CONFIG.crt.bypass,
+      ...tube ? CONFIG.crt.idle : CONFIG.crt.bypass,
       // The seam between two programmes: the tape shuttles off into noise.
       scrub:      seam > 0 ? 1 : scrub,
       scrubMix:   Math.max(scrubMix, seam),
       signal:     Math.max(loss.level, seam),
       brightness: s.brightness,
       contrast:   s.contrast,
-    })
+    }
+  }
+
+  /** One frame through the pipeline: the scene at the governor's size, the output at the display's. */
+  const drawFrame = (r: Pipeline, frame: FrameUniforms, crt: CrtDrawOptions | null) => {
+    r.draw(frame, { scene: size, crt })
   }
 
   /** FPS readout, written straight into the element once a second. */
@@ -400,7 +423,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     time:     iTime,
     label,
     seeking:  host.debug().t !== null,
-    ready:    renderer?.ready?.() ?? true,
+    ready:    pipeline?.ready() ?? true,
     width:    size.w,
     height:   size.h,
     fps:      fps.value,
@@ -417,44 +440,34 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     // preserveDrawingBuffer is what lets a driver read the frame back at all,
     // and costs a copy per frame — on only while something is debugging.
     const boot = readDebugParams()
-    const spec = definition.renderer
     takeGlFailure()
 
     const fail = (status: string) =>
       report({ progress: 0, status, done: false, failed: true, detail: takeGlFailure() ?? undefined })
 
-    const gl = createContext(target, spec.context, {
-      ...spec.attributes,
-      preserveDrawingBuffer: boot.debug || boot.t !== null,
-    })
+    const gl = createContext(target, { preserveDrawingBuffer: boot.debug || boot.t !== null })
     if (!gl) {
-      console.error(`${spec.context} not supported`)
-      fail(`NO SIGNAL · ${spec.context.toUpperCase()} UNAVAILABLE`)
+      console.error('webgl2 not supported')
+      fail('NO SIGNAL · WEBGL2 UNAVAILABLE')
       return null
     }
 
     resize()
 
-    renderer = spec.create(gl, target)
-    if (!renderer) {
+    const built = createPipeline(gl, definition.render)
+    if (!built) {
       fail('NO SIGNAL · RENDERER FAILED')
       return null
     }
-
-    const built = renderer
-
-    // Failing to build the CRT pass is not fatal: the journey underneath is
-    // a complete image on its own.
-    crt     = createCrtPass(gl)
-    overlay = createSignalOverlay()
-    applyDisplayFilter()
+    pipeline = built
+    overlay  = createSignalOverlay()
 
     // A rebuild after a lost context is not a load: the bar is long gone.
     if (!load.done) {
       load.since                  = performance.now()
 
       const { textures, warming } = runtime.loading
-      report(built.ready ? stage(textures.from, textures.status) : stage(textures.from, warming.status))
+      report(built.loads ? stage(textures.from, textures.status) : stage(textures.from, warming.status))
     }
 
     const observer = new ResizeObserver(() => {
@@ -464,12 +477,10 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
     return () => {
       observer.disconnect()
-      crt?.dispose()
-      crt = null
       overlay?.dispose()
       overlay = null
       built.dispose()
-      renderer = null
+      pipeline = null
       // NOTE: never WEBGL_lose_context here. A canvas hands back the same
       // context on every getContext(), so losing it would poison the next
       // mount (StrictMode/HMR reuse the canvas) and every compile after it
@@ -527,7 +538,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
   // --- the frame ---------------------------------------------------------------
   /** `?t=`: seek once, then redraw that instant. A pure function of the URL. */
-  const frozenFrame = (r: JourneyRenderer, d: DebugParams, s: GraphicsSettings, t: number) => {
+  const frozenFrame = (r: Pipeline, d: DebugParams, s: GraphicsSettings, t: number) => {
     if (seeked !== t) {
       seekSimulation(sim, t, d.dt)
       iTime  = t
@@ -537,8 +548,8 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       host.pan.hold(d.pointer[0], d.pointer[1])
 
     const frame = evaluateFrame(definition, sim, t)
-    r.draw({ time: t, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, custom: frame.custom, quality: qualityOf(d) })
-    composite(t, 0, 0, frame.marks?.signalAge ?? 0)
+    drawFrame(r, { time: t, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, custom: frame.custom, quality: qualityOf(d) },
+              crtOptions(t, 0, 0, frame.marks?.signalAge ?? 0, true))
 
     debugUniforms = frame.custom ?? {}
     label         = hudLabel(frame.label, frame.detail)
@@ -547,7 +558,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       pollLoading(r)
 
     // Published after draw() returns: "the seeked frame is on the canvas".
-    publishDebugState({ ...debugState(), seeking: true, ready: r.ready?.() ?? true })
+    publishDebugState({ ...debugState(), seeking: true, ready: r.ready() })
   }
 
   /** The transport, the pan and the clock, before a frame is drawn. */
@@ -584,7 +595,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
   /** The last frame drawn is the one this would draw. */
   const unchanged = (pan: PanVector, s: GraphicsSettings, target: HTMLCanvasElement) =>
-    drawn.held && drawn.time === iTime && drawn.settings === s && drawn.w === target.width && drawn.h === target.height &&
+    drawn.held && drawn.time === iTime && drawn.settings === s && drawn.w === size.w && drawn.h === size.h && drawn.cw === target.width && drawn.ch === target.height &&
     Math.abs(drawn.x - pan.x) < runtime.panEpsilon && Math.abs(drawn.y - pan.y) < runtime.panEpsilon
 
   /**
@@ -612,7 +623,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       publishDebugState(debugState())
   }
 
-  const liveFrame = (r: JourneyRenderer, d: DebugParams, s: GraphicsSettings, deltaTime: number) => {
+  const liveFrame = (r: Pipeline, d: DebugParams, s: GraphicsSettings, deltaTime: number) => {
     const { ts, pan } = advance(s, deltaTime)
     const target      = canvas!
     if (idle(ts, pan, s, target)) {
@@ -620,7 +631,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       return
     }
     if (governs(d, s) && governor.sample(deltaTime))
-      resize()
+      fitScene()
 
     const frame = evaluateFrame(definition, sim, iTime)
 
@@ -628,16 +639,16 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     if (ts.mode === 'play' && !paused)
       host.audio()?.update?.(iTime, frame.custom)
 
-    r.draw({ time: iTime, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: lodOf(d, s, governor.lod), custom: frame.custom, quality: qualityOf(d) })
-    composite(iTime, ts.scrub, ts.scrubMix, frame.marks?.signalAge ?? 0)
-    Object.assign(drawn, { x: pan.x, y: pan.y, time: iTime, w: target.width, h: target.height, held: paused, settings: s })
+    drawFrame(r, { time: iTime, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: lodOf(d, s, governor.lod), custom: frame.custom, quality: qualityOf(d) },
+              crtOptions(iTime, ts.scrub, ts.scrubMix, frame.marks?.signalAge ?? 0, false))
+    Object.assign(drawn, { x: pan.x, y: pan.y, time: iTime, w: size.w, h: size.h, cw: target.width, ch: target.height, held: paused, settings: s })
     if (!load.done)
       pollLoading(r)
     publishLive(ts, frame, d)
   }
 
   const frame = (manager: Pick<FrameLoopManager, 'deltaTime'>) => {
-    if (!renderer)
+    if (!pipeline)
       return
 
     if (resizeDue) {
@@ -648,9 +659,9 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     const d = host.debug()
     const s = host.settings()
     if (d.t !== null)
-      frozenFrame(renderer, d, s, d.t)
+      frozenFrame(pipeline, d, s, d.t)
     else
-      liveFrame(renderer, d, s, manager.deltaTime)
+      liveFrame(pipeline, d, s, manager.deltaTime)
   }
 
   return {
@@ -660,7 +671,6 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     inputsChanged () {
       resizeDue = true
       governor.setTarget(host.settings().maxFrameRate || 60)
-      applyDisplayFilter()
     },
 
     get paused () {

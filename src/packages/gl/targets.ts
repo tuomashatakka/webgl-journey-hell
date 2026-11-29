@@ -6,8 +6,6 @@
 // RGBA16F where EXT_color_buffer_float exists, RGBA8 everywhere else, and MSAA
 // clamped to what the device reports for the chosen format.
 
-import type { AnyGl } from './context'
-import { isWebGL2 } from './context'
 
 
 export interface ColorFormat {
@@ -30,7 +28,10 @@ interface TextureOptions {
 export interface RenderTarget {
   readonly fbo:    WebGLFramebuffer;
   readonly tex:    WebGLTexture;
-  readonly width:  number;
+
+  /** The depth attachment as a texture, when asked for with `depthTexture`. */
+  readonly depthTex: WebGLTexture | null;
+  readonly width:    number;
   readonly height: number;
 
   /** Bind for drawing and set the viewport to cover it. */
@@ -42,9 +43,12 @@ export interface RenderTargetOptions extends TextureOptions {
 
   /** Attach a 24-bit depth renderbuffer (WebGL 2) / 16-bit (WebGL 1). */
   depth?: boolean;
+
+  /** Attach the depth as a sampleable DEPTH_COMPONENT24 texture instead of a renderbuffer. */
+  depthTexture?: boolean;
 }
 
-interface MsaaTarget {
+export interface MsaaTarget {
   readonly fbo:     WebGLFramebuffer;
   readonly samples: number;
   readonly width:   number;
@@ -96,9 +100,9 @@ export interface PostChain {
 }
 
 /** Plain 8-bit RGBA: renderable and filterable everywhere. */
-export function rgba8 (gl: AnyGl): ColorFormat {
+export function rgba8 (gl: WebGL2RenderingContext): ColorFormat {
   return {
-    internal: isWebGL2(gl) ? gl.RGBA8 : gl.RGBA,
+    internal: gl.RGBA8,
     format:   gl.RGBA,
     type:     gl.UNSIGNED_BYTE,
     hdr:      false,
@@ -124,12 +128,12 @@ function mipLevels (w: number, h: number): number {
 }
 
 /** An empty 2D texture of `fmt`, with sampling state set. */
-function createTexture (gl: AnyGl, w: number, h: number, fmt: ColorFormat, opts: TextureOptions = {}): WebGLTexture {
+function createTexture (gl: WebGL2RenderingContext, w: number, h: number, fmt: ColorFormat, opts: TextureOptions = {}): WebGLTexture {
   const tex    = gl.createTexture()!
   const filter = opts.filter ?? gl.LINEAR
   const wrap   = opts.wrap ?? gl.CLAMP_TO_EDGE
   gl.bindTexture(gl.TEXTURE_2D, tex)
-  if (opts.mips && isWebGL2(gl)) {
+  if (opts.mips) {
     gl.texStorage2D(gl.TEXTURE_2D, mipLevels(w, h), fmt.internal, w, h)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
   }
@@ -145,7 +149,7 @@ function createTexture (gl: AnyGl, w: number, h: number, fmt: ColorFormat, opts:
 
 /** A texture-backed framebuffer of `fmt`. */
 export function createRenderTarget (
-  gl: AnyGl,
+  gl: WebGL2RenderingContext,
   width: number,
   height: number,
   fmt: ColorFormat,
@@ -157,10 +161,21 @@ export function createRenderTarget (
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
 
   let depth: WebGLRenderbuffer | null = null
-  if (opts.depth) {
+  let depthTex: WebGLTexture | null   = null
+  if (opts.depthTexture) {
+    depthTex = gl.createTexture()!
+    gl.bindTexture(gl.TEXTURE_2D, depthTex)
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, width, height)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depthTex, 0)
+  }
+  else if (opts.depth) {
     depth = gl.createRenderbuffer()
     gl.bindRenderbuffer(gl.RENDERBUFFER, depth)
-    gl.renderbufferStorage(gl.RENDERBUFFER, isWebGL2(gl) ? gl.DEPTH_COMPONENT24 : gl.DEPTH_COMPONENT16, width, height)
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height)
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth)
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null)
@@ -168,6 +183,7 @@ export function createRenderTarget (
   return {
     fbo,
     tex,
+    depthTex,
     width,
     height,
     bind () {
@@ -177,6 +193,8 @@ export function createRenderTarget (
     dispose () {
       gl.deleteFramebuffer(fbo)
       gl.deleteTexture(tex)
+      if (depthTex)
+        gl.deleteTexture(depthTex)
       if (depth)
         gl.deleteRenderbuffer(depth)
     },
@@ -184,7 +202,7 @@ export function createRenderTarget (
 }
 
 /** The most MSAA samples `fmt` supports as a renderbuffer on this device. */
-function maxSamples (gl: WebGL2RenderingContext, fmt: ColorFormat): number {
+export function maxSamples (gl: WebGL2RenderingContext, fmt: ColorFormat): number {
   if (fmt.hdr) {
     const s = gl.getInternalformatParameter(gl.RENDERBUFFER, fmt.internal, gl.SAMPLES) as Int32Array | null
     return s && s.length ? Math.max(0, ...Array.from(s)) : 0
@@ -193,7 +211,7 @@ function maxSamples (gl: WebGL2RenderingContext, fmt: ColorFormat): number {
 }
 
 /** A multisampled colour (+ depth) renderbuffer target. */
-function createMsaaTarget (
+export function createMsaaTarget (
   gl: WebGL2RenderingContext,
   width: number,
   height: number,
@@ -231,7 +249,8 @@ function createMsaaTarget (
     resolveTo (target) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo)
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target.fbo)
-      gl.blitFramebuffer(0, 0, width, height, 0, 0, target.width, target.height, gl.COLOR_BUFFER_BIT, gl.NEAREST)
+      const bits = target.depthTex ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT
+      gl.blitFramebuffer(0, 0, width, height, 0, 0, target.width, target.height, bits, gl.NEAREST)
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null)
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null)
     },

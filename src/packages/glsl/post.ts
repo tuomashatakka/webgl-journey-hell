@@ -34,3 +34,12 @@ float postGrain (vec2 frag, float time, float amount) {
   return (hash21(frag + fract(time) * 71.3) - 0.5) * amount;
 }
 `
+
+/**
+ * A scene stored Reinhard-encoded in 8 bits, where half-float targets are not to
+ * be had (`SceneTarget.encoded`): the shader encodes its last colour, the film
+ * decodes the first thing it reads. Valid GLSL ES 1.00 and 3.00.
+ */
+export const POST_ENCODE = /* glsl */`
+vec3 postEncode (vec3 col) { return col / (1.0 + max(col, 0.0)); }
+`

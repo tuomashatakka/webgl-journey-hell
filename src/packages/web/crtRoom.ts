@@ -87,7 +87,7 @@ interface Moves {
 }
 
 interface Gpu {
-  gl:       WebGLRenderingContext;
+  gl:       WebGL2RenderingContext;
   room:     GlProgram;
   quad:     FullscreenQuad;
   picture:  RenderTarget;
@@ -128,7 +128,7 @@ function projectScreen (w: number, h: number): ScreenRect {
 }
 
 /** A 4×4 atlas of the GLYPHS, green ink on black, as big as each cell allows and cut by it. */
-function glyphAtlas (gl: WebGLRenderingContext): WebGLTexture | null {
+function glyphAtlas (gl: WebGL2RenderingContext): WebGLTexture | null {
   const c  = document.createElement('canvas')
   c.width  = 512
   c.height = 512
@@ -227,7 +227,7 @@ function drawRoom (g: Gpu, channels: CrtChannel[], m: Moves): void {
 }
 
 function createGpu (canvas: HTMLCanvasElement): Gpu | null {
-  const gl   = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false })
+  const gl   = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false })
   const room = gl && createGlProgram(gl, QUAD_VS_100, ROOM_FRAG, 'crt-room')
   if (!gl || !room)
     return null

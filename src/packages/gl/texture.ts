@@ -1,6 +1,5 @@
 // Image textures that arrive asynchronously, with a placeholder until they do.
 
-import type { AnyGl } from './context'
 
 
 export interface ImageTexture {
@@ -37,7 +36,7 @@ function loadImage (url: string): Promise<HTMLImageElement> {
  * Defaults suit an equirectangular environment: repeat across longitude,
  * clamp at the poles, trilinear.
  */
-export function loadImageTexture (gl: AnyGl, url: string, opts: ImageTextureOptions = {}): ImageTexture {
+export function loadImageTexture (gl: WebGL2RenderingContext, url: string, opts: ImageTextureOptions = {}): ImageTexture {
   const tex         = gl.createTexture()!
   const [ r, g, b ] = opts.placeholder ?? [ 40, 44, 52 ]
   gl.bindTexture(gl.TEXTURE_2D, tex)
