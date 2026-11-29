@@ -24,32 +24,6 @@ const JOINT_ATTACK = 0.004
 /** The value each AudioParam was last glided to, for `JourneyAudio.glide`. */
 const lastGlide = new WeakMap<AudioParam, number>()
 
-/**
- * Counts the events a distance crosses. Feed it the total distance travelled
- * on each frame and it returns how many `pitch`-long steps were passed since
- * the last call. The remainder carries over; a rewind (a total that falls)
- * restarts the count; at most `maxPerFrame` fire in one call, and the excess
- * is dropped so a frame that comes back after a stall does not fire them all.
- */
-export function createOdometer (pitch: number, maxPerFrame: number): (total: number) => number {
-  let last = 0
-  let rest = 0
-  return (total) => {
-    const delta = total - last
-    last        = total
-    rest        = delta < 0 ? 0 : rest + delta
-
-    let fired = 0
-    while (rest >= pitch && fired < maxPerFrame) {
-      rest -= pitch
-      fired++
-    }
-    if (fired === maxPerFrame)
-      rest %= pitch
-    return fired
-  }
-}
-
 /** One resonant bandpass: centre frequency Hz and Q. */
 interface Band {
   f: number;
@@ -224,6 +198,7 @@ export abstract class JourneyAudio implements JourneyAudioEngine {
   protected glide (param: AudioParam | null | undefined, value: number, tau: number, epsilon = 0): void {
     if (!param || !this.ctx)
       return
+
     const last = lastGlide.get(param)
     if (last !== undefined && Math.abs(value - last) < epsilon)
       return
@@ -292,5 +267,31 @@ export abstract class JourneyAudio implements JourneyAudioEngine {
         stop,
         to,
       })
+  }
+}
+
+/**
+ * Counts the events a distance crosses. Feed it the total distance travelled
+ * on each frame and it returns how many `pitch`-long steps were passed since
+ * the last call. The remainder carries over; a rewind (a total that falls)
+ * restarts the count; at most `maxPerFrame` fire in one call, and the excess
+ * is dropped so a frame that comes back after a stall does not fire them all.
+ */
+export function createOdometer (pitch: number, maxPerFrame: number): (total: number) => number {
+  let last = 0
+  let rest = 0
+  return total => {
+    const delta = total - last
+    last        = total
+    rest        = delta < 0 ? 0 : rest + delta
+
+    let fired = 0
+    while (rest >= pitch && fired < maxPerFrame) {
+      rest -= pitch
+      fired++
+    }
+    if (fired === maxPerFrame)
+      rest %= pitch
+    return fired
   }
 }
