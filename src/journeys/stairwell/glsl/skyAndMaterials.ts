@@ -164,8 +164,8 @@ void materialOf (float m, float a, out float layer, out vec3 tint, out float rou
   rough = 1.0;
   tint = vec3(1.0);
   if (m < 1.5) {                       // concrete
-    layer = a > 3.5 && a < 4.5 ? MAT_PANEL : MAT_CONCRETE;
-    tint = a < 0.5 ? vec3(0.82, 0.84, 0.86) : a > 3.5 && a < 4.5 ? vec3(1.0, 0.98, 0.95) : vec3(0.78);
+    layer = MAT_CONCRETE;
+    tint = a < 0.5 ? vec3(0.82, 0.84, 0.86) : a > 3.5 && a < 4.5 ? vec3(0.96, 0.95, 0.91) : vec3(0.78);
   } else if (m < 2.5) {                // structural steel
     layer = a > 2.5 && a < 3.5 ? MAT_CORRUGATED : MAT_STEEL;
     tint = a > 2.5 && a < 3.5 ? vec3(0.78, 0.55, 0.36) : vec3(0.62, 0.66, 0.68);
@@ -345,6 +345,18 @@ void main () {
           s.albedo = mix(s.albedo, vec3(0.46, 0.5, 0.51) * (0.75 + 0.4 * flow), foam);
           s.rough = mix(s.rough, 0.6, foam);
           s.normal = normalize(n + ripple * (1.0 + foam * 4.0));
+        }
+        // The cooling field's spray ponds: a ring of churn round every riser
+        // where its spray comes down, the rings meeting in a grey scum.
+        if (act > 3.5 && act < 4.5 && coolPondCell(coolCell(wp.z)) && coolPond(wp, coolCell(wp.z)) < 0.0) {
+          float zc = coolCell(wp.z);
+          vec2 rq = vec2(mod(abs(wp.x - pathX(4.0, zc)) - 17.0 + 1.2, 2.4) - 1.2, mod(wp.z - zc + 1.2, 2.4) - 1.2);
+          float ring = length(rq);
+          float churn = smoothstep(1.1, 0.35, ring) * (0.55 + 0.45 * vnoise(rq * 4.0 + gTime * 1.5));
+          churn = mix(0.3, churn, far) * (1.0 - uPurgatory);
+          s.albedo = mix(s.albedo, vec3(0.42, 0.45, 0.44), churn * 0.7);
+          s.rough = mix(s.rough, 0.55, churn);
+          s.normal = normalize(n + ripple * (1.0 + churn * 5.0));
         }
       } else {
         float layer; vec3 tint; float rmul;

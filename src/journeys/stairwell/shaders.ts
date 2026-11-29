@@ -45,11 +45,12 @@
 import { foundationGlsl } from './glsl/foundation'
 import { shapeGlsl } from './glsl/shape'
 import { actsGlsl } from './glsl/acts'
+import { coolingGlsl } from './glsl/cooling'
 import { detailGlsl } from './glsl/detail'
 import { skyAndMaterialsGlsl } from './glsl/skyAndMaterials'
 
 
-export const fsScene = foundationGlsl + shapeGlsl + actsGlsl + detailGlsl + skyAndMaterialsGlsl
+export const fsScene = foundationGlsl + shapeGlsl + coolingGlsl + actsGlsl + detailGlsl + skyAndMaterialsGlsl
 
 // perf: one sdf march (120/80 steps by quality), a 40/20-step soft shadow and a
 // 4-tap AO at the hit, triplanar Δ sampling once per pixel; clouds only in act II.
