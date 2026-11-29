@@ -140,7 +140,8 @@ export interface Walker {
 
 export function createWalker (definition: JourneyDefinition, dt: number, observe?: StepObserver): Walker {
   const sim      = definition.createSimulation?.() ?? null
-  const channels = new Map<string, Channel>()
+  const index    = new Map<string, Channel>()
+  const channels: Channel[] = []
   let steps      = 0
 
   return {
@@ -149,27 +150,28 @@ export function createWalker (definition: JourneyDefinition, dt: number, observe
       sim?.step(dt, t)
       observe?.(steps, t, sim?.marks?.() ?? definition.marksAt?.(t) ?? null)
       if (sim)
-        record(channels, sim.uniforms())
+        record(index, channels, sim.uniforms())
       steps += 1
     },
     get steps () {
       return steps
     },
-    channels: () => [ ...channels.values() ],
+    channels: () => channels,
     finish () {
       sim?.dispose?.()
-      return [ ...channels.values() ]
+      return channels
     },
   }
 }
 
 /** Appends one step's components to each channel's series, creating the series on first sight. */
-function record (channels: Map<string, Channel>, uniforms: CustomUniforms): void {
+function record (index: Map<string, Channel>, channels: Channel[], uniforms: CustomUniforms): void {
   for (const { channel, label, value } of flatten(uniforms)) {
-    let entry = channels.get(label)
+    let entry = index.get(label)
     if (!entry) {
       entry = { channel, label, values: []}
-      channels.set(label, entry)
+      index.set(label, entry)
+      channels.push(entry)
     }
     entry.values.push(value)
   }
