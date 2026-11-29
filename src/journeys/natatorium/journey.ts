@@ -9,11 +9,22 @@ import { natatoriumLook, natatoriumTeal } from './look'
 import meta from './meta'
 
 
+const continuity = {
+  uSecA: 'step', // section table: constant within a section, rewritten at the boundary
+  uSecB: 'step', // section table: constant within a section, rewritten at the boundary
+  uSecC: 'step', // section table: constant within a section, rewritten at the boundary
+  uSecD: 'step', // section table: constant within a section, rewritten at the boundary
+  uCam:  'step', // resets at the lap boundary (8.0 -> 1.6 at 273 s)
+  uLook: 'step', // piecewise constant per section (median step is zero)
+  uWave: 'step', // piecewise constant per section (median step is zero)
+} as const
+
 const natatorium = defineJourney({
   meta,
   render:           raymarch(natatoriumFrag, { effects: [ natatoriumTeal ], look: natatoriumLook }),
   createAudio:      createNatatoriumAudio,
   createSimulation: createNatatoriumSimulation,
+  continuity,
 })
 
 export default natatorium

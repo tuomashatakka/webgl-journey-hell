@@ -8,11 +8,25 @@ import { createStairwellRenderer } from './renderer'
 import meta from './meta'
 
 
+const continuity = {
+  uSection:         'step', // section index: steps by one at each section boundary
+  uSectionProgress: 'step', // resets to 0 at each section boundary (1.0 -> 0.0003 at 109 s)
+  uSeam:            'step', // seam flag: steps between states
+  uPrevSection:     'step', // section index: steps at each section boundary
+  uNextSection:     'step', // section index: steps at each section boundary
+  uFarSection:      'step', // section index: steps at each section boundary
+  uLoop:            'step', // loop counter: steps at each lap
+  uRupture:         'step', // phase flag: switches on at the rupture
+  uDecay:           'step', // phase flag: switches on at the decay
+  uPurgatory:       'step', // phase flag: switches on at the purgatory section
+} as const
+
 const stairwell = defineJourney({
   meta,
   render:           scene(createStairwellRenderer, { hdr: false, depth: false }),
   createAudio:      createStairwellAudio,
   createSimulation: createStairwellSimulation,
+  continuity,
 })
 
 export default stairwell

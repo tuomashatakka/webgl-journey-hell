@@ -64,6 +64,15 @@ export interface JourneyDefinition {
 
   /** Section title for a journey with no simulation, from time. */
   sectionNameAt?: (time: number) => string;
+
+  /**
+   * The continuity each simulation channel is held to, by uniform name
+   * (src/packages/journey/continuity.ts). 'C1' is smooth and the default: the
+   * median-ratio bound applies. 'C0' is continuous but may kink: a looser bound.
+   * 'step' is discrete by design (an index, a counter, a reset at a lap
+   * boundary), and its reason is a comment beside the entry.
+   */
+  continuity?: Readonly<Record<string, 'C1' | 'C0' | 'step'>>;
 }
 
 /** Identity, for inference and for a greppable marker on every journey. */
