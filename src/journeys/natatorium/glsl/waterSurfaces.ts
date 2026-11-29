@@ -249,10 +249,10 @@ export const waterSurfacesGlsl = `  // --- water -------------------------------
     // themselves, reusing the same hash rather than paying for a second field.
     // The most destructive of the stages, so it is the last to arrive: below half
     // decay the wall is damaged, not demolished.
-    float patch = step(0.92 - dec * 0.34, hash21(floor(g * 0.25) + 3.7))
+    float course = step(0.92 - dec * 0.34, hash21(floor(g * 0.25) + 3.7))
                 * smoothstep(0.42, 0.60, dec);
     vec3  conc  = vec3(0.38, 0.39, 0.37) * (0.86 + 0.28 * hash21(cell * 2.3));
-    alb = mix(alb, conc, max(spall * 0.85, patch * 0.75));
+    alb = mix(alb, conc, max(spall * 0.85, course * 0.75));
 
     hair *= 1.0 - lodFade(0.004);
     spall = mix(spall, 0.18, lodFade(size * 0.5));

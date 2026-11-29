@@ -1,8 +1,8 @@
 // THE NATATORIUM — a flooded pool building, carved out of solid rock.
 //
 // Single pass via lib/gl/shaderQuad.ts, driven by createNatatoriumSimulation in
-// route.ts. WebGL 1.0 / GLSL ES 1.00: constant loop bounds only, no switch, no
-// dynamic array indexing, no bitwise ops.
+// route.ts. Written as GLSL ES 1.00 and converted to 3.00 by es300: constant loop
+// bounds only, no switch, no dynamic array indexing, no bitwise ops.
 //
 // The shader holds NO route table. Every frame the CPU uploads the affine
 // transform carrying a point from the camera's current section into each of the
@@ -35,6 +35,7 @@ import { fittingsGlsl } from './glsl/fittings'
 import { waterSurfacesGlsl } from './glsl/waterSurfaces'
 import { propsGlsl } from './glsl/props'
 import { dressingGlsl } from './glsl/dressing'
+import { es300 } from '𑁦/glsl/dialect'
 
 
 const COMMON = foundationGlsl + routeGlsl + fittingsGlsl + waterSurfacesGlsl + propsGlsl + dressingGlsl
@@ -375,35 +376,19 @@ const SCENE = `
     // does not care whether your head is under.
     col += crackShafts(ro, rd, tEnd);
 
-    // --- inline post (no FBO in a single-pass journey) ---
-
-    // stairwell's flicker trick: the cheapest convincing fluorescent buzz.
+    // stairwell's flicker trick: the cheapest convincing fluorescent buzz. It is
+    // the scene's own light, so it stays here; the finishing is the film's.
     float age = clamp(uWave.y * 0.12, 0.0, 0.45);
     // The tick wrapped before it is hashed: sin() of an hour's ticks stops varying.
     col *= 1.0 - age * 0.5 * step(0.96, hash21(vec2(mod(floor(iTime * 14.0), 1009.0), 7.0)));
 
-    col *= postVignette(uv, 0.45 + 0.2 * (1.0 - above));
-    col  = postBloom(col, 0.75, 1.6, 0.4);
-
-    // Reinhard shoulder rather than clamp(col, 0.0, 1.8) (𑁦/glsl/post): the
-    // clamp was the real reason bright tile turned into featureless white paper.
-    col = postReinhard(col * 1.14);
-    col = pow(col, vec3(0.92));
-
-    // The grade. The Reinhard shoulder alone leaves the mid-tones flat, which
-    // is the grey haze this used to read as: a soft S puts the contrast back
-    // in the middle without touching the ends, a little saturation brings the
-    // mosaic and the water up out of the grey, and the shadows lean teal the
-    // way every fluorescent-lit pool hall photographs.
-    col = clamp(col, 0.0, 1.0);
-    col = mix(col, col * col * (3.0 - 2.0 * col), 0.38);
-    float gl = postLuma(col);
-    col = mix(vec3(gl), col, 1.18);
-    col = max(col, 0.0) * mix(vec3(0.90, 1.02, 1.05), vec3(1.0), smoothstep(0.0, 0.55, gl));
-    col += postGrain(gl_FragCoord.xy, iTime, 0.028);
+    // The vignette, the bloom, the Reinhard shoulder, the grade and the grain are
+    // the shared film's (look.ts, 𑁦/gl/filmPass), which takes linear light. Where
+    // the device has no float targets the scene is 8-bit and encoded.
+    if (uEncode > 0.5) col = postEncode(col);
 
     gl_FragColor = vec4(col, 1.0);
   }
 `
 
-export const natatoriumFrag = COMMON + SCENE
+export const natatoriumFrag = es300(COMMON + SCENE)
