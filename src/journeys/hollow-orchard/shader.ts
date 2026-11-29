@@ -254,6 +254,8 @@ const SCENE = `
     float d = 0.0;
     bool  hit = false;
     for (int i = 0; i < 92; i++) {
+      // It steps at under half the distance, so it keeps more of its budget.
+      if (float(i) >= lodShare(92.0, 0.7)) break;
       vec3 p = ro + rd * t;
       d = mapScene(p);
       if (d < 0.0015 * t + 0.0012) { hit = true; break; }

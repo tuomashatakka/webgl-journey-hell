@@ -43,6 +43,7 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     float t = 0.03;
     bool hit = false;
     for (int i = 0; i < 110; i++) {
+      if (float(i) >= lodSteps(110.0)) break;
       float d = mapScene(rd * t);
       if (d < 0.0022 + t * 0.0016) { hit = true; break; }
       // 0.92 rather than natatorium's 0.95: the chapel's fold is a Chebyshev

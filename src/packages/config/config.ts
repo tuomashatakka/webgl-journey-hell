@@ -283,6 +283,13 @@ export const CONFIG = {
     probeAfter:    4,
     probeAfterMax: 32,
     probeStep:     1.1,
+
+    /**
+     * One rung of the quality ladder below the scale's floor: `lod` drops by
+     * this when even the floor runs over, and climbs back by it, before the
+     * scale does, once frames hold.
+     */
+    lodStep: 0.25,
   },
 
   quality: {

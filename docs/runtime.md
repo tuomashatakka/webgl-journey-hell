@@ -55,6 +55,16 @@ scale is not a constant (`src/packages/quality`):
   the FPS readout write to the DOM directly instead of re-rendering React sixteen
   times a second; and a paused journey stops drawing until something it shows
   actually changes (the last frame stays on the canvas).
+* **Below the floor, quality goes before frames do.** When the scale is at the
+  governor's floor and frames still run over, it lowers `lod` (0..1, a rung of
+  `CONFIG.governor.lodStep` per window) instead; once frames hold it climbs back,
+  `lod` first, then the scale. Every frame carries it (`FrameUniforms.lod`, the
+  `uLod` uniform, `@wjh/glsl/lod`): each raymarcher spends it on its march
+  budget (`lodSteps`, under half the steps at 0; liminal and the orchard, which
+  step short, keep more with `lodShare`), and liminal on its shadow and its two
+  reflection marches, which a cut makes a miss rather than a surface. At 1 the
+  frame is exactly what it was. `?lod=` holds it, for the tools; a frozen `?t=`
+  frame is at 1.
 * **The heaviest shader has a light build.** Phone compilers inline every call
   and unroll every short loop, so the liminal raymarcher, whose `map()` is
   reached from thirty-odd places once its normals, AO taps and two reflection

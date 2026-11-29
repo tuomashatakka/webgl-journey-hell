@@ -1,4 +1,8 @@
-// Adaptive resolution: hold the frame rate by moving the render scale.
+// Adaptive resolution, and below it a quality ladder: hold the frame rate by
+// moving the render scale, and when the scale is at its floor and frames still
+// run over, by lowering `lod` (0..1), which the renderers spend on their step
+// budgets, shadows, reflections and volumetrics. Back up the other way: `lod`
+// first, then the scale.
 //
 // Fragment cost is proportional to pixel count, so the scale that would turn a
 // frame time `t` into the budget `b` is √(b / t). The governor measures a
@@ -27,6 +31,9 @@ export interface GovernorOptions {
 export interface Governor {
   readonly scale: number;
 
+  /** 1 everything; lower when even the floor scale is too dear (CONFIG.governor.lodStep). */
+  readonly lod: number;
+
   /** Feed one real frame time. True when the scale changed. */
   sample(dt: number): boolean;
 
@@ -38,12 +45,15 @@ export interface Governor {
 export function createGovernor (opts: GovernorOptions): Governor {
   const frames = new Float32Array(CONFIG.governor.windowFrames)
   const sorted = new Float32Array(CONFIG.governor.windowFrames)
-  let count                    = 0
-  let budget                   = 1 / Math.max(1, opts.targetFps)
-  let scale                    = quantise(clamp(opts.start, opts.min, opts.max))
-  let holding                  = 0
-  let probeWait: number        = CONFIG.governor.probeAfter
-  let probeFrom: number | null = null
+  let count             = 0
+  let budget            = 1 / Math.max(1, opts.targetFps)
+  let scale             = quantise(clamp(opts.start, opts.min, opts.max))
+  let lod               = 1
+  let holding           = 0
+  let probeWait: number = CONFIG.governor.probeAfter
+
+  // A probe up, and where it came from: the scale, or a rung of the ladder.
+  let probeFrom: { scale: number; lod: number } | null = null
 
   function quantise (s: number): number {
     return Math.round(s / CONFIG.governor.scaleQuantum) * CONFIG.governor.scaleQuantum
@@ -75,6 +85,10 @@ export function createGovernor (opts: GovernorOptions): Governor {
       return scale
     },
 
+    get lod () {
+      return lod
+    },
+
     sample (dt) {
       // A hidden tab or a breakpoint is not a slow GPU.
       if (!(dt > 0) || dt > 0.25)
@@ -93,17 +107,27 @@ export function createGovernor (opts: GovernorOptions): Governor {
           const back = probeFrom
           probeFrom  = null
           probeWait  = Math.min(CONFIG.governor.probeAfterMax, probeWait * 2)
-          return set(back)
+          lod        = back.lod
+          return set(back.scale)
         }
-        return set(scale * clamp(Math.sqrt(budget / mean), 0.72, 0.95))
+        // Down the scale while there is any; then down the ladder.
+        if (scale > opts.min + CONFIG.governor.scaleQuantum * 0.5)
+          return set(scale * clamp(Math.sqrt(budget / mean), 0.72, 0.95))
+        lod = Math.max(0, lod - CONFIG.governor.lodStep)
+        return false
       }
 
       if (mean <= budget * CONFIG.governor.holdBudget) {
         probeFrom = null
         holding  += 1
-        if (holding >= probeWait && scale < opts.max) {
+        if (holding >= probeWait && (lod < 1 || scale < opts.max)) {
           holding   = 0
-          probeFrom = scale
+          probeFrom = { scale, lod }
+          // Up the ladder before the scale: detail is what went last.
+          if (lod < 1) {
+            lod = Math.min(1, lod + CONFIG.governor.lodStep)
+            return false
+          }
           return set(scale * CONFIG.governor.probeStep)
         }
       }

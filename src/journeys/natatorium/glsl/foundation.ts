@@ -1,5 +1,6 @@
 import { HASH11, HASH21 } from '@wjh/glsl/hash'
 import { SD_BOX, SD_ROUND_BOX, SD_SPHERE } from '@wjh/glsl/sdf'
+import { LOD } from '@wjh/glsl/lod'
 
 
 export const foundationGlsl = `
@@ -9,6 +10,7 @@ export const foundationGlsl = `
   uniform float iTime;
   uniform vec2  uPointer;
   uniform float uHeavy;
+${LOD}
 
   uniform vec4 uSecA[3];
   uniform vec4 uSecB[3];

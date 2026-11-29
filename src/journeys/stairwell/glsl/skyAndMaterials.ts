@@ -237,6 +237,7 @@ void main () {
   vec2 last = vec2(1e4, 0.0);
   for (int i = 0; i < MAX_STEPS; i++) {
     if (uHeavy < 0.5 && i >= 80) break;
+    if (float(i) >= lodSteps(float(MAX_STEPS))) break;
     vec2 h = mapScene(ro + rd * t);
     if (h.x < HIT_EPSILON * (1.0 + t * 0.02)) { hit = h; found = true; break; }
     last = h;

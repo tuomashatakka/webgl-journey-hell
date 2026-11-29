@@ -28,6 +28,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
         float res = 1.0;
         float t = 0.08;
         for (int i = 0; i < 28; i++) {
+            if (float(i) >= lodSteps(28.0)) break;
             float h = map(ro + rd * t, 1.0).x;
             res = min(res, 8.0 * h / t);
             t += clamp(h, 0.08, 2.5);
@@ -381,6 +382,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
 
         for (int i = 0; i < MAX_STEPS; i++) {
             if (uHeavy < 0.5 && i >= 50) break;
+            if (float(i) >= lodShare(float(MAX_STEPS), 0.85)) break;
             vec3 p = ro + rd * t;
             vec2 res = map(p, 0.0);
 
@@ -479,6 +481,8 @@ export const shadingGlsl = `    // Standard Normal Calculation
                 float wHit = 0.0;
 
                 for (int i = 0; i < 40; i++) {
+                    // Cut short by the quality ladder: a miss (the fog), not a surface.
+                    if (float(i) >= lodSteps(40.0)) { wt = 41.0; break; }
                     vec3 wp = p + waterReflDir * wt;
                     vec2 wres = map(wp, 1.0);
                     if (wres.x < SURF_DIST) { wHit = 1.0; break; }
@@ -580,6 +584,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
                         vec3 refCol = fogColor;
                         float rt = 0.05;
                         for (int i = 0; i < 40; i++) {
+                            if (float(i) >= lodSteps(40.0)) { rt = 51.0; break; }
                             vec3 rp = p + refDir * rt;
                             vec2 rres = map(rp, 0.0);
                             if (rres.x < SURF_DIST) break;

@@ -2,6 +2,7 @@ import { HASH11, HASH21 } from '@wjh/glsl/hash'
 import { ROT, SD_BOX, SD_BOX2 } from '@wjh/glsl/sdf'
 import { fbm2, valueNoise2 } from '@wjh/glsl/noise'
 import { ACES } from '@wjh/glsl/color'
+import { LOD } from '@wjh/glsl/lod'
 
 
 export const foundationGlsl = `
@@ -11,6 +12,7 @@ export const foundationGlsl = `
   uniform float iTime;
   uniform vec2 uPointer;
   uniform float uHeavy;        // 1.0 = heavyEffects on (steam volumetrics, extra sparks)
+${LOD}
 
   uniform vec4 uWalk;          // cyclicZ, smoothLoop, decay, headRoll
   uniform vec4 uGait;          // eyeY, swayX, headYaw, headPitch

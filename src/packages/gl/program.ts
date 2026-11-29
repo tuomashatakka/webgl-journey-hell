@@ -54,7 +54,7 @@ export interface GlProgram {
 
   /**
    * The frame inputs every full-screen journey shader reads: iResolution,
-   * iTime, uPointer, uHeavy, then the custom map.
+   * iTime, uPointer, uHeavy, uLod, then the custom map.
    */
   frame(frame: ProgramFrame, width: number, height: number): void;
 
@@ -265,6 +265,7 @@ function wrapProgram (gl: AnyGl, linked: LinkedProgram): GlProgram {
       self.uniform1f('iTime', f.time)
       self.uniform2f('uPointer', f.pointer.x, f.pointer.y)
       self.uniform1f('uHeavy', f.heavy)
+      self.uniform1f('uLod', f.lod)
       uploadCustomUniforms(gl, loc, f.custom, scratch)
     },
     attrib (name) {

@@ -41,6 +41,13 @@ export interface FrameUniforms {
   /** 1.0 enables heavyEffects-gated branches (dispersion, deep marches); 0.0 keeps them cheap. */
   heavy: number;
 
+  /**
+   * 0..1, the quality ladder below the resolution floor (@wjh/quality/governor):
+   * 1 is everything, lower spends less on step budgets, shadows, reflections
+   * and volumetrics. Uploaded as `uLod`. 1 under `?t=` unless `?lod=` says.
+   */
+  lod: number;
+
   /** Simulation-driven uniforms; see CustomUniforms for the size dispatch. */
   custom?: CustomUniforms;
 
@@ -52,7 +59,7 @@ export interface FrameUniforms {
 }
 
 /** What a full-screen program reads of a frame (`GlProgram.frame`). */
-export type ProgramFrame = Pick<FrameUniforms, 'time' | 'pointer' | 'heavy' | 'custom'>
+export type ProgramFrame = Pick<FrameUniforms, 'time' | 'pointer' | 'heavy' | 'lod' | 'custom'>
 
 /** Resolves a uniform location by name; null when the shader has none. */
 export type UniformLocator = (name: string) => WebGLUniformLocation | null

@@ -104,6 +104,7 @@ export const cameraGlsl = /* glsl */`
     float steam = 0.0, leak = 0.0, fume = 0.0;
     vec3 p = ro;
     for (int i = 0; i < RM_STEPS; i++) {
+      if (float(i) >= lodSteps(float(RM_STEPS))) break;
       p = ro + rd * dist;
       float d = mapScene(p);
       if (d < 0.0016 * dist + 0.0008) { hit = 1.0; break; }

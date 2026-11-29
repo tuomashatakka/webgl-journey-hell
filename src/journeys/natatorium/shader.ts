@@ -262,6 +262,7 @@ const SCENE = `
     bool  hit = false;
     gDist = 0.0;
     for (int i = 0; i < 96; i++) {
+      if (float(i) >= lodSteps(96.0)) break;
       vec3  p = ro + rd * t;
       float d = mapScene(p);
       if (d < 0.0025 * (1.0 + t * 0.012)) { hit = true; break; }

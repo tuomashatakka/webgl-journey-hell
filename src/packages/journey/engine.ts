@@ -207,6 +207,11 @@ function backingSize (
   }
 }
 
+/** The quality ladder: held by `?lod=`, the governor's while resolution is AUTO, else all of it. */
+function lodOf (d: DebugParams, s: GraphicsSettings, governed: number): number {
+  return d.lod ?? (s.resolution === CONFIG.settings.autoResolution && d.res === null && !(d.w && d.h) ? governed : 1)
+}
+
 /** What the transport bar shows for one live frame. */
 function transportView (ts: TransportState, m: JourneyMarks | null, now: Pick<TransportView, 'paused' | 'time' | 'label'>): TransportView {
   return {
@@ -532,7 +537,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       host.pan.hold(d.pointer[0], d.pointer[1])
 
     const frame = evaluateFrame(definition, sim, t)
-    r.draw({ time: t, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, custom: frame.custom, quality: qualityOf(d) })
+    r.draw({ time: t, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, custom: frame.custom, quality: qualityOf(d) })
     composite(t, 0, 0, frame.marks?.signalAge ?? 0)
 
     debugUniforms = frame.custom ?? {}
@@ -623,7 +628,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     if (ts.mode === 'play' && !paused)
       host.audio()?.update?.(iTime, frame.custom)
 
-    r.draw({ time: iTime, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, custom: frame.custom, quality: qualityOf(d) })
+    r.draw({ time: iTime, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: lodOf(d, s, governor.lod), custom: frame.custom, quality: qualityOf(d) })
     composite(iTime, ts.scrub, ts.scrubMix, frame.marks?.signalAge ?? 0)
     Object.assign(drawn, { x: pan.x, y: pan.y, time: iTime, w: target.width, h: target.height, held: paused, settings: s })
     if (!load.done)

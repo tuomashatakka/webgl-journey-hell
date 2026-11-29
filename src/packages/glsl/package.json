@@ -8,6 +8,7 @@
   "exports": {
     "./color": "./color.ts",
     "./hash": "./hash.ts",
+    "./lod": "./lod.ts",
     "./noise": "./noise.ts",
     "./sdf": "./sdf.ts"
   }

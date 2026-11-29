@@ -90,6 +90,7 @@ export const cameraGlsl = /* glsl */`
     // --- the march ---
     float t = 0.0, hit = 0.0;
     for (int i = 0; i < RM_STEPS; i++) {
+      if (float(i) >= lodSteps(float(RM_STEPS))) break;
       float d = map(ro + rd * t);
       if (d < 0.0012 * t + 0.0015) { hit = 1.0; break; }
       t += d * STEP_K;
