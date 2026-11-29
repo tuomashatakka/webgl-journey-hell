@@ -1,5 +1,5 @@
 import { flag, num } from '../args'
-import type { Cli } from '../args'
+import type { Cli, Opts } from '../args'
 import type { Command } from '../command'
 import { CONFIG } from '𑁦/config/config'
 import { instants, slugOf } from '../journey'
@@ -15,11 +15,13 @@ const HUD_IDS = CONFIG.tools.hudIds
  * Measures the DOM overlays rather than the canvas: each one's box per instant,
  * flagging any that moves. The only reliable way to tell an overlay that is
  * drifting from one that merely looks like it, because the picture behind moved.
+ * The overlays are the app's chrome, which the bare harness does not draw, so
+ * this seeks the dev server unless --bare is given explicitly.
  */
 export const hud: Command = {
   name:    'hud',
-  summary: 'the DOM overlays\' boxes per instant; flags any that move',
-  usage:   'wjh hud <slug> [--from=0 --to=60 --step=2] [--json]',
+  summary: 'the DOM overlays\' boxes per instant; flags any that move (dev server)',
+  usage:   'wjh hud <slug> [--from=0 --to=60 --step=2] [--json] [--bare]',
   run,
 }
 
@@ -35,7 +37,8 @@ interface El {
 
 async function run (cli: Cli): Promise<void> {
   const slug                                            = slugOf(cli.args[0])
-  const { opts }                                        = cli
+  // The dev server unless --bare or --dev says otherwise: the overlays are the app's.
+  const opts: Opts                                      = cli.opts.bare === undefined && cli.opts.dev === undefined ? { ...cli.opts, dev: true } : cli.opts
   const from                                            = num(opts.from, 0)
   const to                                              = num(opts.to, 60)
   const step                                            = num(opts.step, 2)

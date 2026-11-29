@@ -125,7 +125,9 @@ The page is held for the whole run, and each further instant is asked of it
   the image is stable but wrong: a surface that picked the wrong projection axis
   smears into stripes and one of the two collapses.
 * **hud** measures the DOM overlays instead of the canvas, printing each one's
-  box per timestamp and flagging any that moves. Chrome is laid out by CSS and
+  box per timestamp and flagging any that moves. The overlays are the app's
+  chrome, which the bare harness does not draw, so `hud` seeks the dev server
+  (`bun run dev` first) unless `--bare` is given. Chrome is laid out by CSS and
   CSS is not on the journey's clock, so this is the only reliable way to tell an
   overlay that is genuinely drifting from one that merely looks like it because
   the picture behind it changed. "The overlays jump on each section change" was
