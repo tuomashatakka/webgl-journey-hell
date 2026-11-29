@@ -2,6 +2,7 @@
 // fog, the light and the rooms, and a program per kind of thing drawn.
 
 import { MATERIAL_GLSL, SKY_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
+import { POST_ENCODE } from '𑁦/glsl/post'
 import { FLUME, SECTION } from './route'
 import { BREAKWATER } from './breakwater'
 import { ROOM_COUNT } from './rooms'
@@ -56,6 +57,10 @@ vec3 warpWorld (vec3 p) {
 
 /** Sky, haze, fog, rooms and light: everything a lit fragment needs. */
 export const LIGHT = /* glsl */`
+${POST_ENCODE}
+// 1 when the scene target is the encoded 8-bit fallback: what is written is encoded.
+uniform float uEncode;
+vec3 sceneOut (vec3 c) { return uEncode > 0.5 ? postEncode(c) : c; }
 uniform vec3 uEye;
 uniform float uTime;
 uniform float uLap;
@@ -404,7 +409,7 @@ void main () {
     color = lit(s, p, V, 1.0);
   }
   color = fogged(color, p, vDist);
-  fragColor = vec4(color, alpha);
+  fragColor = vec4(sceneOut(color), alpha);
 }
 `
 
@@ -516,7 +521,7 @@ void main () {
     vec3 c = (reflection + body * (1.0 - F) * absorb) / alpha;
     c = mix(c, light * 0.82, froth);
     alpha = mix(alpha, 0.95, froth * 0.85);
-    fragColor = vec4(fogged(c, p, vDist), clamp(alpha, 0.0, 0.97));
+    fragColor = vec4(sceneOut(fogged(c, p, vDist)), clamp(alpha, 0.0, 0.97));
     return;
   }
 
@@ -552,7 +557,7 @@ void main () {
     float ring = (1.0 - smoothstep(0.02, 0.02 + aaRing * 1.5, seamRing)) * min(1.0, 0.03 / aaRing);
     vec3 c = env * fresnel + vec3(0.6, 0.8, 0.85) * scratch * 0.08 + env * ring * 0.25;
     float near = smoothstep(0.7, 3.0, vDist);
-    fragColor = vec4(fogged(c, p, vDist), clamp(0.03 + (fresnel * 0.22 + scratch * 0.12) * near + ring * (0.08 + fresnel * 0.3), 0.0, 0.7));
+    fragColor = vec4(sceneOut(fogged(c, p, vDist)), clamp(0.03 + (fresnel * 0.22 + scratch * 0.12) * near + ring * (0.08 + fresnel * 0.3), 0.0, 0.7));
     return;
   }
   else {
@@ -585,7 +590,7 @@ void main () {
       m.albedo = mix(vec3(0.55, 0.56, 0.55), m.albedo, 0.3);
   }
   vec3 c = lit(m, p, V, inner ? 0.75 : 1.0);
-  fragColor = vec4(fogged(c, p, vDist), alpha);
+  fragColor = vec4(sceneOut(fogged(c, p, vDist)), alpha);
 }
 `
 
@@ -607,6 +612,6 @@ void main () {
   // Under the surface only the gap at the horizon reaches the sky pass; it is
   // water all the way out there.
   color = mix(color, DEEP * 0.7 * lapGrade(), smoothstep(0.0, -0.6, uEye.y));
-  fragColor = vec4(color, 1.0);
+  fragColor = vec4(sceneOut(color), 1.0);
 }
 `
