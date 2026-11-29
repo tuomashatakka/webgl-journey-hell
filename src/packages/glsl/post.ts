@@ -9,6 +9,9 @@
 /** Where a highlight stops being a surface and becomes a lamp. */
 const WHITE = 2.7
 
+/** The same white point, for the film's Reinhard. */
+export const LOOK_REINHARD_WHITE = WHITE
+
 export const POST = /* glsl */`
 // Relative luminance, Rec. 709: the weights of linear light.
 float postLuma (vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }

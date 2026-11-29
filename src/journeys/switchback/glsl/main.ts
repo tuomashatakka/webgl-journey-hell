@@ -171,34 +171,17 @@ export const mainGlsl = `  // ---- main ----------------------------------------
       : lampTint(near.type);
     col += rushTint * pickup * rush * 0.45 * (1.0 + uFall.y * 2.4);
 
-    // --- inline post (no FBO in a single-pass journey) ---
+    // --- what stays of the post ---
+    //
+    // The vignette, the bloom, the Reinhard curve, the grade and the grain are the
+    // shared film's (look.ts, 𑁦/gl/filmPass): this shader hands it linear light.
 
     // A power cut arriving one lap at a time.
     // The tick wrapped before it is hashed: sin() of an hour's ticks stops varying.
     col *= 1.0 - uAtm.x * 0.28 * step(0.965, hash21(vec2(mod(floor(iTime * 15.0), 1009.0), 3.0)));
 
-    // Vignette, tightened by speed. The tunnel closing in is the sensation.
-    col *= postVignette(uv, 0.40 + rush * 0.24 + uFall.y * 0.26);
-
-    // Cheap bloom: the bright half of the image added back to itself.
-    col = postBloom(col, 0.70, 1.7, 0.40);
-
-    // Reinhard with a white point rather than a clamp (𑁦/glsl/post).
-    col = postReinhard(col);
-
-    // atzedent's lift, kept on a short leash and on a very long falloff. Grid Run
-    // roots the middle of the frame and multiplies it back up, which is glorious
-    // over a lit lattice and ruinous over the void: a sixteenth of nothing is
-    // still nothing until you take its square root, and then it is a grey card.
-    //
-    // The falloff has to reach past the corners. Anything that saturates inside
-    // the frame draws its own boundary, and over a smooth gradient — the sunset
-    // above the overlook, say — a term that stops changing halfway out is a
-    // perfect circle hanging in the sky with nothing behind it.
-    col = mix(col, sqrt(col) * 0.90, 0.15 * (1.0 - smoothstep(0.0, 1.6, dot(uv, uv))));
-
-    col = pow(col, vec3(0.94));
-    col += postGrain(gl_FragCoord.xy, iTime, 0.026);
+    // Where the device has no float targets the scene is 8-bit and encoded.
+    if (uEncode > 0.5) col = postEncode(col);
 
     gl_FragColor = vec4(col, 1.0);
   }
