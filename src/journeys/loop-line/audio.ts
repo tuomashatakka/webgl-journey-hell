@@ -52,7 +52,7 @@
 
 import { createRoomReverb } from '𑁦/audio/room'
 import type { RoomReverb } from '𑁦/audio/room'
-import { JourneyAudio } from '𑁦/audio/engine'
+import { JourneyAudio, createOdometer } from '𑁦/audio/engine'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 import { clamp01 } from '𑁦/math/scalar'
 import { birdChirp, doorChime, planAnnouncement, relayClick, splash, syllable } from './audio/events'
@@ -106,11 +106,8 @@ export class LoopLineAudioEngine extends JourneyAudio {
 
 
   private bay = -1
-  private travel = 0
-  private sinceJoint = 0
   private lastBay = -1
-  // Reverb crossfade state — only touched on bay change.
-  private lastRoom = -1
+  private joints = createOdometer(JOINT_PITCH, MAX_JOINTS)
   protected readonly name = 'Loop Line'
 
   protected readonly bus = true
@@ -154,25 +151,17 @@ export class LoopLineAudioEngine extends JourneyAudio {
   // a mute, or outside the bay, never came back.
 
   private scheduleRelayClicks (): void {
-    const tick = () => {
-      if (!this.ctx || !this.noiseBuffer)
-        return
-      if (!this.isMuted && this.bay === 4 && this.relayGain)
+    this.every(() => 80 + Math.random() * 200, () => {
+      if (this.ctx && this.noiseBuffer && !this.isMuted && this.bay === 4 && this.relayGain)
         relayClick(this.ctx, this.noiseBuffer, this.relayGain)
-      this.after(80 + Math.random() * 200, tick)
-    }
-    this.after(100, tick)
+    }, 100)
   }
 
   private scheduleBirds (): void {
-    const tick = () => {
-      if (!this.ctx)
-        return
-      if (!this.isMuted && this.bay === 2 && this.lapF < 2 && this.dry)
+    this.every(() => 800 + Math.random() * 3500, () => {
+      if (this.ctx && !this.isMuted && this.bay === 2 && this.lapF < 2 && this.dry)
         birdChirp(this.ctx, this.dry)
-      this.after(800 + Math.random() * 3500, tick)
-    }
-    this.after(500, tick)
+    }, 500)
   }
 
   // ---- events -------------------------------------------------------------
@@ -210,10 +199,6 @@ export class LoopLineAudioEngine extends JourneyAudio {
 
   // ---- helpers ------------------------------------------------------------
 
-  private ramp (param: AudioParam | undefined, value: number, now: number): void {
-    param?.setTargetAtTime(value, now, GLIDE)
-  }
-
   /**
    * Crossfade the delay pair toward the current bay's tail.
    *
@@ -221,25 +206,20 @@ export class LoopLineAudioEngine extends JourneyAudio {
    * frame retunes the feedback loop at 60 Hz and turns a reverb into a chorus.
    */
   private crossfadeRoom (now: number): void {
-    if (this.bay === this.lastRoom)
-      return
-
-    const i       = Math.max(0, Math.min(ROOMS.length - 1, this.bay))
-    this.lastRoom = this.bay
-
-    this.room?.tune(ROOMS[i], now, ROOM_GLIDE)
+    const i = Math.max(0, Math.min(ROOMS.length - 1, this.bay))
+    this.room?.tuneIfChanged(this.bay, ROOMS[i], now, ROOM_GLIDE)
   }
 
   // ---- per-frame ----------------------------------------------------------
 
   /** The continuous layers: the motor always, the rest only in the bay they belong to. */
-  private updateBayLayers (now: number): void {
+  private updateBayLayers (): void {
     const speed = this.speed
-    this.ramp(this.motorGain?.gain, 0.04 + Math.min(speed / 20, 1) * 0.14, now)
+    this.glide(this.motorGain?.gain, 0.04 + Math.min(speed / 20, 1) * 0.14, GLIDE)
 
     const open = BAY_LAYERS[this.bay] ?? {}
     for (const layer of BAY_LAYER_NAMES)
-      this.ramp(this[`${layer}Gain`]?.gain, open[layer]?.(speed) ?? 0, now)
+      this.glide(this[`${layer}Gain`]?.gain, open[layer]?.(speed) ?? 0, GLIDE)
   }
 
   // ---- per-frame ----------------------------------------------------------
@@ -336,19 +316,8 @@ export class LoopLineAudioEngine extends JourneyAudio {
     // joint ever sounded). Capped at MAX_JOINTS per frame, the rest dropped, so a
     // backgrounded tab does not come back and fire ten thousand at once; a
     // rewind starts the count again.
-    const targetTravel = loop[1]
-    const delta        = targetTravel - this.travel
-    this.travel        = targetTravel
-    this.sinceJoint    = delta < 0 ? 0 : this.sinceJoint + delta
-
-    let fired = 0
-    while (this.sinceJoint >= JOINT_PITCH && fired < MAX_JOINTS) {
-      this.sinceJoint -= JOINT_PITCH
+    for (let n = this.joints(loop[1]); n > 0; n--)
       this.fireJoint()
-      fired++
-    }
-    if (fired === MAX_JOINTS)
-      this.sinceJoint %= JOINT_PITCH
 
     // --- bay change: announcement + reverb crossfade ---
     if (this.bay !== this.lastBay) {
@@ -357,7 +326,7 @@ export class LoopLineAudioEngine extends JourneyAudio {
     }
     this.crossfadeRoom(now)
 
-    this.updateBayLayers(now)
+    this.updateBayLayers()
 
     this.degrade(now, decay[1])
     this.emitSplash()
