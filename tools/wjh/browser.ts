@@ -26,7 +26,7 @@ export interface LaunchOptions {
   mobile?: boolean
 }
 
-export interface PageOptions {
+interface PageOptions {
   viewport?:          { width: number, height: number }
   deviceScaleFactor?: number
 

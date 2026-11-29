@@ -24,7 +24,7 @@ export interface Debug {
 }
 
 /** The window hooks the journey page and the bare harness publish. */
-export interface HarnessWindow {
+interface HarnessWindow {
   __journeyDebug?:  Debug
   __harnessSeek?:   (time: number) => void
   __harnessErrors?: string[]
@@ -42,7 +42,7 @@ export function isBare (opts: Opts): boolean {
   return flag(opts.bare, true) && !flag(opts.dev, false)
 }
 
-export function glOf (opts: Opts): GlMode | undefined {
+function glOf (opts: Opts): GlMode | undefined {
   const gl = str(opts.gl)
   return gl === 'gpu' || gl === 'swiftshader' ? gl : undefined
 }

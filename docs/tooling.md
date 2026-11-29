@@ -1,5 +1,11 @@
 # Tooling
 
+Everything that drives a journey from a shell is one command, `wjh`, in `tools/wjh/`
+(`bun run wjh <command>`). It has one argument parser, one browser launcher, one
+URL builder, one ready-wait and one pixel reader, and it validates every slug
+against `src/journeys/catalog.ts`. `tools/journey.mjs` is a shim that forwards
+to it, for the older notes that quote it.
+
 ## Debugging a journey
 
 A journey is a clock, so everything interesting about it — which room you are in,
@@ -16,7 +22,7 @@ centrally by the journey shell (`JourneyShell`), that let you ask for one exact 
 | `?w=1600&h=900` | exact backing-store size, ignoring dpr and the resolution setting |
 | `?res=1` | resolution scale override |
 | `?pointer=0.3,-0.2` | hold the pan offset, to look somewhere other than straight ahead |
-| `?lod=0.5` | hold the quality ladder (0..1; the governor's below the resolution floor): the raymarchers' step budgets and liminal's shadow and reflections. A frozen `?t=` frame is at 1 unless this says otherwise; `journey.mjs --lod=` forwards it |
+| `?lod=0.5` | hold the quality ladder (0..1; the governor's below the resolution floor): the raymarchers' step budgets and liminal's shadow and reflections. A frozen `?t=` frame is at 1 unless this says otherwise; `wjh --lod=` forwards it |
 | `?tier=0` | render as a device tier (0 phone, 1 mid, 2 desktop): its MSAA, bloom depth and the renderers' tier branches. A frozen `?t=` frame is tier 2 unless this says otherwise, so a URL is the same pixels on every machine |
 
 ```
@@ -45,23 +51,44 @@ The overlay prints the uniforms grouped as the `vec4`s they are uploaded as,
 which is usually the fastest way to find out that a value you believed was
 varying is in fact pinned.
 
-`tools/journey.mjs` drives all of this from a shell. It finds any Chromium
-already in a Playwright cache — macOS's, Linux's, or `PLAYWRIGHT_BROWSERS_PATH`
-— rather than insisting on the exact pinned build, and on Linux, where it is
-almost always running in a container with no GPU, it asks for SwiftShader
-(`JOURNEY_GL=gpu|swiftshader` overrides the guess):
+## The `wjh` commands
+
+`bun run wjh --help` lists them. Every journey command takes a slug from the
+catalog (or `previews`, the landing page's preview shaders) and these flags:
+
+* `--bare` (the default) bundles the journey's own renderer and simulation and
+  serves them on a plain canvas with no dev server (see below). `--dev` seeks the
+  Next dev server on `localhost:3000` instead (`bun run dev` first).
+* `--gl=gpu|swiftshader` picks the GL backend. The default is SwiftShader on
+  Linux, where the tools almost always run in a container with no GPU; `JOURNEY_GL`
+  does the same from the environment.
+* `--mobile` opens every page as a phone: Playwright's `isMobile`, touch, a phone
+  user agent and a 390×844 viewport. It is the browser's phone, not the journey's
+  phone build: that is `--tier=0`.
+* `--w=` and `--h=` set the backing store (default 320×200, `CONFIG.tools`).
+* `--u.name=value` overrides a uniform on the bare harness.
 
 ```
-node tools/journey.mjs shot    natatorium --t=30 --out=/tmp/a.png
-node tools/journey.mjs film    natatorium --from=26 --to=34 --step=0.5
-node tools/journey.mjs probe   natatorium --from=0 --to=60 --step=2 [--json]
-node tools/journey.mjs scan    natatorium --from=4 --to=24 --step=0.4
-node tools/journey.mjs uv      natatorium --t=30
-node tools/journey.mjs hud     natatorium --from=0 --to=60 --step=2
-node tools/journey.mjs fps     natatorium --at=11,24,48 --w=1200 --h=760
-node tools/journey.mjs contact loop-line --bare --from=0 --to=140 --step=12 --cols=4
-node tools/journey.mjs glsl    stairwell --bare
+bun run wjh shot    natatorium --t=30 --out=/tmp/a.png [--full]
+bun run wjh film    natatorium --from=26 --to=34 --step=0.5
+bun run wjh probe   natatorium --from=0 --to=60 --step=2 [--json]
+bun run wjh probe   natatorium --check            # against baselines/probe; exit 1 on any change
+bun run wjh probe   natatorium --update           # rewrite that baseline
+bun run wjh scan    natatorium --from=4 --to=24 --step=0.4 [--json[=path]]
+bun run wjh uv      natatorium --t=30
+bun run wjh hud     natatorium --from=0 --to=60 --step=2 [--json]
+bun run wjh fps     natatorium --at=11,24,48 --w=1200 --h=760
+bun run wjh contact loop-line --at=10,40 --cols=4 --out=/tmp/sheet.jpg
+bun run wjh glsl    stairwell                     # exit 1 on any shader error
+bun run wjh glsl    previews
+bun run wjh stats   [--check]                     # shader sizes and map() call sites
+bun run wjh film-diff loop-line [--since=20261112eve]
+bun run wjh posters [slug…] [--dev]               # assets/posters/<slug>.jpg
+bun run wjh ui                                    # assets/screenshots/app-*.png (needs bun run dev)
+bun run wjh gifs    [slug…] [--all] [--stamp=…]   # the archive, see below
 ```
+
+`node tools/journey.mjs <same arguments>` still works: it forwards to `wjh`.
 
 **`--bare` needs no dev server.** `tools/harness/serve.mjs` bundles the
 journey's own renderer and simulation with bun (the `✦` and `𑁦` aliases resolve, Δ's images go through bun's file loader) and serves them on a plain
@@ -70,8 +97,12 @@ canvas that speaks the same protocol — `?t=&w=&h=&pointer=&dt=`, `window.__jou
 in about a second where a Next dev server compiles for a minute, and the bundle
 is rebuilt on every page load, so an edited shader is in the next shot. It
 covers every journey — it runs the same definitions the pages do — plus
-`previews`, which compiles every landing-page preview shader. `node
+`previews`, which compiles every landing-page preview shader. `bun
 tools/harness/serve.mjs` runs it standalone for a browser.
+
+The page is held for the whole run, and each further instant is asked of it
+(`window.__harnessSeek`), so a shader compiles once rather than once per instant.
+`--dev` reloads the page for each instant.
 
 * **contact** is the cheap way to *look*: many instants in one image, each tile
   labelled with its time and section. Twelve 320×180 tiles cost about what one
@@ -80,11 +111,11 @@ tools/harness/serve.mjs` runs it standalone for a browser.
 * **glsl** loads one instant and reports every error raised while building the
   programs — a shader that fails to compile still leaves a black frame, so
   pixels cannot tell you — and exits 1 on any, so it can gate a commit.
-
 * **probe** prints mean luminance, the fraction of pure-black pixels and the
   fraction of blown-out ones per timestamp. `blown` is the one to watch: a wall
   that clips to white has lost its grout, its mosaic course and its cracks, and
-  the number says so long before the eye admits it.
+  the number says so long before the eye admits it. `--check` compares against
+  `baselines/probe/<slug>.json` over `CONFIG.tools.probe` (0–120 s every 8 s).
 * **scan** walks time finely and reports where the image *jumps* between
   neighbouring frames, normalised against the median so it reads as a multiple
   of the journey's own baseline motion. Turning a corner at 5 m/s legitimately
@@ -104,7 +135,7 @@ tools/harness/serve.mjs` runs it standalone for a browser.
 * **fps** holds an instant and counts frames. The journey caps itself at 60, so
   pass `--w/--h` above the default resolution to measure what the shader
   actually costs; a locked 60 tells you it is affordable but not by how much.
-  Under `--bare` it asks the harness for `?loop=1`, which draws the held frame
+  The bare harness is asked for `?loop=1`, which draws the held frame
   again on every tick: without that the harness draws once and the count is the
   display's rate, whatever the shader costs. On a container's software GL the
   number is seconds per frame and drifts with the host, so compare two builds
@@ -114,8 +145,9 @@ tools/harness/serve.mjs` runs it standalone for a browser.
 
 The honest way to use these is against a baseline. Check out the last known-good
 commit over the journey's own files, probe, restore, probe again, and compare —
-the two columns settle arguments that screenshots do not. `probe --bare --json`
-is deterministic, so two runs on identical code are byte-identical: diff them.
+the two columns settle arguments that screenshots do not. `probe --json` is
+deterministic, so two runs on identical code are byte-identical: diff them
+(`tools/probe-diff.ts` does that row by row).
 
 The rewrites of the loop line and the stairwell were developed almost entirely
 this way: `glsl` after every shader edit, a `contact` sheet per round of
@@ -126,24 +158,70 @@ change while motion shrinks with the step, so a pop that hides at 0.1 s stands
 out at 10 ms. Note that `scan` rebuilds the bundle per frame in `--bare` mode —
 do not edit while one runs.
 
-## Posters and screenshots
+## Shader statistics and budgets
 
-With `bun run dev` running:
+`bun run wjh stats` compiles every shader program the journeys and packages
+export (`tools/programs.ts`, the same collection `glsl:lint` and `shader-digest`
+read), and for each one prints its size in bytes, its lines, its loops and its
+call sites of the journey's map function (`map(`, `mapScene(`, `mapTrack(`). A
+program that defines one of them is a raymarcher. The numbers are written to
+`perf/shader-stats.json`, committed, so a change to a program's cost shows in the diff.
 
-```bash
-node tools/shoot-posters.mjs [slug…]   # assets/posters/<slug>.jpg, the index's picture where WebGL is not to be had
-node tools/shoot-ui.mjs                # assets/screenshots/app-*.png, the README's shots of the chrome
+`perf/budgets.json` holds the limits. `--check` exits 1 on a breach:
+
+```json
+{ "raymarch": { "mapCallSitesWithoutLiteBuild": 40 } }
 ```
 
-Both launch a fresh browser per shot and find it through `tools/chromium.mjs`, which prefers a full Playwright Chromium (`Google Chrome for Testing.app`) over the headless shell. The headless shell has no GPU process: a live journey in it never paints and the browser exits after ~30 s with code 0, so a missing full build looks like a silent hang, not an error. Install it with `bunx playwright install chromium`; `JOURNEY_CHROMIUM` overrides the lookup. Posters are shot with the CRT pass off (`CONFIG.tools.posters.settings`), seeded under the current settings key.
+A raymarch program with more than 40 `map` call sites fails unless its journey
+defines a lite build. "Defines one" is a source file under the journey's folder
+that names one (`LITE`, `fsSceneLite`, a lite ladder). Phone compilers inline and
+unroll the map, so a journey without a lite build is held to the stricter count
+(`gotchas.md`). CI runs the check informationally (`continue-on-error`) until the
+budgets have been tuned on real journeys.
+
+## Film diff
+
+Each archived film has a `<slug>.plates.json` beside it (see the archive
+below), so the archive can say what changed between two runs:
+
+```bash
+bun run wjh film-diff natatorium                      # the two newest folders that hold it
+bun run wjh film-diff natatorium --since=20261112eve  # the newest against that folder
+```
+
+It prints each run of frames whose plates changed as the time range it covers,
+and each range present in only one film. A frame is changed when its plate
+differs from the other film's plate at the same instant by more than
+`CONFIG.tools.filmDiff.threshold` grey levels on average. Deterministic code gives
+zero for an unchanged frame, so the threshold only has to clear the difference
+between two backends.
+
+## Posters and screenshots
+
+```bash
+bun run wjh posters [slug…]    # assets/posters/<slug>.jpg, the index's picture where WebGL is not to be had
+bun run wjh posters --dev      # the dev server instead, one shot per journey at its section
+bun run wjh ui                 # assets/screenshots/app-*.png, the README's shots of the chrome (needs bun run dev)
+```
+
+Posters come from the bare harness at the instant `CONFIG.tools.posters.bare`
+names for each journey, with the CRT pass off, and are JPEGs at the card's
+16:10. `--dev` drives the dev server until the HUD reports the section the poster
+is of. Every shot launches its own browser through `tools/wjh/browser.ts`, which
+prefers a full Playwright Chromium over the headless shell: the headless shell has
+no GPU process, so a live journey in it never paints and the browser exits after
+~30 s with code 0, a silent hang rather than an error. Install the pinned build with
+`bunx playwright-core install chromium`; `JOURNEY_CHROMIUM` overrides the lookup.
+The app-phone shot uses the phone profile (`--mobile`).
 
 ## The archive
 
 ```bash
-node tools/shoot-gifs.mjs                      # the journeys changed since the last archive, no dev server
-node tools/shoot-gifs.mjs --all                # every journey
-node tools/shoot-gifs.mjs switchback foundry   # selected journeys only
-node tools/shoot-gifs.mjs --stamp=20261112eve  # name the folder yourself
+bun run wjh gifs                      # the journeys changed since the last archive, no dev server
+bun run wjh gifs --all                # every journey
+bun run wjh gifs switchback foundry   # selected journeys only
+bun run wjh gifs --stamp=20261112eve  # name the folder yourself
 ```
 
 A film of each journey that changed, from its first frame until its signal
@@ -156,8 +234,15 @@ With nothing changed it films nothing and writes no folder. The folder is named 
 the half of the day on the machine's own clock (`eve` from
 `CONFIG.tools.gifs.eveFromHour`); a second run in the same half overwrites the
 first. Size, frame count and palette are in `CONFIG.tools.gifs`: 240x150, a
-frame every 2 s of journey time thinned to at most 240, 128 colours, which
-lands each film between one and five megabytes.
+frame every 2 s of journey time (thinned evenly to at most 240 frames for a film
+longer than 480 s), 128 colours, which lands each film between one and five megabytes.
+
+Beside each GIF, `<slug>.plates.json` holds the plate of every frame: a 48×48
+grey thumbnail taken from the RGBA frame before it is quantised
+(`CONFIG.tools.plates`). The plates are `{ "size", "every", "frames": [{ "t",
+"plate" }] }`, and each plate is base64 of the zlib-deflated bytes, rows top
+first. Two films share their instants because they share the 2 s grid, which is
+what `film-diff` compares.
 
 The films are kept in **Git LFS** (`.gitattributes` tracks
 `assets/archive/**/*.gif`): the repository carries a pointer per film and the
@@ -179,6 +264,27 @@ one median-cut palette for the whole film, no dithering, LZW.
 
 The films are not imported by anything, so they are in the repository and not
 in the site. They are committed with each scheduled run (`AGENTS.md`).
+
+## Continuous integration
+
+`.github/workflows/ci.yml`:
+
+* **check**: `bun run check`, the build, the geometry invariants, and
+  `wjh stats --check` (informational).
+* **slugs**: lists the journeys from `src/journeys/` (any folder with a `journey.ts`)
+  and feeds two matrices, so a new journey is covered without editing the workflow.
+* **shaders**: one job per journey and one for `previews`. Each runs `wjh glsl`
+  at the full build and, for a journey, as a tier-0 device (its lite builds). Playwright's
+  pinned Chromium is installed with `bunx playwright-core install chromium`, and
+  `~/.cache/ms-playwright` and `~/.bun/install/cache` are cached on `bun.lock`.
+* **probe-diff**: one job per journey. On a pull request it checks out the
+  merge-base into `$RUNNER_TEMP` and renders the same probe (`--bare --json`,
+  0–120 s every 8 s) at the merge-base and at HEAD on the same browser, then
+  `bun tools/probe-diff.ts` compares them row by row. A difference fails the job
+  unless the pull request carries the label `pixels`, which says the change is
+  meant to move pixels; the diff is then reported and does not fail. On a push to
+  `main` the render is against the parent commit and is only reported. A base from
+  before `wjh` existed is rendered with the old `journey.mjs`, which takes the same flags.
 
 ## Verifying the geometry primitives
 

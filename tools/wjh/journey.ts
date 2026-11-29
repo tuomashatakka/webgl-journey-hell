@@ -12,7 +12,7 @@ import { flag, num, UsageError } from './args'
 import type { Opts } from './args'
 
 /** The one harness page that compiles every landing-page preview shader. */
-export const PREVIEWS = 'previews'
+const PREVIEWS = 'previews'
 
 /** A journey slug from the catalog, or `previews`; anything else is refused before a browser starts. */
 export function slugOf (value: string | undefined): string {

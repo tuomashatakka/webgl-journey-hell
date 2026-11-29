@@ -49,7 +49,7 @@ src/journeys/    framework-free journey content, one folder per journey + catalo
 src/packages/    framework-free packages, one folder per concern, imported as 𑁦/<pkg>/<module>; never import react or next
 assets/          posters, screenshots, textures, archive: every image in the repo
 docs/            architecture, design system, tooling, runtime, per-journey specs
-tools/           CLI: journey.mjs, shoot-posters.mjs, shoot-ui.mjs, shoot-gifs.mjs, gif.mjs, chromium.mjs, verify-geometry.ts, harness/
+tools/           `bun run wjh <command>` (tools/wjh: shots, probes, shader checks, posters, films), gif.mjs, chromium.mjs, verify-geometry.ts, harness/
 ```
 
 ## Read next
