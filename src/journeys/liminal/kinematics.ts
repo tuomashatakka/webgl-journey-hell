@@ -324,7 +324,10 @@ function createLiminalRide (): LiminalRide {
       const state = getKinematicState(z)
       return {
         loop:         state.loop,
-        section:      state.sector,
+        // Sectors 1..6 are sections 0..5, and 666 — the hall's place on the
+        // later loops, and the abyss — is the seventh. The heading still
+        // reads the sector's own number off the label.
+        section:      state.sector === 666 ? LIMINAL_SECTOR_COUNT - 1 : state.sector - 1,
         sectionCount: LIMINAL_SECTOR_COUNT,
         progress:     z >= LIMINAL_ABYSS_Z ? 1 : z % LIMINAL_LOOP_Z / LIMINAL_LOOP_Z,
         terminal:     z >= LIMINAL_ABYSS_Z + 200,

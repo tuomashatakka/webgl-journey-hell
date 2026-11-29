@@ -25,11 +25,7 @@ const LIMIT    = 1200
  * track and the ending clock). An entry here is a debt, not a licence: delete
  * it when the journey is fixed, and the test then holds the fix.
  */
-const KNOWN = {
-  liminal:    [ 'section' ],
-  switchback: [ 'section' ],
-  stairwell:  [ 'section' ],
-}
+const KNOWN = {}
 
 /** Uniforms a journey's soundtrack reads from the frame's map and no shader does. */
 const AUDIO_ONLY = {

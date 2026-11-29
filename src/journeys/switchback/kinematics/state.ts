@@ -297,15 +297,18 @@ export function getSwitchbackState (s: number, speed: number, headRollPrev: numb
   }
 }
 
-/** HUD label. Laps count from 1, the way the rest of the repo counts them. */
+/**
+ * The section's name: what the heading announces, so nothing in it changes
+ * inside a section. Laps count from 1, the way the rest of the repo counts them.
+ */
 export function labelFor (state: SwitchbackState): string {
-  const kph = Math.round(state.speed * 3.6)
-
   if (state.inFall)
-    return state.fallDepth < 45
-      ? 'THE TRACK ENDS'
-      : `THE FALL · ${Math.round(state.fallDepth)}M · ${kph} KM/H`
+    return state.fallDepth < 45 ? 'THE TRACK ENDS' : 'THE FALL'
+  return lapLabel(state.lap, state.name, { bareFirst: true })
+}
 
-  const head = lapLabel(state.lap, state.name, { bareFirst: true })
-  return `${head} · ${kph} KM/H`
+/** The live readout beside the label on the transport: speed, and in the fall, depth. */
+export function detailFor (state: SwitchbackState): string {
+  const kph = `${Math.round(state.speed * 3.6)} KM/H`
+  return state.inFall && state.fallDepth >= 45 ? `${Math.round(state.fallDepth)}M · ${kph}` : kph
 }

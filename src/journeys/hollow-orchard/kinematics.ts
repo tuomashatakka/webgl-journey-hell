@@ -654,6 +654,9 @@ export function createHollowOrchardSimulation (): JourneySimulation {
         section:      state.stageA - 1,
         sectionCount: STAGE_COMPOST,
         progress:     state.loopZ / ORCHARD_LOOP_Z,
+        // Stalled in the compost: the route has stopped advancing, so a
+        // forward jump has nowhere to search for.
+        terminal:     signalAge > 0,
         signalAge,
       }
     },
