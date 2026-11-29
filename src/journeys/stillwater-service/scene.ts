@@ -21,7 +21,7 @@ import type { JourneyRenderer } from '@wjh/journey/types'
 import { invert, lookAt, multiply, perspective } from '@wjh/math/mat4'
 import { mix, smoothstep } from '@wjh/math/scalar'
 import { buildClearance, buildFlume, buildSupports } from './flume'
-import { buildAnnex, buildBreakwater, buildLounge, buildPool, buildSorting, buildSpiral, insideness, rigUniforms } from './rooms'
+import { buildAnnex, buildBreakwater, buildLounge, buildPool, buildSorting, buildSpiral, buildTiledSea, insideness, rigUniforms } from './rooms'
 import { createPose, getRoute, SECTION, setPose } from './route'
 import { compositeFrag, downFrag, flumeFrag, flumeVert, seaFrag, seaVert, skyFrag, upFrag, worldFrag, worldVert } from './shaders'
 import { createStage, KIND } from './stage'
@@ -88,7 +88,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): JourneyRende
   const chain     = createPostChain(gl, { hdr: true, msaa: 4, bloomLevels: 5 })
 
   const stage = createStage()
-  for (const build of [ buildPool, buildAnnex, buildSpiral, buildBreakwater, buildLounge, buildSorting, buildSupports ])
+  for (const build of [ buildPool, buildAnnex, buildSpiral, buildBreakwater, buildLounge, buildSorting, buildTiledSea, buildSupports ])
     build(stage)
 
   const batches = stage.upload(gl)

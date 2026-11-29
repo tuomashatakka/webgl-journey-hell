@@ -4,7 +4,7 @@
 import { MATERIAL_GLSL, SKY_GLSL, SURFACE_GLSL } from '@wjh/delta/glsl'
 import { ACES } from '@wjh/glsl/color'
 import { FLUME, SECTION } from './route'
-import { BREAKWATER, ROOM_COUNT } from './rooms'
+import { BREAKWATER, ROOM_COUNT, SURF } from './rooms'
 import { KIND } from './stage'
 
 
@@ -13,6 +13,16 @@ const kinds    = Object.entries(KIND).map(([ name, id ]) => `const int K_${name.
 
 const breakwater = Object.entries(BREAKWATER).map(([ name, v ]) => `const float BW_${name.toUpperCase()} = ${Number.isInteger(v) ? `${v}.0` : v};`)
   .join('\n')
+
+const surfMin = [ Math.min(...SURF.map(b => b[0] - b[2])), Math.min(...SURF.map(b => b[1] - b[3])) ]
+const surfMax = [ Math.max(...SURF.map(b => b[0] + b[2])), Math.max(...SURF.map(b => b[1] + b[3])) ]
+
+const surf = `const vec2 SURF_MIN = vec2(${surfMin.map(v => v.toFixed(3)).join(', ')});
+const vec2 SURF_MAX = vec2(${surfMax.map(v => v.toFixed(3)).join(', ')});
+const int SURF_COUNT = ${SURF.length};
+const vec4 SURF[${SURF.length}] = vec4[${SURF.length}](
+${SURF.map(b => `  vec4(${b.map(v => v.toFixed(3)).join(', ')})`).join(',\n')}
+);`
 
 const sections = Object.entries(SECTION).map(([ name, id ]) => `const float S_${name.toUpperCase()} = ${id}.0;`)
   .join('\n')
@@ -88,13 +98,13 @@ float noise2 (vec2 p) {
 }
 
 /**
- * The pall over everything outside: the morning drained to a grey-green
+ * The pall over everything outside: the morning drained to a blue-grey
  * overcast, dimmed, with its bright patch pressed flat so no sun shows
  * through. Every sky sample, reflection and bit of skylight passes through it.
  */
 vec3 pall (vec3 c) {
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  return mix(vec3(l), c, 0.2) * vec3(0.9, 0.98, 0.96) * 0.82 / (1.0 + l * 0.5);
+  return mix(vec3(l), c, 0.2) * vec3(0.84, 0.95, 1.0) * 0.84 / (1.0 + l * 0.5);
 }
 
 vec3 skyAt (vec3 d, float lod) {
@@ -115,7 +125,10 @@ vec3 hazeAt (vec3 d) {
   return skyAt(normalize(vec3(d.x, clamp(d.y, -0.25, 0.1), d.z)), 5.5) * lapGrade();
 }
 
-const vec3 DEEP = vec3(0.007, 0.042, 0.04);
+const vec3 DEEP = vec3(0.005, 0.03, 0.042);
+
+const float MIST_HEIGHT = 3.2;
+const float MIST_DENSITY = 0.013;
 
 /** Height fog over the sea: the same colour as the sky where they meet. */
 vec3 fogged (vec3 color, vec3 p, float dist) {
@@ -130,6 +143,21 @@ vec3 fogged (vec3 color, vec3 p, float dist) {
   float lo = min(uEye.y, p.y);
   float hi = max(uEye.y, p.y);
   float wet = lo >= 0.0 ? 0.0 : hi <= 0.0 ? 1.0 : -lo / max(hi - lo, 1e-3);
+  // Sea mist: a layer lying on the water, thick at the surface and gone a
+  // few metres up, in banks that drift. Exponential in height, so the depth
+  // along the sight line is exact; the banks are sampled twice along it.
+  float ya = max(uEye.y, 0.0);
+  float yb = max(p.y, 0.0);
+  float ea = exp(-ya / MIST_HEIGHT);
+  float eb = exp(-yb / MIST_HEIGHT);
+  float mean = abs(yb - ya) < 1e-3 ? ea : (ea - eb) * MIST_HEIGHT / (yb - ya);
+  vec2 drift = vec2(uTime * 0.25, uTime * 0.11);
+  vec2 m1 = mix(uEye.xz, p.xz, 0.5) + drift;
+  vec2 m2 = p.xz + drift;
+  float banks = noise2(m1 * 0.03) * 0.5 + noise2(m2 * 0.03 + 7.1) * 0.5;
+  banks = 0.12 + 1.9 * smoothstep(0.3, 0.8, banks + noise2(m2 * 0.11) * 0.25 - 0.12);
+  float mist = 1.0 - exp(-MIST_DENSITY * (1.0 + 0.4 * uLap) * dist * (1.0 - wet) * mean * banks);
+  color = mix(color, hazeAt(d) * 1.04, mist);
   float murk = 1.0 - exp(-dist * wet * (0.075 + 0.05 * uLap));
   color = mix(color, DEEP * (0.6 + 0.4 * exp(min(p.y, 0.0) * 0.12)) * lapGrade(), murk);
   return color;
@@ -338,6 +366,28 @@ void main () {
         s.albedo *= (0.9 + 0.1 * noise2(uv * 22.0)) * (1.0 - 0.45 * seams);
         s.albedo *= 1.0 - 0.4 * step(0.5, uLap) * smoothstep(0.55, 0.9, noise2(uv * 0.7));
       }
+      else if (uKind == K_MOSAIC) {
+        // Square white mosaic, 0.2 m, in dark grout, fading to its mean with
+        // range. Where the sea reaches it is wet, slimed green-black at the
+        // swell line, and rust runs down from the joints above.
+        vec2 cell = uv / 0.2;
+        vec2 f = abs(fract(cell) - 0.5);
+        float w = max(fwidth(cell.x), fwidth(cell.y));
+        float keep = 1.0 - smoothstep(0.2, 0.6, w);
+        float grout = smoothstep(0.462 - w, 0.462 + w, max(f.x, f.y));
+        float tile = hash12(floor(cell) + 0.37);
+        s.albedo *= mix(1.0, 0.9 + 0.1 * tile, keep);
+        s.albedo *= 1.0 - mix(0.07, grout * 0.5, keep);
+        s.rough = mix(0.65, mix(0.22, 0.9, grout), keep);
+        float rise = p.y + (noise2(vec2(uv.x * 0.6, uTime * 0.2)) - 0.5) * 0.8;
+        float wet = 1.0 - smoothstep(0.8, 4.0 + uLap * 1.5, rise);
+        float slime = 1.0 - smoothstep(-0.2, 1.4 + uLap * 0.6, rise);
+        float rust = smoothstep(0.6, 0.95, noise2(vec2(uv.x * 2.3, p.y * 0.05))) * smoothstep(0.3, 0.7, noise2(vec2(uv.x * 0.4, p.y * 0.3)));
+        s.albedo *= mix(vec3(1.0), vec3(0.78, 0.66, 0.52), rust * 0.5);
+        s.albedo *= mix(vec3(1.0), vec3(0.6, 0.68, 0.7), wet);
+        s.albedo = mix(s.albedo, vec3(0.05, 0.08, 0.07), slime * 0.8);
+        s.rough = mix(s.rough, 0.12, wet * 0.8);
+      }
       else if (uKind == K_RUBBER) {
         s.albedo *= 0.8 + 0.3 * grain;
         s.rough = 0.75;
@@ -545,9 +595,61 @@ in vec3 vNormal;
 in float vDist;
 in float vCrest;
 ${breakwater}
+${surf}
 uniform highp sampler2D uClear;
 uniform vec4 uClearMap;
 out vec4 fragColor;
+
+vec2 hash22 (vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.103, 0.0973));
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.xx + q.yz) * q.zy);
+}
+
+/** Distance from a cell edge in a drifting Voronoi: 0 on the vein. */
+float vein (vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  float d1 = 8.0;
+  float d2 = 8.0;
+  for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++) {
+      vec2 g = vec2(x, y);
+      vec2 o = 0.5 + 0.42 * sin(uTime * 0.3 + 6.2831 * hash22(i + g));
+      float d = length(g + o - f);
+      if (d < d1) {
+        d2 = d1;
+        d1 = d;
+      }
+      else if (d < d2)
+        d2 = d;
+    }
+  return d2 - d1;
+}
+
+/** The lace a broken sea leaves: white veins, in patches, thicker where it is churned. */
+float lace (vec2 p, float churn) {
+  vec2 q = p + vec2(noise2(p * 0.9), noise2(p * 0.9 + 3.7)) * 1.4;
+  float a = vein(q);
+  float b = vein(q * 2.3 + 5.0);
+  float wa = fwidth(a) + 0.02;
+  float wb = fwidth(b) + 0.02;
+  float lines = max(1.0 - smoothstep(0.03, wa + 0.09 + 0.08 * churn, a), (1.0 - smoothstep(0.0, wb + 0.04, b)) * 0.55);
+  float clump = smoothstep(0.42, 0.7, noise2(p * 0.17 + vec2(uTime * 0.02, 0.0)) + churn * 0.6);
+  return lines * clump;
+}
+
+/** Plan distance to the nearest tiled block in the water; far from all of them, just far. */
+float shoreAt (vec2 p) {
+  float d = 1e4;
+  if (any(lessThan(p, SURF_MIN - 40.0)) || any(greaterThan(p, SURF_MAX + 40.0)))
+    return d;
+  for (int i = 0; i < SURF_COUNT; i++) {
+    vec2 q = abs(p - SURF[i].xy) - SURF[i].zw;
+    d = min(d, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0));
+  }
+  return d;
+}
 
 void main () {
   vec3 p = vWorld;
@@ -564,7 +666,11 @@ void main () {
   vec2 q = p.xz * 0.45;
   vec2 ripple = vec2(noise2(q + uTime * 0.5) - noise2(q + vec2(0.6, uTime * 0.5)),
     noise2(q * 1.7 - uTime * 0.4) - noise2(q * 1.7 + vec2(0.0, 0.6) - uTime * 0.4));
-  vec3 N = normalize(vNormal + vec3(ripple.x, 0.0, ripple.y) * 0.45 * detail);
+  // A short chop over the swell: the sea is never still enough to mirror.
+  vec2 r = p.xz * 1.6;
+  ripple += vec2(noise2(r + uTime * 0.9) - noise2(r + vec2(0.5, uTime * 0.9)),
+    noise2(r * 1.3 - uTime * 0.8) - noise2(r * 1.3 + vec2(0.0, 0.5) - uTime * 0.8)) * 0.6 * detail;
+  vec3 N = normalize(vNormal + vec3(ripple.x, 0.0, ripple.y) * 0.6 * detail);
   vec3 color;
   if (!gl_FrontFacing && uEye.y < p.y) {
     // From below: the bright window overhead, mirror-dark outside it.
@@ -584,14 +690,23 @@ void main () {
     vec3 body = DEEP * skyLight(vec3(0.0, 1.0, 0.0)) * 2.6 * lapGrade();
     body += vec3(0.02, 0.09, 0.08) * smoothstep(0.2, 1.2, vCrest) * max(dot(uSunDir, -V) + 0.4, 0.0);
     float torn = noise2(p.xz * 0.12 + vec2(uTime * 0.3, -uTime * 0.2)) * 0.6 + noise2(p.xz * 0.9 - uTime * 0.3) * 0.4 * detail;
-    float foam = smoothstep(0.85, 1.35, vCrest + torn * 0.7) * smoothstep(0.3, 0.6, torn);
+    float foam = smoothstep(1.1, 1.6, vCrest + torn * 0.7) * smoothstep(0.3, 0.6, torn);
     // Surf where the swell runs up the breakwater's armour, thinning seaward.
     float along = smoothstep(BW_NORTH + 2.0, BW_NORTH - 4.0, p.z) * smoothstep(BW_SOUTH - 10.0, BW_SOUTH + 2.0, p.z);
     float wash = exp(-max(p.x - BW_SURF, 0.0) * 0.45) * along;
     float churn = noise2(p.xz * vec2(0.7, 0.35) + vec2(-uTime * 0.6, uTime * 0.15)) * 0.6 + noise2(p.xz * 2.2 - uTime * 0.9) * 0.4;
     foam = max(foam, wash * smoothstep(0.35, 0.75, churn + vCrest * 0.25 + wash * 0.3));
-    color = body * (1.0 - fresnel) + sky * fresnel + uSunColor * glint * lapGrade();
-    color = mix(color, skyLight(vec3(0.0, 1.0, 0.0)) * 0.85 * lapGrade(), foam * 0.85);
+    // Against tile it breaks white and leaves lace far out round it; the open
+    // sea laces in drifting patches and whitecaps on the crests.
+    float shore = shoreAt(p.xz);
+    float surf = exp(-max(shore, 0.0) * 0.7);
+    foam = max(foam, surf * smoothstep(0.3, 0.7, churn + vCrest * 0.3 + surf * 0.25));
+    float laced = detail > 0.0 ? lace(p.xz * 0.32, surf + wash) * detail * (0.5 + 0.5 * smoothstep(0.0, 1.0, vCrest + 0.6)) : 0.0;
+    foam = max(foam, laced * (0.55 + 0.45 * exp(-max(shore, 0.0) * 0.08)));
+    foam = max(foam, smoothstep(1.45, 1.9, vCrest + torn * 0.5) * 0.7);
+    // The overcast in it is dull: a rough, dark sea gives back little of the sky.
+    color = body * (1.0 - fresnel) + sky * fresnel * 0.3 + uSunColor * glint * lapGrade();
+    color = mix(color, skyLight(vec3(0.0, 1.0, 0.0)) * 1.05 * lapGrade(), foam * 0.88);
   }
   fragColor = vec4(fogged(color, p, vDist), 1.0);
 }
@@ -692,10 +807,10 @@ void main () {
   color = mix(color, tap(bent + ghost) * vec3(0.9, 1.0, 1.08), clamp(w * 0.32, 0.0, 0.45));
   color *= uExposure;
   color = aces(color);
-  // The print: colour drained toward grey-green, blacks gone milky, the
+  // The print: colour drained toward a cold blue-grey, blacks gone milky, the
   // corners closing in.
   float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  color = mix(vec3(luma), color, 0.7) * vec3(0.95, 1.0, 0.97) * 0.93 + vec3(0.016, 0.02, 0.02);
+  color = mix(vec3(luma), color, 0.72) * vec3(0.92, 0.99, 1.0) * 0.93 + vec3(0.014, 0.019, 0.022);
   color *= 1.0 - smoothstep(0.12, 0.6, r2) * (0.42 + 0.25 * w);
   float grain = fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 91.7, vec2(12.9898, 78.233))) * 43758.5453);
   color += (grain - 0.5) * 0.03;
