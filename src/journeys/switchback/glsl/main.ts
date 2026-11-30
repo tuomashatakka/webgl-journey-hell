@@ -1,3 +1,4 @@
+import { cameraRay } from '𑁦/glsl/camera'
 import { march } from '𑁦/glsl/march'
 
 
@@ -14,15 +15,6 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     float pitch = uRide.y + uPointer.y * 0.33;
     float roll  = uRide.z;
 
-    vec3 fwd = normalize(vec3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)));
-    vec3 rgt = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));
-    vec3 up  = cross(fwd, rgt);
-
-    float cr = cos(roll), sr = sin(roll);
-    vec3 r2 = rgt * cr - up * sr;
-    up  = rgt * sr + up * cr;
-    rgt = r2;
-
     // Speed widens the lens. Oldest trick in the coaster-cam book, worth every
     // one of its three instructions: nothing else makes 60 km/h feel like 60 km/h
     // in a picture with no motion blur in it.
@@ -31,8 +23,7 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     // uCart.y pins rush at twenty metres a second, which was the fastest this
     // railway ever went. The fall goes past that by two orders of magnitude, so
     // the lens keeps opening on a term that has no ceiling in it either.
-    vec3 rd = normalize(uv.x * rgt + uv.y * up +
-      (mix(1.20, 0.80, rush) - uFall.y * 0.30) * fwd);
+    ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: '(mix(1.20, 0.80, rush) - uFall.y * 0.30)', indent: 4 })}
 
     // --- march, in camera space, the one place the ray is straight ---
     //

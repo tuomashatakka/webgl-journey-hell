@@ -1,3 +1,4 @@
+import { cameraRay } from '𑁦/glsl/camera'
 import { march } from '𑁦/glsl/march'
 // THE NATATORIUM — a flooded pool building, carved out of solid rock.
 //
@@ -237,16 +238,8 @@ const SCENE = chunk('natatorium/scene', `
     // here ever grows: local z runs 0..len and resets at every section.
     vec3 ro = vec3(uCam.x, uCam.y, uCam.z);
 
-    vec3 fwd = normalize(vec3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)));
-    vec3 rgt = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)));
-    vec3 up  = cross(rgt, fwd);
-
-    float cr = cos(roll), sr = sin(roll);
-    vec3  r2 = rgt * cr - up * sr;
-    up  = rgt * sr + up * cr;
-    rgt = r2;
-
-    vec3 rd = normalize(uv.x * rgt + uv.y * up + 1.05 * fwd);
+    // The screen runs the other way here (handed -1): right = cross(fwd, Y).
+    ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: '1.05', handed: -1, indent: 4 })}
 
     // Exact box SDFs, so the step factor can sit near 1.0 — the fbm-displaced
     // journeys in this repo have to undershoot to 0.55-0.72, this one does not.

@@ -1,3 +1,4 @@
+import { cameraRay } from '𑁦/glsl/camera'
 import { march } from '𑁦/glsl/march'
 // THE HOLLOW ORCHARD — twelve stages of a fungal descent, one raymarch.
 //
@@ -236,19 +237,12 @@ const SCENE = chunk('hollow-orchard/scene', `
     gRo     = vec3(uCam.x, uCam.y + uLook.w, uWalk.x);
     vec3 ro = gRo + vec3(pathX(uWalk.x), 0.0, 0.0);
 
-    vec3 fwd = normalize(vec3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)));
-    vec3 rgt = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)));
-    vec3 up  = cross(rgt, fwd);
-
     float roll = uLook.z;
-    float cr = cos(roll), sr = sin(roll);
-    vec3 rgt2 = rgt * cr - up * sr;
-    up        = rgt * sr + up * cr;
-    rgt       = rgt2;
 
     // Wider the harder you are falling.
     float focal = mix(1.05, 0.52, fall) * mix(1.0, 0.86, uWalk.w);
-    vec3  rd    = normalize(uv.x * rgt + uv.y * up + focal * fwd);
+    // The screen runs the other way here (handed -1): right = cross(fwd, Y).
+    ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: 'focal', handed: -1, indent: 4 })}
 
     // --- march ---
     float t = 0.05;

@@ -1,3 +1,4 @@
+import { cameraRay } from '𑁦/glsl/camera'
 import { march } from '𑁦/glsl/march'
 
 
@@ -91,15 +92,10 @@ export const cameraGlsl = /* glsl */`
     float pitch = max(uGait.w + uPointer.y * 0.50 - fallLook, -1.25);
     float roll = uWalk.w + uSim.x * 0.02;
 
-    vec3 fwd = normalize(vec3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)));
-    vec3 wup = normalize(vec3(sin(roll), cos(roll), 0.0));
-    vec3 right = normalize(cross(wup, fwd));
-    vec3 upv = cross(fwd, right);
-
     // The fall widens the lens; nothing sells speed like the frame opening up.
     float fov = 1.20 - 0.16 * weightless()
       - oblivion() * 0.13 * smoothstep(8.0, 44.0, abs(uCage.y));
-    vec3 rd = normalize(uv.x * right + uv.y * upv + fov * fwd);
+    ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: 'fov', rgt: 'right', up: 'upv', tilt: true, indent: 4 })}
 
     // The march gathers the air on the way: steam off the flanges, the red
     // the cracks let through and the fume off the bath. That is the costliest
