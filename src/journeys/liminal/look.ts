@@ -11,11 +11,11 @@
 import { HASH12 } from '𑁦/glsl/hash'
 import { INTERFERENCE } from '𑁦/glsl/interference'
 import { clamp, smoothstep } from '𑁦/math/scalar'
-import { scalar } from '𑁦/gl/uniforms'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import type { EffectSpec } from '𑁦/journey/render'
 import { chunk } from '𑁦/glsl/chunk'
 import { program } from '𑁦/glsl/program'
+import type { LiminalView } from './kinematics'
 
 
 /**
@@ -187,8 +187,7 @@ void main () {
  * lap, wider each lap, calmed in the abyss. The tone is a clamp: the scene is
  * drawn as the old 8-bit target held it.
  */
-export function liminalLook (frame: FrameUniforms) {
-  const z     = scalar(frame.custom, 'uPlayerZ')
+export function liminalLook ({ state: { z }}: FrameUniforms<LiminalView>) {
   const decay = clamp(Math.floor(z / 500) * 0.15, 0, 0.9)
   const calm  = smoothstep(2000, 2300, z)
   return {

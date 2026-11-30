@@ -4,13 +4,13 @@
 // dripping in the flooded sectors and glitch clicks once the loops start to
 // break. Driven by uPlayerZ, the same distance the corridor is drawn at.
 
-import type { CustomUniforms } from '𑁦/gl/uniforms'
 import type { JourneyAudioEngine } from '𑁦/journey/types'
 import { JourneyAudio } from '𑁦/audio/engine'
 import { gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
+import type { LiminalView } from './kinematics'
 
 
-class LiminalAudioEngine extends JourneyAudio {
+class LiminalAudioEngine extends JourneyAudio<LiminalView> {
   private lowpassLFO: OscillatorNode | null = null
   private droneOscL:  OscillatorNode | null = null
   private droneOscR:  OscillatorNode | null = null
@@ -146,11 +146,9 @@ class LiminalAudioEngine extends JourneyAudio {
     }
   }
 
-  public update (_time: number, state?: CustomUniforms) {
+  public update (_time: number, { z }: LiminalView) {
     if (!this.ctx || this.isMuted)
       return
-
-    const z = typeof state?.uPlayerZ === 'number' ? state.uPlayerZ : 0
 
     const loopVal = Math.floor(z / 500)
     const lz      = z % 500
@@ -209,6 +207,6 @@ class LiminalAudioEngine extends JourneyAudio {
   }
 }
 
-export function createLiminalAudio (): JourneyAudioEngine {
+export function createLiminalAudio (): JourneyAudioEngine<LiminalView> {
   return new LiminalAudioEngine()
 }

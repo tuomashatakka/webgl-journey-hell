@@ -1,4 +1,4 @@
-import type { JourneySimulation, SectionEvent } from '𑁦/journey/types'
+import type { JourneySimulation, SectionEvent, Writable } from '𑁦/journey/types'
 import type { TimelineSpec } from '𑁦/journey/timeline'
 import { LIMINAL_UNIFORMS } from './uniforms'
 import { mix, smoothstep } from '𑁦/math/scalar'
@@ -44,6 +44,11 @@ interface KinematicState {
 /** The distance walked: everything else is a function of it. */
 export interface LiminalSnapshot {
   z: number;
+}
+
+/** What the look and the soundtrack read: the distance walked, laps unwrapped. */
+export interface LiminalView {
+  readonly z: number;
 }
 
 // ---- Sector 666 keyframe tables (identical literals to GLSL fsScene) ----
@@ -331,9 +336,10 @@ function smoothIteration (z: number): number {
 }
 
 /** The ride as the shell drives every journey: uniforms, position, and what the heading says of the abyss. */
-export function createLiminalSimulation (): JourneySimulation<LiminalSnapshot> {
-  let z     = 0
-  const out = LIMINAL_UNIFORMS.create()
+export function createLiminalSimulation (): JourneySimulation<LiminalSnapshot, LiminalView> {
+  let z                             = 0
+  const out                         = LIMINAL_UNIFORMS.create()
+  const view: Writable<LiminalView> = { z: 0 }
   return {
     step: dt => {
       z += getWalkSpeed(z) * dt
@@ -343,6 +349,11 @@ export function createLiminalSimulation (): JourneySimulation<LiminalSnapshot> {
       out.uPlayerZ   = z
       out.uIteration = smoothIteration(z)
       return out
+    },
+
+    state () {
+      view.z = z
+      return view
     },
 
     snapshot: () => ({ z }),
