@@ -89,7 +89,23 @@ const LOOP_LINE_UNIFORMS = uniformBlock({
  */
 export const LOOP_LINE_TIMELINE = timelineOf(getCircuits().mainBays)
 
-class LoopLineRide implements JourneySimulation {
+/** What the ride carries between steps; the camera and car are what the last step left, so they ride along. */
+export interface LoopLineSnapshot {
+  s:         number;
+  travelled: number;
+  speed:     number;
+  lap:       number;
+  onAlt:     boolean;
+  sway:      number;
+  swayV:     number;
+  roll:      number;
+  lapF:      number;
+  shake:     number;
+  cam:       number[];
+  train:     number[];
+}
+
+class LoopLineRide implements JourneySimulation<LoopLineSnapshot> {
   private readonly circuits: Circuits
   private readonly main:     Track
   private readonly alt:      Track
@@ -224,6 +240,26 @@ class LoopLineRide implements JourneySimulation {
     t[5]    = uz
   }
 
+  snapshot (): LoopLineSnapshot {
+    const { s, travelled, speed, lap, onAlt, sway, swayV, roll, lapF, shake } = this
+    return { s, travelled, speed, lap, onAlt, sway, swayV, roll, lapF, shake, cam: Array.from(this.cam), train: Array.from(this.train) }
+  }
+
+  restore (saved: LoopLineSnapshot): void {
+    this.s         = saved.s
+    this.travelled = saved.travelled
+    this.speed     = saved.speed
+    this.lap       = saved.lap
+    this.onAlt     = saved.onAlt
+    this.sway      = saved.sway
+    this.swayV     = saved.swayV
+    this.roll      = saved.roll
+    this.lapF      = saved.lapF
+    this.shake     = saved.shake
+    this.cam.set(saved.cam)
+    this.train.set(saved.train)
+  }
+
   step (dt: number): void {
     const h    = Math.min(dt, MAX_STEP)
     const span = this.spans[this.spanIndex()]
@@ -307,6 +343,6 @@ function setDecay (out: number[], lapF: number): void {
   set4(out, clamp01((lapF - 0.8) * 0.135), Math.min(0.85, lapF * 0.135), Math.min(1, lapF * 0.105), clamp01(lapF * 0.16))
 }
 
-export function createLoopLineSimulation (): JourneySimulation {
+export function createLoopLineSimulation (): JourneySimulation<LoopLineSnapshot> {
   return new LoopLineRide()
 }

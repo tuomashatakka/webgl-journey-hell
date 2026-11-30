@@ -3,7 +3,7 @@
 //
 // A journey is an integrator, not a timeline, so the start of its third lap is
 // not a number anyone wrote down: it is wherever the simulation gets to. This
-// walks a fresh run forward at the transport's replay step until its marks say
+// walks a fresh run forward at the transport's search step until its marks say
 // the lap has begun, and hands over the run itself, already there, so nothing
 // has to be replayed twice.
 
@@ -31,7 +31,7 @@ export function tuneIn (definition: RunDefinition, lap: number): TunedIn {
   if (lap <= 0)
     return { run, time: 0 }
 
-  const dt    = CONFIG.transport.seekDt
+  const dt    = CONFIG.transport.searchDt
   const limit = CONFIG.transport.forwardBudget * lap
   let time    = 0
   for (let i = 1; i * dt <= limit; i++) {

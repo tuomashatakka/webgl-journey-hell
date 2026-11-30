@@ -12,7 +12,7 @@
 // always produces the same pixels.
 //
 //   ?t=42.5          seek to 42.5s of journey time and freeze
-//   ?dt=0.008        the seek's fixed timestep (default 1/60)
+//   ?dt=0.008        the seek's fixed timestep (default CONFIG.transport.seekDt, 1/60)
 //   ?debug=1         overlay the live state, and publish it on window
 //   ?hud=0           hide the chrome, for a clean plate
 //   ?w=1600&h=900    exact backing-store size, ignoring dpr and the res setting
@@ -29,9 +29,12 @@
 // sequence of deltas, so seeking with real frame times would drift between runs
 // and between machines. A fixed dt makes the seek a pure function of t.
 
+import { CONFIG } from '𑁦/config/config'
+
+
 export const NO_DEBUG: DebugParams = {
   t:       null,
-  dt:      1 / 60,
+  dt:      CONFIG.transport.seekDt,
   debug:   false,
   hud:     true,
   w:       null,
@@ -134,7 +137,7 @@ export function readDebugParams (search: string | URLSearchParams): DebugParams 
 
   return {
     t:     num(q.get('t'), 0, 1e6),
-    dt:    num(q.get('dt'), 1 / 1000, 1) ?? 1 / 60,
+    dt:    num(q.get('dt'), 1 / 1000, 1) ?? CONFIG.transport.seekDt,
     // ?t= implies you want to see what you seeked to, so it turns the overlay on
     // unless it is explicitly switched back off.
     debug: bool(q.get('debug'), q.has('t')),

@@ -140,6 +140,11 @@ export interface StairwellState {
   purgatoryProgress: number;
 }
 
+/** The distance walked: everything else is a function of it. */
+export interface StairwellSnapshot {
+  z: number;
+}
+
 function seamDepth (localZ: number, length: number): number {
   const d = Math.min(localZ, length - localZ)
   return 1 - smoothstep(0, SEAM_HALF, d)
@@ -289,7 +294,7 @@ export function assertStairwellRoute (): string[] {
   return failures
 }
 
-export function createStairwellSimulation (): JourneySimulation {
+export function createStairwellSimulation (): JourneySimulation<StairwellSnapshot> {
   let z = 0
 
   const out = STAIRWELL_UNIFORMS.create()
@@ -322,6 +327,14 @@ export function createStairwellSimulation (): JourneySimulation {
 
     event () {
       return eventFor(getStairwellState(z))
+    },
+
+    snapshot () {
+      return { z }
+    },
+
+    restore (saved) {
+      z = saved.z
     },
 
     /** Distance walked, laps unwrapped: four traversals, then the residue. */
