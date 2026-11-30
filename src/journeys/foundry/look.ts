@@ -10,6 +10,8 @@ import type { FrameUniforms } from '𑁦/gl/uniforms'
 import type { Look } from '𑁦/gl/look'
 import type { EffectSpec } from '𑁦/journey/render'
 import { HASH11 } from '𑁦/glsl/hash'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 
 /**
@@ -22,16 +24,20 @@ const lensSplit: EffectSpec = {
   name:     'foundry lens split',
   stage:    'display',
   enabled:  frame => decayVis(vector(frame.custom, 'uWalk', [ 0, 0, 0, 0 ])) > 0.02,
-  fragment: `#version 300 es
-precision highp float;
-in vec2 vUv;
+  fragment: program({
+    dialect:   '300',
+    stage:     'fragment',
+    precision: 'highp',
+    chunks:    [
+      chunk('foundry/foundry lens split:0', /* glsl */`in vec2 vUv;
 uniform sampler2D uScene;
 uniform vec2 iResolution;
 uniform float iTime;
 uniform vec4 uWalk;
 out vec4 fragColor;
-${HASH11}
-void main () {
+`),
+      HASH11,
+      chunk('foundry/foundry lens split:1', /* glsl */`void main () {
   vec2 uv    = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
   float dec  = clamp(max(uWalk.z * 3.2, (uWalk.y - 0.6) * 0.36), 0.0, 0.85);
   float wrap = step(0.5, uWalk.y) * exp(-uWalk.x * 0.45);
@@ -52,16 +58,21 @@ void main () {
   lin.b = mix(lin.b, lin.b * 0.80 + lum0 * 0.16, fr);
   fragColor = vec4(pow(max(lin, 0.0), vec3(1.0 / 2.2)), 1.0);
 }
-`,
+`),
+    ],
+  }),
 }
 
 /** Thin TV scanlines, heavier the further round the lap you are. */
 const scanlines: EffectSpec = {
   name:     'foundry scanlines',
   stage:    'display',
-  fragment: `#version 300 es
-precision highp float;
-in vec2 vUv;
+  fragment: program({
+    dialect:   '300',
+    stage:     'fragment',
+    precision: 'highp',
+    chunks:    [
+      chunk('foundry/foundry scanlines', /* glsl */`in vec2 vUv;
 uniform sampler2D uScene;
 uniform float iTime;
 uniform vec4 uWalk;
@@ -72,7 +83,9 @@ void main () {
   col -= (0.02 + 0.05 * dec) * sin(gl_FragCoord.y * 1.6 + iTime * 12.0);
   fragColor = vec4(col, 1.0);
 }
-`,
+`),
+    ],
+  }),
 }
 
 export const foundryEffects: readonly EffectSpec[] = [ lensSplit, scanlines ]

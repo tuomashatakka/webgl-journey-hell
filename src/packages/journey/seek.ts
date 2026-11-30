@@ -1,35 +1,125 @@
 import { CONFIG } from '𑁦/config/config'
 
 // Replaying a journey to an instant.
+//
+// Every seek walks one fixed schedule: whole steps of `dt`, step k ending at
+// `k * dt`, then a single remainder step that lands exactly on `t`. The state at
+// `t` is a pure function of `t` (and `dt`), and so is the state after any whole
+// number of steps, which is what lets a snapshot taken on the way to one
+// instant stand in for the walk to every later one.
 
+
+/** Time is a float: a `t` that is a whole number of steps up to rounding is that whole number. */
+const SLACK = 1e-9
 
 /** Anything a seek can drive: the JourneySimulation subset it needs. */
 export interface Steppable {
   step(dt: number, time: number): void;
 }
 
+/** A Steppable whose state can be taken and put back (a run, a simulation). */
+export interface Snapshottable extends Steppable {
+  snapshot(): unknown;
+  restore(state: unknown): void;
+}
+
 /**
- * Walk a simulation from zero to `t` in fixed increments.
+ * The states a journey has been at after whole numbers of seek steps, kept
+ * every `CONFIG.transport.snapshotEvery` seconds of journey time and used by
+ * the next seek that reaches past them. Valid for one journey at one `dt`; a
+ * seek with another `dt` empties it.
+ */
+export interface SnapshotCache {
+
+  /** The step the snapshots are on. */
+  dt: number;
+
+  /** Steps between snapshots; doubles each time the count is thinned. */
+  every: number;
+
+  /** State after this many steps from zero. */
+  at: Map<number, unknown>;
+}
+
+export function createSnapshotCache (): SnapshotCache {
+  return { dt: 0, every: 0, at: new Map() }
+}
+
+/** Keep the schedule and its bound: over the cap, every other snapshot goes and the spacing doubles. */
+function keep (cache: SnapshotCache, step: number, state: unknown): void {
+  cache.at.set(step, state)
+  if (cache.at.size <= CONFIG.transport.maxSnapshots)
+    return
+
+  cache.every *= 2
+  for (const k of cache.at.keys())
+    if (k % cache.every !== 0)
+      cache.at.delete(k)
+}
+
+/** The latest snapshot at or before `step`, as its step count; 0 when there is none. */
+function nearest (cache: SnapshotCache, step: number): number {
+  let best = 0
+  for (const k of cache.at.keys())
+    if (k <= step && k > best)
+      best = k
+  return best
+}
+
+/**
+ * Walk a fresh simulation from zero to `t`.
  *
  * Replayed rather than jumped to, because an integrating journey cannot be
  * jumped: natatorium advances `dist += speed * dt` and its speed depends on how
  * deep the water is where it already is, so the only way to know where t
- * seconds puts you is to walk it. The increment is derived by dividing t into a
- * whole number of steps rather than by stepping `dt` until it overshoots — that
- * way the final step is the same size as every other one, and t lands exactly.
+ * seconds puts you is to walk it. The steps are whole `dt`s with the remainder
+ * last, never `dt` stepped until it overshoots, so t lands exactly and the
+ * schedule does not depend on where it is going.
  *
- * Returns the number of steps taken, which is capped so `?t=1e9` cannot hang.
+ * With a cache the walk starts from the latest snapshot at or before `t` and
+ * leaves new ones behind on the way, so a backward seek replays at most
+ * `snapshotEvery` seconds from a snapshot. The result is the same bit for bit:
+ * a snapshot is a state on the schedule, nothing else.
+ *
+ * Returns the number of steps taken, capped so `?t=1e9` cannot hang.
  */
-export function seekSimulation (sim: Steppable | null, t: number, dt: number): number {
-  const steps = Math.min(Math.ceil(t / dt), CONFIG.transport.maxSeekSteps)
-  if (steps <= 0)
-    return 0
+export function seekSimulation (sim: Steppable | null, t: number, dt: number): number
+export function seekSimulation (sim: Snapshottable | null, t: number, dt: number, cache: SnapshotCache): number
+export function seekSimulation (sim: Steppable | null, t: number, dt: number, cache?: SnapshotCache): number {
+  const whole = Math.floor(t / dt + SLACK)
+  const steps = Math.min(whole, CONFIG.transport.maxSeekSteps)
+  const rest  = steps < whole ? 0 : t - steps * dt
+  const state = sim as Snapshottable | null
+  const memo  = sim && cache ? cache : null
 
-  const step = t / steps
-  let acc    = 0
-  for (let i = 0; i < steps; i++) {
-    acc += step
-    sim?.step(step, acc)
+  let i     = memo ? resume(memo, state!, steps, dt) : 0
+  let taken = 0
+  for (; ; i++) {
+    if (memo && i > 0 && i % memo.every === 0 && !memo.at.has(i))
+      keep(memo, i, state!.snapshot())
+    if (i >= steps)
+      break
+    sim?.step(dt, (i + 1) * dt)
+    taken++
   }
-  return steps
+
+  if (rest > SLACK * dt) {
+    sim?.step(rest, t)
+    taken++
+  }
+  return taken
+}
+
+/** Put `sim` at the latest snapshot at or before `steps` (on a cache for this `dt`); the step it is at, 0 if none. */
+function resume (cache: SnapshotCache, sim: Snapshottable, steps: number, dt: number): number {
+  if (cache.dt !== dt) {
+    cache.at.clear()
+    cache.dt    = dt
+    cache.every = Math.max(1, Math.round(CONFIG.transport.snapshotEvery / dt))
+  }
+
+  const from = nearest(cache, steps)
+  if (from > 0)
+    sim.restore(cache.at.get(from))
+  return from
 }

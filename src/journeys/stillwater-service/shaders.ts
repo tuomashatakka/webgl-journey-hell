@@ -1,12 +1,15 @@
 // GLSL ES 3.00 for the stillwater service: one shared chunk for the warp, the
 // fog, the light and the rooms, and a program per kind of thing drawn.
 
-import { MATERIAL_GLSL, SKY_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
+import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_MATERIAL, SHADE_AMBIENT, SHADE_BRDF, SKY_IRRADIANCE, SKY_RADIANCE, SKY_TEXEL } from '𑁦/delta/glsl'
+import { HASH12 } from '𑁦/glsl/hash'
 import { POST_ENCODE } from '𑁦/glsl/post'
 import { FLUME, SECTION } from './route'
 import { BREAKWATER } from './breakwater'
 import { ROOM_COUNT } from './rooms'
 import { KIND } from './stage'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 
 const kinds    = Object.entries(KIND).map(([ name, id ]) => `const int K_${name.toUpperCase()} = ${id};`)
@@ -22,13 +25,8 @@ const RADIUS = FLUME.radius.toFixed(4)
 const INNER  = (FLUME.radius + FLUME.shell * 0.5).toFixed(4)
 const PITCH  = FLUME.flange.toFixed(4)
 
-export const HEAD = /* glsl */`#version 300 es
-precision highp float;
-precision highp int;
-`
-
 /** The warp: everything but the metre round the rider comes apart. */
-export const WARP = /* glsl */`
+export const WARP = chunk('stillwater/WARP', /* glsl */`
 uniform mat4 uViewProjection;
 uniform vec3 uEye;
 uniform vec3 uForward;
@@ -53,11 +51,10 @@ vec3 warpWorld (vec3 p) {
   d.y += w * min(dist * dist, 4.0e6) * 0.0011;
   return uEye + d;
 }
-`
+`)
 
 /** Sky, haze, fog, rooms and light: everything a lit fragment needs. */
-export const LIGHT = /* glsl */`
-${POST_ENCODE}
+export const LIGHT = chunk('stillwater/LIGHT', /* glsl */`
 // 1 when the scene target is the encoded 8-bit fallback: what is written is encoded.
 uniform float uEncode;
 vec3 sceneOut (vec3 c) { return uEncode > 0.5 ? postEncode(c) : c; }
@@ -75,14 +72,6 @@ uniform vec4 uRoomMin[${ROOM_COUNT}];
 uniform vec4 uRoomMax[${ROOM_COUNT}];
 uniform vec4 uRoomGrid[${ROOM_COUNT}];
 uniform vec4 uRoomLamp[${ROOM_COUNT}];
-
-${SKY_GLSL}
-
-float hash12 (vec2 p) {
-  vec3 q = fract(vec3(p.xyx) * 0.1031);
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
 
 float noise2 (vec2 p) {
   vec2 i = floor(p);
@@ -234,17 +223,22 @@ void dissolve (vec3 p, float dist) {
   if (n < uDissolve * 1.55 - (1.0 - smoothstep(0.0, 70.0, dist)) * 0.55)
     discard;
 }
-`
+`, [ POST_ENCODE, HASH12, EQUIRECT_UV, SKY_TEXEL, SKY_RADIANCE, SKY_IRRADIANCE, SHADE_BRDF, SHADE_AMBIENT ])
 
-export const worldVert = /* glsl */`${HEAD}
-layout(location = 0) in vec3 aPosition;
+export const worldVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [
+    chunk('stillwater/worldVert:0', /* glsl */`layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec3 aNormal;
 uniform vec3 uOffset;
 out vec3 vWorld;
 out vec3 vNormal;
 out float vDist;
-${WARP}
-
+`),
+    WARP,
+    chunk('stillwater/worldVert:1', /* glsl */`
 void main () {
   vec3 p = aPosition + uOffset;
   vWorld = p;
@@ -252,13 +246,19 @@ void main () {
   vDist = length(p - uEye);
   gl_Position = uViewProjection * vec4(warpWorld(p), 1.0);
 }
-`
+`),
+  ],
+})
 
-export const worldFrag = /* glsl */`${HEAD}
-${MATERIAL_GLSL}
-${SURFACE_GLSL}
-${LIGHT}
-${kinds}
+export const worldFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    MATERIAL_GLSL,
+    SAMPLE_MATERIAL,
+    LIGHT,
+    chunk('stillwater/worldFrag', /* glsl */`${kinds}
 ${breakwater}
 uniform int uKind;
 uniform float uLayer;
@@ -411,10 +411,16 @@ void main () {
   color = fogged(color, p, vDist);
   fragColor = vec4(sceneOut(color), alpha);
 }
-`
+`),
+  ],
+})
 
-export const flumeVert = /* glsl */`${HEAD}
-layout(location = 0) in vec4 aSpine;
+export const flumeVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [
+    chunk('stillwater/flumeVert:0', /* glsl */`layout(location = 0) in vec4 aSpine;
 layout(location = 1) in vec4 aRight;
 layout(location = 2) in vec4 aUp;
 layout(location = 3) in vec4 aProfile;
@@ -422,8 +428,9 @@ out vec3 vWorld;
 out vec3 vNormal;
 out vec4 vRidge;
 out float vDist;
-${WARP}
-
+`),
+    WARP,
+    chunk('stillwater/flumeVert:1', /* glsl */`
 void main () {
   vec3 p = aSpine.xyz + aRight.xyz * aRight.w + aUp.xyz * aUp.w;
   vWorld = p;
@@ -432,13 +439,19 @@ void main () {
   vDist = length(p - uEye);
   gl_Position = uViewProjection * vec4(warpWorld(p), 1.0);
 }
-`
+`),
+  ],
+})
 
-export const flumeFrag = /* glsl */`${HEAD}
-${MATERIAL_GLSL}
-${SURFACE_GLSL}
-${LIGHT}
-${sections}
+export const flumeFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    MATERIAL_GLSL,
+    SAMPLE_MATERIAL,
+    LIGHT,
+    chunk('stillwater/flumeFrag', /* glsl */`${sections}
 
 const float S_FLANGE = 4.0;
 uniform int uPass;
@@ -592,13 +605,19 @@ void main () {
   vec3 c = lit(m, p, V, inner ? 0.75 : 1.0);
   fragColor = vec4(sceneOut(fogged(c, p, vDist)), alpha);
 }
-`
+`),
+  ],
+})
 
-export const skyFrag = /* glsl */`${HEAD}
-${MATERIAL_GLSL}
-${SURFACE_GLSL}
-${LIGHT}
-uniform mat4 uInverse;
+export const skyFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    MATERIAL_GLSL,
+    SAMPLE_MATERIAL,
+    LIGHT,
+    chunk('stillwater/skyFrag', /* glsl */`uniform mat4 uInverse;
 uniform vec2 uResolution;
 out vec4 fragColor;
 
@@ -614,4 +633,6 @@ void main () {
   color = mix(color, DEEP * 0.7 * lapGrade(), smoothstep(0.0, -0.6, uEye.y));
   fragColor = vec4(sceneOut(color), 1.0);
 }
-`
+`),
+  ],
+})

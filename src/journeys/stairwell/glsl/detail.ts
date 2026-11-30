@@ -1,3 +1,6 @@
+import { valueNoise2 } from '𑁦/glsl/noise'
+
+
 export const detailGlsl = `// --- surface detail --------------------------------------------------------------
 
 // Everything here is analytic and evaluated once per pixel, at the hit: the
@@ -6,17 +9,7 @@ export const detailGlsl = `// --- surface detail -------------------------------
 // pattern finer than a few pixels fades to its own average by the pixel's
 // footprint (fp, world metres), so the distance does not shimmer.
 
-float vnoise (vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  float a = hash12(i);
-  float b = hash12(i + vec2(1.0, 0.0));
-  float c = hash12(i + vec2(0.0, 1.0));
-  float d = hash12(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-
+${valueNoise2('hash12')}
 float fbm2 (vec2 p) { return vnoise(p) * 0.65 + vnoise(p * 2.7 + 5.3) * 0.35; }
 
 // A line every period, half-width w: 1 on the line. Beyond the footprint it

@@ -14,6 +14,12 @@ function createSim () {
     step (dt) {
       z += SPEED * dt
     },
+    snapshot () {
+      return { z }
+    },
+    restore (saved) {
+      z = saved.z
+    },
     marks () {
       const local = z % 50
       return { loop: Math.floor(z / 50), section: Math.floor(local / 10), sectionCount: 5, progress: local / 50 }

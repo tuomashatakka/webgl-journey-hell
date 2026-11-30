@@ -14,6 +14,8 @@ import { clamp, smoothstep } from '𑁦/math/scalar'
 import { scalar } from '𑁦/gl/uniforms'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import type { EffectSpec } from '𑁦/journey/render'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 
 /**
@@ -24,17 +26,21 @@ import type { EffectSpec } from '𑁦/journey/render'
 export const liminalLens: EffectSpec = {
   name:     'liminal lens',
   stage:    'scene',
-  fragment: /* glsl */`#version 300 es
-precision highp float;
-in vec2 vUv;
+  fragment: program({
+    dialect:   '300',
+    stage:     'fragment',
+    precision: 'highp',
+    chunks:    [
+      chunk('liminal/liminal lens:0', /* glsl */`in vec2 vUv;
 uniform sampler2D uScene;
 uniform float iTime;
 uniform float uPlayerZ;
 out vec4 fragColor;
 
-${HASH12}
-${INTERFERENCE}
-
+`),
+      HASH12,
+      INTERFERENCE,
+      chunk('liminal/liminal lens:1', /* glsl */`
 // Whether the walk is in sector 666 (and in its fall): mirrors getSegmentData in glsl/core.ts.
 void sector666 (float z, out bool is666, out bool isFall) {
   float lz = mod(z, 500.0);
@@ -93,16 +99,21 @@ void main () {
 
   fragColor = vec4(col, 1.0);
 }
-`,
+`),
+    ],
+  }),
 }
 
 /** Scanlines, the colour the rot drains toward, the pentagram of the fall, and the fades between laps. */
 export const liminalScreen: EffectSpec = {
   name:     'liminal screen',
   stage:    'display',
-  fragment: /* glsl */`#version 300 es
-precision highp float;
-in vec2 vUv;
+  fragment: program({
+    dialect:   '300',
+    stage:     'fragment',
+    precision: 'highp',
+    chunks:    [
+      chunk('liminal/liminal screen', /* glsl */`in vec2 vUv;
 uniform sampler2D uScene;
 uniform vec2 iResolution;
 uniform float iTime;
@@ -166,7 +177,9 @@ void main () {
   }
   fragColor = vec4(col * fade, 1.0);
 }
-`,
+`),
+    ],
+  }),
 }
 
 /**

@@ -12,6 +12,8 @@
 import type { EffectSpec } from '𑁦/journey/render'
 import { ROUTE_GLSL } from './glsl/route'
 import { SKYBRIDGES_BLAST_T, SKYBRIDGES_LOOP_Z, SKYBRIDGES_SPEED } from './kinematics'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 
 const f = (n: number) => n.toFixed(3)
@@ -19,9 +21,12 @@ const f = (n: number) => n.toFixed(3)
 export const skybridgesEnding: EffectSpec = {
   name:     'skybridges ending',
   stage:    'display',
-  fragment: `#version 300 es
-precision highp float;
-in vec2 vUv;
+  fragment: program({
+    dialect:   '300',
+    stage:     'fragment',
+    precision: 'highp',
+    chunks:    [
+      chunk('skybridges/skybridges ending', /* glsl */`in vec2 vUv;
 uniform sampler2D uScene;
 uniform vec2 iResolution;
 uniform float iTime;
@@ -92,5 +97,7 @@ void main () {
   col *= 1.0 - 0.25 * dot(uv, uv);
   fragColor = vec4(col, 1.0);
 }
-`,
+`),
+    ],
+  }),
 }

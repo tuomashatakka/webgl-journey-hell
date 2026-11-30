@@ -1,3 +1,4 @@
+import { flushTiny } from '𑁦/math/scalar'
 import { G, LANDING_Y, LIFT_TOP, MODE_FALL, MODE_OBLIVION, MODE_SETTLE } from './constants'
 import { DebrisBody, FoundryState } from './types'
 
@@ -482,11 +483,15 @@ export function stepCage (s: FoundryState, dt: number): number {
     b.pz += b.vz * dt
     impactSum += collideWithCage(b, s.y, s.cageV)
 
-    // Angular drag so the tumble settles once bodies come to rest.
+    // Angular drag so the tumble settles once bodies come to rest. What the
+    // drags leave of a sideways or spinning body decays without end, down into
+    // the subnormals, where every operation is slow: it is let go of at 1e-100.
     const angDamp = Math.exp(-dt * 0.55)
-    b.wx *= angDamp
-    b.wy *= angDamp
-    b.wz *= angDamp
+    b.wx          = flushTiny(b.wx * angDamp)
+    b.wy          = flushTiny(b.wy * angDamp)
+    b.wz          = flushTiny(b.wz * angDamp)
+    b.vx          = flushTiny(b.vx)
+    b.vz          = flushTiny(b.vz)
     integrateQuat(b, dt)
   }
 

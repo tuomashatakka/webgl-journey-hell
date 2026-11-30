@@ -72,7 +72,8 @@
 //   uUp      (world up in the track's frame, sky of the current room)
 
 import { HASH21 } from '𑁦/glsl/hash'
-import { es300 } from '𑁦/glsl/dialect'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 import { foundationGlsl } from './glsl/foundation'
 import { roomsGlsl } from './glsl/rooms'
 import { sceneGlsl } from './glsl/scene'
@@ -85,9 +86,19 @@ import { lightingGlsl } from './glsl/lighting'
 import { mainGlsl } from './glsl/main'
 
 
-const COMMON = foundationGlsl + roomsGlsl + sceneGlsl
-
-
-const SCENE = skyAndRoomsGlsl + concourseGlsl + stationGlsl + driftGlsl + surfacesGlsl + lightingGlsl + mainGlsl
-
-export const switchbackFrag = es300(COMMON + SCENE)
+export const switchbackFrag = program({
+  dialect: '300',
+  stage:   'fragment',
+  chunks:  [
+    chunk('switchback/foundation', foundationGlsl),
+    chunk('switchback/rooms', roomsGlsl),
+    chunk('switchback/scene', sceneGlsl),
+    chunk('switchback/skyAndRooms', skyAndRoomsGlsl),
+    chunk('switchback/concourse', concourseGlsl),
+    chunk('switchback/station', stationGlsl),
+    chunk('switchback/drift', driftGlsl),
+    chunk('switchback/surfaces', surfacesGlsl),
+    chunk('switchback/lighting', lightingGlsl),
+    chunk('switchback/main', mainGlsl),
+  ],
+})

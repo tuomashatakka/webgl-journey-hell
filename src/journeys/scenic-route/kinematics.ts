@@ -122,7 +122,21 @@ export const SCENIC_TIMELINE: TimelineSpec = {
   word:   'LAP',
 }
 
-export class ScenicRide implements JourneySimulation {
+const SCALARS = [
+  's', 'travelled', 'v', 'lap', 'lapF', 'time', 'sway', 'swayV', 'heave', 'heaveV', 'headRoll', 'fallW', 'rise', 'jawOpen', 'shake',
+  'lookYaw', 'steer', 'gear', 'rpmDisp', 'bank', 'curv', 'grade', 'floatW', 'floatH', 'floatYaw',
+] as const
+
+const ARRAYS = [ 'carPos', 'carFwd', 'carUp', 'carRight', 'camPos', 'camFwd', 'camUp' ] as const
+
+/** What the ride carries between steps: its integrals and springs, the gearbox, the pose the last step left, and the look it blended. */
+export interface ScenicSnapshot {
+  scalars: Record<(typeof SCALARS)[number], number>;
+  arrays:  Record<(typeof ARRAYS)[number], number[]>;
+  look:    LookParams;
+}
+
+export class ScenicRide implements JourneySimulation<ScenicSnapshot> {
   private readonly route: Route
 
   /** Arc length along the loop, metres. */
@@ -381,6 +395,25 @@ export class ScenicRide implements JourneySimulation {
     this.camUp[2]  = cuz
   }
 
+  snapshot (): ScenicSnapshot {
+    const scalars = {} as ScenicSnapshot['scalars']
+    const arrays  = {} as ScenicSnapshot['arrays']
+    for (const k of SCALARS)
+      scalars[k] = this[k]
+    for (const k of ARRAYS)
+      arrays[k] = [ ...this[k] ]
+    return { scalars, arrays, look: { ...this.look, fog: [ ...this.look.fog ] as LookParams['fog'] }}
+  }
+
+  restore (saved: ScenicSnapshot): void {
+    for (const k of SCALARS)
+      this[k] = saved.scalars[k]
+    for (const k of ARRAYS)
+      for (let i = 0; i < 3; i++)
+        this[k][i] = saved.arrays[k][i]
+    Object.assign(this.look, saved.look, { fog: [ ...saved.look.fog ]})
+  }
+
   step (dt: number, time: number): void {
     const h   = Math.min(dt, MAX_STEP)
     this.time = time
@@ -494,6 +527,6 @@ function rotate (
   out[2]   = vz * c + cz * sn + kz * d * (1 - c)
 }
 
-export function createScenicRouteSimulation (ending: EndingClock): JourneySimulation {
+export function createScenicRouteSimulation (ending: EndingClock): JourneySimulation<ScenicSnapshot> {
   return new ScenicRide(ending)
 }

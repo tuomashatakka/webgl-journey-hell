@@ -1,4 +1,6 @@
 import { brdfChunk, lightingChunk, noiseChunk, skyLookupChunk } from './chunks'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 // ---------------------------------------------------------------------------
 // the cockpit
@@ -8,9 +10,12 @@ import { brdfChunk, lightingChunk, noiseChunk, skyLookupChunk } from './chunks'
  * Car-space geometry into the world by the car's frame, with an optional
  * rotation about a pivot first (the wheel by steer, a needle by reading).
  */
-export const cockpitVert = /* glsl */`#version 300 es
-precision highp float;
-layout(location = 0) in vec3 aPos;
+export const cockpitVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/cockpitVert', /* glsl */`layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec2 aUv;
 uniform mat4  uViewProj;
@@ -39,15 +44,20 @@ void main () {
   vUv     = aUv;
   gl_Position = uViewProj * vec4(vWorld, 1.0);
 }
-`
+`),
+  ],
+})
 
 /**
  * The cabin's materials by tag, lit by the same sun and sky as the world and
  * written as scene light: the film (look.ts) exposes and tones it with the rest.
  */
-export const cockpitFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec3 vWorld;
+export const cockpitFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/cockpitFrag:0', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in vec2 vUv;
 in vec3 vLocal;
@@ -59,11 +69,12 @@ uniform mat4  uCarMat;
 uniform sampler2D uMirror;  // the world drawn once more, small, looking back
 uniform vec4  uMirrorRect;  // car-space: x0, y0, width, height of the glass
 out vec4 fragColor;
-${brdfChunk}
-${noiseChunk}
-${skyLookupChunk}
-${lightingChunk}
-void main () {
+`),
+    brdfChunk,
+    noiseChunk,
+    skyLookupChunk,
+    lightingChunk,
+    chunk('scenic/cockpitFrag:1', /* glsl */`void main () {
   vec3 p = vWorld;
   vec3 n = normalize(vNormal);
   if (dot(n, uCamPos - p) < 0.0) n = -n;
@@ -116,4 +127,6 @@ void main () {
   vec3 col = lightSurface(p, n, albedo, rough, metal, 0.6, 1.0) + emit;
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})

@@ -49,15 +49,22 @@
 // approach, the integral of 1/r² is (atan((d + b)/h) − atan(b/h))/h. It costs
 // two atans per lamp and gives every lamp its halo without a single texture.
 
-import { MATERIAL_GLSL, SKY_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
+import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_MATERIAL, SHADE_AMBIENT, SHADE_BRDF, SKY_IRRADIANCE, SKY_RADIANCE, SKY_TEXEL } from '𑁦/delta/glsl'
+import { chunk } from '𑁦/glsl/chunk'
 import { HASH11, HASH12 } from '𑁦/glsl/hash'
+import { valueNoise2 } from '𑁦/glsl/noise'
+import { program } from '𑁦/glsl/program'
 import { CARRIAGE_GLSL } from './carriage'
 import { FACADE_GLSL } from './facade'
-import { HEADER, MAX_HOLE, MAX_LAMPS, MAX_SCATTER } from './header'
+import { MAX_HOLE, MAX_LAMPS, MAX_SCATTER } from './header'
 
 // --- vertex ---------------------------------------------------------------------
 
-export const loopLineVert = HEADER + /* glsl */`
+export const loopLineVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [ chunk('loopLine/surface.vert', /* glsl */`
 layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec2 aUv;
@@ -171,15 +178,18 @@ void main () {
   vInst   = vec4(iD.z, iD.w, amount, s);
   gl_Position = uViewProj * vec4(world, 1.0);
 }
-`
+`) ],
+})
 
 // --- shared fragment code ----------------------------------------------------------
 
-const FRAG_COMMON = /* glsl */`
-${MATERIAL_GLSL}
-${SURFACE_GLSL}
-${SKY_GLSL}
+/** The Δ code every fragment program of the bay shades with. */
+const DELTA = [
+  MATERIAL_GLSL, SAMPLE_MATERIAL, SHADE_BRDF, SHADE_AMBIENT, EQUIRECT_UV, SKY_TEXEL, SKY_RADIANCE, SKY_IRRADIANCE,
+]
 
+/** What the vertex stage hands a surface fragment. */
+const SURFACE_IN = chunk('loopLine/surface.in', /* glsl */`
 in vec3 vWorld;
 in vec3 vNormal;
 in vec2 vUv;
@@ -190,7 +200,12 @@ in vec4 vAmb;
 in vec3 vCamL;
 in vec3 vSize;
 in vec4 vInst;
+`)
 
+/** What it hands the sky. */
+const SKY_IN = chunk('loopLine/sky.in', 'in vec3 vDir;\n')
+
+const FRAG_COMMON = chunk('loopLine/common', /* glsl */`
 uniform vec3  uCamPos;
 uniform vec4  uCamFog;     // the camera's medium: rgb, density
 uniform vec4  uDecay;
@@ -279,11 +294,15 @@ float lampFalloff (float d, float range) {
   float w = clamp(1.0 - pow(d / range, 4.0), 0.0, 1.0);
   return w * w / (d * d + 1.0);
 }
-`
+`)
 
 // --- sky ---------------------------------------------------------------------------
 
-export const skyVert = HEADER + /* glsl */`
+export const skyVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [ chunk('loopLine/sky.vert', /* glsl */`
 layout(location = 0) in vec2 aPos;
 uniform mat4 uInvViewProj;
 uniform vec3 uCamPos;
@@ -295,9 +314,14 @@ void main () {
   // the LEQUAL test only where nothing was drawn (the depth is cleared to 1).
   gl_Position = vec4(aPos, 1.0, 1.0);
 }
-`
+`) ],
+})
 
-export const skyFrag = HEADER + FRAG_COMMON.replace(/in vec3 vWorld;[\s\S]*?in vec4 vInst;/, 'in vec3 vDir;') + /* glsl */`
+export const skyFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [ ...DELTA, SKY_IN, FRAG_COMMON, chunk('loopLine/sky.frag', /* glsl */`
 uniform float uSkyFog;      // effective distance the sky sits behind the air
 
 void main () {
@@ -310,11 +334,21 @@ void main () {
     col = col / (1.0 + col);
   fragColor = vec4(col, 1.0);
 }
-`
+`) ],
+})
 
-export const loopLineFrag = (variant: 'surface' | 'headwall' | 'water'): string => HEADER +
-  (variant === 'headwall' ? '#define HEADWALL\n' : '') +
-  (variant === 'water' ? '#define WATER\n' : '') + FRAG_COMMON + /* glsl */`
+const VARIANT_DEFINES = {
+  surface:  [],
+  headwall: [[ 'HEADWALL' ]],
+  water:    [[ 'WATER' ]],
+} as const
+
+export const loopLineFrag = (variant: 'surface' | 'headwall' | 'water'): string => program({
+  dialect:   '300',
+  stage:     'fragment',
+  defines:   VARIANT_DEFINES[variant],
+  precision: 'highp',
+  chunks:    [ ...DELTA, SURFACE_IN, FRAG_COMMON, chunk('loopLine/surface.frag', /* glsl */`
 
 uniform vec4 uSurf;        // layer, mode, roughness, metalness
 uniform vec3 uTint;
@@ -368,14 +402,7 @@ vec3 paletteColour (float k) {
 }
 
 // Smooth value noise, for the weather on a wall.
-float stainNoise (vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x),
-             mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
+${valueNoise2('hash12')}
 ${CARRIAGE_GLSL}
 
 ${FACADE_GLSL}
@@ -523,7 +550,7 @@ void main () {
     float px = max(fwidth(vLocal.z), fwidth(vLocal.y));
     float aa = max(px, 1e-3);
     float lit = step(0.35, tint) * (1.0 - step(tint, uRupture.y));
-    float grime = stainNoise(vec2(vLocal.z * 1.7, vLocal.y * 0.35) + seed * 40.0);
+    float grime = vnoise(vec2(vLocal.z * 1.7, vLocal.y * 0.35) + seed * 40.0);
     if (an.x > 0.55) {
       float side = sign(vLocal.x);
       vec2 p = vec2(vLocal.z, vLocal.y);
@@ -615,15 +642,15 @@ void main () {
     float px = max(fwidth(uvm.x), fwidth(uvm.y));
     float far = smoothstep(0.08, 0.5, px);
     float y = uvm.y;
-    float runLen = 2.5 + 6.5 * stainNoise(vec2(uvm.x * 0.6, 7.3));
-    float streak = smoothstep(0.42, 0.78, stainNoise(vec2(uvm.x * 2.6, y * 0.12)));
+    float runLen = 2.5 + 6.5 * vnoise(vec2(uvm.x * 0.6, 7.3));
+    float streak = smoothstep(0.42, 0.78, vnoise(vec2(uvm.x * 2.6, y * 0.12)));
     streak = mix(streak, 0.3, far) * smoothstep(10.1 - runLen, 10.0, y);
     float d = mod(uvm.x, 6.5) - 3.25;
     float fan = 0.06 + (2.2 - y) * 0.11;
     float weep = (1.0 - smoothstep(fan * 0.5, fan, abs(d))) * step(y, 2.17) *
-      smoothstep(0.3, 1.2, y) * (0.55 + 0.45 * stainNoise(vec2(uvm.x * 9.0, y * 3.0)));
-    float foot = 1.0 - smoothstep(0.2, 1.1 + 0.9 * stainNoise(vec2(uvm.x * 0.8, 2.0)), y);
-    float lime = smoothstep(0.7, 0.88, stainNoise(vec2(uvm.x * 0.9, y * 0.7) + 11.0)) *
+      smoothstep(0.3, 1.2, y) * (0.55 + 0.45 * vnoise(vec2(uvm.x * 9.0, y * 3.0)));
+    float foot = 1.0 - smoothstep(0.2, 1.1 + 0.9 * vnoise(vec2(uvm.x * 0.8, 2.0)), y);
+    float lime = smoothstep(0.7, 0.88, vnoise(vec2(uvm.x * 0.9, y * 0.7) + 11.0)) *
       smoothstep(1.5, 3.0, y) * (1.0 - streak);
     s.albedo *= mix(vec3(1.0), vec3(0.42, 0.42, 0.4), streak * 0.75);
     s.albedo = mix(s.albedo, vec3(0.32, 0.31, 0.27), lime * 0.3);
@@ -738,4 +765,5 @@ void main () {
   fragColor = vec4(col, 1.0);
 #endif
 }
-`
+`) ],
+})

@@ -1,9 +1,12 @@
-import { brdfChunk, deltaChunk, lightingChunk, noiseChunk, shadowChunk, skyLookupChunk } from './chunks'
+import { brdfChunk, lightingChunk, noiseChunk, shadowChunk, skyLookupChunk } from './chunks'
 import { CHAMBER } from '../maw'
 import { PANEL } from '../rail'
+import { MATERIAL_GLSL, SAMPLE_TRIPLANAR } from '𑁦/delta/glsl'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 /** Skin, flesh, teeth and the lights the fish carries, shared by every part of it. */
-const mawMaterialChunk = /* glsl */`
+const mawMaterialChunk = chunk('scenic/mawMaterialChunk', /* glsl */`
 // Cellular plates: distance to the nearest of a jittered grid of centres, and
 // to the second nearest, so the edges between plates can be cut in as seams.
 vec2 plates (vec2 q) {
@@ -68,27 +71,31 @@ float photophores3 (vec3 p, float time) {
   float wave = 0.5 + 0.5 * sin(dot(cell, vec3(0.7, 0.4, 0.5)) + time * 4.0);
   return spot * (0.25 + 0.75 * wave * wave);
 }
-`
+`)
 
 /**
  * The head: the sweep layout, front faces skin, back faces the mouth. Eyes by
  * arc length and profile angle, lit from inside.
  */
-export const mawFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec3 vWorld;
+export const mawFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/mawFrag:0', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in vec4 vAux;
 in float vSection;
 uniform float uMouthS;
 out vec4 fragColor;
-${brdfChunk}
-${noiseChunk}
-${skyLookupChunk}
-${shadowChunk}
-${lightingChunk}
-${mawMaterialChunk}
-void main () {
+`),
+    brdfChunk,
+    noiseChunk,
+    skyLookupChunk,
+    shadowChunk,
+    lightingChunk,
+    mawMaterialChunk,
+    chunk('scenic/mawFrag:1', /* glsl */`void main () {
   vec3 p = vWorld;
   vec3 n = normalize(vNormal);
   float t = vAux.x - uMouthS;
@@ -149,29 +156,35 @@ void main () {
   col = applyFog(col, p);
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})
 
 /**
  * The tube: flesh for the first stretch past the mouth, rock after, the two
  * traded by a noisy threshold so the change is ragged, not a seam. Ribs in the
  * flesh, relief in the rock, a wet band at the waterline.
  */
-export const tubeFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec3 vWorld;
+export const tubeFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/tubeFrag:0', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in vec4 vAux;
 in float vSection;
 uniform float uMouthS;
 uniform vec2  uFleshRock;   // flesh end, rock start (metres past the mouth)
 out vec4 fragColor;
-${brdfChunk}
-${noiseChunk}
-${skyLookupChunk}
-${shadowChunk}
-${lightingChunk}
-${mawMaterialChunk}
-void main () {
+`),
+    brdfChunk,
+    noiseChunk,
+    skyLookupChunk,
+    shadowChunk,
+    lightingChunk,
+    mawMaterialChunk,
+    chunk('scenic/tubeFrag:1', /* glsl */`void main () {
   vec3 p = vWorld;
   vec3 n = normalize(vNormal);
   if (dot(n, uCamPos - p) < 0.0) n = -n;
@@ -261,23 +274,29 @@ void main () {
   col = applyFog(col, p);
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})
 
 /** The water in the tube: dark, flowing, mirroring the headlamps and the walls' glow by fog colour. */
-export const waterFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec3 vWorld;
+export const waterFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/waterFrag:0', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in vec4 vAux;
 in float vSection;
 uniform float uFallsS;     // arc length of the waterfall
 out vec4 fragColor;
-${brdfChunk}
-${noiseChunk}
-${skyLookupChunk}
-${shadowChunk}
-${lightingChunk}
-void main () {
+`),
+    brdfChunk,
+    noiseChunk,
+    skyLookupChunk,
+    shadowChunk,
+    lightingChunk,
+    chunk('scenic/waterFrag:1', /* glsl */`void main () {
   vec3 p = vWorld;
   vec3 n0 = normalize(vNormal);
   if (n0.y < 0.0) n0 = -n0;
@@ -316,12 +335,17 @@ void main () {
   col = applyFog(col, p);
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})
 
 /** A jaw shell rotates about its hinge by the lap's jaw angle. */
-export const jawVert = /* glsl */`#version 300 es
-precision highp float;
-layout(location = 0) in vec3 aPos;
+export const jawVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/jawVert', /* glsl */`layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec2 aUv;
 uniform mat4  uViewProj;
@@ -350,22 +374,28 @@ void main () {
   vUv = aUv;
   gl_Position = uViewProj * vec4(p, 1.0);
 }
-`
+`),
+  ],
+})
 
 /** Jaw shells and teeth: uv.x tags a tooth; facing tells skin from flesh. */
-export const jawFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec3 vWorld;
+export const jawFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/jawFrag:0', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in vec2 vUv;
 out vec4 fragColor;
-${brdfChunk}
-${noiseChunk}
-${skyLookupChunk}
-${shadowChunk}
-${lightingChunk}
-${mawMaterialChunk}
-void main () {
+`),
+    brdfChunk,
+    noiseChunk,
+    skyLookupChunk,
+    shadowChunk,
+    lightingChunk,
+    mawMaterialChunk,
+    chunk('scenic/jawFrag:1', /* glsl */`void main () {
   vec3 p = vWorld;
   vec3 n = normalize(vNormal);
   if (!gl_FrontFacing) n = -n;
@@ -411,27 +441,33 @@ void main () {
   col = applyFog(col, p);
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})
 
 /**
  * The coast guardrail (rail.ts): a galvanised W-beam on posts, wrapped round
  * the end of the road and torn open across it, rolled by the same LUT as the
  * road. Weathered zinc is a dull grey, not a mirror: half metal, rough.
  */
-export const railFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec3 vWorld;
+export const railFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/railFrag:0', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in vec4 vAux;
 in float vSection;
 uniform vec4 uRide;        // (speed, lapF, bank, section)
 out vec4 fragColor;
-${brdfChunk}
-${noiseChunk}
-${skyLookupChunk}
-${shadowChunk}
-${lightingChunk}
-void main () {
+`),
+    brdfChunk,
+    noiseChunk,
+    skyLookupChunk,
+    shadowChunk,
+    lightingChunk,
+    chunk('scenic/railFrag:1', /* glsl */`void main () {
   float s = vAux.x;
   float u = vAux.z;
   // The swept beam's distance along its W, or the part: 2 a post, 3 a
@@ -492,25 +528,32 @@ void main () {
   col = applyFog(col, vWorld);
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})
 
 /** The running surface: asphalt with lane paint, gravel shoulders, wear by lap. */
-export const roadFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec3 vWorld;
+export const roadFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/roadFrag:0', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in vec4 vAux;
 in float vSection;
 uniform vec4 uRide;        // (speed, lapF, bank, section)
 uniform float uRoadHalf;   // camera's section half width — only for the paint's edge fade
 out vec4 fragColor;
-${brdfChunk}
-${noiseChunk}
-${skyLookupChunk}
-${shadowChunk}
-${lightingChunk}
-${deltaChunk}
-void main () {
+`),
+    brdfChunk,
+    noiseChunk,
+    skyLookupChunk,
+    shadowChunk,
+    lightingChunk,
+    MATERIAL_GLSL,
+    SAMPLE_TRIPLANAR,
+    chunk('scenic/roadFrag:1', /* glsl */`void main () {
   float s = vAux.x;
   float r = vAux.y;
   vec3 n = normalize(vNormal);
@@ -575,16 +618,21 @@ void main () {
   col = applyFog(col, vWorld);
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})
 
 /**
  * Slime between the jaws: each strand's two anchors are carried by their own
  * jaw's rotation, and the strand hangs between them in a sagging curve that
  * thins as it stretches and sways on its own. A ribbon turned to the camera.
  */
-export const strandVert = /* glsl */`#version 300 es
-precision highp float;
-layout(location = 0) in vec3 aPos;      // anchor on the upper jaw
+export const strandVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/strandVert', /* glsl */`layout(location = 0) in vec3 aPos;      // anchor on the upper jaw
 layout(location = 1) in vec3 aNormal;   // anchor on the lower jaw
 layout(location = 2) in vec2 aUv;       // along, side * width
 uniform mat4  uViewProj;
@@ -623,7 +671,9 @@ void main () {
   vUv = vec2(5.0 + t, aUv.y);
   gl_Position = uViewProj * vec4(p, 1.0);
 }
-`
+`),
+  ],
+})
 
 /**
  * The waterfall: a curtain poured from the vault, strands streaming down at
@@ -631,19 +681,23 @@ void main () {
  * ropes lower down, white where the lamps catch it. Holes are discards, so it
  * is a curtain of water and not a sheet of glass.
  */
-export const fallsFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec3 vWorld;
+export const fallsFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/fallsFrag:0', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in vec2 vUv;
 in float vCarve;
 out vec4 fragColor;
-${brdfChunk}
-${noiseChunk}
-${skyLookupChunk}
-${shadowChunk}
-${lightingChunk}
-void main () {
+`),
+    brdfChunk,
+    noiseChunk,
+    skyLookupChunk,
+    shadowChunk,
+    lightingChunk,
+    chunk('scenic/fallsFrag:1', /* glsl */`void main () {
   vec3 p = vWorld;
   float x = vUv.x;
   float u = vUv.y;
@@ -662,4 +716,6 @@ void main () {
   col = applyFog(col, p);
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})

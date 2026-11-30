@@ -11,11 +11,18 @@ import { DRAG, G, ROLL_RES, TYPE_FALL, V_MAX, V_MIN } from './kinematics/constan
 /** Eye height above the rail head, sitting in the cart. */
 const EYE = 1.15
 
+/** Arc length, speed and the head's roll: the state is a function of the three. */
+export interface SwitchbackSnapshot {
+  s:    number;
+  v:    number;
+  roll: number;
+}
+
 /**
  * One simulation instance per mount. Stepped on the shared frame-capped loop,
  * read immediately after, so the frame renders the state this step produced.
  */
-export function createSwitchbackSimulation (): JourneySimulation {
+export function createSwitchbackSimulation (): JourneySimulation<SwitchbackSnapshot> {
   let s    = 0
   let v    = 9
   let roll = 0
@@ -140,6 +147,17 @@ export function createSwitchbackSimulation (): JourneySimulation {
       set4(uUp, state.up[0], state.up[1], state.up[2], state.slots[1].sky)
 
       return out
+    },
+
+    snapshot () {
+      return { s, v, roll }
+    },
+
+    restore (saved) {
+      s     = saved.s
+      v     = saved.v
+      roll  = saved.roll
+      state = getSwitchbackState(s, v, roll)
     },
 
     detail () {

@@ -53,6 +53,8 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 
 * **Journeys are integrators, not timelines.** A time cannot be jumped to, only replayed (`seekSimulation`). Forward seeks step the live simulation; backward seeks replay from a recorded log. Anything keyed to wall-clock time breaks `?t=`: signal loss counts simulation seconds on the run's one ending clock (`JourneyMarks.signalAge`, `𑁦/journey/ending`).
 * **The simulation's `step` must be deterministic**: no `Math.random`, no `Date.now`. Use `𑁦/math/rng`.
+* **A simulation's `snapshot()` is everything `step` carries**, nothing derived: the transport restores it in place of the walk from zero, so a field left out is a seek that differs from `?t=` (the contract test compares them bit for bit). The seek schedule is whole steps of `CONFIG.transport.seekDt` then one remainder; a snapshot is a state on it.
+* **Decaying state goes subnormal.** A spring or drag left to run down passes 1e-308 and stays there, and every operation on a subnormal costs ten times a normal one (foundry's step grew 4x over the first hour). Pass it through `flushTiny` (`𑁦/math/scalar`).
 * **The CRT caption is composited in GL**, not DOM, or it would sit flat and square on a curved, torn picture.
 * **Pan follows the pointer**: `use-journey-runtime` inverts nothing, and the shaders all look toward `uPointer`, so pointer right turns the view right.
 * **Resize is applied just before the next draw**, because resizing clears the canvas and a cleared canvas between a frame and its paint is a flash.

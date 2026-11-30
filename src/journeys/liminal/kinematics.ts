@@ -41,6 +41,11 @@ interface KinematicState {
   fallAmt:   number; // 0..1 continuous fall pitch amount
 }
 
+/** The distance walked: everything else is a function of it. */
+export interface LiminalSnapshot {
+  z: number;
+}
+
 // ---- Sector 666 keyframe tables (identical literals to GLSL fsScene) ----
 
 // Number of setpiece slots present for a given loop.
@@ -326,7 +331,7 @@ function smoothIteration (z: number): number {
 }
 
 /** The ride as the shell drives every journey: uniforms, position, and what the heading says of the abyss. */
-export function createLiminalSimulation (): JourneySimulation {
+export function createLiminalSimulation (): JourneySimulation<LiminalSnapshot> {
   let z     = 0
   const out = LIMINAL_UNIFORMS.create()
   return {
@@ -338,6 +343,12 @@ export function createLiminalSimulation (): JourneySimulation {
       out.uPlayerZ   = z
       out.uIteration = smoothIteration(z)
       return out
+    },
+
+    snapshot: () => ({ z }),
+
+    restore: saved => {
+      z = saved.z
     },
 
     /** Distance walked, laps unwrapped. */
