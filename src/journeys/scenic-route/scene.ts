@@ -55,7 +55,7 @@ import { createCockpitRig } from './scene/rig'
 import { createTargets, sizeShadowMap } from './scene/textures'
 import { buildWorld } from './scene/world'
 import type { Drawable } from './scene/shared'
-import { MIRROR_W, MIRROR_H } from './scene/shared'
+import { MIRROR_W, MIRROR_H, mirrorDue } from './scene/shared'
 
 /** Beyond this the fog has closed and a terrain chunk contributes nothing. */
 const CULL_DIST = 1700
@@ -100,6 +100,9 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext): SceneRender
 
   // Sized by the frame's tier on the first draw, and again if the tier changes.
   let shadowSize = 0
+
+  // Live frames counted for the rear view's cadence (scene/shared mirrorDue).
+  let mirrorTick = 0
 
   const { roadMesh, cutMesh, chunks, farMesh, seaMesh, patchMesh, maw, mouthDir, headMesh, jaws, rings, lureMesh, strandMesh, falls, fallsMesh, tube, tubeFront, tubeBack, waterMesh, props, city, towerMesh, railMesh } = buildWorld(gl, route)
 
@@ -191,7 +194,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext): SceneRender
     ready:    () => materials.ready,
     progress: () => materials.ready ? 1 : 0,
 
-    draw ({ time, pointer, heavy, custom, quality }: FrameUniforms, out: SceneTarget) {
+    draw ({ time, pointer, heavy, custom, quality, pinned }: FrameUniforms, out: SceneTarget) {
       if (shadowSize !== quality.shadowMap) {
         shadowSize = quality.shadowMap
         sizeShadowMap(gl, shadowTex, shadowSize)
@@ -512,26 +515,30 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext): SceneRender
 
       // --- 2b. the rear view ---
       // Looking back along the car, wide, into the mirror's texture.
-      mirror.bind()
-      gl.enable(gl.DEPTH_TEST)
-      gl.depthFunc(gl.LEQUAL)
-      gl.depthMask(true)
-      gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1)
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-      perspective(mirrorProj, 80 * Math.PI / 180, MIRROR_W / MIRROR_H, 0.3, 4000)
-      mEye[0]    = camPos[0]
-      mEye[1]    = camPos[1]
-      mEye[2]    = camPos[2]
-      mTarget[0] = camPos[0] - carFwd[0]
-      mTarget[1] = camPos[1] - carFwd[1] + 0.05
-      mTarget[2] = camPos[2] - carFwd[2]
-      mUp[0]     = carUp[0]
-      mUp[1]     = carUp[1]
-      mUp[2]     = carUp[2]
-      lookAt(mirrorView, mEye, mTarget, mUp)
-      multiply(mirrorVP, mirrorProj, mirrorView)
-      invert(mirrorInvVP, mirrorVP)
-      drawWorld(mirrorVP, camPos, [ -carFwd[0], -carFwd[1], -carFwd[2] ], mirrorInvVP)
+      // On a tier that cuts it, the rear view is drawn on every third live frame
+      // and the last picture kept between; a pinned frame always draws it.
+      if (mirrorDue(mirrorTick++, quality.mirrorEvery, pinned)) {
+        mirror.bind()
+        gl.enable(gl.DEPTH_TEST)
+        gl.depthFunc(gl.LEQUAL)
+        gl.depthMask(true)
+        gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1)
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+        perspective(mirrorProj, 80 * Math.PI / 180, MIRROR_W / MIRROR_H, 0.3, 4000)
+        mEye[0]    = camPos[0]
+        mEye[1]    = camPos[1]
+        mEye[2]    = camPos[2]
+        mTarget[0] = camPos[0] - carFwd[0]
+        mTarget[1] = camPos[1] - carFwd[1] + 0.05
+        mTarget[2] = camPos[2] - carFwd[2]
+        mUp[0]     = carUp[0]
+        mUp[1]     = carUp[1]
+        mUp[2]     = carUp[2]
+        lookAt(mirrorView, mEye, mTarget, mUp)
+        multiply(mirrorVP, mirrorProj, mirrorView)
+        invert(mirrorInvVP, mirrorVP)
+        drawWorld(mirrorVP, camPos, [ -carFwd[0], -carFwd[1], -carFwd[2] ], mirrorInvVP)
+      }
 
       // --- 3. the world ---
       out.bind()

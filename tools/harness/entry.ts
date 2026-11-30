@@ -113,7 +113,7 @@ function checkPreviews (): void {
       errors.push(`preview ${j.slug} failed to compile`)
       continue
     }
-    quad.draw({ time: 1.5, pointer: { x: 0, y: 0 }, heavy: 1, lod: 1, quality: qualityForTier(2) }, {
+    quad.draw({ time: 1.5, pointer: { x: 0, y: 0 }, heavy: 1, lod: 1, quality: qualityForTier(2), pinned: true }, {
       width:   64,
       height:  64,
       hdr:     false,
@@ -184,6 +184,7 @@ function frameInputs (d: DebugParams): Omit<FrameUniforms, 'time' | 'custom'> {
     lod:     d.lod ?? 1,
     pointer: d.pointer ? { x: d.pointer[0], y: d.pointer[1] } : { x: 0, y: 0 },
     quality: qualityForTier(d.tier ?? 2),
+    pinned:  true,
   }
 }
 

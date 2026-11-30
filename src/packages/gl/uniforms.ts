@@ -36,6 +36,9 @@ export interface QualityHints {
 
   /** Parallax occlusion steps on the close surfaces (loop-line); a phone draws them flat. */
   parallax: boolean;
+
+  /** Scenic-route's rear view is drawn every this many live frames (1: every frame). Pinned frames always draw it. */
+  mirrorEvery: number;
 }
 
 /**
@@ -59,6 +62,12 @@ export interface FrameUniforms {
 
   /** Simulation-driven uniforms; see CustomUniforms for the size dispatch. */
   custom?: CustomUniforms;
+
+  /**
+   * The time is held (`?t=`, the harness and every tool): a renderer that
+   * reuses work across live frames (scenic-route's mirror) draws it in full.
+   */
+  pinned: boolean;
 
   /**
    * What the device can afford this frame (lib/quality). A frozen `?t=` frame

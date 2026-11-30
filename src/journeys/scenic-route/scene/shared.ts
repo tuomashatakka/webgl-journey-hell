@@ -15,10 +15,20 @@ export const PORTAL_LIFT = 30
 export const MIRROR_W = 320
 export const MIRROR_H = 96
 
+
 export interface Drawable {
   mesh:   Mesh;
   cx:     number;
   cy:     number;
   cz:     number;
   radius: number;
+}
+
+/**
+ * Whether the rear view is drawn this frame. A tier that cuts it (`every` > 1)
+ * draws it on every `every`th frame and keeps the last picture in between; a
+ * pinned frame (`?t=`, the harness and every tool) always draws it in full.
+ */
+export function mirrorDue (tick: number, every: number, pinned: boolean): boolean {
+  return pinned || every <= 1 || tick % every === 0
 }
