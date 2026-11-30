@@ -1,4 +1,4 @@
-import { normalTetra, occlusion, softShadow } from '𑁦/glsl/march'
+import { normalLoop, normalTetra, occlusion, softShadow } from '𑁦/glsl/march'
 
 
 export const sceneGlsl = `  // ---- the scene -----------------------------------------------------------
@@ -131,10 +131,16 @@ export const sceneGlsl = `  // ---- the scene ----------------------------------
 
   // Scaled with distance: a fixed epsilon is noise up close and inside the
   // surface far away, and this journey spans ninety metres in one frame.
-  ${normalTetra({ map: 'mapTrack', p: 'q', eps: '0.0015 * (1.0 + t * 0.05)', unitWeights: true })}
+  // The light build takes the same four taps in a loop, which is one copy of
+  // the map where four unrolled are four (the same sum, in the same order).
+  #ifdef LITE
+  ${normalLoop({ name: 'calcNormal', map: 'mapTrack', p: 'q', eps: '0.0015 * (1.0 + t * 0.05)', indent: 4 })}
+  #else
+  ${normalTetra({ map: 'mapTrack', p: 'q', eps: '0.0015 * (1.0 + t * 0.05)', unitWeights: true, indent: 4 })}
+  #endif
 
-  ${occlusion({ map: 'mapTrack', p: 'q', taps: 5, first: '0.02', spacing: '0.13', falloff: '0.62', gain: '2.2' })}
+  ${occlusion({ map: 'mapTrack', p: 'q', taps: 'AO_TAPS', first: '0.02', spacing: 'AO_SPACING', falloff: '0.62', gain: 'AO_GAIN' })}
 
   /** Soft shadow toward a light, in track space. */
-  ${softShadow({ name: 'shadowTo', map: 'mapTrack', params: 'vec3 q, vec3 l, float maxd', ro: 'q', rd: 'l', t0: '0.08', steps: 14, k: '11.0', hmin: '0.09', hmax: '1.6', before: 't > maxd', hard: 'h < 0.003' })}
+  ${softShadow({ name: 'shadowTo', map: 'mapTrack', params: 'vec3 q, vec3 l, float maxd', ro: 'q', rd: 'l', t0: '0.08', steps: 'SHADOW_STEPS', k: '11.0', hmin: '0.09', hmax: 'SHADOW_HMAX', before: 't > maxd', hard: 'h < 0.003' })}
 `

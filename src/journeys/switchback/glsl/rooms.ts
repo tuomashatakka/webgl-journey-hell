@@ -125,13 +125,8 @@ export const roomsGlsl = `  // ---- rooms --------------------------------------
   float roomAir(vec3 q, vec4 A, vec4 B) {
     float slab = roomSlab(q, A);
 
-    // A room the point is more than a metre outside the slab of can only be
-    // handed back as a bound: its air is at least the slab. That is exact where
-    // it matters, because the union only reads a room's air where it is the
-    // smallest, and with a metre of rock between the point and this room some
-    // other room is smaller, or the point is in solid and has already hit.
-    // Three rooms are resident and a point is in one of them (two in an
-    // overlap), so this frees two profiles in three; roomProps does the same.
+    // A metre outside a room's slab only its bound is handed back: the union reads
+    // a room's air where it is smallest, and there another is (or it is solid).
     if (slab > 1.0) return slab;
 
     vec3 w = A.z > T_FALL - 0.5 ? fallWarp(q) : q;

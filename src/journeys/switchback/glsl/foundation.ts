@@ -82,6 +82,39 @@ ${SWITCHBACK_UNIFORMS.glsl}
    */
   const float VOL_STEP = 2.6;
 
+  // The budgets, which the light build (LITE: a phone, or wherever the full one
+  // will not link) takes down: a shorter march, three occlusion taps, the
+  // battens' shadow in six steps (its only one), and each volumetric in half
+  // the samples at twice the spacing, so it reaches as far with the weights of
+  // the same sum. The full build's numbers are the ones this file always had.
+  #ifdef LITE
+  #define MARCH_STEPS  72
+  #define AO_TAPS      3
+  #define AO_SPACING   0.20
+  #define AO_GAIN      2.9
+  #define SHADOW_STEPS 6
+  #define SHADOW_HMAX  2.6
+  #define GLOW_STEPS   8
+  #define GLOW_DT      (VOL_STEP * 2.0)
+  #define SHAFT_STEPS  5
+  #define SHAFT_DT     (VOL_STEP * 4.0)
+  #define NAVE_STEPS   13
+  #define NAVE_STRIDE  2.0
+  #else
+  #define MARCH_STEPS  110
+  #define AO_TAPS      5
+  #define AO_SPACING   0.13
+  #define AO_GAIN      2.2
+  #define SHADOW_STEPS 14
+  #define SHADOW_HMAX  1.6
+  #define GLOW_STEPS   16
+  #define GLOW_DT      VOL_STEP
+  #define SHAFT_STEPS  10
+  #define SHAFT_DT     (VOL_STEP * 2.0)
+  #define NAVE_STEPS   26
+  #define NAVE_STRIDE  1.0
+  #endif
+
   /** Everything one room knows about itself. Resolved from a depth by roomAt. */
   struct Room {
     float type;

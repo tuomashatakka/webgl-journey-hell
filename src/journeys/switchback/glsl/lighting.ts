@@ -83,7 +83,13 @@ export const lightingGlsl = `  // ---- lights ----------------------------------
       // The sun's shadow is the one term here worth switching off. uHeavy is a
       // uniform, so the branch is coherent across the whole draw and the fourteen
       // map evaluations behind it are genuinely skipped rather than masked.
+      // The light build has no sun shadow at all: the copy of the map behind it
+      // is what it leaves out (the battens' shadow, above, is the one it keeps).
+      #ifdef LITE
+      float sh = 1.0;
+      #else
       float sh = uHeavy > 0.5 ? mix(1.0, shadowTo(q, sl, reach), 0.85) : 1.0;
+      #endif
       col += sunCol * max(dot(n, sl), 0.0) * gain * sh * 3.4;
     }
 
@@ -109,7 +115,11 @@ export const lightingGlsl = `  // ---- lights ----------------------------------
         // The ray runs the length of its own embrasure, a metre from the stone
         // all the way, so the usual penumbra would call the whole beam shade.
         // Only the first quarter of it is kept: things in the beam, not beside it.
+        #ifdef LITE
+        float sh = 1.0;
+        #else
         float sh = uHeavy > 0.5 ? smoothstep(0.0, 0.25, shadowTo(q, -NAVE_SUN, min(back, 16.0))) : 1.0;
+        #endif
         col += naveSunTint() * max(dot(n, -NAVE_SUN), 0.0) * beam * sh * 5.2;
       }
 
@@ -128,7 +138,11 @@ export const lightingGlsl = `  // ---- lights ----------------------------------
    */
   vec3 headlandLight(vec3 q, vec3 n, float ao) {
     vec3  sunCol = mix(vec3(1.00, 0.72, 0.58), vec3(0.78, 0.46, 0.52), uAtm.y * 0.6);
+    #ifdef LITE
+    float sh = 1.0;
+    #else
     float sh = uHeavy > 0.5 ? mix(1.0, shadowTo(q, uSun.xyz, 30.0), 0.85) : 1.0;
+    #endif
     vec3  col = sunCol * max(dot(n, uSun.xyz), 0.0) * sh * 3.4;
     vec3  amb = roomFog(T_OVERLOOK, 0.25) * 3.0 + skyAmbient(T_OVERLOOK, uAtm.y) * 0.65;
     return col + amb * (0.45 + 0.55 * max(dot(n, uUp.xyz), 0.0)) * ao;
@@ -146,12 +160,12 @@ export const lightingGlsl = `  // ---- lights ----------------------------------
   vec3 lampGlow(vec3 rd, float tMax) {
     vec3 acc = vec3(0.0);
     // Jittered start, so sixteen samples do not draw sixteen shells.
-    float j = hash21(gl_FragCoord.xy) * VOL_STEP;
+    float j = hash21(gl_FragCoord.xy) * GLOW_DT;
 
-    for (int k = 0; k < 16; k++) {
-      float t = j + (float(k) + 0.5) * VOL_STEP;
+    for (int k = 0; k < GLOW_STEPS; k++) {
+      float t = j + (float(k) + 0.5) * GLOW_DT;
       if (t > tMax) break;
-      float w = clamp((tMax - t) / VOL_STEP, 0.0, 1.0);   // the boundary sample, faded
+      float w = clamp((tMax - t) / GLOW_DT, 0.0, 1.0);   // the boundary sample, faded
 
       vec3 q = toTrack(rd * t);
       Room r = roomAt(q.z);
@@ -160,7 +174,7 @@ export const lightingGlsl = `  // ---- lights ----------------------------------
       float d = length(q - lampPos(q, r));
       acc += lampTint(r.type) * r.lit * (0.05 / (0.06 + d * d * 0.24)) * w;
     }
-    return acc * VOL_STEP * 0.055;
+    return acc * GLOW_DT * 0.055;
   }
 
   /**
@@ -224,8 +238,8 @@ export const lightingGlsl = `  // ---- lights ----------------------------------
     float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     float t = 0.0;
 
-    for (int k = 0; k < 26; k++) {
-      float dt = 0.9 + 0.075 * float(k);
+    for (int k = 0; k < NAVE_STEPS; k++) {
+      float dt = (0.9 + 0.075 * float(k) * NAVE_STRIDE) * NAVE_STRIDE;
       float ts = t + j * dt;
       t += dt;
       if (ts > tMax) break;
@@ -267,12 +281,12 @@ export const lightingGlsl = `  // ---- lights ----------------------------------
 
   vec3 shafts(vec3 rd, float tMax) {
     vec3 acc = vec3(0.0);
-    float j = hash21(gl_FragCoord.xy + 17.3) * VOL_STEP * 2.0;
+    float j = hash21(gl_FragCoord.xy + 17.3) * SHAFT_DT;
 
-    for (int k = 0; k < 10; k++) {
-      float t = j + (float(k) + 0.5) * VOL_STEP * 2.0;
+    for (int k = 0; k < SHAFT_STEPS; k++) {
+      float t = j + (float(k) + 0.5) * SHAFT_DT;
       if (t > tMax) break;
-      float w = clamp((tMax - t) / (VOL_STEP * 2.0), 0.0, 1.0);
+      float w = clamp((tMax - t) / SHAFT_DT, 0.0, 1.0);
 
       vec3 q = toTrack(rd * t);
 
@@ -300,7 +314,7 @@ export const lightingGlsl = `  // ---- lights ----------------------------------
 
       acc += tone * m * r.sky * w;
     }
-    return acc * VOL_STEP * 2.0 * 0.012;
+    return acc * SHAFT_DT * 0.012;
   }
 
   /**

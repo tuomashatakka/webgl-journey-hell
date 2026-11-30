@@ -5,7 +5,7 @@ import { raymarch } from '𑁦/journey/render'
 import { createSwitchbackAudio } from './audio'
 import { createSwitchbackSimulation } from './kinematics'
 import { SWITCHBACK_TIMELINE } from './kinematics/route'
-import { switchbackFrag } from './shader'
+import { SWITCHBACK_BUILDS } from './shader'
 import { switchbackLift, switchbackLook } from './look'
 import meta from './meta'
 
@@ -23,7 +23,11 @@ const continuity = {
 
 const switchback = defineJourney({
   meta,
-  render:           raymarch(switchbackFrag, { effects: [ switchbackLift ], look: switchbackLook }),
+  render: raymarch(SWITCHBACK_BUILDS[0], {
+    lite:    SWITCHBACK_BUILDS.slice(1),
+    effects: [ switchbackLift ],
+    look:    switchbackLook,
+  }),
   createAudio:      createSwitchbackAudio,
   createSimulation: createSwitchbackSimulation,
   timeline:         SWITCHBACK_TIMELINE,

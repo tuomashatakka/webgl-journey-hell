@@ -465,9 +465,9 @@
     "bytes": 1174
   },
   "src/journeys/switchback/glsl/main.ts#mainGlsl": {
-    "raw": "a02e58e7ab6b53f2",
-    "norm": "d4a6b36015d89b24",
-    "bytes": 8853
+    "raw": "572c64ff72612d18",
+    "norm": "e979c1a271b878b6",
+    "bytes": 9098
   },
   "src/journeys/switchback/look.ts#switchbackLift.fragment": {
     "raw": "d77578427ef8cfdb",
@@ -479,10 +479,15 @@
     "norm": "5d02f5c81a441b46",
     "bytes": 2655
   },
-  "src/journeys/switchback/shader.ts#switchbackFrag": {
-    "raw": "108e4fd612aeda30",
-    "norm": "b8e1497dbbc7e2bc",
-    "bytes": 151381
+  "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[0]": {
+    "raw": "007154a81026fb6c",
+    "norm": "240548854e95d1f0",
+    "bytes": 153319
+  },
+  "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[1]": {
+    "raw": "e61d65f06dc1feab",
+    "norm": "4e1bea7a00cf132b",
+    "bytes": 153333
   },
   "src/packages/delta/browserShader.ts#FRAG": {
     "raw": "df22794512011149",

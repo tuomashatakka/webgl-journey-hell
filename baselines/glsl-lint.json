@@ -158,7 +158,11 @@
       "1.0 - abs(dot(N, V))",
       "1.0 - max(dot(n, V), 0.0)"
     ],
-    "src/journeys/switchback/shader.ts#switchbackFrag": [
+    "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[0]": [
+      "sd",
+      "sd"
+    ],
+    "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[1]": [
       "sd",
       "sd"
     ],
