@@ -7,7 +7,7 @@
 // foot, of how far you have actually walked, so a slow-motion run reports the
 // same sections in the same order.
 
-import type { JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, Writable } from '𑁦/journey/types'
 import type { TimelineSpec } from '𑁦/journey/timeline'
 import { set4 } from '𑁦/glsl/uniforms'
 import type { Uniforms } from '𑁦/glsl/uniforms'
@@ -41,6 +41,20 @@ const EVENT_LANDING  = 'THE GATE OPENS'
 const EVENT_BOARD    = 'THE SHUTTER'
 const EVENT_SPAN     = 'THE STEPPING STONES'
 const EVENT_OBLIVION = 'THE PIT HAS NO FLOOR'
+
+/**
+ * What the look reads of the foundry: where in the hall (`z`) and how far into
+ * the lap's decay, the cage's acceleration, how far the pit has been fallen, and
+ * whether the walker is past saving.
+ */
+export interface FoundryView {
+  readonly z:          number;
+  readonly smoothLoop: number;
+  readonly decay:      number;
+  readonly cageA:      number;
+  readonly fallen:     number;
+  readonly doomed:     boolean;
+}
 
 /** The physics state and the carried sub-step remainder: all a step carries. */
 export interface FoundrySnapshot {
@@ -95,9 +109,11 @@ function eventFor (state: FoundryState): string | undefined {
  * frame-capped loop and uniforms() immediately after, so the shader always
  * sees the state produced by the sub-steps of that same frame.
  */
-export function createFoundrySimulation (): JourneySimulation<FoundrySnapshot> {
+export function createFoundrySimulation (): JourneySimulation<FoundrySnapshot, FoundryView> {
   const state = createFoundryState()
   let carry = 0
+
+  const view: Writable<FoundryView> = { z: 0, smoothLoop: 0, decay: 0, cageA: 0, fallen: 0, doomed: false }
 
   // Scratch buffers — packed in place every frame, never reallocated.
   const out                                                                                                   = FOUNDRY_UNIFORMS.create()
@@ -144,6 +160,16 @@ export function createFoundrySimulation (): JourneySimulation<FoundrySnapshot> {
       set4(uMech, state.crank, pistonExtension(state.crank), state.hook, state.chain)
       set4(uFall, state.fallen, doomed ? state.modeTime : 0, shaftHeadFor(state.loop), doomed ? 1 : 0)
       return out
+    },
+
+    state () {
+      view.z          = state.z
+      view.smoothLoop = state.smoothLoop
+      view.decay      = decayFor(state.smoothLoop)
+      view.cageA      = state.cageA
+      view.fallen     = state.fallen
+      view.doomed     = state.mode === MODE_OBLIVION
+      return view
     },
 
     snapshot () {
