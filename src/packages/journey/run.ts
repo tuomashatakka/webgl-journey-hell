@@ -41,6 +41,9 @@ export interface JourneyRun {
   /** The simulation's uniform map, filled in place; empty for a journey without one. */
   uniforms(): CustomUniforms;
 
+  /** The simulation's view of this instant (`JourneySimulation.state`), filled in place; undefined for a journey without one. Read after `uniforms`. */
+  state(): unknown;
+
   /**
    * The state the next step carries on from. The marks' memory (the highest lap,
    * the sticky terminal) is not in it: it is what `marks` derives at an instant,
@@ -107,6 +110,10 @@ export function createRun (definition: RunDefinition): JourneyRun {
 
     uniforms () {
       return sim?.uniforms() ?? custom
+    },
+
+    state () {
+      return sim?.state()
     },
 
     snapshot () {

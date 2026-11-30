@@ -227,7 +227,7 @@ async function measureJourney (gl: WebGL2RenderingContext, canvas: HTMLCanvasEle
       canvas.width  = width
       canvas.height = height
 
-      const draw    = () => pipeline.draw({ ...inputs, time: t, custom: frame.custom }, { scene: { w: width, h: height }, crt: null })
+      const draw    = () => pipeline.draw({ ...inputs, time: t, custom: frame.custom, state: frame.state }, { scene: { w: width, h: height }, crt: null })
       say(`${slug} · section ${s + 1}/${lap.length} · ${width}×${height}`)
       draw()
 

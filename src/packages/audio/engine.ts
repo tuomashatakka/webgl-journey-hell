@@ -9,7 +9,6 @@
 // it in `update()`.
 
 import type { JourneyAudioEngine } from '𑁦/journey/types'
-import type { CustomUniforms } from '𑁦/gl/uniforms'
 import { brownNoise, bufferSource, createAudioContext } from './nodes'
 
 /** Longest gap between the two impacts of one joint, seconds. */
@@ -58,7 +57,8 @@ export interface RailJoint {
   to:    readonly AudioNode[];
 }
 
-export abstract class JourneyAudio implements JourneyAudioEngine {
+/** `V` is the simulation's view of the frame (`JourneySimulation.state`), which `update` reads. */
+export abstract class JourneyAudio<V = unknown> implements JourneyAudioEngine<V> {
   private timers = new Set<ReturnType<typeof setTimeout>>()
   protected ctx:         AudioContext | null = null
   protected main:        GainNode | null = null
@@ -155,8 +155,8 @@ export abstract class JourneyAudio implements JourneyAudioEngine {
     this.main = null
   }
 
-  /** Per-frame modulation from the frame's uniforms. Optional. */
-  update? (time: number, state?: CustomUniforms): void
+  /** Per-frame modulation from the simulation's view of the frame. Optional. */
+  update? (time: number, state: V): void
 
   /** Build the graph into `this.main` (or `this.dry` when `bus`). Called once. */
   protected abstract build (): void

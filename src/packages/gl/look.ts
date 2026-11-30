@@ -74,10 +74,10 @@ export interface Look {
 type LookSpec = Partial<Omit<Look, 'bloom'>> & { bloom?: Partial<Look['bloom']> }
 
 /** A look, or one that follows the frame (a vignette that tightens with speed). */
-export type LookSource = LookSpec | ((frame: FrameUniforms) => LookSpec)
+export type LookSource<V = unknown> = LookSpec | ((frame: FrameUniforms<V>) => LookSpec)
 
 /** The journey's look at this frame, over the identity. */
-export function resolveLook (source: LookSource | undefined, frame: FrameUniforms): Look {
+export function resolveLook<V> (source: LookSource<V> | undefined, frame: FrameUniforms<V>): Look {
   const spec = typeof source === 'function' ? source(frame) : source ?? {}
   return { ...LOOK_IDENTITY, ...spec, bloom: { ...LOOK_IDENTITY.bloom, ...spec.bloom }}
 }

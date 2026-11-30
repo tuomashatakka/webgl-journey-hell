@@ -166,7 +166,7 @@ export function draw (session: Session): Shown {
   const inputs = frameInputs(d, search)
   const frame  = buildFrame(session.run, session.t, inputs)
   const custom = withOverrides(frame.custom, search)
-  session.pipeline?.draw({ ...inputs, time: session.t, custom }, { scene: { w, h }, crt: null })
+  session.pipeline?.draw({ ...inputs, time: session.t, custom, state: frame.state }, { scene: { w, h }, crt: null })
   session.gl.finish()
 
   return {

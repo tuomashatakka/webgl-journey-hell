@@ -24,10 +24,10 @@ export interface SceneTarget {
 }
 
 /** Anything that can draw one frame into a scene target. */
-export interface SceneRenderer {
+export interface SceneRenderer<V = unknown> {
 
   /** Draw one frame into `target` (bind it first, and again after any pass of your own). */
-  draw(frame: FrameUniforms, target: SceneTarget): void;
+  draw(frame: FrameUniforms<V>, target: SceneTarget): void;
 
   /** Release every GL resource the renderer owns. */
   dispose(): void;

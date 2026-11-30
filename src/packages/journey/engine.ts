@@ -120,7 +120,7 @@ export interface EngineHost {
   };
 
   /** The soundtrack, once it has been built (null before the first unmute). */
-  audio(): { update?(time: number, state?: CustomUniforms): void; setPaused?(paused: boolean): void } | null;
+  audio(): { update?(time: number, state: unknown): void; setPaused?(paused: boolean): void } | null;
 
   /** The "W×H · N FPS" readout element, written once a second. */
   stats(): HTMLElement | null;
@@ -635,7 +635,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
     // A tape has no audio at speed, and a rewound clock makes a graph click.
     if (ts.mode === 'play' && !paused)
-      host.audio()?.update?.(iTime, frame.custom)
+      host.audio()?.update?.(iTime, frame.state)
 
     r.draw(frame, { scene: size, crt: crtOptions(iTime, ts.scrub, ts.scrubMix, frame.signal, false) })
     Object.assign(drawn, { x: pan.x, y: pan.y, time: iTime, w: size.w, h: size.h, cw: target.width, ch: target.height, held: paused, settings: s })

@@ -57,5 +57,5 @@ export function buildFrame (run: JourneyRun, time: number, inputs: FrameInputs):
   if (marks.signalAge)
     custom.uSignalLoss = signal.level
 
-  return { ...inputs, time, custom, marks, label, text: hudText(label), signal }
+  return { ...inputs, time, custom, state: run.state(), marks, label, text: hudText(label), signal }
 }

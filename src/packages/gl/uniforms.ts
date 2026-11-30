@@ -46,7 +46,7 @@ export interface QualityHints {
  * frame, a frozen `?t=` frame and the bare harness all fill every field, so no
  * renderer keeps a default of its own.
  */
-export interface FrameUniforms {
+export interface FrameUniforms<V = unknown> {
   time:    number;
   pointer: { x: number; y: number };
 
@@ -62,6 +62,13 @@ export interface FrameUniforms {
 
   /** Simulation-driven uniforms; see CustomUniforms for the size dispatch. */
   custom?: CustomUniforms;
+
+  /**
+   * The simulation's typed view of this instant (`JourneySimulation.state`):
+   * what a renderer's TypeScript reads, where `custom` is what the shader gets.
+   * Valid for the draw: read it, do not keep it. Undefined for a journey with no simulation.
+   */
+  state: V;
 
   /**
    * The time is held (`?t=`, the harness and every tool): a renderer that

@@ -56,8 +56,13 @@ export type SectionEvent = string | { title: string; number?: number | null; lap
  *
  * `step` receives the settings-scaled delta, the same time base that feeds
  * iTime, so the speed control slows the simulation and the shader together.
+ *
+ * Two type parameters: `S`, what a snapshot holds, and `V`, the view of the
+ * state the renderer's look, effects and scene and the soundtrack read (`state`).
+ * The shader reads the uniforms; every TypeScript consumer reads the view, so a
+ * misspelt field is a tsc error and nothing digs a number out of a uniform map.
  */
-export interface JourneySimulation<S = unknown> {
+export interface JourneySimulation<S = unknown, V = unknown> {
 
   /** Advance by `dt` seconds. `time` is the accumulated journey time. */
   step(dt: number, time: number): void;
@@ -70,6 +75,14 @@ export interface JourneySimulation<S = unknown> {
 
   /** State for this frame, uploaded verbatim to the shader. Filled in place. */
   uniforms(): CustomUniforms;
+
+  /**
+   * What the renderer's TypeScript and the soundtrack read of this frame, typed
+   * per journey: the same numbers as the uniforms they are derived from, named.
+   * Read-only, filled in place and valid until the next `step`: read it, do not
+   * keep it. Called after `uniforms`, once per frame.
+   */
+  state(): V;
 
   /** What is happening to the place it is in, if that is more than its name ("THE CABLE PARTS"). */
   event?(): SectionEvent | undefined;
@@ -103,8 +116,8 @@ export interface JourneySimulation<S = unknown> {
   dispose?(): void;
 }
 
-/** Minimum surface a journey's audio engine exposes. */
-export interface JourneyAudioEngine {
+/** Minimum surface a journey's audio engine exposes; `V` is the simulation's view. */
+export interface JourneyAudioEngine<V = unknown> {
 
   /** Flip mute and return the new muted state. */
   toggleMute(): boolean;
@@ -114,11 +127,11 @@ export interface JourneyAudioEngine {
 
   /**
    * Optional per-frame modulation. Receives the journey's accumulated
-   * (speed-scaled) time and, for journeys that run a simulation, the very
-   * uniform map the renderer is about to draw with — so the mix follows the
-   * same state the geometry does.
+   * (speed-scaled) time and the simulation's view of the frame the renderer is
+   * about to draw (undefined for a journey without a simulation) — so the mix
+   * follows the same state the geometry does.
    */
-  update?(time: number, state?: CustomUniforms): void;
+  update?(time: number, state: V): void;
 
   /** Optional: stop (and resume) making sound while the journey is paused. */
   setPaused?(paused: boolean): void;
