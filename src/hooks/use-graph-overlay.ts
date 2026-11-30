@@ -17,7 +17,7 @@ import { createGraphPainter, readColours } from '𑁦/devtools/painter'
 import type { GraphPainter } from '𑁦/devtools/painter'
 import { graphFilter } from '𑁦/devtools/filter'
 import { createPump } from '𑁦/devtools/pump'
-import { createTimeline } from '𑁦/devtools/timeline'
+import { createTimeline, stepsFor } from '𑁦/devtools/timeline'
 import type { Timeline } from '𑁦/devtools/timeline'
 import { createLiveTrace } from '𑁦/devtools/trace'
 import type { JourneyDefinition } from '𑁦/journey/definition'
@@ -96,7 +96,7 @@ export function useGraphOverlay (engine: JourneyEngine, definition: JourneyDefin
       pump.want(coverage(t))
       painter.draw(t)
       // Ready once the precomputed span the view asks for is walked: the test and the screenshots wait on it.
-      canvas.dataset.graphReady = timeline.steps * timeline.dt >= coverage(t) ? '1' : '0'
+      canvas.dataset.graphReady = timeline.steps >= stepsFor(coverage(t), timeline.dt) ? '1' : '0'
     }
 
     // Grown by idle slices. A repaint waits its turn under the same rate cap as the frames.

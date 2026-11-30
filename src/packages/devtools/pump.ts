@@ -3,6 +3,7 @@
 // stalls while a journey is precomputed. Asked for a longer timeline, it keeps
 // going until the timeline covers it; asked for less, it stops.
 
+import { stepsFor } from './timeline'
 import type { Timeline } from './timeline'
 
 
@@ -44,7 +45,7 @@ export function createPump (timeline: Timeline, budgetMs: number, onGrow: () => 
   let cancel: (() => void) | null = null
   let stopped                     = false
 
-  const covered = () => timeline.steps * timeline.dt >= target
+  const covered = () => timeline.steps >= stepsFor(target, timeline.dt)
 
   const slice = () => {
     cancel = null

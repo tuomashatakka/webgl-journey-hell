@@ -53,6 +53,14 @@ export function createTimeline (definition: JourneyDefinition, dt: number): Time
 }
 
 /**
+ * The number of steps that covers `seconds`. Rounded through a tolerance, so
+ * 300 s at 1/60 is 18000 steps and not 18001 for float error in the division.
+ */
+export function stepsFor (seconds: number, dt: number): number {
+  return Math.ceil(seconds / dt - 1e-9)
+}
+
+/**
  * The value of a series at time `t`, interpolated between its samples: NaN
  * outside the walked range. Sample k is at (k + 1) * dt.
  */
