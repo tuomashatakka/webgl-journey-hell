@@ -13,7 +13,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { CONFIG } from '𑁦/config/config'
-import { createGraphPainter, readColours } from '𑁦/devtools/painter'
+import { readColours } from '𑁦/devtools/colours'
+import { createGraphPainter } from '𑁦/devtools/painter'
 import type { GraphPainter } from '𑁦/devtools/painter'
 import { graphFilter } from '𑁦/devtools/filter'
 import { createPump } from '𑁦/devtools/pump'
@@ -88,14 +89,16 @@ export function useGraphOverlay (engine: JourneyEngine, definition: JourneyDefin
     const interval = 1000 / tuning.redrawHz
     const coverage = (t: number) => Math.max(tuning.precomputeSeconds, t + tuning.windowSeconds)
 
-    let lastT    = 0
-    let lastDraw = -Infinity
+    let lastT      = 0
+    let lastFrozen = false
+    let lastDraw   = -Infinity
 
-    const paint = (t: number) => {
-      lastT    = t
+    const paint = (t: number, frozen: boolean) => {
+      lastT      = t
+      lastFrozen = frozen
       lastDraw = performance.now()
       pump.want(coverage(t))
-      painter.draw(t)
+      painter.draw(t, frozen)
       // Ready once the precomputed span the view asks for is walked: the test and the screenshots wait on it.
       canvas.dataset.graphReady = timeline.steps >= stepsFor(coverage(t), timeline.dt) ? '1' : '0'
     }
@@ -103,13 +106,13 @@ export function useGraphOverlay (engine: JourneyEngine, definition: JourneyDefin
     // Grown by idle slices. A repaint waits its turn under the same rate cap as the frames.
     const pump = createPump(timeline, tuning.idleBudgetMs, () => {
       if (performance.now() - lastDraw >= interval)
-        paint(lastT)
+        paint(lastT, lastFrozen)
     })
 
     const unsubscribe = engine.onFrame((tick: FrameTick) => {
       trace.record(tick.time, tick.custom, tick.marks)
       if (performance.now() - lastDraw >= interval)
-        paint(tick.time)
+        paint(tick.time, tick.frozen)
     })
 
     const fit = () => {
@@ -120,14 +123,14 @@ export function useGraphOverlay (engine: JourneyEngine, definition: JourneyDefin
       canvas.width  = Math.round(w * dpr)
       canvas.height = Math.round(h * dpr)
       painter.resize(w, h, dpr)
-      paint(lastT)
+      paint(lastT, lastFrozen)
     }
     const observer = new ResizeObserver(fit)
     observer.observe(canvas)
 
     canvas.dataset.graphReady = '0'
     painterRef.current        = painter
-    repaintRef.current        = () => paint(lastT)
+    repaintRef.current        = () => paint(lastT, lastFrozen)
     pump.want(coverage(0))
 
     return () => {

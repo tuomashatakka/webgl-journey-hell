@@ -3,7 +3,11 @@ import { emptyMarks, forEachLap, forEachRun, pushMarks, signalStart } from '𑁦
 import { envelope } from '𑁦/devtools/envelope'
 import { graphFilter, shownBy } from '𑁦/devtools/filter'
 import { createLiveTrace } from '𑁦/devtools/trace'
-import { sampleAt } from '𑁦/devtools/timeline'
+import { sampleAt, createTimeline } from '𑁦/devtools/timeline'
+import { readColours } from '𑁦/devtools/colours'
+import { createGraphPainter } from '𑁦/devtools/painter'
+import { CONFIG } from '𑁦/config/config'
+import { loadJourney } from '✦/journeys/load'
 
 
 test('envelope keeps every extreme, columns in order', () => {
@@ -83,4 +87,37 @@ test('the filter: off, everything, or prefixes', () => {
   expect(f.prefixes).toEqual([ 'uCam', 'uWalk' ])
   expect(shownBy(f, 'uCam.x')).toBe(true)
   expect(shownBy(f, 'uSecA[3]')).toBe(false)
+})
+
+// A canvas stand-in that records the text it is asked to draw and ignores the rest.
+function recordingContext (texts) {
+  return new Proxy({}, {
+    get: (target, key) => {
+      if (key === 'fillText')
+        return (text) => texts.push(text)
+      return key in target ? target[key] : () => {}
+    },
+    set: (target, key, value) => {
+      target[key] = value
+      return true
+    },
+  })
+}
+
+test('the marks filter paints the mark rows over a precomputed journey', async () => {
+  const definition = await loadJourney('liminal')
+  const timeline   = createTimeline(definition, CONFIG.tools.continuity.dt)
+  timeline.advance(3000)
+  const trace = createLiveTrace(64, 16)
+  trace.record(10, undefined, { loop: 0, section: 1, sectionCount: 3, progress: 0.3, terminal: false, signalAge: 0 })
+
+  const texts   = []
+  const layout  = CONFIG.tools.graph
+  const painter = createGraphPainter(recordingContext(texts), readColours(() => '#fff'), timeline, trace, layout, graphFilter('mark.section,mark.loop'))
+  painter.resize(240, 135, 1)
+  painter.draw(10, true)
+
+  expect(texts).toContain('mark.section')
+  expect(texts).toContain('mark.loop')
+  expect(texts.some(t => t.startsWith('mark.progress'))).toBe(false)
 })
