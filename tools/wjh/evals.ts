@@ -16,7 +16,7 @@ import { encodePng } from './png'
 import { withSession } from './session'
 
 
-export interface EvalRow {
+interface EvalRow {
   t:    number
   mean: number
   p95:  number
