@@ -98,6 +98,7 @@ catalog (or `previews`, the landing page's preview shaders) and these flags:
   phone build: that is `--tier=0`.
 * `--w=` and `--h=` set the backing store (default 320×200, `CONFIG.tools`).
 * `--u.name=value` overrides a uniform on the bare harness.
+* `--def.NAME=value` adds `#define NAME value` to every fragment shader the page builds, and `--build=N` keeps only a renderer's Nth build (heaviest first). See the dev harness below.
 
 ```
 bun run wjh shot    natatorium --t=30 --out=/tmp/a.png [--full]
@@ -191,6 +192,70 @@ switch, scan it at a fine step (`--step=0.01`): a pop is a fixed amount of
 change while motion shrinks with the step, so a pop that hides at 0.1 s stands
 out at 10 ms. Note that `scan` rebuilds the bundle per frame in `--bare` mode —
 do not edit while one runs.
+
+## The dev harness
+
+`bun run wjh dev <slug>` (or `bun tools/harness/serve.mjs --dev`) serves the
+bare harness in dev mode at `http://127.0.0.1:4174/dev/<slug>` (`--port=`,
+`CONFIG.tools.devPort`). It watches `src/` and `tools/harness/`, rebuilds the
+bundle on a change (debounced), and hot-swaps it into the same page on the same
+canvas and GL context:
+
+| change | what happens | t |
+| --- | --- | --- |
+| a shader, look or GLSL file (`shader*`, `look`, `glsl/…`, `src/packages/gl`, `glsl`) | the pipeline is rebuilt; the run is kept | kept |
+| anything else in a journey (`journey.ts`, `meta.ts`, simulation, `uniforms.ts`), or a shared package | the run is re-seeked to the same t and the pipeline rebuilt | kept, replayed |
+| a dev tool file (`tools/harness/dev/*`, except `core.ts`) | the page reloads | from the URL |
+| a build error | the last good copy keeps running; the error is in the log | kept |
+
+The classification is by file name (`dev/classify.ts`), and it errs toward the
+re-seek: a file that matches no render name is a full change. A file the
+renderer and the simulation both import must not match a render name; if a
+render change looks stale, press **re-seek** in the panel. The server's own
+files (`tools/harness/dev/server.ts`, `classify.ts`) are not hot-swapped: restart
+`wjh dev` after editing them.
+
+The mechanism. `dev/core.ts` is the reloadable half, bundled on its own; the
+host page (`dev/host.ts`, never reloaded) imports it under a new `?v=N` URL after
+each change, so the new copy runs beside the old one on the same context. The
+host keeps the session (canvas, context, journey, run, pipeline and the instant)
+and each copy of the core works on it. The URL is the state: every control
+writes the query, so a reload returns to the same frame.
+
+**The panel** (`dev/panel.ts`, vanilla DOM, no React):
+
+* a play/pause button, a scrubber and a time box, one-frame steps (◂ f, f ▸ and
+  the arrow keys), space to play. Play steps the run on the fixed grid as it
+  goes; pausing replays it from zero to the instant on screen, so the URL
+  reproduces the frame. A scrub is always an exact replay, the way `?t=` is.
+* jump buttons: the lap before and after, each section of the lap, the ending,
+  and the signal loss. A jump walks a fresh run to the place (`tools/harness/places.ts`),
+  since a simulation's section start has no closed form.
+* uniform sliders for every numeric uniform at the instant (vectors per component),
+  writing `?u.name=`; **reset overrides** clears them.
+* render: heavy effects, tier (`?tier=`), lod (`?lod=`), size (`?w=&h=`) and build
+  (`?build=N`, the renderer's builds heaviest first). A tier or build change
+  rebuilds the renderer, since those are chosen when it is built.
+* defines: `?def.NAME=value`, added and removed here.
+* **copy repro** copies the page's URL and the matching command, e.g.
+  `bun run wjh shot skybridges --t=30 --w=640 --h=360 --def.RM_STEPS=20`.
+
+**`?def.NAME=value`** (`tools/harness/defines.ts`) is a harness hook, not a
+journey option. It wraps `gl.shaderSource` on the two WebGL prototypes and, for
+each *fragment* shader compiled after it is set, replaces a `#define NAME` the
+source already declares or inserts one after `#version`. It applies to every
+program the page builds: the journey's main shader, each lite and diag build,
+scene effects and the film. The vertex stages are untouched. With no `def.`
+parameter the wrapper is never installed, so a plain page is unchanged. Checked
+on skybridges, whose main build has `#define RM_STEPS 88` and lite build `52`:
+`--def.RM_STEPS=20` renders differently (`wjh shot`).
+
+**`?build=N`** keeps the Nth of a renderer's builds (`builds`), which the lite
+chain otherwise chooses by device. It is `renderFor` in `tools/harness/shared.ts`,
+so the bare harness and the dev page select a build the same way.
+
+The default (non-dev) harness is unchanged: `wjh probe loop-line --check` and
+`wjh probe liminal --check` report every row identical.
 
 ## Sweep: uniforms and marks over time
 
