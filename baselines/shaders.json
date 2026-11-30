@@ -30,9 +30,9 @@
     "bytes": 3252
   },
   "src/journeys/hollow-orchard/shader.ts#hollowOrchardFrag": {
-    "raw": "982901f2575883d3",
-    "norm": "f960685a2166d6d3",
-    "bytes": 70323
+    "raw": "6aac7b088d20cfa4",
+    "norm": "138bf887e5ae5c9a",
+    "bytes": 75049
   },
   "src/journeys/liminal/glsl/shading.ts#shadingGlsl": {
     "raw": "c1ec5a3ab7dc09ce",
@@ -445,9 +445,9 @@
     "bytes": 2358
   },
   "src/journeys/stillwater-service/shaders.ts#flumeFrag": {
-    "raw": "f4827a8103bd4244",
-    "norm": "bb9a0df144c0f16e",
-    "bytes": 23166
+    "raw": "a6236036e551624b",
+    "norm": "880f4002a2a60539",
+    "bytes": 28306
   },
   "src/journeys/stillwater-service/shaders.ts#flumeVert": {
     "raw": "5fec19c1520be650",

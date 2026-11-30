@@ -653,32 +653,104 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     return smin(d, bead, 0.16);
   }
 
-  // 11 · SEED VAULT — chambered spheres, each with something curled inside.
+  // 11 · SEED VAULT — chambered pods, each with something curled inside.
+  //
+  // A shaft whose wall is a honeycomb of locules, the way the inside of a seed
+  // capsule is: septa stand up between the chambers and every chamber holds
+  // one seed case, sunk in it to a third of its depth. Authored in the wall's
+  // own frame (arc, height off the wall, z), as HOST is, one case per cell of
+  // VAULT_SECT sectors by VAULT_CELL, staggered, on 88 % of cells. A case is
+  // an ovoid down the shaft with six sutures raised along it; most have split
+  // along the suture that faces the lumen, and through the split there is
+  // what it was growing: curled on itself, a head bigger than the body, tail
+  // tucked round under it. The wall is carved out under every split case, so
+  // the hollow reads as a hollow and not as a lid on the wall.
+  const float VAULT_R    = 4.6;    // the shaft's radius, centred 1.6 up
+  const float VAULT_SECT = 10.0;   // sectors round the shaft
+  const float VAULT_CELL = 3.4;    // metres down z between cases in a sector
+
+  // The thing inside: an arc of body in the (x, z) plane, thickening from the
+  // tail to the neck, and the head at the thick end.
+  float sdCurled(vec3 q, float hs) {
+    float rc  = 0.36;
+    float ang = clamp(atan(q.z, q.x), -hs, hs);
+    vec2  on  = rc * vec2(cos(ang), sin(ang));
+    float tf  = (ang + hs) / (2.0 * hs);
+    float bod = length(vec3(q.x - on.x, q.y * 1.25, q.z - on.y)) - mix(0.06, 0.2, tf);
+    vec2  hp  = (rc - 0.06) * vec2(cos(hs + 0.25), sin(hs + 0.25));
+    float hd  = sdEllipsoid(q - vec3(hp.x, 0.04, hp.y), vec3(0.28, 0.23, 0.26));
+    return smin(bod, hd, 0.08);
+  }
+
   float sdSeedVault(vec3 p) {
-    float rad = 8.0 - rotDisp(p * 0.4, 0.40) * 2.6;
-    float d   = rad - length(p.xy - vec2(0.0, 2.0));
-    gMat = 1.0; gWet = 0.1; gGlow = 0.05;
+    vec2  o   = p.xy - vec2(0.0, 1.6);
+    float r   = length(o);
+    float a   = atan(o.y, o.x);
+    float h   = VAULT_R + breathe(p) * 0.8 - r;           // height off the wall, into the lumen
+    float d   = h - rotDisp(p * 0.6, 0.30) * 0.5;
+    gMat = 0.0; gWet = 0.45; gGlow = 0.08;
+    if (h > 1.4) return min(d, h - 1.0);                  // nothing stands 1.0 proud
 
-    vec3 q    = p;
-    vec2 cell = floor(vec2(p.x, p.z) / 4.4);
-    q.x       = repS(q.x, 4.4);
-    q.z       = repS(q.z, 4.4);
-    q.y       = repS(q.y - 2.0, 4.4);
-    float rnd = hash21(cell + 5.5);
+    // The cell. Sector edges fall on the seam of the atan.
+    float af  = a / TAU * VAULT_SECT;
+    float ka  = floor(af);
+    float zs  = p.z - ka * 1.3;
+    float kz  = floor(zs / VAULT_CELL);
+    float h1  = hash21(vec2(ka, kz) + 23.0);
+    float eu  = (0.5 - abs(af - ka - 0.5)) * TAU / VAULT_SECT * r;
+    float ev  = (0.5 - abs(zs / VAULT_CELL - kz - 0.5)) * VAULT_CELL;
+    float edg = min(eu, ev);
+    // The septa: the wall stands up between the chambers.
+    d -= 0.3 * smoothstep(0.4, 0.0, edg);
+    d *= 0.8;
+    if (h1 < 0.12) return d;
 
-    float shell  = sdSphere(q, 1.25);
-    float hollow = sdSphere(q, 1.05);
-    float pod    = smax(shell, -hollow, 0.04);
-    // A window cut into the shell so the embryo shows.
-    float win    = sdBox(q - vec3(0.0, 0.0, 1.1), vec3(0.6, 0.6, 0.4));
-    pod          = smax(pod, -win, 0.05);
+    float h2  = hash21(vec2(kz, ka) + 41.0);
+    float h3  = fract(h1 * 29.3 + h2 * 13.7);
+    float sc  = mix(0.82, 1.0, h2);
+    vec3  rr  = vec3(0.92, 0.72, 1.28) * sc;
+    float c0  = 0.12 * sc;                                // how proud of the wall it sits
+    vec3  q   = vec3((a - (ka + 0.5) * TAU / VAULT_SECT) * r,
+                     h - c0,
+                     zs - (kz + 0.5) * VAULT_CELL);
+    // A neighbour's case is inside its own cell, so no nearer than the edge.
+    float nb  = edg + 0.25;
+    float bnd = length(q) - 1.45 * sc;
+    if (bnd > 0.3) return min(d, max(nb, bnd));
 
-    float embryo = sdEllipsoid(q - vec3(0.0, -0.15, 0.0), vec3(0.5, 0.38, 0.5))
-                 - breathe(p) * 0.2;
+    // The case: an ovoid, fuller at one end, six sutures raised along it.
+    float sa  = atan(q.x / rr.x, q.y / rr.y);
+    float sut = 1.0 - abs(sin(3.0 * sa));
+    sut *= sut; sut *= sut; sut *= sut;
+    float e   = sdEllipsoid(q, rr * vec3(1.0 + 0.08 * q.z, 1.0 + 0.08 * q.z, 1.0)) - 0.045 * sut;
+    float shell = abs(e + 0.05) - 0.05;
+    // Split along the suture facing the lumen, a lens that gapes widest at the
+    // middle, on 70 % of the cases.
+    bool  open  = h3 > 0.3;
+    float cav   = e + 0.1;                                // the hollow inside
+    if (open) {
+      float zz  = q.z / rr.z;
+      float gap = mix(0.28, 0.52, fract(h3 * 7.3)) * sc * max(1.0 - zz * zz, 0.0) - abs(q.x);
+      shell     = smax(shell, min(gap, q.y - 0.05), 0.04);
+      d         = smax(d, -cav, 0.06);                    // and the wall under it is hollow too
+    }
+    float m = 1.0;
+    if (shell < d) { m = 1.0 + 0.3 * sut; }
+    d = smin(d, shell, 0.06);
+    gMat = shell < d + 0.04 ? m : 0.0;
+    gWet = shell < d + 0.04 ? 0.25 : 0.45;
 
-    if (pod < d)    { d = pod;    gMat = 1.0; gWet = 0.1;  gGlow = 0.1; }
-    if (embryo < d) { d = embryo; gMat = 3.0; gWet = 0.95; gGlow = 0.4 + 0.5 * rnd; }
-    return d;
+    // What it was growing, lying on the floor of the hollow, turned its own way.
+    if (open) {
+      vec3  w  = q - vec3(0.0, -0.22 * sc, 0.0);
+      float th = fract(h2 * 17.1) * TAU;
+      w.xz    *= rot(th);
+      float em = sdCurled(w / sc, mix(1.9, 2.5, fract(h3 * 3.1))) * sc
+               - breathe(p) * 0.06;
+      if (em < d) { gMat = 3.0; gWet = 0.95; gGlow = 0.25 + 0.35 * fract(h1 * 11.0) + 0.2 * uPulse.x; }
+      d = min(d, em);
+    }
+    return min(d, nb);
   }
 
   // 12 · COMPOST — everything softened back into sludge.
