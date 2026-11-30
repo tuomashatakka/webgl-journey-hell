@@ -81,6 +81,7 @@ export const foundryFrag = `#version 300 es
 #define STEP_K 0.72
 #define FBM_OCTAVES 4
 #define SPARK_LAYERS 14
+#define SPARK_LAYERS_LIGHT 5
 ${COMMON}`
 
 

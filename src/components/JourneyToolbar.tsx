@@ -4,6 +4,7 @@
 // only (ToolbarButton names each one); the FPS readout sits at the far end.
 
 import { ArrowLeft, Maximize, Minimize, Volume2, VolumeX } from 'lucide-react'
+import { useQueryHref } from '✦/hooks/use-query-href'
 import { useJourneyRuntimeContext } from './JourneyRuntimeContext'
 import SettingsButton from './SettingsButton'
 import ToolbarButton from './ToolbarButton'
@@ -12,10 +13,11 @@ import ToolbarButton from './ToolbarButton'
 const ICON = { 'size': 18, 'strokeWidth': 1.75, 'aria-hidden': true } as const
 
 export default function JourneyToolbar () {
-  const rt = useJourneyRuntimeContext()
+  const rt   = useJourneyRuntimeContext()
+  const back = useQueryHref('/')
 
   return <nav className="hud journey-toolbar" id="journey-toolbar" aria-label="Journey controls">
-    <ToolbarButton id="back-btn" label="Back to the index" href="/" align="start" icon={ <ArrowLeft { ...ICON } /> } />
+    <ToolbarButton id="back-btn" label="Back to the index" href={ back } align="start" icon={ <ArrowLeft { ...ICON } /> } />
     <span className="tb-spacer" />
 
     {rt.hasAudio &&

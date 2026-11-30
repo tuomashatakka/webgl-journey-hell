@@ -27,7 +27,7 @@ render: {
   hdr?:        boolean           // half-float scene colour where the device has it (default); false is 8-bit
   msaa?:       boolean           // multisampled at the tier's samples (frame.quality.msaa), resolved
   depth?:      boolean           // a depth texture in the scene target
-  create(gl, build?, tag?): SceneRenderer | null
+  create(gl, debug, build?, tag?): SceneRenderer | null   // debug: the query's debug parameters
   effects?:    EffectSpec[]
   look?:       Look | ((frame) => Look)
 }
@@ -49,7 +49,7 @@ When a journey asks for HDR and the device has no float targets the scene is 8-b
 
 ## The film and the look
 
-`𑁦/gl/filmPass`. A bloom chain under the scene (`max(CONFIG.pipeline.minBloomLevels, quality.bloomLevels)` levels: a soft-knee bright pass with a 13-tap downsample, tent upsamples added back down), then one composite in this order: scene (decoded if encoded), plus bloom times its strength, times exposure, the tone curve, vignette, contrast, saturation, lift/gamma/gain, grain, into an 8-bit target. The maths is `𑁦/glsl/post` (Rec. 709 luma, one vignette curve, one grain) and `𑁦/glsl/color` (ACES).
+`𑁦/gl/filmPass`. A bloom chain under the scene (`max(CONFIG.pipeline.minBloomLevels, quality.bloomLevels)` levels: a soft-knee bright pass with a 13-tap downsample, tent upsamples added back down), then one composite in this order: scene (decoded if encoded), plus bloom times its strength, times exposure, the tone curve, vignette (or, with `vignetteAfterEncode`, after the lift/gamma/gain), contrast, saturation, lift/gamma/gain, grain, into an 8-bit target. The maths is `𑁦/glsl/post` (Rec. 709 luma, one vignette curve, one grain) and `𑁦/glsl/color` (ACES).
 
 `Look` (`𑁦/gl/look`), every field optional over the identity:
 
@@ -62,6 +62,7 @@ When a journey asks for HDR and the device has no float targets the scene is 8-b
 | `lift`, `gamma`, `gain` | `pow(max(c * gain + lift, 0), 1 / gamma)` per channel (`gamma` 2.2 is a display encode) | 0, 1, 1 |
 | `bloom` | `{ threshold, strength, radius }`; strength 0 builds no chain | strength 0 |
 | `vignette` | 0..1 | 0 |
+| `vignetteAfterEncode` | the vignette darkens after the gamma encode, on the picture as a display shows it (the default darkens before it, in linear light, so a corner is darker by the encode's curve) | `false` |
 | `vignetteInner`, `vignetteOuter` | where the darkening starts and is complete, as a distance from the centre | 0.42, 1.12 |
 | `vignetteFrame` | measure that distance in fractions of the frame (an ellipse) instead of frame heights (a circle) | false |
 | `grain` | amplitude | 0 |
@@ -80,4 +81,4 @@ The canvas backing store is the display: its CSS size times `min(dpr, CONFIG.run
 
 ## Step 1 and what is left
 
-`𑁦/glsl/interference` is the signal-going shared by the liminal and the stairwell (tear, red flash, jolt); `look.ts` carries the vignette's shape for journeys whose old one was an ellipse. Every journey is on the contract. Eight have moved their finishing into the film: their shaders are ES 3.00 (`es300`) and output scene light, their `look` does bloom, tone, grade, vignette and grain, and what is theirs alone stays an effect (natatorium's teal lean, the scenic route's lens and dashboard, stillwater's lens and sensor, the liminal's lens and screen, the stairwell's tear). Hollow-orchard's breathing and sickness grade are folded into the look's exposure and gain, which is exact because gamma is a power. The scenic route keeps an 8-bit scene target (`hdr: false`), because its world was graded for LDR. The foundry and skybridges still draw their own finished image with the identity look; they move the same way: port to ES 3.00 with `es300`, take bloom/tone/grade/vignette/grain out of the shader into a `look`, keep the journey-specific remainder as an effect, set `hdr` (and `msaa` for a rasterizer), compare contact sheets, then `probe --update`.
+`𑁦/glsl/interference` is the signal-going shared by the liminal and the stairwell (tear, red flash, jolt); `look.ts` carries the vignette's shape for journeys whose old one was an ellipse. Every journey is on the contract, and each has moved its finishing into the film: their shaders are ES 3.00 (`es300`) and output scene light, their `look` does bloom, tone, grade, vignette and grain, and what is theirs alone stays an effect (natatorium's teal lean, the scenic route's lens and dashboard, stillwater's lens and sensor, the liminal's lens and screen, the stairwell's tear, the foundry's lens split and scanlines, the skybridges' ending and falloff). Hollow-orchard's breathing and sickness grade are folded into the look's exposure and gain, which is exact because gamma is a power. The scenic route keeps an 8-bit scene target (`hdr: false`), because its world was graded for LDR. Foundry's look follows its lap. Skybridges' ending reads the clock (the route is recomputed from `iTime`, `glsl/route.ts`), so it runs as a display pass after the tone curve; its index preview keeps an ES 1.00 finish of its own, because the index draws it with no film. A new journey takes the same steps: port to ES 3.00 with `es300`, take bloom/tone/grade/vignette/grain out of the shader into a `look`, keep the journey-specific remainder as an effect, set `hdr` (and `msaa` for a rasterizer), compare contact sheets, then `probe --update`.

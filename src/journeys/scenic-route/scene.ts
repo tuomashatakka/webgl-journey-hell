@@ -31,6 +31,7 @@
 // the view (the projection, the pointer look).
 
 import { createMaterialArrays } from '𑁦/delta/gl'
+import type { DebugParams } from '𑁦/web/debugParams'
 import { vector } from '𑁦/gl/uniforms'
 import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
 import { createFullscreenQuad } from '𑁦/gl/quad'
@@ -86,7 +87,7 @@ function ortho (out: Mat4, half: number, near: number, far: number): Mat4 {
   return out
 }
 
-export function createScenicRouteScene (gl: WebGL2RenderingContext): SceneRenderer | null {
+export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: DebugParams): SceneRenderer | null {
   const programs = createPrograms(gl)
   if (!programs)
     return null
@@ -94,7 +95,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext): SceneRender
   const { skyLutP, skyDomeP, roadP, roadDepthP, terrainP, meshDepthP, seaP, mawP, jawP, jawDepthP, strandP, fallsP, tubeP, waterP, cockpitP, propP, propDepthP, railP, cutP, cutDepthP, towerP, towerDepthP } = programs
 
   const route     = getRoute()
-  const materials = createMaterialArrays(gl)
+  const materials = createMaterialArrays(gl, debug)
 
   const { bankTex, skyTarget, skyTex, shadowTex, shadowFbo } = createTargets(gl, route)
 

@@ -16,11 +16,11 @@ import type { EngineHost, EngineOptions, JourneyEngine, JourneyLoading, SectionA
 import type { JourneyDefinition } from '𑁦/journey/definition'
 import type { JourneyAudioEngine } from '𑁦/journey/types'
 import type { TransportAction } from '𑁦/journey/transport'
-import { NO_DEBUG, readDebugParams } from '𑁦/web/debugParams'
 import type { DebugParams, JourneyDebugState } from '𑁦/web/debugParams'
 import { useSettings } from '✦/components/SettingsProvider'
 import useAudioEngine from '✦/hooks/use-audio-engine'
 import type { AudioEngineHandle } from '✦/hooks/use-audio-engine'
+import { useDebugParams } from '✦/hooks/use-debug-params'
 import useFrameLoop from '✦/hooks/use-frame-loop'
 import useFullscreen from '✦/hooks/use-fullscreen'
 import useLatestRef from '✦/hooks/use-latest-ref'
@@ -128,11 +128,7 @@ export function useJourneyRuntime (definition: JourneyDefinition, options: Runti
   const { settings } = useSettings()
   const settingsRef  = useLatestRef(settings)
 
-  // Parsed on mount rather than during render: this is a static export, so the
-  // prerender has no query string.
-  const [ dbg, setDbg ] = useState<DebugParams>(NO_DEBUG)
-  useEffect(() => setDbg(readDebugParams()), [])
-
+  const dbg    = useDebugParams()
   const dbgRef = useLatestRef(dbg)
 
   const [ section, setSection ] = useState<SectionAnnouncement>(() => ({ name: definition.sectionNameAt?.(0) ?? '', key: 0, index: 0, loop: 0 }))

@@ -30,7 +30,7 @@ src/packages/*    generic engine code, one folder per concern, imported as 𑁦/
 | `𑁦/audio` | `engine` (`JourneyAudio` base), `nodes`, `room` (the shared reverb) |
 | `𑁦/journey` | `definition`, `render` (the contract and its helpers), `pipeline` (the one frame), `builds`, `types`, `frame`, `seek`, `transport`, `label`, `signalLoss`, `signalOverlay`, `engine` |
 | `𑁦/quality` | `device`, `tiers`, `governor`, `settings` |
-| `𑁦/web` | `assetUrl`, `debugParams`, `frameLoopManager`, `panControl`, `glitchTitle`, `canvasText`, `keyboard` |
+| `𑁦/web` | `assetUrl`, `debugParams` (the pure parser of the query), `query` (`withSearch`: the query a link carries), `frameLoopManager`, `panControl`, `glitchTitle`, `canvasText`, `keyboard` |
 | `𑁦/delta` | the CC0 asset library: manifest, loaders, GLSL, the asset-browser renderer, `build.mjs` |
 
 Packages are folders, not workspaces: there is no `package.json` per package, no `exports` and no `dependencies` between them. The `𑁦/*` path alias in `tsconfig.json` resolves `𑁦/<pkg>/<module>` to `src/packages/<pkg>/<module>.ts`, and Next compiles it with the app. `knip` (one root workspace whose project covers `src/packages`) fails if a module is unused, so a package never carries a file nobody imports.

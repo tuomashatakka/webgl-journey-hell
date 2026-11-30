@@ -14,12 +14,13 @@
 // triplanar with explicit gradients, because the hit/miss test is a branch and
 // implicit derivatives inside it are undefined at exactly the silhouette.
 
-import { useCallback } from 'react'
+import { Suspense, useCallback } from 'react'
 import Link from 'next/link'
 import { MATERIALS, SKIES } from '𑁦/delta/manifest'
 import type { AssetSlot } from '𑁦/delta/browser'
 import { MAP_MODES } from '𑁦/delta/browserShader'
 import { useAssetBrowser } from '✦/hooks/use-asset-browser'
+import QueryLink from './QueryLink'
 
 
 type PreviewProps = {
@@ -51,7 +52,9 @@ export default function AssetBrowser () {
       </p>
 
       <p className="assets-back">
-        <Link href="/">← back to the journeys</Link>
+        <Suspense fallback={ <Link href="/">← back to the journeys</Link> }>
+          <QueryLink href="/">← back to the journeys</QueryLink>
+        </Suspense>
       </p>
     </header>
 

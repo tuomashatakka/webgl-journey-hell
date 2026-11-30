@@ -7,10 +7,15 @@ import { liftTopFor, spawnDebris, stepCage } from './physics/cage'
 import { stepMechanisms, stepRide, stepSpan, stepWalker } from './physics/walker'
 
 
+// fixed integration step
 const DT           = 1 / 120
 
-// fixed integration step
-const MAX_SUBSTEPS = 6
+// The longest frame the clock is allowed to advance by (a stalled tab is not
+// seconds of physics), and the sub-steps that cover all of it, plus the one a
+// carried remainder can add. At 1/120 s that is 250 ms: a 100 ms frame, below
+// 20 fps, is integrated in full rather than losing four steps in six.
+const MAX_FRAME    = 0.25
+const MAX_SUBSTEPS = Math.ceil(MAX_FRAME / DT) + 1
 
 // m/s of lateral drift injected by weight transfer
 const TREMOR_K   = 130
@@ -179,18 +184,18 @@ function step (s: FoundryState, dt: number): void {
 /**
  * Advance the simulation by `elapsed` seconds using fixed sub-steps, so the
  * result is frame-rate independent and identical at 30, 60 or 144 Hz.
- * Returns the leftover accumulator, which the caller carries forward.
+ * Returns the leftover accumulator, which the caller carries forward. Time the
+ * sub-step cap holds back is carried too, never dropped: the cap covers a whole
+ * MAX_FRAME, so the carry only grows if a caller hands in more than that.
  */
 export function advance (s: FoundryState, elapsed: number, carry: number): number {
-  let acc   = carry + Math.min(elapsed, 0.25)
+  let acc   = carry + Math.min(elapsed, MAX_FRAME)
   let steps = 0
   while (acc >= DT && steps < MAX_SUBSTEPS) {
     step(s, DT)
     acc -= DT
     steps++
   }
-  if (steps === MAX_SUBSTEPS)
-    acc = 0 // drop the backlog rather than spiral
   return acc
 }
 

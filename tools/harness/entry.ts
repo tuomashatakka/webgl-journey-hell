@@ -244,7 +244,7 @@ async function main (): Promise<void> {
     return publishStatus(slug, 'UNKNOWN')
   }
 
-  const d       = readDebugParams()
+  const d       = readDebugParams(location.search)
   const canvas  = document.createElement('canvas')
   canvas.width  = d.w ?? 640
   canvas.height = d.h ?? 360
@@ -258,7 +258,7 @@ async function main (): Promise<void> {
 
   // The pipeline the page runs: the scene target, the effects, the film and the
   // output, here a 1:1 copy to a canvas the size of the scene (as under ?t=).
-  const renderer = createPipeline(gl, journey.render)
+  const renderer = createPipeline(gl, journey.render, d)
   if (!renderer) {
     errors.push('pipeline returned null (a program failed to compile or link)')
     return publishStatus(slug, 'BROKEN', canvas.width, canvas.height)
