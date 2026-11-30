@@ -4,10 +4,8 @@
 import type { JourneyMeta } from '𑁦/journey/definition'
 import { staticUrl } from '𑁦/web/assetUrl'
 import poster from '../../../assets/posters/skybridges.jpg'
-import { skybridgesPreviewFrag } from './shader'
+import { skybridgesPreviewFrag } from './preview'
 
-// The skybridges channel is the journey's own shader on a smaller budget, so
-// this still loads it; a genuinely small preview is in docs/refactor-plan.md.
 
 const meta: JourneyMeta = {
   slug:     'skybridges',
