@@ -21,7 +21,7 @@
 
 import { JourneyAudio } from '𑁦/audio/engine'
 import { bandpass, blip, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
-import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { NatatoriumView } from './kinematics'
 import { TYPE_PLANT, TYPE_RAW } from './kinematics/route'
 
 
@@ -37,7 +37,7 @@ const DUCK_GLIDE = 0.04
 
 const EPS = 0.004
 
-export class NatatoriumAudioEngine extends JourneyAudio {
+export class NatatoriumAudioEngine extends JourneyAudio<NatatoriumView> {
   // Flutter echo — the tile signature.
   private flutter:   DelayNode | null = null
   private flutterFb: GainNode | null = null
@@ -304,20 +304,13 @@ export class NatatoriumAudioEngine extends JourneyAudio {
 
   // ---- per-frame ----------------------------------------------------------
 
-  public update (_time: number, state?: CustomUniforms): void {
-    if (!this.ctx || this.isMuted || !state)
+  public update (_time: number, { above, depth, section }: NatatoriumView): void {
+    if (!this.ctx || this.isMuted)
       return
-
-    const look = state.uLook as number[] | undefined
-    const wave = state.uWave as number[] | undefined
-    if (!look || !wave)
-      return
-
-    const above = look[2]
 
     this.submerged = 1 - above
-    this.depth     = look[3]
-    this.secType   = wave[3]
+    this.depth     = depth
+    this.secType   = section.type
 
     const sub = this.submerged
 
