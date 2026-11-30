@@ -9,6 +9,7 @@
 // written in exactly one place.
 
 import type { JourneyAudioEngine, JourneySimulation, LegacyMarks } from './types'
+import type { EndingClock } from './ending'
 import type { RenderSpec } from './render'
 import type { TimelineSpec } from './timeline'
 
@@ -44,11 +45,12 @@ export interface JourneyDefinition {
   render: RenderSpec;
 
   /**
-   * Per-mount CPU simulation. Instantiated on mount (never shared between
+   * Per-mount CPU simulation, given the run's ending clock for a soundtrack
+   * that reads the signal's age. Instantiated on mount (never shared between
    * mounts, so remounting restarts the physics), stepped once per frame before
    * the draw, and disposed with the GL resources.
    */
-  createSimulation?: () => JourneySimulation;
+  createSimulation?: (ending: EndingClock) => JourneySimulation;
 
   /**
    * Per-mount audio engine. Built lazily on the first unmute (an AudioContext

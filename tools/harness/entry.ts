@@ -41,6 +41,8 @@ import { createCrtRoom } from '𑁦/web/crtRoom'
 
 import { buildFrame } from '𑁦/journey/frame'
 
+import { labelText } from '𑁦/journey/label'
+
 import type { FrameInputs } from '𑁦/journey/frame'
 
 import { createRun } from '𑁦/journey/run'
@@ -277,7 +279,7 @@ async function main (): Promise<void> {
     gl.finish()
   }
   draw(t, custom)
-  publish(t, frame.text, custom)
+  publish(t, labelText(frame.label), custom)
 
   // Replayed from zero like any ?t=, which makes it the frame that URL shows.
   const replay = (time: number) => {
@@ -287,7 +289,7 @@ async function main (): Promise<void> {
     const at       = buildFrame(fresh, time, inputs)
     const uniforms = withOverrides(at.custom)
     draw(time, uniforms)
-    return { label: at.text, uniforms }
+    return { label: labelText(at.label), uniforms }
   }
 
   holdPage({

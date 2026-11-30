@@ -40,13 +40,13 @@ export interface JourneyRun {
 interface Parsed { title: string; number: number }
 
 export function createRun (definition: RunDefinition): JourneyRun {
-  const sim      = definition.createSimulation?.() ?? null
   const timeline = definition.timeline
   if (!timeline)
-    return createLegacyRun(definition, sim)
+    return createLegacyRun(definition, definition.createSimulation?.(createEndingClock({ kind: 'event' }, 1)) ?? null)
 
   const track        = createTrack(timeline)
   const ending       = createEndingClock(timeline.ending, track.lapLength)
+  const sim          = definition.createSimulation?.(ending) ?? null
   const place: Place = { lap: 0, section: 0, progress: 0, within: 0, ending: false }
 
   const marks: JourneyMarks    = { loop: 0, section: 0, sectionCount: track.sectionCount, progress: 0, terminal: false, signalAge: 0 }

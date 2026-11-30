@@ -11,7 +11,9 @@ import {
   speedParamsAt,
   sunElevationAt,
 } from './course'
-import { ScenicRide } from './kinematics'
+import { createRun } from '𑁦/journey/run'
+import { labelText } from '𑁦/journey/label'
+import { SCENIC_TIMELINE, ScenicRide, createScenicRouteSimulation } from './kinematics'
 
 
 const D     = Math.PI / 180
@@ -230,28 +232,27 @@ describe('scenic route — the ride', () => {
     const a = ride(400)
     const b = ride(400)
     expect(a.uniforms()).toEqual(b.uniforms())
-    expect(a.label()).toBe(b.label())
   })
 
   test('the signal only starts to go after three laps', () => {
-    const sim = new ScenicRide()
+    const run = createRun({ createSimulation: createScenicRouteSimulation, timeline: SCENIC_TIMELINE })
     const dt  = 1 / 60
     let t     = 0
-    while (sim.state.lap < CONFIG.signal.lossLaps.scenicRoute && t < 900) {
+    while (run.marks(t).loop < CONFIG.signal.lossLaps.scenicRoute && t < 900) {
       t += dt
-      sim.step(dt, t)
-      if (sim.state.lap < CONFIG.signal.lossLaps.scenicRoute)
-        expect(sim.state.signalAge).toBe(0)
+      run.step(dt, t)
+      if (run.marks(t).loop < CONFIG.signal.lossLaps.scenicRoute)
+        expect(run.marks(t).signalAge).toBe(0)
     }
-    expect(sim.state.lap).toBe(CONFIG.signal.lossLaps.scenicRoute)
+    expect(run.marks(t).loop).toBe(CONFIG.signal.lossLaps.scenicRoute)
     // The step that crossed the seam already counts: the loss is a property of
     // being in the fourth lap, not of having been noticed there.
-    expect(sim.state.signalAge).toBeGreaterThan(0)
+    expect(run.marks(t).signalAge).toBeGreaterThan(0)
 
-    const before = sim.state.signalAge
-    sim.step(dt, t + dt)
-    expect(sim.state.signalAge).toBeGreaterThan(before)
-    expect(sim.marks().signalAge).toBeGreaterThan(0)
+    const before = run.marks(t).signalAge
+    run.step(dt, t + dt)
+    expect(run.marks(t + dt).signalAge).toBeGreaterThan(before)
+    expect(run.marks(t + dt).terminal).toBe(true)
   })
 
   test('every lap is worse: the sun sinks and the bank gains', () => {
@@ -264,12 +265,14 @@ describe('scenic route — the ride', () => {
   })
 
   test('marks and label describe the same place', () => {
-    const sim = ride(30)
-    const m   = sim.marks()
+    const run = createRun({ createSimulation: createScenicRouteSimulation, timeline: SCENIC_TIMELINE })
+    for (let t = 1 / 60, i = 0; i < 30 * 60; i++, t += 1 / 60)
+      run.step(1 / 60, t)
+
+    const m = run.marks(30)
     expect(m.sectionCount).toBe(7)
     expect(m.loop).toBe(0)
-    expect(sim.label()).toContain(SECTIONS[m.section].name)
-    expect(sim.label()).toMatch(/^LAP 1 · [A-Z ]+$/)
-    expect(sim.detail()).toMatch(/^\d+ KM\/H$/)
+    expect(labelText(run.label(30))).toBe(`LAP 1 · ${SECTIONS[m.section].name}`)
+    expect(run.label(30).detail).toMatch(/^\d+ KM\/H$/)
   })
 })

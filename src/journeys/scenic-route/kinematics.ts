@@ -42,9 +42,11 @@
 // water's heave, roll and a slow yaw drift on the eddies.
 
 import { CONFIG } from '𑁦/config/config'
-import type { JourneySimulation, LegacyMarks } from '𑁦/journey/types'
-import { lapLabel } from '𑁦/journey/label'
-import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { EndingClock } from '𑁦/journey/ending'
+import type { JourneySimulation } from '𑁦/journey/types'
+import type { TimelineSpec } from '𑁦/journey/timeline'
+import { copy3, set2, set4, uniformBlock, vec2, vec3, vec4 } from '𑁦/glsl/uniforms'
+import type { Uniforms } from '𑁦/glsl/uniforms'
 import type { Frame } from '𑁦/geometry/curve'
 import { levelFrame } from '𑁦/geometry/sweep'
 import { newFrame } from '𑁦/geometry/curve'
@@ -93,6 +95,33 @@ const RPM_DOWN    = 2300
 const RPM_MAX     = 7800
 const CLUTCH_TAU  = 0.18
 
+/** What the simulation hands the scene and the soundtrack, in the order it emits it. The scene reads it on the CPU: no shader declares it. */
+export const SCENIC_UNIFORMS = uniformBlock({
+  uCamPos:   vec3(),
+  uCamFwd:   vec3(),
+  uCamUp:    vec3(),
+  uCarPos:   vec3(),
+  uCarFwd:   vec3(),
+  uCarUp:    vec3(),
+  uCarRight: vec3(),
+  uRide:     vec4(),
+  uLoop:     vec4(),
+  uCar:      vec4(),
+  uSignal:   vec2(),
+  uSun:      vec4(),
+  uEnv:      vec4(),
+  uFogCol:   vec4(),
+  uFloat:    vec4(),
+  uFall:     vec4(),
+})
+
+/** Seven sections to a lap, in metres of road; the signal goes after the lossLaps-th lap. */
+export const SCENIC_TIMELINE: TimelineSpec = {
+  lap:    getRoute().spans.map(span => ({ name: span.section.name, length: span.s1 - span.s0 })),
+  ending: { kind: 'laps', laps: CONFIG.signal.lossLaps.scenicRoute },
+  word:   'LAP',
+}
+
 export class ScenicRide implements JourneySimulation {
   private readonly route: Route
 
@@ -106,9 +135,6 @@ export class ScenicRide implements JourneySimulation {
   private lap = 0
   private lapF = 0
   private time = 0
-
-  /** Inside the ride, so a ?t= seek rebuilds it. See lib/signalLoss. */
-  private signalAge = 0
 
   // Springs.
   private sway = 0
@@ -155,9 +181,10 @@ export class ScenicRide implements JourneySimulation {
   private floatH = 0
   private floatYaw = 0
 
-  private readonly out: CustomUniforms = {}
+  private readonly out: Uniforms<typeof SCENIC_UNIFORMS> = SCENIC_UNIFORMS.create()
 
-  constructor () {
+  /** The run's ending clock: the signal's age, for the soundtrack's uSignal. */
+  constructor (private readonly ending?: EndingClock) {
     this.route = getRoute()
 
     const m    = this.route.curve.pointAtDistance(this.route.spans[5].s0)
@@ -381,9 +408,6 @@ export class ScenicRide implements JourneySimulation {
       this.lap++
     }
 
-    if (this.lap >= CONFIG.signal.lossLaps.scenicRoute)
-      this.signalAge += h
-
     // lapF ramps across the decay section rather than stepping at the seam.
     const decay = route.spans[DECAY_SECTION]
     this.lapF   = this.lap + smootherstep(decay.s0, decay.s1, this.s)
@@ -392,60 +416,48 @@ export class ScenicRide implements JourneySimulation {
     this.updatePose(h)
   }
 
-  uniforms (): CustomUniforms {
+  uniforms (): Uniforms<typeof SCENIC_UNIFORMS> {
     const o    = this.out
     const look = this.look
     const span = spanAt(this.route, this.s)
 
-    o.uCamPos   = this.camPos
-    o.uCamFwd   = this.camFwd
-    o.uCamUp    = this.camUp
-    o.uCarPos   = this.carPos
-    o.uCarFwd   = this.carFwd
-    o.uCarUp    = this.carUp
-    o.uCarRight = this.carRight
-    o.uRide     = [ this.v, this.lapF, this.bank, span.section.id ]
-    o.uLoop     = [ this.s, this.travelled, this.lap, (this.s - span.s0) / (span.s1 - span.s0) ]
+    copy3(o.uCamPos, this.camPos)
+    copy3(o.uCamFwd, this.camFwd)
+    copy3(o.uCamUp, this.camUp)
+    copy3(o.uCarPos, this.carPos)
+    copy3(o.uCarFwd, this.carFwd)
+    copy3(o.uCarUp, this.carUp)
+    copy3(o.uCarRight, this.carRight)
+    set4(o.uRide, this.v, this.lapF, this.bank, span.section.id)
+    set4(o.uLoop, this.s, this.travelled, this.lap, (this.s - span.s0) / (span.s1 - span.s0))
 
     // Headlights come on with the dusk and in the dark.
     const sunEl  = sunElevationAt(this.lapF)
     const lights = Math.max(1 - look.sky, smootherstep(7 * Math.PI / 180, 2 * Math.PI / 180, sunEl))
-    o.uCar       = [ this.rpmDisp / RPM_MAX, this.gear + 1, this.steer, lights ]
-    o.uSignal    = [ this.signalAge, this.lap ]
+    set4(o.uCar, this.rpmDisp / RPM_MAX, this.gear + 1, this.steer, lights)
+    set2(o.uSignal, this.ending?.age ?? 0, this.lap)
 
     sunDirection(this.lapF, this.sun)
-    o.uSun = [ this.sun[0], this.sun[1], this.sun[2], sunEl ]
+    set4(o.uSun, this.sun[0], this.sun[1], this.sun[2], sunEl)
 
     // Exposure adapts to the dusk as well as to the room.
     const water = -40 - 15 * (this.s - this.route.spans[DECAY_SECTION].s0) /
       (this.route.spans[DECAY_SECTION].s1 - this.route.spans[DECAY_SECTION].s0) + 0.45 * this.lapF
-    o.uEnv    = [ look.exposure + this.lapF * 0.55, look.sky, look.fogDensity, water ]
-    o.uFogCol = [ look.fog[0], look.fog[1], look.fog[2], look.surface ]
-    o.uFloat  = [ this.floatW, this.floatH, this.floatYaw, look.roadHalf ]
-    o.uFall   = [ this.fallW, this.rise, this.jawOpen, this.shake ]
+    set4(o.uEnv, look.exposure + this.lapF * 0.55, look.sky, look.fogDensity, water)
+    set4(o.uFogCol, look.fog[0], look.fog[1], look.fog[2], look.surface)
+    set4(o.uFloat, this.floatW, this.floatH, this.floatYaw, look.roadHalf)
+    set4(o.uFall, this.fallW, this.rise, this.jawOpen, this.shake)
 
     return o
-  }
-
-  label (): string {
-    const span = spanAt(this.route, this.s)
-    return lapLabel(this.lap, span.section.name)
   }
 
   detail (): string {
     return `${Math.round(this.v * 3.6)} KM/H`
   }
 
-  /** One lap of the loop; the seven sections are its sections. */
-  marks (): LegacyMarks {
-    const span = spanAt(this.route, this.s)
-    return {
-      loop:         this.lap,
-      section:      span.section.id,
-      sectionCount: SECTION_COUNT,
-      progress:     this.s / this.route.length,
-      signalAge:    this.signalAge,
-    }
+  /** Distance along the route since the start, laps unwrapped: the timeline folds it. */
+  position (): number {
+    return this.lap * this.route.length + this.s
   }
 
   // --- read-only state for the tests ----------------------------------------
@@ -460,7 +472,7 @@ export class ScenicRide implements JourneySimulation {
       gear:      this.gear,
       rpm:       this.rpmDisp,
       floatW:    this.floatW,
-      signalAge: this.signalAge,
+      signalAge: this.ending?.age ?? 0,
     }
   }
 }
@@ -482,6 +494,6 @@ function rotate (
   out[2]   = vz * c + cz * sn + kz * d * (1 - c)
 }
 
-export function createScenicRouteSimulation (): JourneySimulation {
-  return new ScenicRide()
+export function createScenicRouteSimulation (ending: EndingClock): JourneySimulation {
+  return new ScenicRide(ending)
 }
