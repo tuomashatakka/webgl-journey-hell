@@ -100,9 +100,9 @@
     "bytes": 336
   },
   "src/journeys/natatorium/shader.ts#natatoriumFrag": {
-    "raw": "c11e5bd3fe70a64e",
-    "norm": "72b973d6343ed95e",
-    "bytes": 122542
+    "raw": "ce1fe7f5425bb798",
+    "norm": "21ff312b874cc870",
+    "bytes": 122973
   },
   "src/journeys/scenic-route/look.ts#scenicDashboard.fragment": {
     "raw": "9efaf03040b4d6b1",

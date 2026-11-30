@@ -85,6 +85,12 @@ export const routeGlsl = `  // --- the route -----------------------------------
   // space the room is an axis-aligned box, the walked line is a straight
   // cylinder, and a bench standing on a 23% grade is just a bench. Recomputing
   // it in four places would be four chances to drop the inversesqrt correction.
+  // Past this far outside a room's box its breaks and its vault cannot matter:
+  // the recesses reach 0.3 m behind the face, the reveals 0.3 m out of it, and
+  // the union only reads a room's air where it is the smallest, so a room this
+  // far off is handed back as its box (or its doorway, which is kept). Two
+  // rooms in three on essentially every step.
+  const float ROOM_FAR = 3.0;
   float sectionAir(vec3 q, vec4 B, vec4 C, out vec3 qs) {
     float s   = C.x;
     float inv = inversesqrt(1.0 + s * s);
@@ -101,7 +107,7 @@ export const routeGlsl = `  // --- the route -----------------------------------
     // Broken tile, but only within reach of a surface. Outside that band the
     // whole term is provably zero, and outside that band is exactly where the
     // long steps are and therefore where the frame is actually spent.
-    if (room > -0.55) {
+    if (room > -0.55 && room < ROOM_FAR) {
       float proud, hole;
       tileBreak(qs, B, decay(), step(C.y, 4.5), proud, hole);
       room = min(room + proud, hole);
@@ -109,7 +115,7 @@ export const routeGlsl = `  // --- the route -----------------------------------
 
     // After the breaks, so the vault closes over the soffit's holes rather
     // than leaving them hanging in it. A compare on a uniform.
-    if (abs(C.y - 2.0) < 0.5) room = vaultShell(qs, B, room);
+    if (abs(C.y - 2.0) < 0.5 && room < ROOM_FAR) room = vaultShell(qs, B, room);
 
     // Every section carries its own doorways, at both ends, whether or not the
     // room on the far side is loaded.
