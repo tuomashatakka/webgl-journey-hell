@@ -155,10 +155,18 @@ export function createGraphPainter (
 
     let changed = false
     for (let i = syncedChannels; i < channels.length; i++) {
-      const c = channels[i]
-      if (!byLabel.has(c.label)) {
+      const c   = channels[i]
+      const row = byLabel.get(c.label)
+      if (!row) {
         addRow(c.label, timeline.kindOf(c.channel), c.values)
         changed = true
+      }
+      else if (!row.values) {
+        // A live channel first seen before the walk had any: its row now gets the precomputed samples.
+        row.values = c.values
+        row.kind   = timeline.kindOf(c.channel)
+        row.judged = false
+        changed    = true
       }
     }
     syncedChannels = channels.length
