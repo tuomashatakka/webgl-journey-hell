@@ -505,6 +505,16 @@ export const CONFIG = {
 
     /** localStorage key of the channel last watched. */
     channelKey: 'wjh-index-channel',
+
+    /**
+     * Channel previews compile in idle callbacks, nearest channel first: at most
+     * `previewsInFlight` handed to the driver at once, a new one started only
+     * with `idleBudgetMs` of the callback left, and a callback forced after
+     * `idleTimeoutMs` if the page never goes idle.
+     */
+    previewsInFlight: 2,
+    idleBudgetMs:     4,
+    idleTimeoutMs:    500,
   },
 
   tools: {

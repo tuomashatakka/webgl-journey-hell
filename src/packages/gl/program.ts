@@ -15,6 +15,24 @@ import { uploadCustomUniforms } from './uniforms'
 
 let lastFailure: string | null = null
 
+/** The one member of KHR_parallel_shader_compile this file reads. */
+interface ParallelCompile {
+  COMPLETION_STATUS_KHR: number;
+}
+
+/**
+ * A program handed to the driver and not yet asked about. `ready()` polls
+ * without waiting (KHR_parallel_shader_compile's completion status; without the
+ * extension a compile is only done when it is asked for, so it is ready at
+ * once). `finish()` waits for it, which is cheap once `ready()` says so, and
+ * returns the program or null with the failure noted. `cancel()` releases it.
+ */
+export interface GlProgramJob {
+  ready(): boolean;
+  finish(): GlProgram | null;
+  cancel(): void;
+}
+
 /** One program to build: its stages, and the name it goes by in logs. */
 export type ProgramSpec = readonly [ vertex: string, fragment: string, tag?: string ]
 
@@ -157,15 +175,41 @@ function finishProgram (gl: WebGL2RenderingContext, pending: PendingProgram): Li
   return null
 }
 
+export function startGlProgram (
+  gl: WebGL2RenderingContext,
+  vertexSource: string,
+  fragmentSource: string,
+  tag = 'glProgram',
+): GlProgramJob | null {
+  const pending = beginProgram(gl, vertexSource, fragmentSource, tag)
+  if (!pending)
+    return null
+
+  const parallel = gl.getExtension('KHR_parallel_shader_compile') as ParallelCompile | null
+  let settled    = false
+  return {
+    ready: () => settled || !parallel || gl.getProgramParameter(pending.program, parallel.COMPLETION_STATUS_KHR) === true,
+    finish () {
+      settled = true
+
+      const linked = finishProgram(gl, pending)
+      return linked && wrapProgram(gl, linked)
+    },
+    cancel () {
+      gl.deleteProgram(pending.program)
+      gl.deleteShader(pending.vs)
+      gl.deleteShader(pending.fs)
+    },
+  }
+}
+
 export function createGlProgram (
   gl: WebGL2RenderingContext,
   vertexSource: string,
   fragmentSource: string,
   tag = 'glProgram',
 ): GlProgram | null {
-  const pending = beginProgram(gl, vertexSource, fragmentSource, tag)
-  const linked  = pending && finishProgram(gl, pending)
-  return linked && wrapProgram(gl, linked)
+  return startGlProgram(gl, vertexSource, fragmentSource, tag)?.finish() ?? null
 }
 
 /**

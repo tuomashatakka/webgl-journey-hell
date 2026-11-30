@@ -14,7 +14,9 @@ architecture, its own time of day, its own way of breaking — joined by the
 physical moves between them (a climb, a jump, a train, a fall, a catch).
 Implemented as a single-pass raymarched GLSL ES 3.00 fragment shader
 (`shader.ts` and `glsl/`, each build assembled and converted with `es300`). The
-index's preview stays ES 1.00, because the index compiles it as it is.
+index's channel is a separate ES 1.00 picture of about 4 KB (`preview.ts`): a
+glass deck, its rails and the city in haze, self-driving from `iTime`. It does
+not run this shader.
 
 ---
 
@@ -370,13 +372,13 @@ Things to keep true:
   130 m, two octaves, no blast crazing), min (the index channel's budgets), glass (no
   crazing or burning floors: `PLAIN_GLASS`), plain (no pressure-wave wall,
   glare or afterimage, the cloud as reflections see it: `PLAIN_BLAST`), and as
-  a last resort the preview — the index's channel, no ending, `NO_BLAST`
-  implying both plain switches so it carries none of the ending's code — and
+  a last resort the index's budgets with no ending, `NO_BLAST` implying both
+  plain switches so it carries none of the ending's code — and
   after it the same on 28 and then 12 march steps (`skybridgesLastResort`). A phone
   starts at lite. A build that fails with the context lost stops the chain and
   is skipped from then on (remembered across reloads), and if nothing links the
   failure screen lists every build's error and the GPU's name. An Adreno 722
-  (Chrome, ANGLE over GLES 3.2) refused every build down to the preview, with
+  (Chrome, ANGLE over GLES 3.2) refused every build down to the last resort, with
   no info log, down to 12 march steps: not size. `?diag=1` links the probe
   builds instead (`skybridgesProbe`: the 12-step build with the sky, the
   shading or the scene map stubbed out, `STUB_SKY` / `STUB_SHADE` /
@@ -389,9 +391,9 @@ Things to keep true:
   effect: the film's vignette is a smoothstep, and the two darken different
   amounts across the frame. The white-out and the crown's seam are mixes toward
   values the tone curve maps to white (aces(40) is 1) and to the seam's tint at
-  1.0. The index's preview is an ES 1.00 assembly of its own (`INDEX_FINISH`, no
-  `uEncode`), finished by its own main, because the index draws it with no film;
-  the phone ladder's preview build is the linear ES 3.00 one.
+  1.0. The index's channel draws no film and no longer has a build of its own
+  (its preview is `preview.ts`); the `INDEX_FINISH` branch in `glsl/camera.ts`
+  is no longer reached by any program.
 - Heavy effects (`uHeavy`) add the see-through continuation march; everything
   else is the same at every tier. Frost takes no see-through march (it
   blurs what is behind it with `frostBeyond`, towers only), which more than
