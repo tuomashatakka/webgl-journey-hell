@@ -1,3 +1,4 @@
+import { march } from '𑁦/glsl/march'
 // THE NATATORIUM — a flooded pool building, carved out of solid rock.
 //
 // Single pass via lib/gl/shaderQuad.ts, driven by createNatatoriumSimulation in
@@ -161,22 +162,15 @@ const SCENE = chunk('natatorium/scene', `
   // box is simply the wrong shape there. 20 steps against exact box SDFs covers
   // plenty of distance, and the reflection is the whole look of a pool.
   vec3 reflectShade(vec3 p, vec3 r) {
-    float rt = 0.06;
-    for (int i = 0; i < 20; i++) {
-      float d = mapScene(p + r * rt);
-      if (d < 0.004 * (1.0 + rt * 0.02)) {
-        vec3  q  = p + r * rt;
-        // The reflected ray has travelled to the water and then on again, and the
-        // tile it lands on is that far away however near the surface is.
-        float keep = gDist;
-        gDist = keep + rt;
-        vec3 sc = shadeFace(q, calcNormal(q, rt), r);
-        gDist = keep;
-        return mix(HAZE, sc, exp(-rt * 0.035));
-      }
-      rt += d * 0.95;
-      if (rt > 45.0) break;
-    }
+    ${march({ map:    'mapScene', ro:     'p', rd:     'r', t:      'rt', t0:     '0.06', steps:  '20', eps:    '0.004 * (1.0 + rt * 0.02)', exit:   false, step:   'd * 0.95', tMax:   '45.0', indent: 4, hit:    `
+      vec3  q  = p + r * rt;
+      // The reflected ray has travelled to the water and then on again, and the
+      // tile it lands on is that far away however near the surface is.
+      float keep = gDist;
+      gDist = keep + rt;
+      vec3 sc = shadeFace(q, calcNormal(q, rt), r);
+      gDist = keep;
+      return mix(HAZE, sc, exp(-rt * 0.035));` })}
     return HAZE;
   }
 
@@ -258,17 +252,9 @@ const SCENE = chunk('natatorium/scene', `
     // journeys in this repo have to undershoot to 0.55-0.72, this one does not.
     // The cone-widening epsilon terminates grazing rays earlier and can only
     // ever end the march sooner, never overshoot it.
-    float t   = 0.05;
     bool  hit = false;
     gDist = 0.0;
-    for (int i = 0; i < 96; i++) {
-      if (float(i) >= lodSteps(96.0)) break;
-      vec3  p = ro + rd * t;
-      float d = mapScene(p);
-      if (d < 0.0025 * (1.0 + t * 0.012)) { hit = true; break; }
-      t += d * 0.95;
-      if (t > 70.0) break;
-    }
+    ${march({ map: 'mapScene', t0: '0.05', steps: '96', lod: 'lodSteps(96.0)', p: 'p', eps: '0.0025 * (1.0 + t * 0.012)', hit: 'hit = true;', step: 'd * 0.95', tMax: '70.0', indent: 4 })}
 
     float above  = uLook.z;                 // 1 = head above water, 0 = under
     bool  camWet = above < 0.5;

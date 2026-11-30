@@ -1,3 +1,4 @@
+import { march } from '𑁦/glsl/march'
 // The runner's head, and main(): set the per-pixel state, place the eye, march,
 // light, and then what the air and the event do to the picture.
 
@@ -88,14 +89,8 @@ export const cameraGlsl = /* glsl */`
     #endif
 
     // --- the march ---
-    float t = 0.0, hit = 0.0;
-    for (int i = 0; i < RM_STEPS; i++) {
-      if (float(i) >= lodSteps(float(RM_STEPS))) break;
-      float d = map(ro + rd * t);
-      if (d < 0.0012 * t + 0.0015) { hit = 1.0; break; }
-      t += d * STEP_K;
-      if (t > MAX_DIST) break;
-    }
+    float hit = 0.0;
+    ${march({ map: 'map', t0: '0.0', steps: 'RM_STEPS', lod: 'lodSteps(float(RM_STEPS))', eps: '0.0012 * t + 0.0015', hit: 'hit = 1.0;', step: 'd * STEP_K', tMax: 'MAX_DIST', indent: 4 })}
 
     vec3 col;
     float onTrain = hit * step(abs(gMat - M_TRAIN), 0.5);

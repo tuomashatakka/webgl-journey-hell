@@ -1,3 +1,6 @@
+import { march } from '𑁦/glsl/march'
+
+
 export const mainGlsl = `  // ---- main ----------------------------------------------------------------
 
   void main() {
@@ -40,18 +43,11 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     // and with a tight epsilon it burns all hundred and ten of them without ever
     // converging. A cone epsilon ends those rays where the surface is already
     // sub-pixel, and it can only ever stop a march *earlier*, never overshoot it.
-    float t = 0.03;
+    // 0.92 rather than natatorium's 0.95: the chapel's fold is a Chebyshev
+    // bound rather than a euclidean distance — honest, but slack — and the
+    // extra three percent is what stops its ribs stippling.
     bool hit = false;
-    for (int i = 0; i < 110; i++) {
-      if (float(i) >= lodSteps(110.0)) break;
-      float d = mapScene(rd * t);
-      if (d < 0.0022 + t * 0.0016) { hit = true; break; }
-      // 0.92 rather than natatorium's 0.95: the chapel's fold is a Chebyshev
-      // bound rather than a euclidean distance — honest, but slack — and the
-      // extra three percent is what stops its ribs stippling.
-      t += d * 0.92;
-      if (t > T_MAX) break;
-    }
+    ${march({ map: 'mapScene', ro: '', t0: '0.03', steps: '110', lod: 'lodSteps(110.0)', eps: '0.0022 + t * 0.0016', hit: 'hit = true;', step: 'd * 0.92', tMax: 'T_MAX', indent: 4 })}
 
     // A ray that ran out of iterations short of T_MAX did not miss — it is
     // crawling along a surface it never quite touched. Calling that a miss is

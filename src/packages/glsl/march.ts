@@ -192,12 +192,17 @@ export interface MarchOptions extends Layout {
   rescue?: { when: string, then: string };
 }
 
-const SPACE = ' '
+/** The lines `make` gives for a value that is there, none for one that is not. */
+function when<T> (value: T | undefined | false | '', make: (v: T) => string[]): string[] {
+  return value ? make(value) : []
+}
+
+/** `n` spaces. */
+const pad = (n: number): string => ' '.repeat(n)
 
 /** Lines to text: the first as it is, the rest behind the margin. */
 function lay (lines: readonly string[], { indent = 2 }: Layout): string {
-  const margin = SPACE.repeat(indent)
-  return lines.map((l, i) => i === 0 || l === '' ? l : margin + l).join('\n')
+  return lines.map((l, i) => i === 0 || l === '' ? l : pad(indent) + l).join('\n')
 }
 
 /** A caller's block as lines with its common indent removed and blank ends dropped. */
@@ -212,31 +217,30 @@ function dedent (text: string): string[] {
   return lines.map(l => l.slice(Number.isFinite(least) ? least : 0).trimEnd())
 }
 
-/** Lines pushed `depth` levels in. */
-function nest (lines: readonly string[], depth: number, unit = 2): string[] {
-  return lines.map(l => l ? SPACE.repeat(depth * unit) + l : l)
+/** A caller's block, dedented and pushed `depth` levels in. */
+function nest (text: string, depth: number, tab: number): string[] {
+  return dedent(text).map(l => l ? pad(depth * tab) + l : l)
 }
+
+/** `, params` where there are any. */
+const more = (params: string): string => params ? `, ${params}` : ''
+
+/** A 0..1 clamp: `clamp`, or the name of a saturate. */
+const clamped = (fn: string, value: string): string => fn === 'clamp' ? `clamp(${value}, 0.0, 1.0)` : `${fn}(${value})`
 
 /** A surface normal from four taps on a tetrahedron (Iñigo Quílez's): vec3 name(vec3 p, float t). */
 export function normalTetra ({ name = 'calcNormal', map, p = 'p', eps, params = 'float t', mapArgs = '', read = '', unitWeights = false, ...layout }: NormalOptions): string {
-  const u = layout.tab ?? 2
-  const [ a, b, c, d ] = [ 'xyy', 'yyx', 'yxy', 'xxx' ]
-  const call = (off: string) => `${map}(${p} + ${off}${mapArgs})${read}`
-  const head = `vec3 ${name}(vec3 ${p}${params ? `, ${params}` : ''}) {`
-  if (unitWeights)
-    return lay([
-      head,
-      `${SPACE.repeat(u)}float e = ${eps};`,
-      `${SPACE.repeat(u)}vec2  k = vec2(1.0, -1.0);`,
-      `${SPACE.repeat(u)}return normalize(`,
-      ...[ a, b, c, d ].map((s, i) => `${SPACE.repeat(2 * u)}k.${s} * ${call(`k.${s} * e`)}${i < 3 ? ' +' : ');'}`),
-      '}',
-    ], layout)
+  const tab  = layout.tab ?? 2
+  const taps = [ 'xyy', 'yyx', 'yxy', 'xxx' ]
+  const at   = unitWeights ? 'k' : 'e'
+  const call = (s: string) => `${at}.${s} * ${map}(${p} + ${at}.${s}${unitWeights ? ' * e' : ''}${mapArgs})${read}`
   return lay([
-    head,
-    `${SPACE.repeat(u)}vec2 e = vec2(1.0, -1.0) * ${eps};`,
-    `${SPACE.repeat(u)}return normalize(`,
-    ...[ a, b, c, d ].map((s, i) => `${SPACE.repeat(2 * u)}e.${s} * ${call(`e.${s}`)}${i < 3 ? ' +' : ');'}`),
+    `vec3 ${name}(vec3 ${p}${more(params)}) {`,
+    ...unitWeights
+      ? [ `${pad(tab)}float e = ${eps};`, `${pad(tab)}vec2  k = vec2(1.0, -1.0);` ]
+      : [ `${pad(tab)}vec2 e = vec2(1.0, -1.0) * ${eps};` ],
+    `${pad(tab)}return normalize(`,
+    ...taps.map((s, i) => `${pad(2 * tab)}${call(s)}${i < 3 ? ' +' : ');'}`),
     '}',
   ], layout)
 }
@@ -247,10 +251,10 @@ export function normalTetra ({ name = 'calcNormal', map, p = 'p', eps, params = 
  * the copies (skybridges, on an Adreno 722).
  */
 export function normalLoop ({ name = 'normalAt', map, p = 'p', eps, params = 'float t', ...layout }: NormalOptions): string {
-  const u = layout.tab ?? 2
-  const s = (n: number) => SPACE.repeat(n * u)
+  const tab = layout.tab ?? 2
+  const s   = (n: number) => pad(n * tab)
   return lay([
-    `vec3 ${name}(vec3 ${p}${params ? `, ${params}` : ''}) {`,
+    `vec3 ${name}(vec3 ${p}${more(params)}) {`,
     `${s(1)}float e = ${eps};`,
     `${s(1)}vec3 n = vec3(0.0);`,
     `${s(1)}for (int i = 0; i < 4; i++) {`,
@@ -264,44 +268,79 @@ export function normalLoop ({ name = 'normalAt', map, p = 'p', eps, params = 'fl
 
 /** Ambient occlusion from `taps` distance samples along the normal: float name(vec3 p, vec3 n). */
 export function occlusion ({ name = 'calcAO', map, p = 'p', taps, first, spacing, falloff, gain, tail = '', params = '', mapArgs = '', read = '', clamp = 'clamp', ...layout }: OcclusionOptions): string {
-  const u = layout.tab ?? 2
-  const s = (n: number) => SPACE.repeat(n * u)
+  const tab = layout.tab ?? 2
+  const s   = (n: number) => pad(n * tab)
   return lay([
-    `float ${name}(vec3 ${p}, vec3 n${params ? `, ${params}` : ''}) {`,
+    `float ${name}(vec3 ${p}, vec3 n${more(params)}) {`,
     `${s(1)}float occ = 0.0, sca = 1.0;`,
     `${s(1)}for (int i = 0; i < ${taps}; i++) {`,
     `${s(2)}float h = ${first} + ${spacing} * float(i);`,
     `${s(2)}occ += (h - ${map}(${p} + n * h${mapArgs})${read}) * sca;`,
     `${s(2)}sca *= ${falloff};`,
     `${s(1)}}`,
-    clamp === 'clamp' ? `${s(1)}return clamp(1.0 - ${gain} * occ${tail}, 0.0, 1.0);` : `${s(1)}return ${clamp}(1.0 - ${gain} * occ${tail});`,
+    `${s(1)}return ${clamped(clamp, `1.0 - ${gain} * occ${tail}`)};`,
     '}',
   ], layout)
 }
 
 /** iq's soft shadow: the closest the ray came to anything, over the distance it had gone. */
-export function softShadow ({ name = 'softShadow', map, params = 'vec3 ro, vec3 rd', ro = 'ro', rd = 'rd', mapArgs = '', read = '', t0, steps, k, hmin, hmax, before, hard, after, cap, lod, lodBreak = '', clamp = 'clamp', ...layout }: ShadowOptions): string {
-  const u    = layout.tab ?? 2
-  const s    = (n: number) => SPACE.repeat(n * u)
-  const brk  = (cond: string, then = '') => `${s(2)}if (${cond}) ${then ? `{ ${then} break; }` : 'break;'}`
-  const lines = [
+export function softShadow (o: ShadowOptions): string {
+  const { name = 'softShadow', map, params = 'vec3 ro, vec3 rd', ro = 'ro', rd = 'rd', mapArgs = '', read = '', clamp = 'clamp' } = o
+  const tab                                                                                                                       = o.tab ?? 2
+  const s                                                                                                                         = (n: number) => pad(n * tab)
+  const brk                                                                                                                       = (cond: string, then = '') => `${s(2)}if (${cond}) ${then ? `{ ${then} break; }` : 'break;'}`
+  return lay([
     `float ${name}(${params}) {`,
     `${s(1)}float res = 1.0;`,
-    `${s(1)}float t = ${t0};`,
-    `${s(1)}for (int i = 0; i < ${steps}; i++) {`,
-    ...cap ? [ brk(cap) ] : [],
-    ...lod ? [ brk(`float(i) >= ${lod}`, lodBreak) ] : [],
-    ...before ? [ brk(before) ] : [],
+    `${s(1)}float t = ${o.t0};`,
+    `${s(1)}for (int i = 0; i < ${o.steps}; i++) {`,
+    ...when(o.cap, c => [ brk(c) ]),
+    ...when(o.lod, c => [ brk(`float(i) >= ${c}`, o.lodBreak) ]),
+    ...when(o.before, c => [ brk(c) ]),
     `${s(2)}float h = ${map}(${ro} + ${rd} * t${mapArgs})${read};`,
-    ...hard ? [ `${s(2)}if (${hard}) return 0.0;` ] : [],
-    `${s(2)}res = min(res, ${k} * h / t);`,
-    `${s(2)}t += clamp(h, ${hmin}, ${hmax});`,
-    ...after ? [ brk(after) ] : [],
+    ...when(o.hard, c => [ `${s(2)}if (${c}) return 0.0;` ]),
+    `${s(2)}res = min(res, ${o.k} * h / t);`,
+    `${s(2)}t += clamp(h, ${o.hmin}, ${o.hmax});`,
+    ...when(o.after, c => [ brk(c) ]),
     `${s(1)}}`,
-    clamp === 'clamp' ? `${s(1)}return clamp(res, 0.0, 1.0);` : `${s(1)}return ${clamp}(res);`,
+    `${s(1)}return ${clamped(clamp, 'res')};`,
     '}',
+  ], o)
+}
+
+/** `if (dist < eps)` and what it does: a bare break, one line, or a block. */
+function hitTest (o: MarchOptions, dist: string): string[] {
+  const tab  = o.tab ?? 2
+  const test = `${pad(tab)}if (${dist} < ${o.eps})`
+  const body = dedent(o.hit ?? '')
+  const exit = o.exit === false ? [] : [ 'break;' ]
+  if (!body.length)
+    return [ `${test} break;` ]
+  if (body.length === 1)
+    return [ `${test} { ${[ body[0], ...exit ].join(' ')} }` ]
+  return [ `${test} {`, ...[ ...body, ...exit ].map(l => pad(2 * tab) + l), `${pad(tab)}}` ]
+}
+
+/** The field's variable and the scalar distance read off it. */
+function fieldOf (o: MarchOptions) {
+  const { name = 'd', type = 'float', declared = false, dist = name } = o.field ?? {}
+  return { name, type, declared, dist }
+}
+
+/** Everything up to the hit test: the start, the loop's head, its breaks, the position and the evaluation. */
+function loopHead (o: MarchOptions): string[] {
+  const { map, mapArgs = '', ro = 'ro', rd = 'rd', t = 't', p } = o
+  const { name, type, declared }                                = fieldOf(o)
+  const in1                                                     = pad(o.tab ?? 2)
+  const at                                                      = ro ? `${ro} + ${rd} * ${t}` : `${rd} * ${t}`
+  return [
+    ...when(o.t0, v => [ `float ${t} = ${v};` ]),
+    `for (int i = 0; i < ${o.steps}; i++) {`,
+    ...when(o.cap, c => [ `${in1}if (${c}) break;` ]),
+    ...when(o.lod, c => [ `${in1}if (float(i) >= ${c}) ${o.lodBreak ? `{ ${o.lodBreak} break; }` : 'break;'}` ]),
+    ...when(p, v => [ `${in1}${o.pDeclared ? '' : 'vec3 '}${v} = ${at};` ]),
+    `${in1}${declared ? '' : `${type} `}${name} = ${map}(${p ?? at}${mapArgs});`,
   ]
-  return lay(lines, layout)
 }
 
 /**
@@ -312,33 +351,19 @@ export function softShadow ({ name = 'softShadow', map, params = 'vec3 ro, vec3 
  * before it and a rescue after); what the hit means and what the site declares
  * around it stay the site's.
  */
-export function march ({ map, mapArgs = '', ro = 'ro', rd = 'rd', t = 't', t0, steps, cap, lod, lodBreak = '', p, pDeclared = false, field = {}, onStep, eps, hit = '', exit = true, beforeStep, step, advance, tMax, farFirst = false, rescue, ...layout }: MarchOptions): string {
-  const u = layout.tab ?? 2
-  const { name = 'd', type = 'float', declared = false, dist = name } = field
-  const at  = ro ? `${ro} + ${rd} * ${t}` : `${rd} * ${t}`
-  const in1 = SPACE.repeat(u)
-  const far = `${in1}if (${t} > ${tMax}) break;`
-
-  const hitLines = hit.trim() ? dedent(hit) : []
-  const test     = `if (${dist} < ${eps})`
-  const hitTest  = !hitLines.length ? [ `${in1}${test} break;` ]
-    : hitLines.length === 1 ? [ `${in1}${test} { ${hitLines[0]}${exit ? ' break;' : ''} }` ]
-      : [ `${in1}${test} {`, ...nest([ ...hitLines, ...exit ? [ 'break;' ] : [] ], 2, u), `${in1}}` ]
-
+export function march (o: MarchOptions): string {
+  const tab = o.tab ?? 2
+  const t   = o.t ?? 't'
+  const far = `${pad(tab)}if (${t} > ${o.tMax}) break;`
   return lay([
-    ...t0 === undefined ? [] : [ `float ${t} = ${t0};` ],
-    `for (int i = 0; i < ${steps}; i++) {`,
-    ...cap ? [ `${in1}if (${cap}) break;` ] : [],
-    ...lod ? [ `${in1}if (float(i) >= ${lod}) ${lodBreak ? `{ ${lodBreak} break; }` : 'break;'}` ] : [],
-    ...p ? [ `${in1}${pDeclared ? '' : 'vec3 '}${p} = ${at};` ] : [],
-    `${in1}${declared ? '' : `${type} `}${name} = ${map}(${p ?? at}${mapArgs});`,
-    ...onStep ? nest(dedent(onStep), 1, u) : [],
-    ...hitTest,
-    ...beforeStep ? nest(dedent(beforeStep), 1, u) : [],
-    ...farFirst ? [ far ] : [],
-    ...advance ? nest(dedent(advance), 1, u) : [ `${in1}${t} += ${step};` ],
-    ...farFirst ? [] : [ far ],
+    ...loopHead(o),
+    ...when(o.onStep, v => nest(v, 1, tab)),
+    ...hitTest(o, fieldOf(o).dist),
+    ...when(o.beforeStep, v => nest(v, 1, tab)),
+    ...o.farFirst ? [ far ] : [],
+    ...o.advance ? nest(o.advance, 1, tab) : [ `${pad(tab)}${t} += ${o.step};` ],
+    ...o.farFirst ? [] : [ far ],
     '}',
-    ...rescue ? [ `if (${rescue.when}) ${rescue.then}` ] : [],
-  ], layout)
+    ...when(o.rescue, r => [ `if (${r.when}) ${r.then}` ]),
+  ], o)
 }

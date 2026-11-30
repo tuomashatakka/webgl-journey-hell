@@ -1,3 +1,6 @@
+import { march } from '𑁦/glsl/march'
+
+
 export const cameraGlsl = /* glsl */`
   // ============================ CAMERA =====================================
 
@@ -102,14 +105,10 @@ export const cameraGlsl = /* glsl */`
     // the cracks let through and the fume off the bath. That is the costliest
     // thing in the march, so it is heavy-only: with heavy effects off the air
     // is the lamps' glow alone.
-    float dist = 0.0, hit = -1.0;
+    float hit = -1.0;
     float steam = 0.0, leak = 0.0, fume = 0.0;
     vec3 p = ro;
-    for (int i = 0; i < RM_STEPS; i++) {
-      if (float(i) >= lodSteps(float(RM_STEPS))) break;
-      p = ro + rd * dist;
-      float d = mapScene(p);
-      if (d < 0.0016 * dist + 0.0008) { hit = 1.0; break; }
+    ${march({ map:       'mapScene', t:         'dist', t0:        '0.0', steps:     'RM_STEPS', lod:       'lodSteps(float(RM_STEPS))', p:         'p', pDeclared: true, eps:       '0.0016 * dist + 0.0008', hit:       'hit = 1.0;', tMax:      'MAX_DIST', indent:    4, advance:   `
       float stepL = d * STEP_K;
       if (uHeavy > 0.5 && oblivion() < 0.5 && p.y < CEIL_MAX) {
         float zc = cyc(p.z);
@@ -120,9 +119,7 @@ export const cameraGlsl = /* glsl */`
         leak += leakAt(p, pr.x) * w;
         fume += fumeAt(p, zc) * w;
       }
-      dist += stepL;
-      if (dist > MAX_DIST) break;
-    }
+      dist += stepL;` })}
 
     // A ray skimming the bath can spend every step creeping along it and never
     // arrive. The bath is flat to a few centimetres, so one that runs out over
