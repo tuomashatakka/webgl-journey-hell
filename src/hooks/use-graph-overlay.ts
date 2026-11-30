@@ -21,7 +21,8 @@ import { createTimeline, stepsFor } from '𑁦/devtools/timeline'
 import type { Timeline } from '𑁦/devtools/timeline'
 import { createLiveTrace } from '𑁦/devtools/trace'
 import type { JourneyDefinition } from '𑁦/journey/definition'
-import type { FrameTick, JourneyEngine } from '𑁦/journey/engine'
+import type { JourneyEngine } from '𑁦/journey/engine'
+import type { FrameTick } from '𑁦/journey/frameListeners'
 import type { DebugParams } from '𑁦/web/debugParams'
 
 
