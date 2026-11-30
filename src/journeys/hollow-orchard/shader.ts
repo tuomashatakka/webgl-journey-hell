@@ -169,9 +169,9 @@ const SCENE = chunk('hollow-orchard/scene', `
     // The lanterns of both stages in the crossfade, and the glow of a lantern's
     // own body.
     vec3 ps = vec3(p.x - pathX(p.z), p.y, p.z);
-    vec3 ll = lanternLight(ps, n, float(STAGE_A));
+    vec3 ll = lanternLight(ps, n, uStage.x);
     if (uStage.z >= 0.002)
-      ll = mix(ll, lanternLight(ps, n, float(STAGE_B)), uStage.z);
+      ll = mix(ll, lanternLight(ps, n, uStage.y), uStage.z);
     col += base * ll * ao * 3.2;
     if (gut > 0.0)
       col += uLantern * lanternGloss(ps, n, rd, 5.0) * wet * ao * gut * 4.0;
@@ -299,9 +299,9 @@ const SCENE = chunk('hollow-orchard/scene', `
 
     // The lanterns' glow in the spore-laden air, thicker where the spores are.
     float T    = hit ? t : 120.0;
-    vec3  halo = lanternHalo(ro, rd, T, float(STAGE_A), den);
+    vec3  halo = lanternHalo(ro, rd, T, uStage.x, den);
     if (uStage.z >= 0.002)
-      halo = mix(halo, lanternHalo(ro, rd, T, float(STAGE_B), den), uStage.z);
+      halo = mix(halo, lanternHalo(ro, rd, T, uStage.y, den), uStage.z);
     col += halo * (0.12 + 0.14 * uPulse.y);
 
     if (uRift.z > 0.001)
