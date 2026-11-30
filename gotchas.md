@@ -51,7 +51,7 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 
 ## Runtime
 
-* **Journeys are integrators, not timelines.** A time cannot be jumped to, only replayed (`seekSimulation`). Forward seeks step the live simulation; backward seeks replay from a recorded log. Anything keyed to wall-clock time breaks `?t=`: signal loss counts simulation seconds (`JourneyMarks.signalAge`).
+* **Journeys are integrators, not timelines.** A time cannot be jumped to, only replayed (`seekSimulation`). Forward seeks step the live simulation; backward seeks replay from a recorded log. Anything keyed to wall-clock time breaks `?t=`: signal loss counts simulation seconds on the run's one ending clock (`JourneyMarks.signalAge`, `𑁦/journey/ending`).
 * **The simulation's `step` must be deterministic**: no `Math.random`, no `Date.now`. Use `𑁦/math/rng`.
 * **The CRT caption is composited in GL**, not DOM, or it would sit flat and square on a curved, torn picture.
 * **Pan follows the pointer**: `use-journey-runtime` inverts nothing, and the shaders all look toward `uPointer`, so pointer right turns the view right.

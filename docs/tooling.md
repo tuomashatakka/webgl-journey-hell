@@ -215,7 +215,7 @@ verdict, and the worst step and its time.
   labelled with their index, dashed lines at each lap boundary and a solid line
   where the signal is lost. Pages are 40 KB to 1.3 MB; the plot's width and row
   height are `CONFIG.tools.sweep`.
-* **Marks only** for a journey with `marksAt` and no simulation (skybridges,
+* **Marks only** for a journey with no simulation (a `clock` in its definition: skybridges,
   stillwater-service): the page has the marks and no uniform rows.
 * `--from` and `--to` set the window that is plotted and judged. The walk always
   starts at zero, since that is the only way to reach an instant.

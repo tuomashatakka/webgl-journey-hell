@@ -18,7 +18,7 @@ Decisions taken: snapshot seeks may re-baseline `?t=` once; post constants are u
 * Fixes from section 1: all of them, #9 included. The foundry's `uHeavy` gates the air (steam, leaks, fume; fewer spark layers), and its substep cap covers a whole 250 ms frame, so time is carried, not dropped (`docs/journeys/foundry.md`).
 * Tooling: CI builds, runs the geometry invariants and compiles every journey as a tier-0 device; the archive's GIFs are LFS objects.
 
-**Still to do**, in the order this plan would take them: the engine-owned scene target with the CRT pass upscaling from it (§7 #3), light builds for the five raymarchers without one (§7 #2), the shared track and ending clock and typed uniforms (§3), the chunk resolver and `builds()` (§4 S1–S3), the scene kit and the remaining audio helpers (§5), the per-journey distance-function cuts (§7 #4), constant-time seeks (§7 #8), KTX2 textures (§7 #9), and the `wjh` CLI, GLSL lint, evals mode, sweep inspector and harness dev mode (§6).
+**Still to do**, in the order this plan would take them: the engine-owned scene target with the CRT pass upscaling from it (§7 #3), light builds for the five raymarchers without one (§7 #2), the rest of §3 (the `renderer`, `motion` and `cues` parts of the manifest), the chunk resolver and `builds()` (§4 S1–S3), the scene kit and the remaining audio helpers (§5), the per-journey distance-function cuts (§7 #4), constant-time seeks (§7 #8), KTX2 textures (§7 #9), and the `wjh` CLI, GLSL lint, evals mode, sweep inspector and harness dev mode (§6).
 
 ## Where the code is
 
@@ -74,6 +74,8 @@ Everything after this depends on proving "nothing moved", cheaply.
 * **CI gaps.** Add `bun run build` (it runs only on deploy today, so a broken build is found after the merge) and `bun tools/verify-geometry.ts`.
 
 ## 3. One interface for every journey
+
+**Status (2026-11-30):** the structural half is built. `𑁦/journey/timeline` (`TimelineSpec`, `Ending`, `Track.locate`), `𑁦/journey/ending` (`EndingClock`), `𑁦/journey/run` (a simulation and its timeline in motion), the structured `SectionLabel` the heading renders, `buildFrame` (one frame builder for the live frame, `?t=`, the transport, `tuneIn`, the continuity walk and the harness) and `𑁦/glsl/uniforms` (`uniformBlock`) are in, and all ten journeys declare a `timeline` and, where they have a simulation, a typed uniform block; the `fromLegacy` adapter is gone. Not built: `Motion`, `RendererSpec`/`FrameIn` and `cues` of the manifest sketch (the renderer side), the typed `state()` the renderer and audio would read instead of casting uniforms. Section lookups left in simulations are the geometry's own (the natatorium and switchback slot tables, `placeInLoop`, the stairwell and loop-line scene lookups), not marks.
 
 The goal: a journey is one manifest, and the engine derives everything structural from it. Marks, labels, the ending clock, the signal uniform and the frame object are built once, by the engine, the same way for the live frame, `?t=` and the harness. Today the fallback `sim?.marks?.() ?? marksAt?.(t)` alone is written four times (`frame.ts:47`, `transport.ts:131`, `engine.ts:506`, `entry.ts:147`).
 

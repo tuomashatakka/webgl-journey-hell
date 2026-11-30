@@ -56,18 +56,38 @@ Whichever you pick, `draw(frame, target)` draws into `target` (`target.bind()`; 
 
 The rest of the definition:
 
-* `createSimulation()` — a CPU simulation, stepped once per frame on the
-  speed-scaled delta; its `uniforms()` go straight to the renderer and its
-  `label()` drives the HUD. Use it whenever speed varies by section, because then
-  position is an *integral* and has no closed form.
-* `marks()` on the simulation — or `marksAt(time)` in the definition, for a
-  journey with no simulation (`sectionNameAt(time)` for its label). Which lap,
-  which section, how far through: the transport navigates by *structure*.
+* `timeline` — the route's structure, declared once (`𑁦/journey/timeline`): one
+  lap of named sections with their lengths, an `ending` (`laps` with an optional
+  hold, a `section` never left after N laps, or an `event` the simulation
+  reports with `ended()`; the counts come from `CONFIG.signal`), the `word`
+  (`'LAP'` or `'LOOP'`), `bareFirst` and `numbering` (`'SECTION'`, `'SECTOR'`,
+  `'ROMAN'`) for the label. The engine derives the marks (lap, section,
+  progress, `terminal`, `signalAge`), the section label, the signal and the
+  transport's chapters from it and from a position; a journey writes none of
+  those and keeps no section table of its own for them (`Track.locate` folds a
+  position into lap, section and progress where it needs one).
+* `createSimulation(ending)` — a CPU simulation, stepped once per frame on the
+  speed-scaled delta. Use it whenever speed varies by section, because then
+  position is an *integral* and has no closed form. It reports `position()`
+  (distance along the route since the start, laps unwrapped, in the timeline's
+  unit), `uniforms()` (filled in place, straight to the renderer), and
+  optionally `detail()` (a live readout such as the speed, never part of the
+  heading), `event()` (what the heading says in place of the section's name,
+  `'THE CABLE PARTS'`, or `{ title, number }` to change the number too) and
+  `ended()` for an `event` ending. A journey with no simulation, whose route is
+  a pure function of time, sets `clock` (position per second) instead.
+* `uniforms.ts` — the uniforms the simulation emits, as `uniformBlock({ uCam:
+  vec4(), uSecA: vec4(3), uSeam: audio(float()) })` (`𑁦/glsl/uniforms`).
+  `BLOCK.glsl` is interpolated into the shader's declarations, `BLOCK.create()`
+  gives the zeroed values the simulation allocates once and fills in place
+  (`Uniforms<typeof BLOCK>` is its type), so the shader and the simulation cannot
+  drift. The schema's key order is the emit order. A key only the soundtrack
+  reads is tagged `audio` and left out of the declarations.
 * `createAudio()` — a soundtrack: extend `JourneyAudio` (`src/packages/audio`), build the
   graph in `build()`, and modulate it from the frame's uniforms in `update()`.
 * Shared GLSL comes from `src/packages/glsl` (`${HASH21}`, `${valueNoise2('hash21')}`,
-  `${SD_BOX}`, `${ACES}`…); shared scalar maths from `src/packages/math`; HUD labels from
-  `lapLabel`.
+  `${SD_BOX}`, `${ACES}`…); shared scalar maths from `src/packages/math`. The HUD label and the
+  heading are built from the timeline (`𑁦/journey/label`, `SectionLabel`).
 
 Then register it:
 
