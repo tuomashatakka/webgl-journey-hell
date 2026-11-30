@@ -47,7 +47,7 @@ export function createRun (definition: RunDefinition): JourneyRun {
 
   const track        = createTrack(timeline)
   const ending       = createEndingClock(timeline.ending, track.lapLength)
-  const place: Place = { lap: 0, section: 0, progress: 0, ending: false }
+  const place: Place = { lap: 0, section: 0, progress: 0, within: 0, ending: false }
 
   const marks: JourneyMarks    = { loop: 0, section: 0, sectionCount: track.sectionCount, progress: 0, terminal: false, signalAge: 0 }
   const label: SectionLabel    = { lap: 0, number: 1, numbering: null, title: '' }

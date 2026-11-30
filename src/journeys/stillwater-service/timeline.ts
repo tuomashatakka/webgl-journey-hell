@@ -1,6 +1,5 @@
-import { lapLabel } from '𑁦/journey/label'
-
-import type { JourneyMarks } from '𑁦/journey/types'
+import { createTrack } from '𑁦/journey/timeline'
+import type { TimelineSpec } from '𑁦/journey/timeline'
 import { smoothstep } from '𑁦/math/scalar'
 
 
@@ -19,7 +18,14 @@ export const LAP_SECONDS = ACTS.reduce((t, act) => t + act.seconds, 0)
 
 const END         = LAP_COUNT * LAP_SECONDS
 
-const STARTS = ACTS.map((_, i) => ACTS.slice(0, i).reduce((t, act) => t + act.seconds, 0))
+/** Position is seconds: the route is a pure function of time (the journey's `clock`, 1). */
+export const STILLWATER_TIMELINE: TimelineSpec = {
+  lap:    ACTS.map(act => ({ name: act.title, length: act.seconds })),
+  ending: { kind: 'laps', laps: LAP_COUNT },
+  word:   'LAP',
+}
+
+const TRACK = createTrack(STILLWATER_TIMELINE)
 
 export type Act = typeof ACTS[number]['id']
 
@@ -43,14 +49,16 @@ function dissolveAt (time: number): number {
 
 export function momentAt (time: number) {
   const clamped = Math.min(Math.max(0, time), END)
-  const lap     = Math.min(LAP_COUNT - 1, Math.floor(clamped / LAP_SECONDS))
-  const within  = clamped - lap * LAP_SECONDS
-  let section   = STARTS.length - 1
-  while (STARTS[section] > within)
-    section--
+  const ended   = clamped >= END
+
+  // The scene holds the last instant of the last lap through the ending.
+  const place   = TRACK.locate(clamped)
+  const lap     = ended ? LAP_COUNT - 1 : place.lap
+  const section = ended ? ACTS.length - 1 : place.section
+  const within  = ended ? LAP_SECONDS : place.within
 
   const act   = ACTS[section]
-  const local = within - STARTS[section]
+  const local = within - TRACK.starts[section]
   return {
     id:        act.id,
     title:     act.title,
@@ -64,21 +72,4 @@ export function momentAt (time: number) {
     warp:      warpAt(time),
     dissolve:  dissolveAt(time),
   }
-}
-
-export function stillwaterMarksAt (time: number): JourneyMarks {
-  const cue = momentAt(time)
-  return {
-    loop:         cue.lap,
-    section:      cue.section,
-    sectionCount: ACTS.length,
-    progress:     cue.within / LAP_SECONDS,
-    terminal:     cue.terminal,
-    signalAge:    cue.signalAge,
-  }
-}
-
-export function stillwaterLabelAt (time: number): string {
-  const cue = momentAt(time)
-  return lapLabel(cue.lap, cue.title)
 }

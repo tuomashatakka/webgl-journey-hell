@@ -63,6 +63,9 @@ export interface Place {
   /** 0..1 through the lap, or through the ending section. */
   progress: number;
 
+  /** How far into the lap, or into the ending section, in the position's unit. */
+  within: number;
+
   /** In the section the route does not leave. */
   ending: boolean;
 }
@@ -70,8 +73,11 @@ export interface Place {
 export interface Track {
 
   /** The sections `locate` can name: the lap's, and the ending's if it has one. */
-  readonly sections:     readonly SectionSpec[];
-  readonly lapLength:    number;
+  readonly sections:  readonly SectionSpec[];
+  readonly lapLength: number;
+
+  /** Where each of the lap's sections starts within the lap. */
+  readonly starts:       readonly number[];
   readonly sectionCount: number;
 
   /** Where the position is. Fills `out` (or a new place) and returns it. */
@@ -88,14 +94,16 @@ export function createTrack (spec: TimelineSpec): Track {
   return {
     sections:     ending ? [ ...lap, ending.section ] : lap,
     lapLength,
+    starts,
     sectionCount: lap.length + (ending ? 1 : 0),
 
-    locate (position, out = { lap: 0, section: 0, progress: 0, ending: false }) {
+    locate (position, out = { lap: 0, section: 0, progress: 0, within: 0, ending: false }) {
       const p = Math.max(0, position)
       if (ending && p >= endsAt) {
         out.lap      = ending.afterLaps
         out.section  = lap.length
-        out.progress = Math.min(1, (p - endsAt) / ending.section.length)
+        out.within   = p - endsAt
+        out.progress = Math.min(1, out.within / ending.section.length)
         out.ending   = true
         return out
       }
@@ -107,6 +115,7 @@ export function createTrack (spec: TimelineSpec): Track {
 
       out.lap      = Math.round((p - within) / lapLength)
       out.section  = section
+      out.within   = within
       out.progress = within / lapLength
       out.ending   = false
       return out
