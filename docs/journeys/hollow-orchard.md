@@ -87,6 +87,19 @@ three ramps carry the arc, all continuous in distance walked, none table-driven.
   (0.94 to 1.00 on `uPulse.x`) are folded into the film's gain and exposure, and
   the grain is 0.035. the bloom is the film's blurred one (threshold 1.0, 0.15),
   where the old shader lifted its highlights in place.
+- **one program per pair of stages.** the march inlines the map at every site, and
+  the twelve stages behind two ids were most of what that was. the shader is
+  built with `STAGE_A` and `STAGE_B` (the stage under the eye and the one it
+  crossfades into; undefined they are 1 and 2), the stage functions of the other
+  ten are `#if`ed out, and `stageWithLanternsA/B` call the chosen two through
+  `STAGE_SD_A/B`. `hollowOrchardVariants` (`shader.ts`) picks the program from
+  `uStage` and hands the driver the next pair's while this one plays, and a
+  pinned frame links its own (`docs/pipeline.md`). a stage is paired with the
+  next, the last with itself, so there are twelve programs (`1.2` to `12.12`),
+  at most four of them alive. the lanterns still read the stage's id as the
+  uniform: as a constant the compiler folded the cell arithmetic differently and
+  a few pixels moved by one level. the frames are byte-identical to the one
+  program's, and so are the probe's rows.
 - the route bends by warping the domain (`pathX`), and an **aisle** (a capsule
   swept along the walked line) is carved out of everything, so the camera can
   never be inside geometry. the breach's warp is applied after the bend and

@@ -9,29 +9,6 @@ const STAGE_SDF = [
   'sdBloom', 'sdHost', 'sdHarvest', 'sdMycelialFall', 'sdSeedVault', 'sdCompost',
 ]
 
-/** `#define STAGE_SD_<side> <the function of that stage>`, by the preprocessor. */
-function select (side: 'A' | 'B'): string {
-  return `${STAGE_SDF.map((name, i) => `#${i ? 'elif' : 'if'} STAGE_${side} == ${i + 1}\n#define STAGE_SD_${side} ${name}`).join('\n')}\n#endif`
-}
-
-/**
- * A stage with its lanterns grown into it. A lantern's emitting body carries
- * gGlow above 1 (1 + its power), which shading reads as emission. The lanterns
- * keep the stage's id as the uniform it is: with the id a constant the compiler
- * folds the cell arithmetic differently and a few pixels move by one level.
- */
-function withLanterns (side: 'A' | 'B'): string {
-  return `  float stageWithLanterns${side}(vec3 p) {
-    float d = STAGE_SD_${side}(p);
-    vec2  l = sdLantern(p, uStage.${side === 'A' ? 'x' : 'y'});
-    if (l.x < d) {
-      if (l.y > 0.5) { gMat = 0.0; gWet = 0.8; gGlow = 1.0 + gLanternPower; }
-      else           { gMat = 1.0; gWet = 0.2; gGlow = 0.0; }
-    }
-    return smin(d, l.x, 0.05);
-  }`
-}
-
 export const dispatchGlsl = `  // --- dispatch ------------------------------------------------------------
 ${select('A')}
 ${select('B')}
@@ -86,3 +63,26 @@ ${withLanterns('B')}
 
   ${occlusion({ map: 'mapScene', taps: 4, first: '0.02', spacing: '0.14', falloff: '0.72', gain: '1.6' })}
 `
+
+/** `#define STAGE_SD_<side> <the function of that stage>`, by the preprocessor. */
+function select (side: 'A' | 'B'): string {
+  return `${STAGE_SDF.map((name, i) => `#${i ? 'elif' : 'if'} STAGE_${side} == ${i + 1}\n#define STAGE_SD_${side} ${name}`).join('\n')}\n#endif`
+}
+
+/**
+ * A stage with its lanterns grown into it. A lantern's emitting body carries
+ * gGlow above 1 (1 + its power), which shading reads as emission. The lanterns
+ * keep the stage's id as the uniform it is: with the id a constant the compiler
+ * folds the cell arithmetic differently and a few pixels move by one level.
+ */
+function withLanterns (side: 'A' | 'B'): string {
+  return `  float stageWithLanterns${side}(vec3 p) {
+    float d = STAGE_SD_${side}(p);
+    vec2  l = sdLantern(p, uStage.${side === 'A' ? 'x' : 'y'});
+    if (l.x < d) {
+      if (l.y > 0.5) { gMat = 0.0; gWet = 0.8; gGlow = 1.0 + gLanternPower; }
+      else           { gMat = 1.0; gWet = 0.2; gGlow = 0.0; }
+    }
+    return smin(d, l.x, 0.05);
+  }`
+}

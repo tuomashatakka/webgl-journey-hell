@@ -23,6 +23,9 @@ import type { SceneRenderer } from './scene'
 import type { FrameUniforms } from './uniforms'
 
 
+/** The linked variants kept at once; the least recently drawn goes first. */
+const KEPT_VARIANTS = 4
+
 /**
  * One shader as several programs, a frame drawing with one of them (hollow-orchard:
  * a program for each pair of stages it crossfades). The programs are the same
@@ -44,9 +47,6 @@ export interface QuadVariants {
   /** The fragment source of a variant of the build in hand. */
   source(build: string, key: string): string;
 }
-
-/** The linked variants kept at once; the least recently drawn goes first. */
-const KEPT_VARIANTS = 4
 
 export interface ShaderQuadOptions {
 
@@ -78,7 +78,7 @@ interface QuadPrograms {
  */
 function variantPrograms (gl: WebGL2RenderingContext, vertex: string, tag: string, options: NonNullable<ShaderQuadOptions['variants']>, first: GlProgram): QuadPrograms {
   const { build, first: key0, pick, source } = options
-  const linked                               = new Map([ [ key0, first ] ])
+  const linked                               = new Map([[ key0, first ]])
   const jobs                                 = new Map<string, GlProgramJob>()
   const failed                               = new Set<string>()
   let held                                   = first
@@ -113,7 +113,7 @@ function variantPrograms (gl: WebGL2RenderingContext, vertex: string, tag: strin
       if (!frame.pinned)
         ahead.forEach(start)
       for (const [ key, job ] of jobs)
-        if (job.ready() || (frame.pinned && key === now))
+        if (job.ready() || frame.pinned && key === now)
           settle(key, job)
 
       held = linked.get(now) ?? held

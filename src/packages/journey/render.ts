@@ -101,7 +101,7 @@ export function raymarch (fragment: string, options: RaymarchOptions = {}): Rend
     mobileFrom: lite?.length ? (mobileFrom ?? 0) + 1 : undefined,
     probe,
     create:     (gl, _debug, build = fragment, tag) => variants
-      ? createShaderQuad(gl, variants.source(build, variants.first), { envUrl: envMapUrl, tag, variants: { build, ...variants } })
+      ? createShaderQuad(gl, variants.source(build, variants.first), { envUrl: envMapUrl, tag, variants: { build, ...variants }})
       : createShaderQuad(gl, build, { envUrl: envMapUrl, tag }),
   }
 }

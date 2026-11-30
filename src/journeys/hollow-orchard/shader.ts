@@ -350,7 +350,7 @@ export const hollowOrchardVariants: QuadVariants = {
   pick (frame) {
     const uStage = frame.custom?.uStage
     if (!Array.isArray(uStage))
-      return { now: pairOf(STAGE_NURSERY), ahead: [] }
+      return { now: pairOf(STAGE_NURSERY), ahead: []}
     return {
       now:   pairKey(uStage[0], uStage[1]),
       ahead: [ pairOf(uStage[0] >= STAGE_COMPOST ? STAGE_NURSERY : uStage[0] + 1) ],
@@ -358,6 +358,6 @@ export const hollowOrchardVariants: QuadVariants = {
   },
   source: (build, key) => {
     const [ a, b ] = key.split('.')
-    return withDefines(build, [ [ 'STAGE_A', a ], [ 'STAGE_B', b ] ])
+    return withDefines(build, [[ 'STAGE_A', a ], [ 'STAGE_B', b ]])
   },
 }
