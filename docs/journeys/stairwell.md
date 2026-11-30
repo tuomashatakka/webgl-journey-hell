@@ -377,6 +377,16 @@ the midline from either side), ACES, the print curve, the corners, gamma and
 grain; the purgatory's drained colour and the finale's dimming are in the grade.
 the shared CRT pass goes over the top.
 
+two builds (`STAIRWELL_BUILDS` in `shaders.ts`, one source with its numbers as
+defines). the full one is the journey's own: 120 march steps, a 40-step soft
+shadow, four AO taps, 56 cloud samples. the light one, which phones and
+`?tier=0` start at (`mobileFrom` 1, as liminal's do), is 80 march steps, a
+16-step shadow, two AO taps and 24 cloud samples; nothing else in it differs.
+the look is the same, bloom included (its cost is the film's, by the quality
+tier's bloom levels). `wjh glsl stairwell --tier=0` compiles it; evals at tier 0
+go from 63 to 52 mean scene evaluations per pixel at 14 s (max 168 to 102). the
+evals count map evaluations only, so the cloud cut is not in those numbers.
+
 the weather bridge's cloud volume is technically inspired by nimitz's
 [protean clouds](https://www.shadertoy.com/view/3l23Rh) (cc by-nc-sa 3.0); the
 implementation does not copy its constants, field equation, camera or palette.

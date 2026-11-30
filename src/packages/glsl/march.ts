@@ -109,9 +109,9 @@ export interface ShadowOptions extends Layout {
   mapArgs?: string;
   read?:    string;
 
-  /** Where the ray starts, and the most steps. */
+  /** Where the ray starts, and the most steps (a number, or a define's name). */
   t0:    string;
-  steps: number;
+  steps: number | string;
 
   /** The penumbra's sharpness, as spelled. */
   k: string;

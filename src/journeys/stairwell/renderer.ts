@@ -18,7 +18,7 @@ import { createMaterialArrays, createSkyTexture } from '𑁦/delta/gl'
 import type { SkyTexture } from '𑁦/delta/gl'
 import type { DebugParams } from '𑁦/web/debugParams'
 import { skyAsset, sunDirection } from '𑁦/delta/manifest'
-import { fsScene } from './shaders'
+import { STAIRWELL_BUILDS } from './shaders'
 import { ACTS, actsAt } from './acts'
 import type { ActLight } from './acts'
 
@@ -40,8 +40,9 @@ function lightFrom (d: [ number, number, number ]): [ number, number, number ] {
   return [ d[0] / h * c, minY, d[2] / h * c ]
 }
 
-export function createStairwellRenderer (g2: WebGL2RenderingContext, debug: DebugParams): SceneRenderer | null {
-  const scene = createGlProgram(g2, QUAD_VS_300, fsScene, 'stairwell')
+/** One build of the scene (`STAIRWELL_BUILDS`); the pipeline's `firstThatLinks` says which. */
+export function createStairwellRenderer (g2: WebGL2RenderingContext, debug: DebugParams, build = STAIRWELL_BUILDS[0], tag = 'stairwell'): SceneRenderer | null {
+  const scene = createGlProgram(g2, QUAD_VS_300, build, tag)
   if (!scene)
     return null
 

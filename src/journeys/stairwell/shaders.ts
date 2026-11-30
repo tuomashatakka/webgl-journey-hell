@@ -46,7 +46,7 @@ import { chunk } from '𑁦/glsl/chunk'
 import { SATURATE } from '𑁦/glsl/color'
 import { HASH11, HASH12 } from '𑁦/glsl/hash'
 import { LOD } from '𑁦/glsl/lod'
-import { program } from '𑁦/glsl/program'
+import { builds } from '𑁦/glsl/program'
 import { ROT, SD_BOX } from '𑁦/glsl/sdf'
 import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_TRIPLANAR_GRAD, SHADE_AMBIENT, SHADE_BRDF, SKY_IRRADIANCE, SKY_RADIANCE, SKY_TEXEL } from '𑁦/delta/glsl'
 import { STAIRWELL_UNIFORMS } from './uniforms'
@@ -59,7 +59,7 @@ import { skyAndMaterialsGlsl } from './glsl/skyAndMaterials'
 import { WJH_EVALS } from '𑁦/glsl/evals'
 
 
-export const fsScene = program({
+const STAIRWELL_BASE = {
   dialect:   '300',
   stage:     'fragment',
   precision: 'highp',
@@ -78,7 +78,13 @@ export const fsScene = program({
     chunk('stairwell/detail', detailGlsl),
     chunk('stairwell/skyAndMaterials', skyAndMaterialsGlsl),
   ],
-})
+} as const
 
-// perf: one sdf march (120/80 steps by quality), a 40/20-step soft shadow and a
-// 4-tap AO at the hit, triplanar Δ sampling once per pixel; clouds only in act II.
+// The builds, heaviest first. The full build is the one the journey has always
+// drawn; the light one (phones, and `?tier=0`) takes shorter marches, a shorter
+// soft shadow, two AO taps and a shorter cloud deck, and nothing else changes.
+// The numbers are defines, so each build is the same source (perf: docs/journeys/stairwell.md).
+export const STAIRWELL_BUILDS = builds(STAIRWELL_BASE, [
+  [[ 'MAX_STEPS', 120 ], [ 'SHADOW_STEPS', 40 ], [ 'AO_TAPS', 4 ], [ 'CLOUD_STEPS', 56 ]],
+  [[ 'MAX_STEPS', 80 ], [ 'SHADOW_STEPS', 16 ], [ 'AO_TAPS', 2 ], [ 'CLOUD_STEPS', 24 ]],
+])
