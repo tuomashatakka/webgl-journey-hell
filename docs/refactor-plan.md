@@ -257,6 +257,8 @@ All in existing packages: `createProgramSet(gl, specs)` in `𑁦/gl/program` (al
 
 ### Staging, by what has to stay identical
 
+**Status.** S1, S2 and S3 are done. `𑁦/glsl/chunk` and `𑁦/glsl/program` (with `builds`) exist with tests; skybridges, liminal and foundry use them for their defines and ladders; the stairwell's noise, crtRoom's box primitives and the asset browser's vertex stage use the shared ones; Δ's `SURFACE_GLSL` and `SKY_GLSL` are one chunk per function. Not done: previews, the film and output passes and the full-screen vertex shaders are single literals and stay as they are; S4 and S5.
+
 | stage | what | gate |
 | --- | --- | --- |
 | S1 | `𑁦/glsl` constants become chunks; define emitter; `normalTetra`/`occlusion` at the five proven sites; uniform schema with an indent option | raw md5 of every program unchanged |

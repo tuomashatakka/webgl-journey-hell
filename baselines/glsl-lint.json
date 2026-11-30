@@ -50,13 +50,7 @@
     "src/journeys/natatorium/shader.ts#natatoriumFrag": [
       "1.0 - cosT"
     ],
-    "src/journeys/scenic-route/shader/cutting.ts#cutFrag": [
-      "1.0 - vdh",
-      "1.0 - ndv"
-    ],
     "src/journeys/scenic-route/shader/maw.ts#roadFrag": [
-      "1.0 - vdh",
-      "1.0 - ndv",
       "(abs(r) - 1.55) * 2.2"
     ],
     "src/journeys/scenic-route/shader/maw.ts#tubeFrag": [
@@ -69,18 +63,6 @@
     ],
     "src/journeys/scenic-route/shader/sky.ts#skyLutFrag": [
       "1.0 + gg - 2.0 * mu * G_M"
-    ],
-    "src/journeys/scenic-route/shader/towers.ts#towerFrag": [
-      "1.0 - vdh",
-      "1.0 - ndv"
-    ],
-    "src/journeys/scenic-route/shader/world.ts#propFrag": [
-      "1.0 - vdh",
-      "1.0 - ndv"
-    ],
-    "src/journeys/scenic-route/shader/world.ts#terrainFrag": [
-      "1.0 - vdh",
-      "1.0 - ndv"
     ],
     "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[0]": [
       "c"
