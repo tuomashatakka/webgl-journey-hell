@@ -284,7 +284,8 @@ class LoopLineRide implements JourneySimulation {
     const place = this.alt.locate(this.s)
     const there = this.alt.sections[place.section].length
     const here  = this.main.sections[place.section].length
-    return this.lap * this.main.lapLength + this.main.starts[place.section] + place.within * here / there
+    const into  = place.within - this.alt.starts[place.section]
+    return this.lap * this.main.lapLength + this.main.starts[place.section] + into * here / there
   }
 }
 

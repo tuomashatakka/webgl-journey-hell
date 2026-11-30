@@ -40,10 +40,11 @@ export interface JourneyMarks {
 /**
  * What a simulation says about the place it is in, where the timeline's own
  * name for it is not the whole story: the title in its place (a string), or
- * with the number it is given too (`null` for an unnumbered place, 666 for the
- * abyss).
+ * with more to say: the number it is given (`null` for an unnumbered place, 666
+ * for the abyss), the lap the heading counts it in (the residue's circuits),
+ * and `bare` to leave the lap count off the label.
  */
-export type SectionEvent = string | { title: string; number?: number | null }
+export type SectionEvent = string | { title: string; number?: number | null; lap?: number; bare?: boolean }
 
 /**
  * A CPU-side simulation driving a journey's renderer. Journeys whose motion is

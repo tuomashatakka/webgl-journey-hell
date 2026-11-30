@@ -25,8 +25,12 @@ interface SectionSpec {
 /** How a journey ends. */
 export type Ending =
 
-  /** The route laps until it has stopped meaning anything: the signal goes after `laps` laps (and `hold` seconds at full picture). */
-  | { kind: 'laps'; laps: number; hold?: number } |
+  /**
+   * The route laps until it has stopped meaning anything: the signal goes after
+   * `laps` laps (and `hold` seconds at full picture). The laps go on counting
+   * past it unless the route `stops`, held at the end of the last lap.
+   */
+  | { kind: 'laps'; laps: number; hold?: number; stops?: boolean } |
 
   /** After `afterLaps` laps the route enters one more section and never leaves it. */
   { kind: 'section'; afterLaps: number; section: SectionSpec } |
@@ -90,6 +94,8 @@ export function createTrack (spec: TimelineSpec): Track {
   const lapLength = lap.reduce((t, s) => t + s.length, 0)
   const ending    = spec.ending.kind === 'section' ? spec.ending : null
   const endsAt    = ending ? ending.afterLaps * lapLength : Infinity
+  const stops     = spec.ending.kind === 'laps' && spec.ending.stops === true
+  const stopsAt   = spec.ending.kind === 'laps' ? spec.ending.laps * lapLength : Infinity
 
   return {
     sections:     ending ? [ ...lap, ending.section ] : lap,
@@ -105,6 +111,15 @@ export function createTrack (spec: TimelineSpec): Track {
         out.within   = p - endsAt
         out.progress = Math.min(1, out.within / ending.section.length)
         out.ending   = true
+        return out
+      }
+
+      if (stops && p >= stopsAt) {
+        out.lap      = spec.ending.kind === 'laps' ? spec.ending.laps - 1 : 0
+        out.section  = lap.length - 1
+        out.within   = lapLength
+        out.progress = 1
+        out.ending   = false
         return out
       }
 

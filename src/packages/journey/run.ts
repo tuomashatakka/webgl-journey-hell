@@ -109,6 +109,10 @@ function applyEvent (label: SectionLabel, event: SectionEvent): void {
     return
   }
   label.event = event.title
+  if (event.lap !== undefined)
+    label.lap = event.lap
+  if (event.bare)
+    label.word = undefined
   if (event.number === null)
     label.numbering = null
   else if (event.number !== undefined)

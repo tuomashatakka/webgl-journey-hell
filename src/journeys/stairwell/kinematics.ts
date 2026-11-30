@@ -1,6 +1,6 @@
 // smootherstep, not smoothstep, wherever an act hands over: zeroing the second
 // derivative as well is what removed the kick as a blend opened and closed.
-import type { JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, SectionEvent } from '𑁦/journey/types'
 import { createTrack } from '𑁦/journey/timeline'
 import type { TimelineSpec } from '𑁦/journey/timeline'
 import type { Uniforms } from '𑁦/glsl/uniforms'
@@ -268,10 +268,10 @@ export function getWalkSpeed (z: number): number {
 }
 
 /** What the heading says in place of the act's name: the residue's circuits, and the fall that delivers you to it. The numeral stays. */
-export function eventFor (state: StairwellState): string | undefined {
+export function eventFor (state: StairwellState): SectionEvent | undefined {
   if (state.inPurgatory)
-    return `PURGATORY · ∞${String(state.purgatoryLap + 1).padStart(2, '0')}`
-  return state.finale > 0.76 ? 'THE WORLD COMES APART' : undefined
+    return { title: `PURGATORY · ∞${String(state.purgatoryLap + 1).padStart(2, '0')}`, lap: LOOP_COUNT + state.purgatoryLap }
+  return state.finale > 0.76 ? { title: 'THE WORLD COMES APART', bare: true } : undefined
 }
 
 export function assertStairwellRoute (): string[] {

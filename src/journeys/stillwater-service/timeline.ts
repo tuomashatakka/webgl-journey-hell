@@ -21,7 +21,7 @@ const END         = LAP_COUNT * LAP_SECONDS
 /** Position is seconds: the route is a pure function of time (the journey's `clock`, 1). */
 export const STILLWATER_TIMELINE: TimelineSpec = {
   lap:    ACTS.map(act => ({ name: act.title, length: act.seconds })),
-  ending: { kind: 'laps', laps: LAP_COUNT },
+  ending: { kind: 'laps', laps: LAP_COUNT, stops: true },
   word:   'LAP',
 }
 
@@ -48,14 +48,9 @@ function dissolveAt (time: number): number {
 }
 
 export function momentAt (time: number) {
-  const clamped = Math.min(Math.max(0, time), END)
-  const ended   = clamped >= END
-
   // The scene holds the last instant of the last lap through the ending.
-  const place   = TRACK.locate(clamped)
-  const lap     = ended ? LAP_COUNT - 1 : place.lap
-  const section = ended ? ACTS.length - 1 : place.section
-  const within  = ended ? LAP_SECONDS : place.within
+  const place                    = TRACK.locate(time)
+  const { lap, section, within } = place
 
   const act   = ACTS[section]
   const local = within - TRACK.starts[section]

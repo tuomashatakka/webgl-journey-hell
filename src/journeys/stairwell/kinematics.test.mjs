@@ -127,7 +127,7 @@ describe('stairwell purgatory', () => {
     expect(lapAt(PURGATORY_START + PURGATORY_LENGTH)).toBe(1)
     expect(lapAt(PURGATORY_START + PURGATORY_LENGTH * 5)).toBe(5)
     expect(eventFor(getStairwellState(PURGATORY_START + PURGATORY_LENGTH)))
-      .toBe('PURGATORY · ∞02')
+      .toEqual({ title: 'PURGATORY · ∞02', lap: LOOP_COUNT + 1 })
   })
 
   test('walk speed stays finite and positive for the whole route', () => {

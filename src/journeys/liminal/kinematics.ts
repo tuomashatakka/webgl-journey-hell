@@ -120,7 +120,8 @@ function pieceSpeed (id: number): number {
  */
 function eventAt (z: number): SectionEvent | undefined {
   if (z >= LIMINAL_ABYSS_Z)
-    return z - LIMINAL_ABYSS_Z > 200 ? 'THE ABYSS (STOPPED)' : undefined
+    // The abyss is the traversal it stopped in, for the heading's iteration.
+    return { title: z - LIMINAL_ABYSS_Z > 200 ? 'THE ABYSS (STOPPED)' : 'THE ABYSS — THE VOID', lap: 3 }
 
   const state = getKinematicState(z)
   if (state.sector !== 666)
