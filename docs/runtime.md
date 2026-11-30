@@ -165,7 +165,7 @@ Bound on `window` by `JourneyKeys` (`src/hooks/use-journey-keys.ts`) while the j
 | 1 2 3 4 | playback speed 0.5, 1, 1.5, 2 (the same values the settings panel offers) |
 | W A S D | look around: up, left, down, right |
 
-Seeking forward steps the live simulation; seeking back replays a fresh one (`transport.skip`), like every other jump. Looking is a third input to the pan control beside the pointer and the gyroscope: held keys push the offset toward `CONFIG.keys.lookLimit` at `lookPushRate` and it eases back at `lookReturnRate` on release. The offset is added in output space, so D looks right regardless of the pointer inversion.
+Seeking forward steps the live simulation; seeking back replays a fresh one from the nearest snapshot (`transport.skip`), like every other jump. Looking is a third input to the pan control beside the pointer and the gyroscope: held keys push the offset toward `CONFIG.keys.lookLimit` at `lookPushRate` and it eases back at `lookReturnRate` on release. The offset is added in output space, so D looks right regardless of the pointer inversion.
 
 `?debug=1` publishes `window.__journeyDebug` every live frame with `time`, `paused`, `speed` and `pan` (the look input as the shaders receive it), which is how every binding is checked from a driver.
 
@@ -202,10 +202,20 @@ which `t` to replay to, and forward and backward are asymmetric on purpose:
   back reads the log (or interpolates the track, for a scrub) and replays a fresh
   simulation to that time.
 
-A cut lands on exactly the timestamp it left from, because the seek divides `t`
-into equal steps rather than stepping until it overshoots. A scrub applies at most
-once per frame, the latest pointer position winning, so a fast drag never queues
-replays.
+A cut lands on exactly the timestamp it left from, because every seek walks the
+same fixed schedule: whole steps of `CONFIG.transport.seekDt` (1/60, the same step
+`?t=` takes), then one remainder step that lands on `t`, rather than stepping
+until it overshoots. That schedule is also what makes going back cheap. Every
+simulation can `snapshot()` and `restore()` its state as plain data (the run adds
+its ending clock), and each replay leaves a snapshot every
+`CONFIG.transport.snapshotEvery` (30) seconds behind it in a `SnapshotCache`; the
+next backward move or scrub restores the nearest one at or before its target and
+replays at most that much, whatever the time (to the one-hour mark and back to
+the half-hour is milliseconds, not seconds). At most `maxSnapshots` are kept
+(over it every other one goes and the spacing doubles), and the result is the
+walk from zero bit for bit: `src/journeys/contract.test.mjs` checks it for every
+journey. A scrub applies at most once per frame, the latest pointer position
+winning, so a fast drag never queues replays.
 
 `src/packages/gl/outputPass.ts` is the last pass of the pipeline, shared by every journey: it samples the finished picture directly (the film's result, or the scene itself) and draws it to the canvas. Plain, it is a copy (same size) or a sharp upscale (Catmull-Rom plus an RCAS-style sharpen); with the CRT it adds tube curvature, chromatic offset, aperture mask, vignette, the tape treatment the transport plays over the top, and the display grade (brightness, contrast), so the canvas never needs a CSS filter. Nothing draws to the default framebuffer and nothing is copied from it: the pass reads a texture. The shader is GLSL ES 3.00 in the one WebGL 2 context.
 

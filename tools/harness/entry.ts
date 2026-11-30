@@ -47,7 +47,7 @@ import type { FrameInputs } from '𑁦/journey/frame'
 
 import { createRun } from '𑁦/journey/run'
 
-import { seekSimulation } from '𑁦/journey/seek'
+import { createSnapshotCache, seekSimulation } from '𑁦/journey/seek'
 
 import { CONFIG } from '𑁦/config/config'
 
@@ -282,10 +282,12 @@ async function main (): Promise<void> {
   draw(t, custom)
   publish(t, labelText(frame.label), custom)
 
-  // Replayed from zero like any ?t=, which makes it the frame that URL shows.
-  const replay = (time: number) => {
+  // Replayed like any ?t=, which makes it the frame that URL shows: from the
+  // nearest snapshot on the seek schedule, which is the same state as from zero.
+  const snapshots = createSnapshotCache()
+  const replay    = (time: number) => {
     const fresh = createRun(journey)
-    seekSimulation(fresh, time, d.dt)
+    seekSimulation(fresh, time, d.dt, snapshots)
 
     const at       = buildFrame(fresh, time, inputs)
     const uniforms = withOverrides(at.custom)

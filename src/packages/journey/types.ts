@@ -57,7 +57,7 @@ export type SectionEvent = string | { title: string; number?: number | null; lap
  * `step` receives the settings-scaled delta, the same time base that feeds
  * iTime, so the speed control slows the simulation and the shader together.
  */
-export interface JourneySimulation {
+export interface JourneySimulation<S = unknown> {
 
   /** Advance by `dt` seconds. `time` is the accumulated journey time. */
   step(dt: number, time: number): void;
@@ -83,6 +83,21 @@ export interface JourneySimulation {
 
   /** For an `event` ending: the moment it has happened. The run latches it. */
   ended?(): boolean;
+
+  /**
+   * Everything `step` carries from one call to the next, as plain data a
+   * structured clone can copy (typed per journey). What is derived from it each
+   * step, and the scratch `uniforms` fills, is not part of it. Nothing in it
+   * may alias the live state: the snapshot is kept while the simulation runs on.
+   */
+  snapshot(): S;
+
+  /**
+   * Put the simulation back to a state `snapshot` returned, so that stepping on
+   * gives bit for bit what stepping on from there did. The state is copied in,
+   * not adopted: one snapshot is restored many times.
+   */
+  restore(state: S): void;
 
   /** Optional teardown for anything the simulation allocated. */
   dispose?(): void;

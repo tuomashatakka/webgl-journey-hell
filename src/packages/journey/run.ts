@@ -12,6 +12,7 @@
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 import type { JourneyDefinition } from './definition'
 import { createEndingClock } from './ending'
+import type { EndingState } from './ending'
 import type { SectionLabel } from './label'
 import { createTrack } from './timeline'
 import type { Place, TimelineSpec } from './timeline'
@@ -19,6 +20,12 @@ import type { JourneyMarks, SectionEvent } from './types'
 
 
 export type RunDefinition = Pick<JourneyDefinition, 'createSimulation' | 'timeline' | 'clock'>
+
+/** A run's state between steps: its simulation's and its ending clock's. */
+interface RunSnapshot {
+  sim:    unknown;
+  ending: EndingState;
+}
 
 export interface JourneyRun {
 
@@ -33,6 +40,16 @@ export interface JourneyRun {
 
   /** The simulation's uniform map, filled in place; empty for a journey without one. */
   uniforms(): CustomUniforms;
+
+  /**
+   * The state the next step carries on from. The marks' memory (the highest lap,
+   * the sticky terminal) is not in it: it is what `marks` derives at an instant,
+   * and a seek reads it once, where it lands.
+   */
+  snapshot(): RunSnapshot;
+
+  /** Put the run back to a snapshot; the marks re-derive from where it is. */
+  restore(state: RunSnapshot): void;
 
   dispose(): void;
 }
@@ -90,6 +107,17 @@ export function createRun (definition: RunDefinition): JourneyRun {
 
     uniforms () {
       return sim?.uniforms() ?? custom
+    },
+
+    snapshot () {
+      return { sim: sim?.snapshot() ?? null, ending: ending.snapshot() }
+    },
+
+    restore (state) {
+      sim?.restore(state.sim)
+      ending.restore(state.ending)
+      marks.loop     = 0
+      marks.terminal = false
     },
 
     dispose () {

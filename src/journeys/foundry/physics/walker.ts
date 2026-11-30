@@ -1,4 +1,4 @@
-import { smoothstep } from '𑁦/math/scalar'
+import { flushTiny, smoothstep } from '𑁦/math/scalar'
 import { FoundryState } from './types'
 import { EYE_HEIGHT, G, LANDING_Y, MODE_WALK } from './constants'
 import { LAP_ARC, RoutePoint, SPAN_TILES, TILE_HALF, cycDelta, cyclic, decayFor, routeAt, tileArc, tileX, tileZ } from './route'
@@ -75,16 +75,16 @@ export function stepMechanisms (s: FoundryState, dt: number): void {
   const hookLen = 1.35
   const hookAcc =
     -(G + s.cageA) / hookLen * Math.sin(s.hook) - 0.9 * s.hookOmega
-  s.hookOmega += hookAcc * dt
-  s.hook += s.hookOmega * dt
+  s.hookOmega = flushTiny(s.hookOmega + hookAcc * dt)
+  s.hook      = flushTiny(s.hook + s.hookOmega * dt)
 
   // ---- hall chain: the same pendulum, hung from the hoist beams and excited
   // by the floor tremor instead, so your own footfalls set it swinging ----
   const chainLen = 2.4
   const chainAcc =
     -(G + s.tremorV * 12) / chainLen * Math.sin(s.chain) - 0.42 * s.chainOmega
-  s.chainOmega += chainAcc * dt
-  s.chain += s.chainOmega * dt
+  s.chainOmega = flushTiny(s.chainOmega + chainAcc * dt)
+  s.chain      = flushTiny(s.chain + s.chainOmega * dt)
 }
 
 /**
@@ -130,10 +130,10 @@ export function stepSpan (s: FoundryState, dt: number): void {
     const ahead = tileArc(i) - arc
     // Flip it over well before you arrive, fold it away once you are safely
     // past. With nobody out on the walk the plate has no reason to be out at all.
-    const target = walking && ahead < UNFOLD_LEAD && ahead > -REFOLD_LAG ? 1 : 0
-    const acc    = HINGE_K * (target - s.fold[i]) - HINGE_C * s.foldOmega[i]
-    s.foldOmega[i] += acc * dt
-    s.fold[i] += s.foldOmega[i] * dt
+    const target   = walking && ahead < UNFOLD_LEAD && ahead > -REFOLD_LAG ? 1 : 0
+    const acc      = HINGE_K * (target - s.fold[i]) - HINGE_C * s.foldOmega[i]
+    s.foldOmega[i] = flushTiny(s.foldOmega[i] + acc * dt)
+    s.fold[i]      = flushTiny(s.fold[i] + s.foldOmega[i] * dt)
   }
 }
 
