@@ -29,7 +29,7 @@ import { lanternsGlsl } from './glsl/lanterns'
 import { riftGlsl } from './glsl/rift'
 import { dispatchGlsl } from './glsl/dispatch'
 import { chunk } from '𑁦/glsl/chunk'
-import { program, withDefines } from '𑁦/glsl/program'
+import { builds, withDefines } from '𑁦/glsl/program'
 import type { QuadVariants } from '𑁦/gl/shaderQuad'
 import { STAGE_COMPOST, STAGE_NURSERY } from './kinematics'
 import { cameraRay } from '𑁦/glsl/camera'
@@ -44,7 +44,7 @@ const SCENE = chunk('hollow-orchard/scene', `
   // better, because real spores are out of focus at every distance.
   vec3 spores(vec2 uv, float t) {
     vec3 acc = vec3(0.0);
-    for (int i = 0; i < 12; i++) {
+    for (int i = 0; i < SPORE_LAYERS; i++) {
       float fi = float(i);
       if (fi > 4.0 + uHeavy * 7.0) break;
       float depth = 0.35 + fi * 0.22;
@@ -187,12 +187,15 @@ const SCENE = chunk('hollow-orchard/scene', `
     col += base * mix(uBg * 0.5, uKey * 0.18, 0.5 + 0.5 * n.y) * ao;
 
     // Fake subsurface: how thick is the thing we just hit? Backlit translucency
-    // is what makes fungus read as alive instead of as painted plastic.
+    // is what makes fungus read as alive instead of as painted plastic. The light
+    // build has none: it is a map copy of its own.
+#ifndef LITE
     if (uHeavy > 0.5) {
       float thick = max(0.0, -mapScene(p - n * 0.4));
       float back  = pow(clamp(dot(rd, -keyDir) * 0.5 + 0.5, 0.0, 1.0), 3.0);
       col += uTint * exp(-thick * 3.5) * back * (0.35 + 0.55 * wet);
     }
+#endif
 
     // Wet specular + rim.
     vec3  h    = normalize(keyDir - rd);
@@ -203,8 +206,10 @@ const SCENE = chunk('hollow-orchard/scene', `
     // Mycelial filament tracery, heavy-effects only.
     // Thinned in the gut: over a whole wall of flesh it was a net, not a wall.
     // And gone from the gills, where it marbled every plate like lava.
+#ifndef LITE
     if (uHeavy > 0.5)
       col += uTint * pow(ridge(p * 3.2 + vec3(0.0, 0.0, iTime * 0.06)), 6.0) * glow * 0.7 * (1.0 - 0.7 * gut) * (1.0 - gills - nave);
+#endif
 
     // The breach: scorched lips, red heat in the fissures, and the red light from
     // below catching whatever faces down toward it.
@@ -260,7 +265,7 @@ const SCENE = chunk('hollow-orchard/scene', `
     // the reciprocal of both, and past the shell (shellStep) only the shear is
     // left, so the step is its reciprocal. The breach's writhing (riftWarp)
     // inflates it again by its amplitude.
-    ${march({ map: 'mapScene', steps: '92', lod: 'lodShare(92.0, 0.7)', p: 'p', field: { declared: true }, eps: '0.0015 * t + 0.0012', hit: 'hit = true;', farFirst: true, step: 'shellStep(p, d, farGain) / (1.0 + 0.9 * uRift.y)', tMax: '120.0', indent: 4 })}
+    ${march({ map: 'mapScene', steps: 'RM_STEPS', lod: 'lodShare(float(RM_STEPS), 0.7)', p: 'p', field: { declared: true }, eps: '0.0015 * t + 0.0012', hit: 'hit = true;', farFirst: true, step: 'shellStep(p, d, farGain) / (1.0 + 0.9 * uRift.y)', tMax: '120.0', indent: 4 })}
 
     // SPORE CATHEDRAL's floor runs out to the far plane between the stems, and
     // a ray that grazes it past a stem's foot spends its steps there and
@@ -326,19 +331,39 @@ const SCENE = chunk('hollow-orchard/scene', `
   }
 `)
 
-export const hollowOrchardFrag = program({
-  dialect: '300',
-  stage:   'fragment',
-  chunks:  [
-    WJH_EVALS,
-    chunk('hollow-orchard/foundation', foundationGlsl),
-    chunk('hollow-orchard/rift', riftGlsl),
-    chunk('hollow-orchard/stages', stagesGlsl),
-    chunk('hollow-orchard/lanterns', lanternsGlsl),
-    chunk('hollow-orchard/dispatch', dispatchGlsl),
-    SCENE,
-  ],
-})
+const CHUNKS = [
+  WJH_EVALS,
+  chunk('hollow-orchard/foundation', foundationGlsl),
+  chunk('hollow-orchard/rift', riftGlsl),
+  chunk('hollow-orchard/stages', stagesGlsl),
+  chunk('hollow-orchard/lanterns', lanternsGlsl),
+  chunk('hollow-orchard/dispatch', dispatchGlsl),
+  SCENE,
+]
+
+// Heaviest first: the full build, then the light one a phone or a tier 0 GPU
+// starts at. The light build marches 64 steps for 92, takes the normal in a
+// loop and two occlusion taps for four, has no subsurface and no filament
+// tracery (a map copy and a noise tap), two octaves of noise, five layers of
+// spores and eight samples of the breach's shafts.
+const FULL = [
+  [ 'RM_STEPS', 92 ],
+  [ 'AO_TAPS', 4 ],
+  [ 'FBM_OCTAVES', 4 ],
+  [ 'SPORE_LAYERS', 12 ],
+  [ 'SHAFT_SAMPLES', 16 ],
+] as const
+
+const LITE = [
+  [ 'RM_STEPS', 64 ],
+  [ 'AO_TAPS', 2 ],
+  [ 'FBM_OCTAVES', 2 ],
+  [ 'SPORE_LAYERS', 5 ],
+  [ 'SHAFT_SAMPLES', 8 ],
+  [ 'LITE' ],
+] as const
+
+export const HOLLOW_ORCHARD_BUILDS = builds({ dialect: '300', stage: 'fragment', chunks: CHUNKS }, [ FULL, LITE ])
 
 // One program per pair of stages (`STAGE_A`, `STAGE_B`: glsl/foundation), because
 // the march inlines the map at every site and the twelve stages inlined twice

@@ -1,4 +1,4 @@
-import { normalTetra, occlusion } from '𑁦/glsl/march'
+import { normalLoop, normalTetra, occlusion } from '𑁦/glsl/march'
 
 
 // The stage functions in the order of their ids. A program is built for one
@@ -71,9 +71,14 @@ ${withLanterns('B')}
     return length(o) - far > SHELL_FAR + WARP_SLACK ? far : d * 0.48;
   }
 
+  // The light build takes the normal in a loop: one inlined map where four would be.
+#ifdef LITE
+  ${normalLoop({ name: 'calcNormal', map: 'mapScene', eps: '(0.0009 + 0.0012 * t)' })}
+#else
   ${normalTetra({ map: 'mapScene', eps: '(0.0009 + 0.0012 * t)' })}
+#endif
 
-  ${occlusion({ map: 'mapScene', taps: 4, first: '0.02', spacing: '0.14', falloff: '0.72', gain: '1.6' })}
+  ${occlusion({ map: 'mapScene', taps: 'AO_TAPS', first: '0.02', spacing: '0.14', falloff: '0.72', gain: '1.6' })}
 `
 
 /** `#define STAGE_SD_<side> <the function of that stage>`, by the preprocessor. */

@@ -95,9 +95,13 @@ export const riftGlsl = `  // --- the breach -----------------------------------
     float far = min(T, 26.0);
     float acc = 0.0;
     float jit = hash21(gl_FragCoord.xy + fract(iTime * 7.3) * 13.0);
+#ifdef LITE
+    float n   = 8.0;
+#else
     float n   = 8.0 + 8.0 * uHeavy;
+#endif
     float prv = 0.0;
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < SHAFT_SAMPLES; i++) {
       float fi = float(i);
       if (fi >= n) break;
       float s  = (fi + jit) / n;

@@ -96,10 +96,10 @@ ${HOLLOW_ORCHARD_UNIFORMS.glsl}
     return mix(mix(a, b, f.y), mix(c, d, f.y), f.z);
   }
   // Octave count rides uHeavy: 2 octaves light, 4 heavy. The bound stays constant
-  // (ES 1.00 requirement) — only the early break moves.
+  // (ES 1.00 requirement) — only the early break moves. The light build's bound is 2.
   float fbm3(vec3 p) {
     float s = 0.0, a = 0.5;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < FBM_OCTAVES; i++) {
       if (float(i) > 1.0 + uHeavy * 2.0) break;
       s += a * vnoise3(p);
       p *= 2.03;
