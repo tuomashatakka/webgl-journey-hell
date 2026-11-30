@@ -315,7 +315,6 @@ export class NatatoriumAudioEngine extends JourneyAudio {
       return
 
     const above = look[2]
-    const now   = this.ctx.currentTime
 
     this.submerged = 1 - above
     this.depth     = look[3]
@@ -328,14 +327,14 @@ export class NatatoriumAudioEngine extends JourneyAudio {
     const cut = 18000 * Math.pow(380 / 18000, sub)
     if (this.masterLP && Math.abs(cut - this.lastCut) > 4) {
       this.lastCut = cut
-      this.masterLP.frequency.setTargetAtTime(cut, now, DUCK_GLIDE)
-      this.masterLP.Q.setTargetAtTime(0.7 + sub * 0.9, now, DUCK_GLIDE)
+      this.glide(this.masterLP.frequency, cut, DUCK_GLIDE)
+      this.glide(this.masterLP.Q, 0.7 + sub * 0.9, DUCK_GLIDE)
     }
 
     // An underwater tail is physically shorter, but longer-and-darker reads far
     // better as "pressurised", so that is what this does.
-    this.flutterFb?.gain.setTargetAtTime(0.82 + sub * 0.06, now, GLIDE)
-    this.flutterLP?.frequency.setTargetAtTime(2400 - sub * 2100, now, GLIDE)
+    this.glide(this.flutterFb?.gain, 0.82 + sub * 0.06, GLIDE)
+    this.glide(this.flutterLP?.frequency, 2400 - sub * 2100, GLIDE)
 
     this.glide(this.rumbleGain?.gain, sub * 0.34, GLIDE, EPS)
     this.glide(this.sloshGain?.gain, 0.05 + Math.min(this.depth, 2) * 0.1, GLIDE, EPS)

@@ -35,7 +35,7 @@
 
 import { createRoomReverb } from '𑁦/audio/room'
 import type { RoomReverb, RoomTone } from '𑁦/audio/room'
-import { JourneyAudio } from '𑁦/audio/engine'
+import { JourneyAudio, createOdometer } from '𑁦/audio/engine'
 import { bandpass, driftingChord, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 import { PHASE_WRAP } from './kinematics/route'
@@ -92,7 +92,10 @@ export class SwitchbackAudioEngine extends JourneyAudio {
   private naveGain:  GainNode | null = null
   // Driven from the shader uniforms each frame.
   private phase = -1
-  private travel = 0
+
+  /** Metres the cart has come, counted from the phase's own wrap-aware deltas. */
+  private distance = 0
+  private joints = createOdometer(JOINT_PITCH, 3, 4)
 
   private speed = 0
   private chain = 0
@@ -321,7 +324,7 @@ export class SwitchbackAudioEngine extends JourneyAudio {
     this.room?.tuneIfChanged(this.secType, ROOMS[i], now, ROOM_GLIDE)
   }
 
-  /** Distance travelled since the last frame, and the rail joints it crosses. */
+  /** The distance the cart has come since the last frame, and the rail joints it crosses. */
   private advanceTravel (phase: number): void {
     // --- distance travelled since the last frame ---
     //
@@ -333,20 +336,15 @@ export class SwitchbackAudioEngine extends JourneyAudio {
       if (d < -PHASE_WRAP * 0.5)
         d += PHASE_WRAP
       if (d > 0 && d < 40)
-        this.travel += d
+        this.distance += d
     }
     this.phase = phase
 
-    // Joints, off distance. Capped per frame so that a tab left in the
-    // background does not come back and fire four hundred of them at once.
-    let fired = 0
-    while (this.travel >= JOINT_PITCH && fired < 3) {
-      this.travel -= JOINT_PITCH
-      this.joint(0.05 + Math.min(this.speed / 18, 1) * 0.13)
-      fired++
-    }
-    if (this.travel > JOINT_PITCH * 4)
-      this.travel = 0
+    // Joints, off distance. The odometer caps them per frame, so a tab left in
+    // the background does not come back and fire four hundred of them at once.
+    const level = 0.05 + Math.min(this.speed / 18, 1) * 0.13
+    for (let n = this.joints(this.distance); n > 0; n--)
+      this.joint(level)
   }
 
   /** The lift chain's ratchet. */
@@ -439,8 +437,8 @@ export class SwitchbackAudioEngine extends JourneyAudio {
     // building is simply further away every time round, and by the third lap you
     // are listening to it through a wall.
     const age = Math.min(this.lapF * 0.22, 0.62)
-    this.masterLP?.frequency.setTargetAtTime(18000 * Math.pow(0.16, age), now, GLIDE)
-    this.wet?.gain.setTargetAtTime(0.5 + age * 0.55, now, GLIDE)
+    this.glide(this.masterLP?.frequency, 18000 * Math.pow(0.16, age), GLIDE)
+    this.glide(this.wet?.gain, 0.5 + age * 0.55, GLIDE)
   }
 }
 

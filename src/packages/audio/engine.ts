@@ -10,7 +10,7 @@
 
 import type { JourneyAudioEngine } from '𑁦/journey/types'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
-import { brownNoise, createAudioContext } from './nodes'
+import { brownNoise, bufferSource, createAudioContext } from './nodes'
 
 /** Longest gap between the two impacts of one joint, seconds. */
 const MAX_AXLE_GAP = 0.4
@@ -122,7 +122,7 @@ export abstract class JourneyAudio implements JourneyAudioEngine {
 
     const ctx    = this.ctx
     if (ctx && this.main) {
-      this.main.gain.setTargetAtTime(this.isMuted ? 0 : this.level, ctx.currentTime, this.fade)
+      this.glide(this.main.gain, this.isMuted ? 0 : this.level, this.fade)
       if (!this.isMuted && !this.isPaused && ctx.state === 'suspended')
         void ctx.resume()
     }
@@ -215,11 +215,7 @@ export abstract class JourneyAudio implements JourneyAudioEngine {
   protected noiseSource (loop: boolean): AudioBufferSourceNode | null {
     if (!this.ctx || !this.noiseBuffer)
       return null
-
-    const src  = this.ctx.createBufferSource()
-    src.buffer = this.noiseBuffer
-    src.loop   = loop
-    return src
+    return bufferSource(this.ctx, this.noiseBuffer, loop)
   }
 
   /** One percussive noise burst. Does nothing without a running graph. */
@@ -274,10 +270,13 @@ export abstract class JourneyAudio implements JourneyAudioEngine {
  * Counts the events a distance crosses. Feed it the total distance travelled
  * on each frame and it returns how many `pitch`-long steps were passed since
  * the last call. The remainder carries over; a rewind (a total that falls)
- * restarts the count; at most `maxPerFrame` fire in one call, and the excess
- * is dropped so a frame that comes back after a stall does not fire them all.
+ * restarts the count; at most `maxPerFrame` fire in one call. The excess is
+ * dropped so a frame that comes back after a stall does not fire them all:
+ * without `stall`, the whole pitches beyond the cap are forgotten and the
+ * fraction kept; with `stall`, a backlog of more than `stall` pitches is
+ * forgotten entirely.
  */
-export function createOdometer (pitch: number, maxPerFrame: number): (total: number) => number {
+export function createOdometer (pitch: number, maxPerFrame: number, stall?: number): (total: number) => number {
   let last = 0
   let rest = 0
   return total => {
@@ -290,8 +289,12 @@ export function createOdometer (pitch: number, maxPerFrame: number): (total: num
       rest -= pitch
       fired++
     }
-    if (fired === maxPerFrame)
-      rest %= pitch
+    if (stall === undefined) {
+      if (fired === maxPerFrame)
+        rest %= pitch
+    }
+    else if (rest > stall * pitch)
+      rest = 0
     return fired
   }
 }

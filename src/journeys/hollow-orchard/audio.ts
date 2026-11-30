@@ -148,7 +148,7 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
         return
 
       const next = 44 + Math.random() * 46
-      saw.frequency.setTargetAtTime(next, this.ctx.currentTime, 1.1)
+      this.glide(saw.frequency, next, 1.1)
     }
     walk()
     this.every(() => 2000 + Math.random() * 2600, walk)
@@ -329,11 +329,11 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
                GLIDE, GAIN_EPS)
 
     if (this.delayFb)
-      this.delayFb.gain.setTargetAtTime(0.12 + descent * 0.42, now, GLIDE)
+      this.glide(this.delayFb.gain, 0.12 + descent * 0.42, GLIDE)
 
     // The drone falls toward 32 Hz through the abyss.
-    this.droneLow?.frequency.setTargetAtTime(41.2 - descent * 9, now, 1.5)
-    this.droneHigh?.frequency.setTargetAtTime(42.5 - descent * 9.4, now, 1.5)
+    this.glide(this.droneLow?.frequency, 41.2 - descent * 9, 1.5)
+    this.glide(this.droneHigh?.frequency, 42.5 - descent * 9.4, 1.5)
 
     const fleshy      = stage === STAGE_FRUITING || stage === STAGE_HOST
     this.plopDensity  = Math.min(0.9, (fleshy ? 0.6 : 0.15) + rot * 0.3)

@@ -190,23 +190,21 @@ class LiminalAudioEngine extends JourneyAudio {
     if (z >= 1890)
       isGlitchSegment = true
 
-    const time = this.ctx.currentTime
-
     if (this.waterVolume) {
       const targetWaterGain = isWaterSegment ? 0.72 : 0.08
-      this.waterVolume.gain.setTargetAtTime(targetWaterGain, time, 0.5)
+      this.glide(this.waterVolume.gain, targetWaterGain, 0.5)
     }
 
     if (this.glitchVolume) {
       const targetGlitchGain = isGlitchSegment ? 0.58 : 0.05
-      this.glitchVolume.gain.setTargetAtTime(targetGlitchGain, time, 0.3)
+      this.glide(this.glitchVolume.gain, targetGlitchGain, 0.3)
     }
 
     if (this.droneOscL && this.droneOscR) {
       const targetFreqL = isHeavyOrganicSegment ? 44 : 54.4
       const targetFreqR = isHeavyOrganicSegment ? 44.6 : 55.2
-      this.droneOscL.frequency.setTargetAtTime(targetFreqL, time, 1)
-      this.droneOscR.frequency.setTargetAtTime(targetFreqR, time, 1)
+      this.glide(this.droneOscL.frequency, targetFreqL, 1)
+      this.glide(this.droneOscR.frequency, targetFreqR, 1)
     }
   }
 }

@@ -54,6 +54,14 @@ export function whiteNoise (ctx: BaseAudioContext, seconds = 2): AudioBuffer {
   return buffer
 }
 
+/** A source over `buffer`, looping when asked; not yet started. */
+export function bufferSource (ctx: BaseAudioContext, buffer: AudioBuffer, loop: boolean): AudioBufferSourceNode {
+  const src  = ctx.createBufferSource()
+  src.buffer = buffer
+  src.loop   = loop
+  return src
+}
+
 /** A bandpass filter at `f` with quality `q`. */
 export function bandpass (ctx: BaseAudioContext, f: number, q: number): BiquadFilterNode {
   const bp = ctx.createBiquadFilter()
