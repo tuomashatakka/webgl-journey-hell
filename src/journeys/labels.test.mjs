@@ -78,7 +78,9 @@ async function record (slug) {
   return { signal, rows, iterations }
 }
 
-for (const meta of JOURNEYS)
+// A journey added after the fixture was recorded has no row in it to be the same as:
+// the contract test holds it instead.
+for (const meta of JOURNEYS.filter(j => fixture[j.slug]))
   describe(`${meta.slug}: the run as it was`, async () => {
     const old = fixture[meta.slug]
     const now = await record(meta.slug)

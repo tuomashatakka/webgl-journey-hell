@@ -19,15 +19,11 @@
 // /journeys/previews compiles every index channel's preview shader in one WebGL 1
 // context, and the CRT room they play in, and reports any that fail.
 
-import type { JourneyDefinition } from '𑁦/journey/definition'
-
 import { loadJourney } from '✦/journeys/load'
 
 import { JOURNEYS } from '✦/journeys/catalog'
 
 import { publishDebugState, readDebugParams } from '𑁦/web/debugParams'
-
-import type { DebugParams } from '𑁦/web/debugParams'
 
 import { createContext } from '𑁦/gl/context'
 
@@ -43,15 +39,15 @@ import { buildFrame } from '𑁦/journey/frame'
 
 import { labelText } from '𑁦/journey/label'
 
-import type { FrameInputs } from '𑁦/journey/frame'
-
 import { createRun } from '𑁦/journey/run'
 
 import { createSnapshotCache, seekSimulation } from '𑁦/journey/seek'
 
-import { CONFIG } from '𑁦/config/config'
-
 import { qualityForTier } from '𑁦/quality/tiers'
+
+import { definesOf, setDefines } from './defines'
+
+import { frameInputs, readRgba, renderFor, signalOnset, withOverrides } from './shared'
 
 
 const errors: string[] = []
@@ -148,60 +144,6 @@ function checkPreviews (): void {
 }
 
 /**
- * ?u.uName=1.5 (or =1,2,3 for a vector) overrides one uniform after the seek —
- * for bisecting a frame: hold everything else, change one input.
- */
-function withOverrides (custom: Record<string, number | number[]>): Record<string, number | number[]> {
-  for (const [ key, value ] of new URLSearchParams(location.search))
-    if (key.startsWith('u.')) {
-      const v              = value.split(',').map(Number)
-      custom[key.slice(2)] = v.length === 1 ? v[0] : v
-    }
-  return custom
-}
-
-/**
- * The instant the signal starts to go: the first step at which the journey has
- * been in its ending for longer than the grace it is given. `limit` if it never
- * is. Walked at the seek's own timestep, like everything else here.
- */
-function signalOnset (journey: JourneyDefinition, dt: number, limit: number): number {
-  const run = createRun(journey)
-  for (let time = dt; time < limit; time += dt) {
-    run.step(dt, time)
-    if (run.marks(time).signalAge > CONFIG.signal.graceSeconds)
-      return time
-  }
-  return limit
-}
-
-/**
- * What every frame is drawn with besides time and uniforms. heavyEffects
- * defaults on for a desktop (𑁦/quality/settings), so the harness does too;
- * ?heavy=0 renders the cheap branches and ?tier=0 a phone's budgets.
- */
-function frameInputs (d: DebugParams): FrameInputs {
-  return {
-    heavy:   new URLSearchParams(location.search).get('heavy') === '0' ? 0 : 1,
-    lod:     d.lod ?? 1,
-    pointer: d.pointer ? { x: d.pointer[0], y: d.pointer[1] } : { x: 0, y: 0 },
-    quality: qualityForTier(d.tier ?? 2),
-    pinned:  true,
-  }
-}
-
-/** The canvas's pixels as base64 RGBA, bottom row first, the way readPixels hands them over. */
-function readRgba (gl: WebGLRenderingContext | WebGL2RenderingContext, canvas: HTMLCanvasElement): string {
-  const px = new Uint8Array(canvas.width * canvas.height * 4)
-  gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, px)
-
-  let text = ''
-  for (let i = 0; i < px.length; i += 0x8000)
-    text += String.fromCharCode(...px.subarray(i, i + 0x8000))
-  return btoa(text)
-}
-
-/**
  * What a held page can still be asked for once its frame is up.
  *
  * Further instants, so a whole film costs one bundle and one shader compile
@@ -233,6 +175,7 @@ async function whenReady (renderer: Pipeline): Promise<void> {
 
 async function main (): Promise<void> {
   window.__harnessErrors = errors
+  setDefines(definesOf(location.search))
 
   const slug = location.pathname.split('/').filter(Boolean)
     .pop() ?? ''
@@ -260,7 +203,7 @@ async function main (): Promise<void> {
 
   // The pipeline the page runs: the scene target, the effects, the film and the
   // output, here a 1:1 copy to a canvas the size of the scene (as under ?t=).
-  const renderer = createPipeline(gl, journey.render, d)
+  const renderer = createPipeline(gl, renderFor(journey), d)
   if (!renderer) {
     errors.push('pipeline returned null (a program failed to compile or link)')
     return publishStatus(slug, 'BROKEN', canvas.width, canvas.height)

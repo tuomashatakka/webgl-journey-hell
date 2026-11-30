@@ -9,19 +9,16 @@
 // shaders on the first draw, so the tools hold one page per run and ask it for
 // further instants (`__harnessSeek`) instead of reloading it.
 
-import { execFile } from 'node:child_process'
 import { createReadStream, existsSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
 import { CONFIG } from '𑁦/config/config'
+import { bundle, ROOT } from './bundle.ts'
 
 
-const run   = promisify(execFile)
-const ROOT  = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const ENTRY = path.join(ROOT, 'tools/harness/entry.ts')
 
 const TYPES = {
@@ -39,24 +36,10 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><link rel="icon" 
 <style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
 <body><script type="module" src="/__harness/entry.js"></script></body></html>`
 
-async function bundle (outdir) {
-  // bun resolves the tsconfig aliases (✦, Δ) on its own. process.env is not a
-  // thing in a browser bundle, so the variables the app reads are defined here.
-  // Images imported by Δ go through the file loader: copied into outdir with a
-  // content hash, the import evaluating to their URL under /__harness/.
-  await run('bun', [
-    'build', ENTRY, '--target=browser', '--format=esm', `--outdir=${outdir}`,
-    '--public-path=/__harness/', '--loader=.jpg:file', '--loader=.png:file',
-    '--loader=.ktx2:file', '--loader=.wasm:file', '--loader=.txt:file',
-    '--define', 'process.env.NEXT_PUBLIC_BASE_PATH=""',
-    '--define', 'process.env.NODE_ENV="development"',
-  ], { cwd: ROOT, maxBuffer: 1 << 24 })
-}
-
 export async function startHarness ({ port = 0, quiet = true } = {}) {
   const outdir = await mkdtemp(path.join(os.tmpdir(), 'journey-harness-'))
   // Fail fast on a build error, before any browser is launched at it.
-  await bundle(outdir)
+  await bundle(ENTRY, outdir, '/__harness/')
 
   const server = http.createServer(async (req, res) => {
     try {
@@ -65,7 +48,7 @@ export async function startHarness ({ port = 0, quiet = true } = {}) {
         // The page's own script request is the rebuild trigger, so an edited
         // shader is in the very next shot with nothing restarted.
         if (url.pathname === '/__harness/entry.js')
-          await bundle(outdir)
+          await bundle(ENTRY, outdir, '/__harness/')
 
         const file = path.join(outdir, path.basename(url.pathname))
         if (!existsSync(file))
@@ -103,7 +86,16 @@ export async function startHarness ({ port = 0, quiet = true } = {}) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const port = Number((/--port=(\d+)/).exec(process.argv.join(' '))?.[1] ?? CONFIG.tools.harnessPort)
-  const h    = await startHarness({ port, quiet: false })
-  console.log(`harness at ${h.url}/journeys/<slug>?t=12&w=640&h=360`)
+  // --dev: the dev harness (file watch, hot-swap, the panel) at /dev/<slug>, as `wjh dev`.
+  const dev  = process.argv.includes('--dev')
+  const port = Number((/--port=(\d+)/).exec(process.argv.join(' '))?.[1] ?? (dev ? CONFIG.tools.devPort : CONFIG.tools.harnessPort))
+  if (dev) {
+    const { startDevHarness } = await import('./dev/server.ts')
+    const h                   = await startDevHarness({ port, quiet: false })
+    console.log(`dev harness at ${h.url}/dev/<slug>`)
+  }
+  else {
+    const h = await startHarness({ port, quiet: false })
+    console.log(`harness at ${h.url}/journeys/<slug>?t=12&w=640&h=360`)
+  }
 }

@@ -525,6 +525,24 @@ export const CONFIG = {
     /** Port of the standalone bare harness. */
     harnessPort: 4173,
 
+    /** Port of the dev harness (`wjh dev`, tools/harness/dev). */
+    devPort: 4174,
+
+    /**
+     * The dev panel (tools/harness/dev/panel.ts): the scrubber's range in seconds,
+     * the play rate in journey seconds per wall second, and how often the URL is
+     * rewritten while playing (the state a reload comes back to).
+     */
+    dev: { scrubSeconds: 300, playRate: 1, urlEveryMs: 250 },
+
+    /**
+     * The perf lab (tools/harness/perf, `wjh perf-lab`): the port it serves on,
+     * the sizes every journey is timed at, the frames in each timed batch and the
+     * warm-up frames before it. A phone's run is the same run: the sizes are the
+     * same on every device, so the files compare.
+     */
+    perf: { port: 4175, sizes: [[ 640, 360 ], [ 1280, 720 ]], batch: 30, warmup: 5, timeoutMs: 120_000 },
+
     /**
      * Small by default: journey.mjs frames are measurements, not portfolio shots,
      * and a 320x200 buffer resolves a popping wall just as well as a 4K one while
