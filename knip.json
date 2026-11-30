@@ -5,8 +5,10 @@
     ".": {
       "entry": [
         "src/**/*.test.mjs",
+        "tools/**/*.test.{mjs,ts}",
         "tools/*.{mjs,ts}",
         "tools/harness/entry.ts",
+        "tools/harness/dev/host.ts",
         "src/packages/delta/build.mjs"
       ],
       "project": [

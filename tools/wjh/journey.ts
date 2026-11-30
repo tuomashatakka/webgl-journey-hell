@@ -51,9 +51,13 @@ export function journeyUrl (base: string, slug: string, opts: Opts, t: number, e
   for (const k of [ 'tier', 'lod' ] as const)
     if (opts[k] !== undefined)
       q.set(k, String(opts[k]))
+  // --build=N: the Nth of the renderer's builds (the dev panel's build select).
+  if (opts.build !== undefined)
+    q.set('build', String(opts.build))
   // --u.name=value: a uniform override, honoured by the bare harness.
+  // --def.NAME=value: a #define in every fragment shader the page builds (tools/harness/defines.ts).
   for (const [ k, v ] of Object.entries(opts))
-    if (k.startsWith('u.'))
+    if (k.startsWith('u.') || k.startsWith('def.'))
       q.set(k, String(v))
   return `${base}/journeys/${slug}?${q}`
 }
