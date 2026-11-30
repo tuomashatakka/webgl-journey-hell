@@ -4,7 +4,7 @@
 //   program({ dialect: '300', stage: 'fragment', defines: [ [ 'RM_STEPS', 88 ] ], chunks: [ SCENE ] })
 //
 // The output is, in order: `#version 300 es` (a '300' program only, and always
-// the first line), the defines, the uniforms, every chunk (dependencies first,
+// the first line), the defines, the precision, the uniforms, every chunk (dependencies first,
 // each id once, depth first, in the order given) and `main`. A '300' program
 // passes through `es300` (𑁦/glsl/dialect), so its chunks may be written in
 // ES 1.00 (`gl_FragColor`, `varying`, `texture2D`) or in 3.00; a '100' program
@@ -36,6 +36,9 @@ export interface ProgramSpec {
 
   /** Ordered, emitted after `#version`. */
   defines?: readonly Define[];
+
+  /** Precision for float and int, emitted after the defines and before any declaration: a fragment stage has no default for float. */
+  precision?: 'highp' | 'mediump';
 
   /** A `uniformBlock(...)`'s declarations. */
   uniforms?: { readonly glsl: string };
@@ -84,9 +87,10 @@ export function program (spec: ProgramSpec): string {
       throw new Error(`glsl chunk '${bad.id}' is ES 3.00 and cannot go in an ES 1.00 program`)
   }
 
-  const defines = defineLines(spec.defines ?? [])
-  const body    = `${spec.uniforms ? `${spec.uniforms.glsl}\n` : ''}${ordered.map(c => c.source).join('')}${spec.main ?? ''}`
-  const text    = `${defines}${defines ? '\n' : ''}${body}`
+  const defines   = defineLines(spec.defines ?? [])
+  const precision = spec.precision ? `precision ${spec.precision} float;\nprecision ${spec.precision} int;\n` : ''
+  const body      = `${spec.uniforms ? `${spec.uniforms.glsl}\n` : ''}${ordered.map(c => c.source).join('')}${spec.main ?? ''}`
+  const text      = `${defines}${defines ? '\n' : ''}${precision}${body}`
   checkStage(text, spec.stage)
   duplicateFunctions(text)
   return spec.dialect === '300' ? es300(text) : text

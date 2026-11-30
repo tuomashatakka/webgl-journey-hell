@@ -2,7 +2,9 @@
 // Index into MAP_MODES is the shader's uMode.
 
 import { ACES } from '𑁦/glsl/color'
-import { MATERIAL_GLSL, SKY_GLSL, SURFACE_GLSL } from './glsl'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
+import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_TRIPLANAR_GRAD, SHADE_AMBIENT, SHADE_BRDF, SKY_IRRADIANCE, SKY_RADIANCE, SKY_TEXEL } from './glsl'
 
 
 /** What a material card shows. Index is the shader's uMode. */
@@ -16,12 +18,13 @@ export const MAP_MODES = [
   { id: 'metalness', label: 'Metalness' },
 ] as const
 
-export const FRAG = `#version 300 es
-precision highp float;
-${MATERIAL_GLSL}
-${SURFACE_GLSL}
-${SKY_GLSL}
-
+export const FRAG = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    MATERIAL_GLSL, SAMPLE_TRIPLANAR_GRAD, SHADE_BRDF, SHADE_AMBIENT, EQUIRECT_UV, SKY_TEXEL, SKY_RADIANCE, SKY_IRRADIANCE, ACES,
+    chunk('delta/browser', /* glsl */`
 in vec2 vUv;
 uniform float uKind;       // 0 material sphere, 1 sky pan
 uniform float uLayer;
@@ -32,8 +35,6 @@ uniform sampler2D uSky;
 uniform float uSkyExposure;
 uniform vec3 uSun;
 out vec4 fragColor;
-
-${ACES}
 
 mat3 rotY (float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
 
@@ -109,4 +110,6 @@ void main () {
   }
   fragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
 }
-`
+`),
+  ],
+})

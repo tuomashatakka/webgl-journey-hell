@@ -1,4 +1,6 @@
 import { brdfChunk, noiseChunk, skyLookupChunk } from './chunks'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 /**
  * Single scattering. Camera at r0 (planet-centred metres), ray rd, integrated
@@ -6,7 +8,7 @@ import { brdfChunk, noiseChunk, skyLookupChunk } from './chunks'
  * The sun below the horizon is handled by testing each sample's sun ray against
  * the planet, which is what darkens the sky at dusk rather than a fade.
  */
-const atmosphereChunk = /* glsl */`
+const atmosphereChunk = chunk('scenic/atmosphereChunk', /* glsl */`
 const float R_E   = 6371e3;
 const float R_A   = 6471e3;
 const vec3  K_R   = vec3(5.5e-6, 13.0e-6, 22.4e-6);
@@ -71,48 +73,62 @@ vec3 scatter (vec3 r0, vec3 rd, float tMax, vec3 sun, int iSteps, int jSteps, ou
   trans = exp(-(K_M * odM + K_R * odR));
   return I_SUN * (pR * K_R * totR + pM * K_M * totM);
 }
-`
+`)
 
-export const postVert = /* glsl */`#version 300 es
-precision highp float;
-layout(location = 0) in vec2 aPos;
+export const postVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/postVert', /* glsl */`layout(location = 0) in vec2 aPos;
 out vec2 vUv;
 void main () {
   vUv = aPos * 0.5 + 0.5;
   gl_Position = vec4(aPos, 0.0, 1.0);
 }
-`
+`),
+  ],
+})
 
 /**
  * The sky dome's vertex shader: the same fullscreen quad, but at NDC z = 1 so
  * that under LEQUAL against a depth buffer cleared to 1.0 it fills exactly the
  * pixels nothing opaque claimed. Drawn last, so it also costs no overdraw.
  */
-export const skyVert = /* glsl */`#version 300 es
-precision highp float;
-layout(location = 0) in vec2 aPos;
+export const skyVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/skyVert', /* glsl */`layout(location = 0) in vec2 aPos;
 out vec2 vUv;
 void main () {
   vUv = aPos * 0.5 + 0.5;
   gl_Position = vec4(aPos, 1.0, 1.0);
 }
-`
+`),
+  ],
+})
 
 // ---------------------------------------------------------------------------
 // the sky
 // ---------------------------------------------------------------------------
 
 /** Renders the lat-long sky LUT. Cheap: 128×65 texels, and the sun moves slowly. */
-export const skyLutFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec2 vUv;
+export const skyLutFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/skyLutFrag:0', /* glsl */`in vec2 vUv;
 uniform vec3  uSunDir;
 uniform float uCamAlt;
 uniform ivec2 uSteps;      // (view samples, light samples)
 out vec4 fragColor;
-${brdfChunk}
-${atmosphereChunk}
-void main () {
+`),
+    brdfChunk,
+    atmosphereChunk,
+    chunk('scenic/skyLutFrag:1', /* glsl */`void main () {
   float row = floor(vUv.y * 65.0);
   vec3 r0 = vec3(0.0, R_E + max(uCamAlt, 2.0), 0.0);
   vec3 trans;
@@ -128,16 +144,21 @@ void main () {
   vec3 col = scatter(r0, d, 1e9, uSunDir, uSteps.x, uSteps.y, trans);
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})
 
 /**
  * The sky dome: a fullscreen triangle at far depth, drawn after the world so it
  * only fills what nothing else did. The sun is a real disc here, depth-tested
  * like anything else, and bloom does the flare.
  */
-export const skyDomeFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec2 vUv;
+export const skyDomeFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/skyDomeFrag:0', /* glsl */`in vec2 vUv;
 uniform mat4  uInvViewProj;
 uniform vec3  uCamPos;
 uniform vec3  uSunDir;
@@ -145,10 +166,11 @@ uniform float uTime;
 uniform float uSkyMix;     // section sky weight: 1 outside, 0 in the cave
 uniform vec3  uFogCol;
 out vec4 fragColor;
-${brdfChunk}
-${skyLookupChunk}
-${noiseChunk}
-void main () {
+`),
+    brdfChunk,
+    skyLookupChunk,
+    noiseChunk,
+    chunk('scenic/skyDomeFrag:1', /* glsl */`void main () {
   vec4 p = uInvViewProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
   vec3 rd = normalize(p.xyz / p.w - uCamPos);
   // Below the horizon the dome is whatever the terrain did not cover; read the
@@ -174,4 +196,6 @@ void main () {
   col = mix(uFogCol, col, uSkyMix);
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})

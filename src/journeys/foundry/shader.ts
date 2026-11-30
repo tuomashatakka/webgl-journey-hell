@@ -67,13 +67,25 @@ import { hallsGlsl } from './glsl/halls'
 import { shaftGlsl } from './glsl/shaft'
 import { oblivionGlsl } from './glsl/oblivion'
 import { propsGlsl } from './glsl/props'
-import { MATERIAL_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
+import { MATERIAL_GLSL, SAMPLE_TRIPLANAR_GRAD, SHADE_AMBIENT, SHADE_BRDF } from '𑁦/delta/glsl'
 import { shadingGlsl } from './glsl/shading'
 import { cameraGlsl } from './glsl/camera'
 
 
-const COMMON = chunk('foundry/scene', foundationGlsl + MATERIAL_GLSL + SURFACE_GLSL + decayGlsl + hallsGlsl + shaftGlsl + propsGlsl +
-  oblivionGlsl + shadingGlsl + cameraGlsl)
+const COMMON = [
+  chunk('foundry/foundation', foundationGlsl),
+  MATERIAL_GLSL,
+  SAMPLE_TRIPLANAR_GRAD,
+  SHADE_BRDF,
+  SHADE_AMBIENT,
+  chunk('foundry/decay', decayGlsl),
+  chunk('foundry/halls', hallsGlsl),
+  chunk('foundry/shaft', shaftGlsl),
+  chunk('foundry/props', propsGlsl),
+  chunk('foundry/oblivion', oblivionGlsl),
+  chunk('foundry/shading', shadingGlsl),
+  chunk('foundry/camera', cameraGlsl),
+]
 
 // The route page (WebGL 2).
 export const foundryFrag = program({
@@ -87,7 +99,7 @@ export const foundryFrag = program({
     [ 'SPARK_LAYERS', 14 ],
     [ 'SPARK_LAYERS_LIGHT', 5 ],
   ],
-  chunks: [ COMMON ],
+  chunks: COMMON,
 })
 
 

@@ -42,7 +42,15 @@
 // (sun inscattering and extinction kept separate). Soft shadows are iq's
 // penumbra estimate along the shadow ray.
 
-import { foundationGlsl } from './glsl/foundation'
+import { chunk } from '𑁦/glsl/chunk'
+import { SATURATE } from '𑁦/glsl/color'
+import { HASH11, HASH12 } from '𑁦/glsl/hash'
+import { LOD } from '𑁦/glsl/lod'
+import { program } from '𑁦/glsl/program'
+import { ROT, SD_BOX } from '𑁦/glsl/sdf'
+import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_TRIPLANAR_GRAD, SHADE_AMBIENT, SHADE_BRDF, SKY_IRRADIANCE, SKY_RADIANCE, SKY_TEXEL } from '𑁦/delta/glsl'
+import { STAIRWELL_UNIFORMS } from './uniforms'
+import { helpersGlsl, inputsGlsl, stateGlsl } from './glsl/foundation'
 import { shapeGlsl } from './glsl/shape'
 import { actsGlsl } from './glsl/acts'
 import { coolingGlsl } from './glsl/cooling'
@@ -50,7 +58,25 @@ import { detailGlsl } from './glsl/detail'
 import { skyAndMaterialsGlsl } from './glsl/skyAndMaterials'
 
 
-export const fsScene = foundationGlsl + shapeGlsl + coolingGlsl + actsGlsl + detailGlsl + skyAndMaterialsGlsl
+export const fsScene = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  uniforms:  STAIRWELL_UNIFORMS,
+  chunks:    [
+    MATERIAL_GLSL, SAMPLE_TRIPLANAR_GRAD, SHADE_BRDF, SHADE_AMBIENT, EQUIRECT_UV, SKY_TEXEL, SKY_RADIANCE, SKY_IRRADIANCE,
+    chunk('stairwell/inputs', inputsGlsl),
+    LOD,
+    chunk('stairwell/state', stateGlsl),
+    SATURATE, HASH11, HASH12, ROT, SD_BOX,
+    chunk('stairwell/helpers', helpersGlsl),
+    chunk('stairwell/shape', shapeGlsl),
+    chunk('stairwell/cooling', coolingGlsl),
+    chunk('stairwell/acts', actsGlsl),
+    chunk('stairwell/detail', detailGlsl),
+    chunk('stairwell/skyAndMaterials', skyAndMaterialsGlsl),
+  ],
+})
 
 // perf: one sdf march (120/80 steps by quality), a 40/20-step soft shadow and a
 // 4-tap AO at the hit, triplanar Δ sampling once per pixel; clouds only in act II.

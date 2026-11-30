@@ -5,9 +5,10 @@
 // and multiplied into the scene. (The lens's motion blur reads the scene's own
 // depth: look.ts.)
 
-import { MATERIAL_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
 import { SECTION } from './route'
-import { HEAD, LIGHT } from './shaders'
+import { LIGHT } from './shaders'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 
 /** The camera's clip planes, shared by the projection and every depth read. */
@@ -16,13 +17,13 @@ export const CLIP = { near: 0.05, far: 30000 } as const
 /** Occlusion: the world radius it reaches, and the range past which the fog has it. */
 const AO = { radius: 0.7, from: 45, to: 90 } as const
 
-const linear = /* glsl */`
+const linear = chunk('stillwater/linear', /* glsl */`
 float linearDepth (float z) {
   float n = ${f(CLIP.near)};
   float f = ${f(CLIP.far)};
   return 2.0 * n * f / (f + n - (z * 2.0 - 1.0) * (f - n));
 }
-`
+`)
 
 /** Rooms, props, supports: whatever the ending has not yet taken. */
 export const worldDepthFrag = prepass('', '  dissolve(p, vDist);')
@@ -48,8 +49,12 @@ uniform vec4 uClearMap;`, `  ivec2 cell = ivec2(floor((p.xz - uClearMap.xy) * uC
  * frame), each counted when the surface seen there stands in front of it and
  * within reach.
  */
-export const ssaoFrag = /* glsl */`${HEAD}
-uniform sampler2D uGeom;
+export const ssaoFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('stillwater/ssaoFrag', /* glsl */`uniform sampler2D uGeom;
 uniform vec2 uProj;
 uniform vec2 uOut;
 out vec4 fragColor;
@@ -94,11 +99,17 @@ void main () {
   float ao = 1.0 - occ / 12.0;
   fragColor = vec4(isnan(ao) ? 1.0 : ao, d, 0.0, 1.0);
 }
-`
+`),
+  ],
+})
 
 /** A 4 x 4 blur that only averages across similar depths. */
-export const aoBlurFrag = /* glsl */`${HEAD}
-uniform sampler2D uAo;
+export const aoBlurFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('stillwater/aoBlurFrag', /* glsl */`uniform sampler2D uAo;
 uniform vec2 uTexel;
 uniform vec2 uOut;
 out vec4 fragColor;
@@ -117,15 +128,21 @@ void main () {
     }
   fragColor = vec4(sum / max(weight, 1e-4), c.y, 0.0, 1.0);
 }
-`
+`),
+  ],
+})
 
 /**
  * Multiplied into the resolved scene (blend DST_COLOR, ZERO): the blurred
  * occlusion, taken from the nearest of its four half-size texels in depth so
  * it does not halo round silhouettes, and faded out where the fog takes over.
  */
-export const aoApplyFrag = /* glsl */`${HEAD}
-uniform sampler2D uGeom;
+export const aoApplyFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('stillwater/aoApplyFrag', /* glsl */`uniform sampler2D uGeom;
 uniform sampler2D uAo;
 uniform vec2 uAoTexel;
 uniform vec2 uOut;
@@ -153,15 +170,19 @@ void main () {
   ao = isnan(ao) ? 1.0 : clamp(ao, 0.0, 1.0);
   fragColor = vec4(vec3(mix(1.0, max(ao * ao, 0.15), fade)), 1.0);
 }
-`
+`),
+  ],
+})
 
 function prepass (decl: string, body: string): string {
-  return /* glsl */`${HEAD}
-${MATERIAL_GLSL}
-${SURFACE_GLSL}
-${LIGHT}
-${linear}
-uniform mat4 uView;
+  return program({
+    dialect:   '300',
+    stage:     'fragment',
+    precision: 'highp',
+    chunks:    [
+      LIGHT,
+      linear,
+      chunk('stillwater/prepass', /* glsl */`uniform mat4 uView;
 in vec3 vWorld;
 in vec3 vNormal;
 in float vDist;
@@ -177,7 +198,9 @@ ${body}
     n = -n;
   fragColor = vec4(n, linearDepth(gl_FragCoord.z));
 }
-`
+`),
+    ],
+  })
 }
 
 function f (x: number): string {
