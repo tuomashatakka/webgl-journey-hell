@@ -87,6 +87,19 @@ function fillRun (p: RowPaint, y: number, rh: number, c0: number, c1: number): v
     ctx.lineTo(view.plotL + c + 0.5, yOf(view, cols.lo[c], y, rh))
   ctx.closePath()
   ctx.fill()
+
+  // A smooth channel's envelope is thinner than a pixel, so its mid-line is stroked too: a slope always reads.
+  ctx.beginPath()
+  for (let c = c0; c < c1; c++) {
+    const mid = (cols.lo[c] + cols.hi[c]) / 2
+    if (c === c0)
+      ctx.moveTo(view.plotL + c + 0.5, yOf(view, mid, y, rh))
+    else
+      ctx.lineTo(view.plotL + c + 0.5, yOf(view, mid, y, rh))
+  }
+  ctx.strokeStyle = ctx.fillStyle
+  ctx.lineWidth   = 1.25
+  ctx.stroke()
 }
 
 function paintEnvelope (p: RowPaint, row: Row, has: boolean, y: number, rh: number): void {
