@@ -212,3 +212,29 @@ describe('oblivion', () => {
     expect(Math.abs(s.cageV)).toBeLessThan(60)
   })
 })
+
+describe('the endless fall', () => {
+  // Every spring and drag left to decay runs down into the subnormal doubles
+  // and stays there, where each operation costs ten times a normal one: the
+  // step grew from 8 to 29 microseconds over the first hour. Nothing in the
+  // state may sit in that range.
+  test('leaves no subnormal number in the state', () => {
+    const s = createFoundryState()
+    let carry = 0
+    for (let t = 0; t < 900; t += 1 / 60)
+      carry = advance(s, 1 / 60, carry)
+
+    const tiny = []
+    const scan = (path, v) => {
+      if (typeof v === 'number') {
+        if (v !== 0 && Math.abs(v) < 1e-100)
+          tiny.push(path)
+      }
+      else if (v && typeof v === 'object')
+        for (const [ k, x ] of Object.entries(v))
+          scan(`${path}.${k}`, x)
+    }
+    scan('state', s)
+    expect(tiny).toEqual([])
+  })
+})
