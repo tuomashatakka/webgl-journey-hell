@@ -20,6 +20,7 @@ export async function bundle (entry: string, outdir: string, publicPath: string)
   await run('bun', [
     'build', entry, '--target=browser', '--format=esm', `--outdir=${outdir}`,
     `--public-path=${publicPath}`, '--loader=.jpg:file', '--loader=.png:file',
+    '--loader=.ktx2:file', '--loader=.wasm:file', '--loader=.txt:file',
     '--define', 'process.env.NEXT_PUBLIC_BASE_PATH=""',
     '--define', 'process.env.NODE_ENV="development"',
   ], { cwd: ROOT, maxBuffer: 1 << 24 })
