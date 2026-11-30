@@ -23,6 +23,13 @@ export interface PixelStats {
   plate: number[]
 }
 
+/** A raw canvas read: its size and the RGBA bytes as base64. */
+export interface CanvasRead {
+  width:  number
+  height: number
+  rgba:   string
+}
+
 export interface UvStats {
   hDetail: number
   vDetail: number
@@ -78,6 +85,23 @@ export function pixelStats (side: number): PixelStats {
     blown: blown / n,
     plate: Array.from(out),
   }
+}
+
+/**
+ * The canvas's raw RGBA bytes, base64, bottom row first: what `probe --evals`
+ * decodes into counts (R * 256 + G). Runs in the page.
+ */
+
+export function readCanvas (): CanvasRead {
+  const c  = document.querySelector('canvas')!
+  const gl = (c.getContext('webgl2') || c.getContext('webgl'))!
+  const px = new Uint8Array(c.width * c.height * 4)
+  gl.readPixels(0, 0, c.width, c.height, gl.RGBA, gl.UNSIGNED_BYTE, px)
+
+  let text = ''
+  for (let i = 0; i < px.length; i += 0x8000)
+    text += String.fromCharCode(...px.subarray(i, i + 0x8000))
+  return { width: c.width, height: c.height, rgba: btoa(text) }
 }
 
 /**

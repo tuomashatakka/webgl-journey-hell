@@ -6,6 +6,7 @@ import type { Cli, Opts } from '../args'
 import type { Command } from '../command'
 import { instants, slugOf } from '../journey'
 import { ROOT } from '../paths'
+import { probeEvals } from '../evals'
 import { pixelStats } from '../pixels'
 import { withSession } from '../session'
 import type { Debug } from '../session'
@@ -13,12 +14,13 @@ import type { Debug } from '../session'
 /**
  * Mean luminance, dark and blown-out fractions, and each uniform per instant.
  * With --check it compares against the committed baseline and exits 1 on any
- * change; --update rewrites the baseline.
+ * change; --update rewrites the baseline. With --evals it counts scene
+ * evaluations per pixel instead (tools/wjh/evals.ts).
  */
 export const probe: Command = {
   name:    'probe',
   summary: 'luminance, dark and blown fractions and uniforms per instant',
-  usage:   'wjh probe <slug> [--from= --to= --step=] [--json] [--check | --update]',
+  usage:   'wjh probe <slug> [--from= --to= --step=] [--json] [--check | --update] [--evals [--out=dir]]',
   run,
 }
 
@@ -34,6 +36,9 @@ interface Row {
 async function run (cli: Cli): Promise<void> {
   const slug     = slugOf(cli.args[0])
   const { opts } = cli
+  if (flag(opts.evals, false))
+    return probeEvals(slug, opts)
+
   const baseline = flag(opts.check, false) || flag(opts.update, false)
   const range    = baseline ? CONFIG.tools.probe : { from: 0, to: 60, step: 2 }
   const from     = num(opts.from, range.from)
