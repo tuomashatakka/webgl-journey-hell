@@ -93,7 +93,7 @@ export function createPanel (root: HTMLElement, handlers: PanelHandlers): Panel 
 
   let description: Description | null                 = null
   let lapKey                                          = ''
-  let uniformKeys                                     = ''
+  let uniformKeys: string | null                      = null
   let settingsKey                                     = ''
   let defineKey                                       = ''
   let uniforms: { key: string; comps: Component[] }[] = []
