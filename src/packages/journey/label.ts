@@ -28,16 +28,10 @@ export interface SectionLabel {
 
   /** A live readout (speed, depth). Never part of the heading, so it does not re-announce on every change. */
   detail?: string;
-
-  /** The text as a not-yet-migrated journey wrote it. */
-  legacy?: string;
 }
 
 /** "LAP 2 · THE VIADUCT", "SECTOR 3: MARROW GROVE", "LOOP 1 · II · THE BRIDGE": what a section is called, the detail left off. */
 export function labelText (label: SectionLabel): string {
-  if (label.legacy !== undefined)
-    return label.legacy
-
   const title = label.event ?? label.title
   const parts = label.word ? [ `${label.word} ${label.lap + 1}` ] : []
 
@@ -54,9 +48,4 @@ export function labelText (label: SectionLabel): string {
 export function hudText (label: SectionLabel): string {
   const text = labelText(label)
   return label.detail ? `${text} · ${label.detail}` : text
-}
-
-/** Legacy, until the last journey is migrated: "LAP 2 · THE VIADUCT". */
-export function lapLabel (lap: number, name: string, { word = 'LAP', bareFirst = false }: { word?: 'LAP' | 'LOOP'; bareFirst?: boolean } = {}): string {
-  return bareFirst && lap === 0 ? name : `${word} ${lap + 1} · ${name}`
 }

@@ -15,10 +15,10 @@ import { createEndingClock } from './ending'
 import type { SectionLabel } from './label'
 import { createTrack } from './timeline'
 import type { Place, TimelineSpec } from './timeline'
-import type { JourneyMarks, JourneySimulation, SectionEvent } from './types'
+import type { JourneyMarks, SectionEvent } from './types'
 
 
-export type RunDefinition = Pick<JourneyDefinition, 'createSimulation' | 'timeline' | 'clock' | 'marksAt' | 'sectionNameAt'>
+export type RunDefinition = Pick<JourneyDefinition, 'createSimulation' | 'timeline' | 'clock'>
 
 export interface JourneyRun {
 
@@ -37,13 +37,8 @@ export interface JourneyRun {
   dispose(): void;
 }
 
-interface Parsed { title: string; number: number }
-
 export function createRun (definition: RunDefinition): JourneyRun {
-  const timeline = definition.timeline
-  if (!timeline)
-    return createLegacyRun(definition, definition.createSimulation?.(createEndingClock({ kind: 'event' }, 1)) ?? null)
-
+  const timeline     = definition.timeline
   const track        = createTrack(timeline)
   const ending       = createEndingClock(timeline.ending, track.lapLength)
   const sim          = definition.createSimulation?.(ending) ?? null
@@ -53,7 +48,7 @@ export function createRun (definition: RunDefinition): JourneyRun {
   const label: SectionLabel    = { lap: 0, number: 1, numbering: null, title: '' }
   const custom: CustomUniforms = {}
 
-  const positionAt = (time: number): number => sim?.position?.() ?? (definition.clock ?? 0) * time
+  const positionAt = (time: number): number => sim?.position() ?? (definition.clock ?? 0) * time
 
   const locate = (time: number): void => {
     track.locate(positionAt(time), place)
@@ -118,57 +113,4 @@ function applyEvent (label: SectionLabel, event: SectionEvent): void {
     label.numbering = null
   else if (event.number !== undefined)
     label.number = event.number
-}
-
-// --- legacy: a journey that still computes its own marks and label ----------
-// Deleted with the last journey that does.
-
-/** Splits the old "LAP 2 · SECTOR 3: MARROW GROVE" into the heading's title and number. */
-function parseLegacy (text: string, index: number): Parsed {
-  const parts = text.toUpperCase().split(' · ')
-  const last  = parts[parts.length - 1]
-  const named = (/^SECT(?:ION|OR)\s+(\d+)\s*:\s*/).exec(last)
-  return { title: named ? last.slice(named[0].length) : last, number: named ? Number(named[1]) : index + 1 }
-}
-
-function createLegacyRun (definition: RunDefinition, sim: JourneySimulation | null): JourneyRun {
-  const marks: JourneyMarks    = { loop: 0, section: 0, sectionCount: 1, progress: 0, terminal: false, signalAge: 0 }
-  const label: SectionLabel    = { lap: 0, number: 1, numbering: null, title: '' }
-  const custom: CustomUniforms = {}
-
-  const read = (time: number) => {
-    const m = sim?.marks?.() ?? definition.marksAt?.(time)
-    if (m)
-      Object.assign(marks, { terminal: false, signalAge: 0 }, m)
-    return marks
-  }
-
-  return {
-    step (dt, time) {
-      sim?.step(dt, time)
-    },
-
-    marks: read,
-
-    label (time) {
-      const m                 = read(time)
-      const text              = sim?.label?.() ?? definition.sectionNameAt?.(time) ?? ''
-      const { title, number } = parseLegacy(text, m.section)
-
-      label.lap    = m.loop
-      label.number = number
-      label.title  = title
-      label.legacy = text
-      label.detail = sim?.detail?.() || undefined
-      return label
-    },
-
-    uniforms () {
-      return sim?.uniforms() ?? custom
-    },
-
-    dispose () {
-      sim?.dispose?.()
-    },
-  }
 }

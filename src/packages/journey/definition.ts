@@ -8,7 +8,7 @@
 // every journey without loading one, and carried by the definition so it is
 // written in exactly one place.
 
-import type { JourneyAudioEngine, JourneySimulation, LegacyMarks } from './types'
+import type { JourneyAudioEngine, JourneySimulation } from './types'
 import type { EndingClock } from './ending'
 import type { RenderSpec } from './render'
 import type { TimelineSpec } from './timeline'
@@ -64,17 +64,13 @@ export interface JourneyDefinition {
    * (./timeline). The engine derives the marks, the label and the signal from
    * it and the simulation's position, the same way on every path.
    */
-  timeline?: TimelineSpec;
+  timeline: TimelineSpec;
 
   /**
    * For a journey with no simulation, whose route is a pure function of time:
    * position per second of journey time, in the timeline's own unit.
    */
   clock?: number;
-
-  /** Legacy, until the last journey is migrated. */
-  marksAt?:       (time: number) => LegacyMarks;
-  sectionNameAt?: (time: number) => string;
 
   /**
    * The continuity each simulation channel is held to, by uniform name

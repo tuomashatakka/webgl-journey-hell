@@ -37,9 +37,6 @@ export interface JourneyMarks {
   signalAge: number;
 }
 
-/** The marks a not-yet-migrated simulation computes for itself. */
-export type LegacyMarks = Omit<JourneyMarks, 'terminal' | 'signalAge'> & Partial<Pick<JourneyMarks, 'terminal' | 'signalAge'>>
-
 /**
  * What a simulation says about the place it is in, where the timeline's own
  * name for it is not the whole story: the title in its place (a string), or
@@ -68,7 +65,7 @@ export interface JourneySimulation {
    * How far along the route it is, since the start and never wrapped: the
    * timeline folds it into laps and sections. In the timeline's own unit.
    */
-  position?(): number;
+  position(): number;
 
   /** State for this frame, uploaded verbatim to the shader. Filled in place. */
   uniforms(): CustomUniforms;
@@ -88,10 +85,6 @@ export interface JourneySimulation {
 
   /** Optional teardown for anything the simulation allocated. */
   dispose?(): void;
-
-  /** Legacy, until the last journey is migrated. */
-  label?(): string;
-  marks?(): LegacyMarks;
 }
 
 /** Minimum surface a journey's audio engine exposes. */

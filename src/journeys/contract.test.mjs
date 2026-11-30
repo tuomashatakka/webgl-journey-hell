@@ -37,6 +37,8 @@ const AUDIO_ONLY = {
   stairwell: [ 'uSeam' ],
 }
 
+const DEFINITIONS = await Promise.all(JOURNEYS.map(async meta => [ meta, await loadJourney(meta.slug) ]))
+
 /** The declarations a journey's uniform blocks interpolate into its shaders (its `uniforms.ts`, if it has one). */
 async function blockGlsl (dir) {
   const file = path.join(dir, 'uniforms.ts')
@@ -45,8 +47,6 @@ async function blockGlsl (dir) {
   return Object.values(await import(file)).map(block => block.glsl)
     .join('\n')
 }
-
-const DEFINITIONS = await Promise.all(JOURNEYS.map(async meta => [ meta, await loadJourney(meta.slug) ]))
 
 function glslText (dir) {
   return readdirSync(dir).flatMap(name => {
