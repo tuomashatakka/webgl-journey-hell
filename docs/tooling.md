@@ -119,6 +119,10 @@ bun run wjh posters [slug…] [--dev]               # assets/posters/<slug>.jpg
 bun run wjh ui                                    # assets/screenshots/app-*.png (needs bun run dev)
 bun run wjh gifs    [slug…] [--all] [--stamp=…]   # the archive, see below
 bun run wjh sweep   <slug> [--to=300] [--dt=1/60] [--json]   # uniforms and marks over time, see below
+bun run wjh dev     <slug> [--port=4174]          # the dev harness: watch, hot-swap, panel (see below)
+bun run wjh perf-lab [--lan]                      # the perf lab for a device (see below)
+bun run wjh perf-lab --auto --out=<file.json>     # the same, headless: the proof run
+bun run wjh new     <slug> --title="NAME"         # a whole scaffold journey (docs/adding-a-journey.md)
 ```
 
 `node tools/journey.mjs <same arguments>` still works: it forwards to `wjh`.
