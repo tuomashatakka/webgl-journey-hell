@@ -98,8 +98,10 @@ export const cameraGlsl = /* glsl */`
       - oblivion() * 0.13 * smoothstep(8.0, 44.0, abs(uCage.y));
     vec3 rd = normalize(uv.x * right + uv.y * upv + fov * fwd);
 
-    // The march gathers the air on the way: steam off the flanges, and the red
-    // the cracks let through.
+    // The march gathers the air on the way: steam off the flanges, the red
+    // the cracks let through and the fume off the bath. That is the costliest
+    // thing in the march, so it is heavy-only: with heavy effects off the air
+    // is the lamps' glow alone.
     float dist = 0.0, hit = -1.0;
     float steam = 0.0, leak = 0.0, fume = 0.0;
     vec3 p = ro;
@@ -109,7 +111,7 @@ export const cameraGlsl = /* glsl */`
       float d = mapScene(p);
       if (d < 0.0016 * dist + 0.0008) { hit = 1.0; break; }
       float stepL = d * STEP_K;
-      if (oblivion() < 0.5 && p.y < CEIL_MAX) {
+      if (uHeavy > 0.5 && oblivion() < 0.5 && p.y < CEIL_MAX) {
         float zc = cyc(p.z);
         float sec = secIndexAt(zc);
         vec2 pr = secProfile(sec) * (1.0 - decay() * 0.18);
@@ -207,7 +209,9 @@ export const cameraGlsl = /* glsl */`
 
     // --- spark shower off the guide rails while the shoes are biting --------
     if (spark() > 0.01) {
+      int layers = uHeavy > 0.5 ? SPARK_LAYERS : SPARK_LAYERS_LIGHT;
       for (int s = 0; s < SPARK_LAYERS; s++) {
+        if (s >= layers) break;
         float fi = float(s);
         float seed = hash11(fi * 13.7 + floor(iTime * 22.0));
         vec3 sp = vec3(sign(seed - 0.5) * 1.90,
@@ -222,36 +226,18 @@ export const cameraGlsl = /* glsl */`
       }
     }
 
-    // --- grade --------------------------------------------------------------
-    // Free fall desaturates and cools, the brake flash blows the highlights
-    // out, and the decay rots the whole grade toward oxblood.
+    // --- what stays of the grade: linear light, before the tone curve ------
+    // Free fall desaturates and cools, and the brake flash blows the highlights
+    // out. The tone curve, the decay and oblivion grades, the gamma, the
+    // vignette and the grain are the film's (look.ts); the lens split and the
+    // scanlines are display effects on the finished picture (look.ts).
     float wl = weightless();
     col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), wl * 0.30);
     col *= mix(vec3(1.0), vec3(0.86, 0.92, 1.10), wl);
     col += vec3(1.0, 0.6, 0.3) * spark() * 0.02;
-    col = aces(col * 0.9);
-    if (dec > 0.02) {
-      col = mix(col, vec3(col.r * 1.18, col.g * 0.74, col.b * 0.66), dec * 0.55);
-      float fr = dot(uv, uv) * (dec * 0.55 + wrap);
-      float lum0 = postLuma(col);
-      col.r = mix(col.r, col.r * 1.25 + lum0 * 0.10, fr);
-      col.b = mix(col.b, col.b * 0.80 + lum0 * 0.16, fr);
-    }
-    float ob = oblivion();
-    if (ob > 0.5) {
-      float deep = clamp(fallen() / 900.0, 0.0, 1.0);
-      col = mix(col, vec3(col.r * 1.35, col.g * 0.52, col.b * 0.44), 0.45 + deep * 0.35);
-      col *= 1.0 - deep * 0.30;
-    }
-    col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
 
-    // Thin TV scanlines, heavier the further round the lap you are.
-    col -= (0.02 + 0.05 * dec) * sin(gl_FragCoord.y * 1.6 + iTime * 12.0);
-    col *= postVignette(uv, 0.65 + 0.12 * dec);
-    col += postGrain(gl_FragCoord.xy, iTime,
-                     0.025 + 0.050 * dec + 0.12 * wrap + 0.04 * clamp(abs(cageA()) / 40.0, 0.0, 1.0)
-                     + ob * 0.10 * clamp(fallen() / 600.0, 0.0, 1.0));
-
+    // Where the device has no float targets the scene is 8-bit and encoded.
+    if (uEncode > 0.5) col = postEncode(col);
     fragColor = vec4(col, 1.0);
   }
 `

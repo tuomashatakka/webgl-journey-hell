@@ -12,31 +12,9 @@
 import { CONFIG } from '𑁦/config/config'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 import type { JourneyDefinition } from './definition'
+import { createRun } from './run'
 import type { JourneyMarks } from './types'
 
-
-/** Called once per walked step: the step's index, its time and the marks after it. */
-export type StepObserver = (k: number, t: number, marks: JourneyMarks | null) => void
-
-/**
- * A walk that can be paused between steps: `walk` in one call, or a caller that
- * steps it in chunks (the devtools' precomputed timeline does, so the page
- * never stalls). Stepping is the same whichever way it is driven.
- */
-export interface Walker {
-
-  /** Steps the simulation to the next instant, (steps + 1) * dt. */
-  step(): void;
-
-  /** Steps walked so far. */
-  readonly steps: number;
-
-  /** The channels as walked so far; their arrays grow as the walk does. */
-  channels(): Channel[];
-
-  /** Releases the simulation. The walker is spent. */
-  finish(): Channel[];
-}
 
 /** How a channel is held: see JourneyDefinition.continuity. */
 export type ContinuityKind = NonNullable<JourneyDefinition['continuity']>[string]
@@ -69,6 +47,29 @@ export interface Analysis {
 
   /** The index into `values` that the worst change lands on: values[at] - values[at - 1]. */
   at: number
+}
+
+/** Called once per walked step: the step's index, its time and the run's marks after it. */
+export type StepObserver = (k: number, t: number, marks: JourneyMarks) => void
+
+/**
+ * A walk that can be paused between steps: `walk` in one call, or a caller that
+ * steps it in chunks (the devtools' precomputed timeline does, so the page
+ * never stalls). Stepping is the same whichever way it is driven.
+ */
+export interface Walker {
+
+  /** Steps the simulation to the next instant, (steps + 1) * dt. */
+  step(): void;
+
+  /** Steps walked so far. */
+  readonly steps: number;
+
+  /** The channels as walked so far. A persistent array: it grows as the walk does. */
+  channels(): Channel[];
+
+  /** Releases the run. The walker is spent. */
+  finish(): Channel[];
 }
 
 /** The record's kind for a channel; a channel it does not name is smooth. */
@@ -120,8 +121,7 @@ export function analyse (values: number[]): Analysis {
 /**
  * Walks a journey for `seconds` at `dt` and returns the sampled channels of its
  * simulation. Each step calls `observe` with the step's index, its time and the
- * journey's marks (the simulation's, else `marksAt`'s), so a caller can read
- * the structure alongside the uniforms.
+ * run's marks, so a caller can read the structure alongside the uniforms.
  *
  * The step is the one the contract test walks: `step(dt, (k + 1) * dt)`.
  */
@@ -139,18 +139,18 @@ export function walk (
 }
 
 export function createWalker (definition: JourneyDefinition, dt: number, observe?: StepObserver): Walker {
-  const sim                 = definition.createSimulation?.() ?? null
+  const run                 = createRun(definition)
   const index               = new Map<string, Channel>()
   const channels: Channel[] = []
-  let steps      = 0
+  let steps                 = 0
 
   return {
     step () {
       const t = (steps + 1) * dt
-      sim?.step(dt, t)
-      observe?.(steps, t, sim?.marks?.() ?? definition.marksAt?.(t) ?? null)
-      if (sim)
-        record(index, channels, sim.uniforms())
+      run.step(dt, t)
+      observe?.(steps, t, run.marks(t))
+      if (definition.createSimulation)
+        record(index, channels, run.uniforms())
       steps += 1
     },
     get steps () {
@@ -158,7 +158,7 @@ export function createWalker (definition: JourneyDefinition, dt: number, observe
     },
     channels: () => channels,
     finish () {
-      sim?.dispose?.()
+      run.dispose()
       return channels
     },
   }

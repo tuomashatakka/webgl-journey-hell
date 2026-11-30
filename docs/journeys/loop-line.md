@@ -110,13 +110,20 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
   shows the **rock layer** — the main section pushed outward and left whole —
   not the sky map behind everything.
 * Every Δ map is used: colour, normal (with a derivative-built tangent frame),
-  roughness (GGX), displacement (parallax occlusion close up), AO (on indirect
+  roughness (GGX), displacement (parallax occlusion close up; tier 0 draws it
+  flat: `QualityHints.parallax`, `CONFIG.quality.tiers`, the only tier-0 change
+  to the picture, mean 0.2 to 0.3 of 255 on the sampled frames), AO (on indirect
   light only), metalness.
 * Weather on the steel left outside: the running tunnel's cast-iron rings are
   riveted plate, the cut's overbridge girders, the depot shed's frames and the
   turnback's plate deck are rusted plate, the city's roof tanks weathered planks.
 * 24 lamps per draw — the bay's nearest to the camera, lamps ahead counted
-  nearer than lamps behind — plus the headlight, plus sky irradiance from the
+  nearer than lamps behind — then, for prop families, only those that can reach
+  one of the family's instances (`reachMask`: the unit's radius, the rupture's
+  slack and the lamp's range; a lamp out of range everywhere adds exactly zero,
+  so it is not uploaded). Shells, headwalls, the flood and the cab keep the full
+  set; the flood's mirror term has no range test. About 3 % fewer uploads over
+  the circuit (13.7 to 13.3 per prop draw). Plus the headlight, plus sky irradiance from the
   map's mip chain and the map's own sun where the bay is open.
 * The eight lamps nearest the camera scatter into the air with Miles Macklin's
   closed form (atan difference over closest approach), capped per lamp so a
@@ -226,6 +233,21 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
   corner until the lamps die. Every probe frame that does not see the city
   (through the annex's far mouth, or over the cut's coping) is
   byte-identical.
+* Depth: `scene()` with its default depth buffer, and it is used: the bays' depth
+  test, the sky's far-plane test and the cab's clear all need it. The resolved
+  depth texture is not read by this journey's effects; dropping that is a
+  pipeline change (`depth` split into a buffer and a texture), not made here.
+* Draw order: the bays in reach nearest first (opaque, so the depth test decides; the order changes cost, not pixels), the headwalls, then the sky as one quad at the
+  far plane (`z = 1`, `depth LEQUAL`, no depth write), so it fills only what no
+  opaque geometry covered; then the flood (blended), then the cab. The sky used
+  to be drawn first with the depth test off; the frame is byte-identical, and the
+  depth test can now reject the sky's covered fragments early. Back-face culling
+  is on for the bays (re-enable it after any pass that turned it off).
+* The frame allocates no arrays or Sets in the draw path: the look, the sun, the
+  head, the cab's pose and the frame object are written in place (`scene.ts`,
+  `scene/uniforms.ts` hoists the per-bay media array, `scene/lighting.ts` the
+  scatter scratch). The remaining per-frame allocation is `sunDirection`'s
+  one small array on a sunny sky, and `skyCrossfade`'s result object.
 * The flood is a level plane, not a track-following one: the annex is the bottom
   of a dip, so the water lies only where the floor is below it.
 * A slim cab — a dashboard band and two pillars at the frame's edges — rides

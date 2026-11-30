@@ -1,6 +1,6 @@
 import type { JourneyAudioEngine } from '𑁦/journey/types'
 import { JourneyAudio } from '𑁦/audio/engine'
-import { bandpass, brownNoise, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
+import { bandpass, brownNoise, bufferSource, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
 import { scalar } from '𑁦/gl/uniforms'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 
@@ -45,10 +45,7 @@ class StairwellAudioEngine extends JourneyAudio {
     // A little leakier and quieter than the other journeys' brown noise.
     const buffer = brownNoise(ctx, 2, 3.4, 0.025)
 
-    const source  = ctx.createBufferSource()
-    source.buffer = buffer
-    source.loop   = true
-
+    const source = bufferSource(ctx, buffer, true)
     const filter = bandpass(ctx, 280, 0.65)
     const gain   = gainAt(ctx, 0.25)
     source.connect(filter)
@@ -86,7 +83,6 @@ class StairwellAudioEngine extends JourneyAudio {
     const finale    = scalar(state, 'uFinale')
     const purgatory = scalar(state, 'uPurgatory')
     const seam      = scalar(state, 'uSeam')
-    const now       = this.ctx.currentTime
     const targets   = audioTargets(section, rupture, finale, purgatory)
 
     // Through the wall at each seam the weather drops away and the machines
@@ -94,18 +90,15 @@ class StairwellAudioEngine extends JourneyAudio {
     // one quiet place on the route, and it is where the soundscape changes
     // over, so the change is never heard happening.
     const shelter = 1 - seam * 0.75
-    this.wind?.gain.setTargetAtTime(targets.wind * shelter, now, 0.7)
-    this.machine?.gain.setTargetAtTime(targets.machine * (1 - seam * 0.5), now, 0.45)
-    this.impact?.gain.setTargetAtTime(
-      (section === 3 ? 0.7 : 0.22 + finale * 0.55) * (1 - purgatory * 0.62), now, 0.35)
+    this.glide(this.wind?.gain, targets.wind * shelter, 0.7)
+    this.glide(this.machine?.gain, targets.machine * (1 - seam * 0.5), 0.45)
+    this.glide(this.impact?.gain, (section === 3 ? 0.7 : 0.22 + finale * 0.55) * (1 - purgatory * 0.62), 0.35)
 
     // Detuned flat as the residue takes hold — the one voice that survives, and
     // it goes out of tune with itself rather than getting louder.
-    this.lowOsc?.frequency.setTargetAtTime(
-      34 + section * 4 - finale * 15 - purgatory * 9, now, 0.8)
-    this.motorOsc?.frequency.setTargetAtTime(58 + section * 13 + rupture * 9, now, 0.5)
-    this.pulseOsc?.frequency.setTargetAtTime(
-      0.7 + section * 0.18 + finale * 2.2 - purgatory * 0.45, now, 0.4)
+    this.glide(this.lowOsc?.frequency, 34 + section * 4 - finale * 15 - purgatory * 9, 0.8)
+    this.glide(this.motorOsc?.frequency, 58 + section * 13 + rupture * 9, 0.5)
+    this.glide(this.pulseOsc?.frequency, 0.7 + section * 0.18 + finale * 2.2 - purgatory * 0.45, 0.4)
   }
 
   protected build (): void {

@@ -1,3 +1,6 @@
+import { CONFIG } from '𑁦/config/config'
+import { createTrack } from '𑁦/journey/timeline'
+import type { TimelineSpec } from '𑁦/journey/timeline'
 import { clamp01 } from '𑁦/math/scalar'
 
 // ---- surface types, read by the shader's material branch ----
@@ -200,8 +203,16 @@ export const SECTIONS: Section[] = [
 
 export const SECTION_COUNT = SECTIONS.length
 
-/** Total route length of one lap. */
-export const LAP_LEN = SECTIONS.reduce((acc, s) => acc + s.len, 0)
+/** One lap of SECTIONS, walked over and over; the signal goes after the lossLaps-th. Laps count from the second. */
+export const NATATORIUM_TIMELINE: TimelineSpec = {
+  lap:       SECTIONS.map(s => ({ name: s.name, length: s.len })),
+  ending:    { kind: 'laps', laps: CONFIG.signal.lossLaps.natatorium },
+  word:      'LAP',
+  bareFirst: true,
+}
+
+/** Where a distance walked is: the lap, the section, how far into it. */
+export const NATATORIUM_TRACK = createTrack(NATATORIUM_TIMELINE)
 
 // NOTE: sections are extended past both ends by a small overlap so that
 // neighbouring air boxes genuinely interpenetrate rather than merely touching on

@@ -6,6 +6,9 @@ import { smoothstep } from '𑁦/math/scalar'
 import { flicker, skyFor } from './bays'
 import type { BayRender } from './bays'
 
+/** The squared distances of the scattering slots, reused every frame. */
+const sd = new Float32Array(MAX_SCATTER)
+
 /**
  * Open-to-open boundaries crossfade their skies across sixty metres, from either
  * side of the line; everything else takes the rule's sky.
@@ -61,7 +64,7 @@ export function exposureAt (spans: BaySpan[], s: number, L: number): number {
 export function gatherScatter (bays: BayRender[], eye: number[], time: number, decay: number[], scatPos: Float32Array, scatCol: Float32Array): number {
   // --- scattering lamps: the nearest, from every bay ---
   let sc = 0
-  const sd = new Float32Array(MAX_SCATTER).fill(Infinity)
+  sd.fill(Infinity)
   for (const br of bays)
     for (const l of br.lamps) {
       const d2 = (l.x - eye[0]) ** 2 + (l.y - eye[1]) ** 2 + (l.z - eye[2]) ** 2

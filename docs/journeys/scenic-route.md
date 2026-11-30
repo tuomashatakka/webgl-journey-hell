@@ -181,7 +181,7 @@ the same BRDF, and the shadows are real. Concretely:
   ways: the sky dome, the in-scatter term of every surface (fog *is* sky), and the
   reflected direction on water and glass. `heavy = 0` drops to 4 view samples ×
   2 light samples. Clouds are a 2D fbm layer at 1800 m lit by the sun's phase.
-* **Sun shadow** — one depth texture, its edge the frame's tier's `shadowMap` (`CONFIG.quality.tiers`: 2048² desktop, 1024² mid, 512² a phone), an
+* **Sun shadow** — one depth texture, its edge the frame's tier's `shadowMap` (`CONFIG.quality.tiers`, checked: 2048² desktop, 1024² mid, 512² a phone), an
   orthographic frustum fitted to ~220 m ahead of the camera, hardware compare
   through `sampler2DShadow` with a 3×3 PCF, per learnopengl's
   [shadow mapping](https://learnopengl.com/Advanced-Lighting/Shadows/Shadow-Mapping)
@@ -491,7 +491,10 @@ lap, a mirror that shows the road, stalactites, a wider Gerstner patch) closed
 in Revision 2. Left open: the sea hole follows a straight segment from the
 mouth, which holds because the throat is straight for its first 130 m; the
 mirror is a second world pass at 320×96 and costs about one frame in a hundred
-and twenty.
+and twenty. On tier 0 a live frame redraws it every third frame and keeps the
+last picture between (`CONFIG.quality.tiers[0].mirrorEvery`, `scene/shared`
+`mirrorDue`); a pinned frame (`?t=`, the harness, every tool) always draws it in
+full, so the sheets and probes on tier 0 are the same frames as on the others.
 
 ## Revision 2 — the punch list
 

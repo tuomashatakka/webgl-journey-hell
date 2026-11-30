@@ -225,23 +225,23 @@ export class LoopLineAudioEngine extends JourneyAudio {
   // ---- per-frame ----------------------------------------------------------
 
   /** Master degradation by lap, and the power-cut dropouts gated on `lightFail`. */
-  private degrade (now: number, lightFail: number): void {
+  private degrade (lightFail: number): void {
     // --- master degradation ---
     //
     // The laps take the top off everything. Not a duck and not a fade — the
     // building is simply further away every time round, and by the third lap
     // you are listening to it through a wall.
     const age = Math.min(this.lapF * 0.22, 0.62)
-    this.masterLP?.frequency.setTargetAtTime(18000 * Math.pow(0.16, age), now, GLIDE)
-    this.wet?.gain.setTargetAtTime(0.45 + age * 0.5, now, GLIDE)
+    this.glide(this.masterLP?.frequency, 18000 * Math.pow(0.16, age), GLIDE)
+    this.glide(this.wet?.gain, 0.45 + age * 0.5, GLIDE)
 
     // Power-cut dropouts gated on uDecay[1] (lightFail).
     if (lightFail > 0.05 && Math.sin(this.lapF * 47.3) > 0.98 - lightFail * 0.15) {
       const duck = 0.15 + lightFail * 0.25
-      this.main?.gain.setTargetAtTime(duck, now, 0.01)
+      this.glide(this.main?.gain, duck, 0.01)
       this.after(120, () => {
         if (this.ctx && this.main)
-          this.main.gain.setTargetAtTime(0.85, this.ctx.currentTime, 0.04)
+          this.glide(this.main.gain, 0.85, 0.04)
       })
     }
   }
@@ -328,7 +328,7 @@ export class LoopLineAudioEngine extends JourneyAudio {
 
     this.updateBayLayers()
 
-    this.degrade(now, decay[1])
+    this.degrade(decay[1])
     this.emitSplash()
   }
 }

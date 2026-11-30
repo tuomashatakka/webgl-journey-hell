@@ -11,6 +11,7 @@
 //   6. occlusion  the depth pass, SSAO at half size, blurred, multiplied in
 
 import { createMaterialArrays, createSkyTexture } from '𑁦/delta/gl'
+import type { DebugParams } from '𑁦/web/debugParams'
 import { skyAsset, sunDirection } from '𑁦/delta/manifest'
 import { createMeshBuilder } from '𑁦/geometry/meshBuilder'
 import { createProgramSet } from '𑁦/gl/program'
@@ -74,7 +75,7 @@ function floatTarget (gl: WebGL2RenderingContext): ColorFormat | null {
   return { internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT, hdr: true }
 }
 
-export function createStillwaterScene (gl: WebGL2RenderingContext): SceneRenderer | null {
+export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugParams): SceneRenderer | null {
   const programs = createProgramSet(gl, {
     world:      [ worldVert, worldFrag, 'stillwater world' ],
     flume:      [ flumeVert, flumeFrag, 'stillwater flume' ],
@@ -92,7 +93,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext): SceneRendere
 
   const { world, flume, sea, sky, worldDepth, flumeDepth, seaDepth, ssao, aoBlur, aoApply } = programs
 
-  const materials = createMaterialArrays(gl)
+  const materials = createMaterialArrays(gl, debug)
   const skyMap    = createSkyTexture(gl, SKY)
   const sun       = sunDirection(skyAsset(SKY), SKY_YAW)
   const rigs      = rigUniforms()

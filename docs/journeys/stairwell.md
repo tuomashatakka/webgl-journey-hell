@@ -122,7 +122,9 @@ its own average by the pixel's world footprint.
   2.4 and tie holes at 0.6, the boards printed faintly in each lift, run-off
   streaks, efflorescence bleeding out under each lift line, dust and dark
   puddle stains on tops; in the spillway basin and the cooling ponds, damp and
-  algae below a tide line.
+  algae below a tide line. the cooling field's concrete is slip-formed: plain
+  `MAT_CONCRETE`, no joints, ties or efflorescence, the boards barely there,
+  and long rain stains down the whole height of a face.
 - **steel**: plate seams, bolt rows either side of each seam with domed heads,
   rust run from every joint and patches where the coat has gone. the weather
   bridge's members carry a dark grey coat; the conveyor's steel rusts least.
@@ -139,12 +141,14 @@ its own average by the pixel's world footprint.
   `uFinale`, and an up-light from the rift on every underside.
 - **machines**: the conveyor's and the turbines' plant takes the steel
   treatment; the cooling field's pipes are clad in aluminium lagging with a
-  strap every 1.2 units.
-- **cooling plumes**: each tower breathes a vapour column, a Gaussian density
-  integrated across the ray in closed form at its closest approach, leaning
-  downwind and widening as it climbs — six evaluations, no march — in act V's
-  own coordinates wherever act V is in view, starting and stopping with the
-  act's scenery like the cloud deck.
+  lap and a strap every 1.2 units, each section its own tone, dulled and
+  grimed on the underside.
+- **cooling plumes**: each tower breathes a vapour column from its lip, a
+  Gaussian density integrated across the ray in closed form at its closest
+  approach, radius 8.6 widening by 0.3 a unit as it climbs and leaning
+  downwind — two evaluations, no march — in act V's own coordinates wherever
+  act V is in view, starting and stopping with the act's scenery like the
+  cloud deck.
 
 ## act I, the spillway threshold
 
@@ -249,6 +253,43 @@ lit ring round its hub, on a box.
   the canyon pays a compare for them; the blade is one section where three
   boxes were. every frame that does not see the canyon is byte-identical on
   the probe.
+
+## act V, the cooling field
+
+the plant stands on level ground and the stair goes down through it
+(`coolingField` in `glsl/cooling.ts`, ahead of `glsl/acts.ts` in the
+concatenation). it had been one 42-unit cell repeated:
+towers eighteen high and sheared along the stair's slope, a single mirror
+of water under everything, and pipes stacked like logs.
+
+- **the terraces**: level ground `COOL_TERR` (14) long, 3.6 under the stair at
+  each terrace's middle, stepping down with the stair behind retaining walls
+  (the higher terrace's block stands as the wall at each step).
+- **the towers**: one pair, at `COOL_TZ` (42) along the act and `COOL_TX` (31)
+  off the line, level on that station whatever the stair does. a hyperboloid
+  shell 0.56 thick, open at the top, `COOL_TH` (46) high over the basin's
+  level, its throat (radius `COOL_RT` 8.5) at `COOL_TT` 34, radius 14 at the
+  foot (`COOL_K` 0.327), with a ring beam at its foot and a cornice at its
+  lip. it is carried `COOL_LEG` (4.5) clear of the ground on forty pairs of
+  raked columns leaning either way, which meet their neighbours' at the foot
+  and under the beam in a zig-zag. under it a cold-water basin: a kerb at
+  `COOL_BASIN` (16), the water 0.4 over the station's ground; the uphill
+  terraces stop at the kerb, so the basin is sunk on that side and stands
+  proud on the other.
+- **the pipe racks**: either side, portal frames every 6 units, posts 4.6 and
+  7.0 off the line, beams at 0.54 under and 1.2 over the rail and a tie low
+  down; on the lower beam three lagged pipes (radius 0.22, 0.30, 0.42), on
+  the upper three more (0.16, 0.20, 0.34), all following the flight.
+- **the spray ponds**: on each terrace clear of the towers (more than 20 from
+  their station), a pond 10.5 to 23.5 off the line and 11.2 long, sunk 1.6
+  in a kerb 0.36 wide standing 0.3 proud, the water 0.35 under the terrace,
+  a riser every 2.4 units. each riser churns a ring of the water grey.
+- **the chimneys**: one in every 42 units on alternate sides (z 21 on the
+  right, 63 on the left), `CHIM_X` 26 off the line, `CHIM_H` (64) high,
+  tapering 2.1 to 1.25 on a plinth, with galleries at 42 and 58. bare
+  concrete to 30, red and white bands of 2.75 above that, sooted at the lip.
+- **what it costs**: the towers, the racks and the chimneys each sit behind a
+  bound of their own, so a ray down the flight pays a few compares for them.
 
 ## act VI, the shear horizon
 

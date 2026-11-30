@@ -20,10 +20,10 @@
 //   ?pointer=0.3,-0.2  hold the pan offset, to look somewhere other than ahead
 //   ?tier=0          render as a device tier (0 phone, 1 mid, 2 desktop); a
 //                    frozen ?t= frame is tier 2 unless this says otherwise
-//   ?lod=0.5         hold the quality ladder (0..1) instead of letting the
-//                    governor move it; a frozen frame is 1 unless this says
 //   ?graph=1         the live graph overlay (𑁦/devtools); ?graph=uCam,uWalk
 //                    only the channels starting with those prefixes
+//   ?lod=0.5         hold the quality ladder (0..1) instead of letting the
+//                    governor move it; a frozen frame is 1 unless this says
 //
 // The fixed timestep is the load-bearing part. A journey that integrates
 // (natatorium advances `dist += speed * dt`, and speed depends on where you
@@ -42,8 +42,10 @@ export const NO_DEBUG: DebugParams = {
   pointer: null,
   tier:    null,
   lod:     null,
+  diag:    false,
   graph:   null,
 }
+
 export interface DebugParams {
 
   /** Journey time to hold at, in seconds. null = run live. */
@@ -76,6 +78,9 @@ export interface DebugParams {
 
   /** The raw `graph` parameter (𑁦/devtools/filter reads it); null when absent. */
   graph: string | null;
+
+  /** Link every named build and report which did (journey/builds), drawing nothing. */
+  diag: boolean;
 }
 
 /** What a frozen journey publishes for whatever is driving the browser. */
@@ -117,16 +122,13 @@ function bool (raw: string | null, fallback: boolean): boolean {
 }
 
 /**
- * Parse the current location's query string. Returns NO_DEBUG during SSR — the
- * site is a static export, so the prerender has no query string and the client
- * picks the real one up on mount.
+ * Parse a query string into debug parameters. A pure function of its input: the
+ * app reads the query with Next's useSearchParams (hooks/use-debug-params) and
+ * passes it in, and the bare harness passes location.search. Nothing here reads
+ * the URL, so the engine and the renderers stay framework-free.
  */
-export function readDebugParams (search?: string): DebugParams {
-  const raw = search ?? (typeof window === 'undefined' ? '' : window.location.search)
-  if (!raw)
-    return NO_DEBUG
-
-  const q = new URLSearchParams(raw)
+export function readDebugParams (search: string | URLSearchParams): DebugParams {
+  const q = new URLSearchParams(search)
 
   let pointer: [ number, number ] | null = null
   const rawPointer = q.get('pointer')
@@ -149,6 +151,7 @@ export function readDebugParams (search?: string): DebugParams {
     pointer,
     tier:  tierOf(q.get('tier')),
     lod:   num(q.get('lod'), 0, 1),
+    diag:  q.get('diag') === '1',
     graph: q.get('graph'),
   }
 }

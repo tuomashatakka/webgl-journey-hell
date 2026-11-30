@@ -25,6 +25,9 @@ import type { FrameTick, JourneyEngine } from '𑁦/journey/engine'
 import type { DebugParams } from '𑁦/web/debugParams'
 
 
+/** Timelines outlive the mount: the same journey on a remount reuses its walk. */
+const timelines = new Map<string, Timeline>()
+
 export interface GraphHandle {
 
   /** The overlay's canvas, rendered by GraphOverlay. */
@@ -41,9 +44,6 @@ export interface GraphHandle {
   /** Turns the pages of channels: +1 next, -1 previous. */
   page: (delta: number) => void;
 }
-
-/** Timelines outlive the mount: the same journey on a remount reuses its walk. */
-const timelines = new Map<string, Timeline>()
 
 function timelineOf (definition: JourneyDefinition): Timeline {
   const key      = definition.meta.slug

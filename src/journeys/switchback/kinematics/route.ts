@@ -1,3 +1,5 @@
+import { createTrack } from '𑁦/journey/timeline'
+import type { TimelineSpec } from '𑁦/journey/timeline'
 import { clamp01, mix, smootherstep } from '𑁦/math/scalar'
 
 import { D, DECAY_SECTION, FALL_ENTRY, TYPE_FALL } from './constants'
@@ -242,6 +244,19 @@ export const FALL_SECTION: Section = {
   sky:    0,
 }
 
+/**
+ * Four laps of the railway, then the shaft, which is one block, tiled, that the
+ * rider never leaves. A lap counts from the second.
+ */
+export const SWITCHBACK_TIMELINE: TimelineSpec = {
+  lap:       SECTIONS.map(s => ({ name: s.name, length: s.len })),
+  ending:    { kind: 'section', afterLaps: FALL_LAPS, section: { name: FALL_SECTION.name, length: FALL_BLOCK }},
+  word:      'LAP',
+  bareFirst: true,
+}
+
+const TRACK = createTrack(SWITCHBACK_TIMELINE)
+
 {
   let accLen = 0
   let accYaw = 0
@@ -425,12 +440,7 @@ export function beatAt (s: number): Beat {
   const lap  = Math.floor(s / LAP_LEN)
   const lapU = s - lap * LAP_LEN
 
-  let index = SECTION_COUNT - 1
-  for (let i = SECTION_COUNT - 1; i >= 0; i--)
-    if (lapU >= STARTS[i]) {
-      index = i
-      break
-    }
+  const index = TRACK.locate(lapU).section
 
   const sec     = SECTIONS[index]
   const nBeats  = sec.turn.length

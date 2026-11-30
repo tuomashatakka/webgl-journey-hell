@@ -20,7 +20,7 @@
 // already blends across section windows: 0 asphalt, 2 fall, 3 gullet, 4 water.
 
 import { JourneyAudio } from '𑁦/audio/engine'
-import { gainAt, lfo, osc, whiteNoise } from '𑁦/audio/nodes'
+import { bufferSource, gainAt, lfo, osc, whiteNoise } from '𑁦/audio/nodes'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 
 
@@ -51,9 +51,7 @@ export class ScenicRouteAudio extends JourneyAudio {
   protected readonly fade = 0.05
 
   private noise (ctx: AudioContext, buf: AudioBuffer): AudioBufferSourceNode {
-    const src  = ctx.createBufferSource()
-    src.buffer = buf
-    src.loop   = true
+    const src = bufferSource(ctx, buf, true)
     src.start()
     return src
   }

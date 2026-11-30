@@ -54,6 +54,9 @@ const OUTPUT_FS = `#version 300 es
   /** The signal-loss caption, drawn on the CPU (lib/signalOverlay). Unit 1. */
   uniform sampler2D uOverlay;
 
+  /** The part of the caption texture in use, from its origin: the texture is kept at the largest caption so far. */
+  uniform vec2 uOverlayUv;
+
   /**
    * The display grade: x brightness, y contrast — CSS's brightness() then
    * contrast(), applied here so the canvas never needs a CSS filter (which
@@ -245,11 +248,11 @@ const OUTPUT_FS = `#version 300 es
       ouv.x += tear * 0.22;
       ouv.y  = fract(ouv.y + roll * 0.30);
 
-      vec4 og = texture(uOverlay, ouv);
+      vec4 og = texture(uOverlay, ouv * uOverlayUv);
       vec3 oc = vec3(
-        texture(uOverlay, ouv + dir).r,
+        texture(uOverlay, (ouv + dir) * uOverlayUv).r,
         og.g,
-        texture(uOverlay, ouv - dir).b
+        texture(uOverlay, (ouv - dir) * uOverlayUv).b
       );
       col = mix(col, oc, og.a);
     }
@@ -364,9 +367,14 @@ export function createOutputPass (gl: WebGL2RenderingContext): OutputPass | null
   const quad = createFullscreenQuad(gl)
 
   // The caption's texture, uploaded from a 2D canvas: RGBA, because the alpha
-  // is what says where the caption is not.
+  // is what says where the caption is not. It is allocated at the largest
+  // caption seen and only ever grows (the canvas follows the output's size, so
+  // the bound is the output's largest, not a fixed number); every other update
+  // is a texSubImage2D into it, and the shader reads the part in use.
   const overlayTex = overlayTexture(gl)
-  let hasOverlay   = false
+  let hasOverlay = false
+  let capacity   = [ 0, 0 ]
+  const overlayUv  = [ 0, 0 ]
 
   return {
     setOverlay (source) {
@@ -378,12 +386,18 @@ export function createOutputPass (gl: WebGL2RenderingContext): OutputPass | null
       gl.activeTexture(gl.TEXTURE1)
       gl.bindTexture(gl.TEXTURE_2D, overlayTex)
 
+      if (source.width > capacity[0] || source.height > capacity[1]) {
+        capacity = [ Math.max(capacity[0], source.width), Math.max(capacity[1], source.height) ]
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, capacity[0], capacity[1], 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+      }
       // A canvas is top-down and a GL texture is bottom-up.
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source)
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
       gl.activeTexture(gl.TEXTURE0)
-      hasOverlay = true
+      overlayUv[0] = source.width / capacity[0]
+      overlayUv[1] = source.height / capacity[1]
+      hasOverlay   = true
     },
 
     draw (input, o) {
@@ -424,6 +438,7 @@ export function createOutputPass (gl: WebGL2RenderingContext): OutputPass | null
         const showOverlay = hasOverlay && o.signal > 0.001
         prog.uniform2f('uSignal', o.signal, showOverlay ? 1 : 0)
         prog.uniform1i('uOverlay', 1)
+        prog.uniform2f('uOverlayUv', overlayUv[0], overlayUv[1])
         if (showOverlay) {
           gl.activeTexture(gl.TEXTURE1)
           gl.bindTexture(gl.TEXTURE_2D, overlayTex)

@@ -15,7 +15,7 @@
 // clicks, a heartbeat, and a delay that opens as you fall.
 
 import { JourneyAudio } from '𑁦/audio/engine'
-import { bandpass, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
+import { bandpass, blip, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 import {
   STAGE_CATHEDRAL,
@@ -148,7 +148,7 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
         return
 
       const next = 44 + Math.random() * 46
-      saw.frequency.setTargetAtTime(next, this.ctx.currentTime, 1.1)
+      this.glide(saw.frequency, next, 1.1)
     }
     walk()
     this.every(() => 2000 + Math.random() * 2600, walk)
@@ -162,18 +162,17 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
     if (!this.ctx || !this.wetBus || this.isMuted)
       return
 
-    const now  = this.ctx.currentTime
-    const tone = osc(this.ctx, 'sine', 380 + Math.random() * 180)
-    tone.frequency.exponentialRampToValueAtTime(70, now + 0.12)
-
-    const env = gainAt(this.ctx, 0)
-    env.gain.linearRampToValueAtTime(gain, now + 0.006)
-    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.22)
-
-    tone.connect(env)
-    env.connect(this.wetBus)
-    tone.start(now)
-    tone.stop(now + 0.25)
+    blip(this.ctx, {
+      type:    'sine',
+      freq:    380 + Math.random() * 180,
+      sweep:   70,
+      sweepAt: 0.12,
+      peak:    gain,
+      attack:  0.006,
+      decay:   0.22,
+      stop:    0.25,
+      to:      [ this.wetBus ],
+    })
   }
 
   private schedulePlops (): void {
@@ -222,18 +221,17 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
     if (!this.ctx || !this.main || this.isMuted)
       return
 
-    const now  = this.ctx.currentTime
-    const tone = osc(this.ctx, 'sine', freq)
-    tone.frequency.exponentialRampToValueAtTime(freq * 0.6, now + 0.16)
-
-    const env = gainAt(this.ctx, 0)
-    env.gain.linearRampToValueAtTime(gain, now + 0.012)
-    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.3)
-
-    tone.connect(env)
-    env.connect(this.main)
-    tone.start(now)
-    tone.stop(now + 0.34)
+    blip(this.ctx, {
+      type:    'sine',
+      freq,
+      sweep:   freq * 0.6,
+      sweepAt: 0.16,
+      peak:    gain,
+      attack:  0.012,
+      decay:   0.3,
+      stop:    0.34,
+      to:      [ this.main ],
+    })
   }
 
   private scheduleHeartbeat (): void {
@@ -329,11 +327,11 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
                GLIDE, GAIN_EPS)
 
     if (this.delayFb)
-      this.delayFb.gain.setTargetAtTime(0.12 + descent * 0.42, now, GLIDE)
+      this.glide(this.delayFb.gain, 0.12 + descent * 0.42, GLIDE)
 
     // The drone falls toward 32 Hz through the abyss.
-    this.droneLow?.frequency.setTargetAtTime(41.2 - descent * 9, now, 1.5)
-    this.droneHigh?.frequency.setTargetAtTime(42.5 - descent * 9.4, now, 1.5)
+    this.glide(this.droneLow?.frequency, 41.2 - descent * 9, 1.5)
+    this.glide(this.droneHigh?.frequency, 42.5 - descent * 9.4, 1.5)
 
     const fleshy      = stage === STAGE_FRUITING || stage === STAGE_HOST
     this.plopDensity  = Math.min(0.9, (fleshy ? 0.6 : 0.15) + rot * 0.3)

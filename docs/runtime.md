@@ -111,6 +111,20 @@ clock: the simulation stops stepping, the audio context is suspended where it
 is, and the frame stays up — it can still be looked around, and the transport
 still jumps and scrubs while paused.
 
+## The query string
+
+The debug parameters (`docs/tooling.md`, "Where the parameters are read") come
+from Next's `useSearchParams`, so every page that reads them is under a
+`<Suspense>` boundary: under the static export the prerender cannot see the
+query, and the boundary's fallback is what the HTML shows until the page is live
+(the loading bar on a journey and the broadcast, the index's room on the index).
+Nothing below the React layer reads `location.search`.
+
+The query string travels with every in-app navigation. A journey's back link, the
+index's ENTER and menu navigation and the asset library's back link all append the
+current query (`useQueryHref`, `useQueryNavigate`), so `?debug=1&tier=0&hud=0` set
+once on the index stays on in the journey it opens and on the way back.
+
 ## The opening, and the headings
 
 A journey's page opens in three beats, none of them under `?t=` or `?hud=0`:
@@ -194,7 +208,7 @@ to, only replayed (`seekSimulation`, `src/packages/journey/seek.ts`). The transp
 which `t` to replay to, and forward and backward are asymmetric on purpose:
 
 * **forward** — the destination is not known in advance, so the live simulation is
-  stepped fast, in one frame, while `marks()` is watched until it gets there.
+  stepped fast, in one frame, while the run's marks are watched until it gets there.
 * **backward** — the destination *is* known, because time only ever starts at
   zero. Everything behind the playhead was watched on the way out: a log of when
   each section began, and a track of where along the lap every instant was. Going
@@ -238,8 +252,9 @@ the words stop being words.
 **Everything is a pure function of simulation state, because `?t=` is.** The
 obvious implementation — a wall-clock accumulator in the shell — cannot work:
 `seekSimulation` replays a simulation from zero without the shell observing, so the
-loss would vanish on every seek. Instead each simulation counts its own seconds in
-its own `step` and reports them as `JourneyMarks.signalAge`; the dB trace is
+loss would vanish on every seek. Instead the run's `EndingClock` (`src/packages/journey/ending.ts`) counts the seconds
+in the ending, on the one clock every journey is stepped by (the settings-scaled `dt`, not a step a
+simulation caps for itself), wherever the simulation is stepped, and they arrive as `JourneyMarks.signalAge`; the dB trace is
 sampled from `dbAt()` per column rather than kept as a scrolling history for the
 same reason. Two `shot`s of the same `?t=` are byte-identical, graph included.
 
@@ -247,9 +262,8 @@ same reason. Two `shot`s of the same `?t=` are byte-identical, graph included.
 with the tube's curvature and scanlines zeroed (`CRT_BYPASS`) if the setting is
 off. The setting governs a display treatment; this is a story beat.
 
-Which journeys, and when: the four with a persistent ending trigger on entering it;
-the four that lap forever trigger on a per-journey lap count in
-`CONFIG.signal.lossLaps` (loop line 5, skybridges 2, scenic route 3, natatorium 5)
+Which journeys, and when: each declares its `ending` in its timeline. A `section` ending (stairwell, switchback, liminal) triggers on entering the section it never leaves; an `event` ending (foundry, the orchard) when the simulation says `ended()`; a `laps` ending on a per-journey lap count in
+`CONFIG.signal.lossLaps` (loop line 5, skybridges 2 after a 40 s hold, scenic route 3, natatorium 5, stillwater 3)
 standing in for an ending they do not have.
 
 One trap, already paid for: anything that hashes on time must wrap the clock

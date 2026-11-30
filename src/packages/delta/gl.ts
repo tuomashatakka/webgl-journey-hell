@@ -19,7 +19,7 @@
 
 import { CONFIG } from '𑁦/config/config'
 import { detectDevice } from '𑁦/quality/device'
-import { readDebugParams } from '𑁦/web/debugParams'
+import type { DebugParams } from '𑁦/web/debugParams'
 import { MATERIALS, skyAsset } from './manifest'
 import { MATERIAL_URLS, SKY_URLS } from './urls'
 
@@ -67,8 +67,7 @@ async function decode (url: string): Promise<HTMLImageElement> {
  * the full strip under `?t=` unless `?tier=` says otherwise, so a frozen frame
  * is the same pixels on a phone and on a desktop.
  */
-function layerSize (): number {
-  const d = readDebugParams()
+function layerSize (d: DebugParams): number {
   return CONFIG.quality.tiers[d.tier ?? (d.t === null ? detectDevice().tier : 2)].materialSize
 }
 
@@ -137,8 +136,8 @@ function uploadArray (
   return tex
 }
 
-/** Start loading the material library. Returns at once with safe placeholders. */
-export function createMaterialArrays (gl: WebGL2RenderingContext): MaterialArrays {
+/** Start loading the material library. Returns at once with safe placeholders. `debug` sets the layer size (see layerSize). */
+export function createMaterialArrays (gl: WebGL2RenderingContext, debug: DebugParams): MaterialArrays {
   const tex = {
     color:  placeholderArray(gl, gl.SRGB8_ALPHA8, [ 128, 124, 118, 255 ]),
     normal: placeholderArray(gl, gl.RGBA8, [ 128, 128, 140, 255 ]),
@@ -148,7 +147,7 @@ export function createMaterialArrays (gl: WebGL2RenderingContext): MaterialArray
   let disposed = false
 
   const aniso = anisotropy(gl)
-  const size  = layerSize()
+  const size  = layerSize(debug)
   Promise.all([ MATERIAL_URLS.color, MATERIAL_URLS.normal, MATERIAL_URLS.detail ].map(urls => stack(urls, size)))
     .then(([ c, n, d ]) => {
       if (disposed || gl.isContextLost())

@@ -2,6 +2,7 @@ import { HASH11, HASH21 } from '𑁦/glsl/hash'
 import { SD_BOX, SD_ROUND_BOX, SD_SPHERE } from '𑁦/glsl/sdf'
 import { LOD } from '𑁦/glsl/lod'
 import { POST_ENCODE } from '𑁦/glsl/post'
+import { NATATORIUM_UNIFORMS } from '../uniforms'
 
 
 export const foundationGlsl = `
@@ -14,13 +15,7 @@ export const foundationGlsl = `
   uniform float uEncode;
 ${LOD}
 
-  uniform vec4 uSecA[3];
-  uniform vec4 uSecB[3];
-  uniform vec4 uSecC[3];
-  uniform vec4 uSecD[3];
-  uniform vec4 uCam;
-  uniform vec4 uLook;
-  uniform vec4 uWave;
+${NATATORIUM_UNIFORMS.glsl}
 
   const float PI = 3.14159265;
 

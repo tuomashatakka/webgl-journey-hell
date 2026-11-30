@@ -4,7 +4,7 @@
 //
 // Units: sunCol is the sun's strength such that a white surface square to it
 // reads sunCol * 0.1; the sky colours are radiance as seen. Exposure, then
-// ACES, happen once at the end of main().
+// the film's tone curve, happen once at the end of main() (look.ts).
 
 export const atmosphereGlsl = /* glsl */`
   vec3 sunAt(float az, float el) { return vec3(sin(az) * cos(el), sin(el), cos(az) * cos(el)); }

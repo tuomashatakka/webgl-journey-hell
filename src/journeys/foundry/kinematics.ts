@@ -7,11 +7,13 @@
 // foot, of how far you have actually walked, so a slow-motion run reports the
 // same sections in the same order.
 
-import { zeros } from '𑁦/math/arrays'
-import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
-import { lapLabel } from '𑁦/journey/label'
+import type { JourneySimulation } from '𑁦/journey/types'
+import type { TimelineSpec } from '𑁦/journey/timeline'
+import { set4 } from '𑁦/glsl/uniforms'
+import type { Uniforms } from '𑁦/glsl/uniforms'
+import { FOUNDRY_UNIFORMS } from './uniforms'
 import { advance, createFoundryState, MODE_BOARD, pistonExtension } from './physics'
-import { decayFor, LAP_ARC, SECTION_COUNT, SECTION_LEN, SPAN_ARC, SPAN_TILES, tileArc } from './physics/route'
+import { CYCLE_LEN, decayFor, LAP_ARC, SECTION_LEN, SPAN_ARC, SPAN_TILES, tileArc } from './physics/route'
 import { MODE_BRAKE, OBLIVION_LOOP, shaftHeadFor } from './physics/cage'
 import { MODE_FALL, MODE_OBLIVION, MODE_SETTLE, MODE_WALK } from './physics/constants'
 import type { FoundryState } from './physics/types'
@@ -19,16 +21,17 @@ import type { FoundryState } from './physics/types'
 // Seven 36 m halls in a ring, each a distinct machine environment. The shader
 // keys its geometry, corridor profile, rib/lamp cadence and palette off the same
 // indices — SECTION_LEN is the single source of truth for where each one starts,
-// and the seventh runs straight back into the first.
-const FOUNDRY_SECTIONS: FoundrySection[] = [
-  { id: 1, name: 'SECTION 1: LOADING BAY' },
-  { id: 2, name: 'SECTION 2: PISTON GALLERY' },
-  { id: 3, name: 'SECTION 3: THE LONG RUN' },
-  { id: 4, name: 'SECTION 4: COOLANT TIER' },
-  { id: 5, name: 'SECTION 5: GEARWORKS' },
-  { id: 6, name: 'SECTION 6: BRAKE RUN' },
-  { id: 7, name: 'SECTION 7: FURNACE FLOOR' },
-]
+// and the seventh runs straight back into the first. The route ends where the
+// pit has no floor: an event the physics reports, not a count of laps.
+const HALL_NAMES = [ 'LOADING BAY', 'PISTON GALLERY', 'THE LONG RUN', 'COOLANT TIER', 'GEARWORKS', 'BRAKE RUN', 'FURNACE FLOOR' ]
+
+export const FOUNDRY_TIMELINE: TimelineSpec = {
+  lap:       HALL_NAMES.map(name => ({ name, length: SECTION_LEN })),
+  ending:    { kind: 'event' },
+  word:      'LOOP',
+  bareFirst: true,
+  numbering: 'SECTION',
+}
 
 /** Shown instead of the hall name while something drastic is happening. */
 const EVENT_FALL     = 'THE CABLE PARTS'
@@ -38,19 +41,6 @@ const EVENT_LANDING  = 'THE GATE OPENS'
 const EVENT_BOARD    = 'THE SHUTTER'
 const EVENT_SPAN     = 'THE STEPPING STONES'
 const EVENT_OBLIVION = 'THE PIT HAS NO FLOOR'
-
-interface FoundrySection {
-  id:   number
-  name: string
-}
-
-function sectionFor (state: FoundryState): FoundrySection {
-  const band = Math.min(
-    SECTION_COUNT - 1,
-    Math.max(0, Math.floor(state.z / SECTION_LEN)),
-  )
-  return FOUNDRY_SECTIONS[band]
-}
 
 /**
  * True while the walker is out over the melt on the tumbling plate.
@@ -80,22 +70,18 @@ function rideEvent (state: FoundryState): string {
 }
 
 /**
- * The HUD label. Position picks the hall; an event overrides the name but keeps
- * the section number, so you always know both where you are and what is
+ * What the heading says in place of the hall's name: an event overrides it but
+ * keeps the section number, so you always know both where you are and what is
  * happening to you. The lift lands in the loading bay, so the whole drop reports
  * as section 1 — the journey opens on `SECTION 1: THE CABLE PARTS`. From the
  * second lap on it is prefixed with the lap count, because by then the halls are
  * no longer quite the ones you walked.
  */
-function labelFor (state: FoundryState): string {
-  const section = sectionFor(state)
-
-  let event = rideEvent(state)
-  if (!event && state.mode === MODE_WALK && onSpan(state))
-    event = EVENT_SPAN
-
-  const name = event ? `SECTION ${section.id}: ${event}` : section.name
-  return lapLabel(state.loop, name, { word: 'LOOP', bareFirst: true })
+function eventFor (state: FoundryState): string | undefined {
+  const event = rideEvent(state)
+  if (event)
+    return event
+  return state.mode === MODE_WALK && onSpan(state) ? EVENT_SPAN : undefined
 }
 
 /**
@@ -107,40 +93,28 @@ export function createFoundrySimulation (): JourneySimulation {
   const state = createFoundryState()
   let carry = 0
 
-  // Inside the simulation, so a ?t= seek rebuilds it. See lib/signalLoss.
-  let signalAge = 0
-
   // Scratch buffers — packed in place every frame, never reallocated.
-  const debris  = zeros(24)
-  const debrisQ = zeros(24)
-  const folds   = [
-    zeros(4),
-    zeros(4),
-    zeros(4),
-    zeros(4),
-  ]
+  const out                                                                                                   = FOUNDRY_UNIFORMS.create()
+  const { uWalk, uGait, uRide, uCage, uSim, uMech, uFall, uFold0, uFold1, uFold2, uFold3, uDebris, uDebrisQ } = out
+  const folds                                                                                                 = [ uFold0, uFold1, uFold2, uFold3 ]
 
   return {
     step (dt: number) {
       carry = advance(state, dt, carry)
-      // The foundry's ending is a real one now, so the signal goes with it
-      // rather than on a lap count: nothing comes after MODE_OBLIVION.
-      if (state.mode === MODE_OBLIVION)
-        signalAge += dt
     },
 
-    uniforms () {
+    uniforms (): Uniforms<typeof FOUNDRY_UNIFORMS> {
       for (let i = 0; i < 6; i++) {
-        const b        = state.debris[i]
-        const o        = i * 4
-        debris[o]      = b.px
-        debris[o + 1]  = b.py
-        debris[o + 2]  = b.pz
-        debris[o + 3]  = b.scale
-        debrisQ[o]     = b.qx
-        debrisQ[o + 1] = b.qy
-        debrisQ[o + 2] = b.qz
-        debrisQ[o + 3] = b.qw
+        const b         = state.debris[i]
+        const o         = i * 4
+        uDebris[o]      = b.px
+        uDebris[o + 1]  = b.py
+        uDebris[o + 2]  = b.pz
+        uDebris[o + 3]  = b.scale
+        uDebrisQ[o]     = b.qx
+        uDebrisQ[o + 1] = b.qy
+        uDebrisQ[o + 2] = b.qz
+        uDebrisQ[o + 3] = b.qw
       }
       for (let i = 0; i < SPAN_TILES; i++)
         folds[i >> 2][i & 3] = state.fold[i]
@@ -149,50 +123,38 @@ export function createFoundrySimulation (): JourneySimulation {
       // uRide.x switches: it moves the eye into the car and lets the shader skip
       // the corridor entirely while you are up the shaft.
       const riding = state.mode === MODE_WALK ? 0 : 1
+      const doomed = state.mode === MODE_OBLIVION
 
-      return {
-        // Cyclic position, not total distance: the shader's world is periodic,
-        // so keeping the camera inside one lap costs no precision after an hour.
-        uWalk: [ state.z, state.smoothLoop, decayFor(state.smoothLoop), state.roll ],
-        // The route's lateral offset rides in with the sway because the shader's
-        // only consumer of that slot is the eye's x — the two are the same
-        // number to everything downstream, and the sway alone was never it.
-        uGait: [ state.eyeY, state.sway + state.lateral, state.yaw, state.pitch ],
-        uRide: [ riding, state.shutter, state.gate, state.modeTime ],
-        uCage: [ state.y, state.cageV, state.cageA, state.mode ],
-        uSim:  [ state.shakeX, state.shakeY, state.spark, state.cableIntact ? 1 : 0 ],
-        uMech: [ state.crank, pistonExtension(state.crank), state.hook, state.chain ],
-        uFall: [
-          state.fallen,
-          state.mode === MODE_OBLIVION ? state.modeTime : 0,
-          shaftHeadFor(state.loop),
-          state.mode === MODE_OBLIVION ? 1 : 0,
-        ],
-        uFold0:   folds[0],
-        uFold1:   folds[1],
-        uFold2:   folds[2],
-        uFold3:   folds[3],
-        uDebris:  debris,
-        uDebrisQ: debrisQ,
-      }
-    },
-
-    label () {
-      return labelFor(state)
+      // Cyclic position, not total distance: the shader's world is periodic,
+      // so keeping the camera inside one lap costs no precision after an hour.
+      set4(uWalk, state.z, state.smoothLoop, decayFor(state.smoothLoop), state.roll)
+      // The route's lateral offset rides in with the sway because the shader's
+      // only consumer of that slot is the eye's x — the two are the same
+      // number to everything downstream, and the sway alone was never it.
+      set4(uGait, state.eyeY, state.sway + state.lateral, state.yaw, state.pitch)
+      set4(uRide, riding, state.shutter, state.gate, state.modeTime)
+      set4(uCage, state.y, state.cageV, state.cageA, state.mode)
+      set4(uSim, state.shakeX, state.shakeY, state.spark, state.cableIntact ? 1 : 0)
+      set4(uMech, state.crank, pistonExtension(state.crank), state.hook, state.chain)
+      set4(uFall, state.fallen, doomed ? state.modeTime : 0, shaftHeadFor(state.loop), doomed ? 1 : 0)
+      return out
     },
 
     /**
-     * One lap of the seven-hall ring. `state.z` is already cyclic — the shader's
-     * world is periodic — so it doubles as the position within the lap.
+     * Laps unwrapped. `state.z` is already cyclic (the shader's world is
+     * periodic), so the lap's own length is its ring.
      */
-    marks (): JourneyMarks {
-      return {
-        loop:         state.loop,
-        section:      sectionFor(state).id - 1,
-        sectionCount: SECTION_COUNT,
-        progress:     Math.min(1, state.z / (SECTION_LEN * SECTION_COUNT)),
-        signalAge,
-      }
+    position () {
+      return state.loop * CYCLE_LEN + state.z
+    },
+
+    event () {
+      return eventFor(state)
+    },
+
+    /** Nothing comes after the pit has no floor. */
+    ended () {
+      return state.mode === MODE_OBLIVION
     },
   }
 }

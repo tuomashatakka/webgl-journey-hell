@@ -33,28 +33,24 @@ import { seekSimulation } from './seek'
 /** What the transport needs from whatever owns the live simulation. */
 export interface TransportHost {
 
-  /** A fresh simulation at t = 0, or null when the journey has none. */
-  createSimulation(): TransportSim | null;
+  /** A fresh simulation at t = 0. */
+  createSimulation(): TransportSim;
 
   /** Replace the live simulation and clock. Used by every backward move. */
-  adopt(sim: TransportSim | null, time: number): void;
+  adopt(sim: TransportSim, time: number): void;
 
   /** The live simulation and clock. */
-  current(): { sim: TransportSim | null; time: number };
+  current(): { sim: TransportSim; time: number };
 
   /** Advance the live simulation by dt and the clock with it. No drawing. */
   advance(dt: number): void;
-
-  /**
-   * Marks for a journey with no simulation — motion authored in GLSL, position
-   * a pure function of the clock. Consulted only when the simulation has none.
-   */
-  marksAt?(time: number): JourneyMarks | undefined;
 }
 
 interface TransportSim {
   step(dt: number, time: number): void;
-  marks?(): JourneyMarks;
+
+  /** Where it is at `time` (a journey that is a function of the clock reads it). */
+  marks(time: number): JourneyMarks;
 }
 
 export type TransportAction = 'prev-lap' | 'prev' | 'next' | 'next-lap'
@@ -73,7 +69,7 @@ export interface TransportState {
 export interface JourneyTransport {
 
   /** Record where the journey is. Call once per live frame, before drawing. */
-  observe(time: number, marks: JourneyMarks | null): void;
+  observe(time: number, marks: JourneyMarks): void;
 
   /** Jump by structure. Ignored mid-scrub. */
   request(action: TransportAction): void;
@@ -128,9 +124,9 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
   let pendingScrub: number | null = null
   let scrubbing                   = false
 
-  const marksOf = (): JourneyMarks | null => {
+  const marksOf = (): JourneyMarks => {
     const { sim, time } = host.current()
-    return sim?.marks?.() ?? host.marksAt?.(time) ?? null
+    return sim.marks(time)
   }
 
   const record = (time: number, m: JourneyMarks) => {
@@ -205,11 +201,9 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
 
     // The log stays authoritative — re-observing on the way back would append
     // duplicates for boundaries already recorded on the way out.
-    const m = marksOf()
-    if (m) {
-      lastLoop    = m.loop
-      lastSection = m.section
-    }
+    const m     = marksOf()
+    lastLoop    = m.loop
+    lastSection = m.section
   }
 
   /** Step the live simulation until `arrived` says so (or the budget runs out). */
@@ -221,8 +215,6 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
       spent += CONFIG.transport.searchDt
 
       const now = marksOf()
-      if (!now)
-        return
       record(host.current().time, now)
       if (arrived(now) || now.terminal)
         return
@@ -237,9 +229,6 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
 
   const applyScrub = (fraction: number) => {
     const m = marksOf()
-    if (!m)
-      return
-
     const f = Math.min(1, Math.max(0, fraction))
     if (f < m.progress) {
       dir = -1
@@ -251,22 +240,6 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
       const loop = m.loop
       forwardUntil(now => now.loop !== loop || now.progress >= f)
     }
-  }
-
-  /** A journey with no marks() still moves, by the clock: a stand-in "section" and "lap". */
-  const moveByClock = (action: TransportAction, time: number) => {
-    const span = action === 'prev' || action === 'next' ? CONFIG.transport.fallbackSectionSeconds : CONFIG.transport.fallbackLoopSeconds
-    if (action === 'prev' || action === 'prev-lap') {
-      seekTo(time - span)
-      flash(-1)
-      return
-    }
-
-    const until = time + span
-    let steps   = 0
-    while (host.current().time < until && steps++ < CONFIG.transport.maxSeekSteps)
-      host.advance(CONFIG.transport.searchDt)
-    flash(1)
   }
 
   const moveForward = (action: TransportAction, { loop, section }: JourneyMarks) => {
@@ -292,8 +265,7 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
 
   return {
     observe (time, marks) {
-      if (marks)
-        record(time, marks)
+      record(time, marks)
     },
 
     request (action) {
@@ -302,9 +274,7 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
 
       const { time } = host.current()
       const m        = marksOf()
-      if (!m)
-        moveByClock(action, time)
-      else if (action === 'next' || action === 'next-lap')
+      if (action === 'next' || action === 'next-lap')
         moveForward(action, m)
       else if (time > 1e-6) {
         seekTo(backTarget(action, time, m.loop))
@@ -331,9 +301,8 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
         host.advance(CONFIG.transport.searchDt)
 
         const now = marksOf()
-        if (now)
-          record(host.current().time, now)
-        if (now?.terminal)
+        record(host.current().time, now)
+        if (now.terminal)
           break
       }
       flash(1)

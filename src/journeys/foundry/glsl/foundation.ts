@@ -1,9 +1,9 @@
 import { HASH11, HASH21 } from '𑁦/glsl/hash'
 import { ROT, SD_BOX, SD_BOX2 } from '𑁦/glsl/sdf'
 import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
-import { ACES } from '𑁦/glsl/color'
 import { LOD } from '𑁦/glsl/lod'
-import { POST } from '𑁦/glsl/post'
+import { POST_ENCODE } from '𑁦/glsl/post'
+import { FOUNDRY_UNIFORMS } from '../uniforms'
 
 
 export const foundationGlsl = `
@@ -13,21 +13,10 @@ export const foundationGlsl = `
   uniform float iTime;
   uniform vec2 uPointer;
   uniform float uHeavy;        // 1.0 = heavyEffects on (steam volumetrics, extra sparks)
+  uniform float uEncode;       // 1.0 when the scene is the encoded 8-bit fallback
 ${LOD}
 
-  uniform vec4 uWalk;          // cyclicZ, smoothLoop, decay, headRoll
-  uniform vec4 uGait;          // eyeY, swayX, headYaw, headPitch
-  uniform vec4 uRide;          // riding, shutterClosed, gateOpen, phaseSeconds
-  uniform vec4 uCage;          // floorY, velocity, acceleration, mode
-  uniform vec4 uSim;           // shakeX, shakeY, brakeSpark, cableIntact
-  uniform vec4 uMech;          // crank, pistonExtension, hookAngle, chainAngle
-  uniform vec4 uDebris[6];     // xz = cage-frame position, y = world height, w = scale
-  uniform vec4 uDebrisQ[6];    // orientation quaternion
-  uniform vec4 uFall;          // metresFallen, oblivionSeconds, shaftHead, inOblivion
-  uniform vec4 uFold0;         // fold coordinate of span tiles 0..3
-  uniform vec4 uFold1;         // fold coordinate of span tiles 4..7
-  uniform vec4 uFold2;         // fold coordinate of span tiles 8..11
-  uniform vec4 uFold3;         // fold coordinate of span tiles 12..15
+${FOUNDRY_UNIFORMS.glsl}
 
   const float PI = 3.14159265359;
 
@@ -82,11 +71,10 @@ ${LOD}
   // --- hash / noise --------------------------------------------------------
   ${HASH11}
   ${HASH21}
-  ${POST}
+  ${POST_ENCODE}
   ${valueNoise2('hash21')}
   ${fbm2({ octaves: 'FBM_OCTAVES', next: 'p *= 2.03;' })}
   ${ROT}
-  ${ACES}
 
   // Rotate v by quaternion q / by its inverse. Used to bring a world-space
   // sample point into each debris body's local frame.

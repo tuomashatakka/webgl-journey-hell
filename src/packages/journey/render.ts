@@ -11,6 +11,7 @@ import { createShaderQuad } from '𑁦/gl/shaderQuad'
 import type { CustomUniforms, FrameUniforms } from '𑁦/gl/uniforms'
 import type { SceneRenderer } from '𑁦/gl/scene'
 import type { LookSource } from '𑁦/gl/look'
+import type { DebugParams } from '𑁦/web/debugParams'
 
 /**
  * A full-screen ES 3.00 fragment pass the pipeline runs over the picture. It
@@ -52,7 +53,8 @@ export interface RenderSpec {
   /** A depth buffer in the scene target (and `uSceneDepth` for the effects). */
   depth?: boolean;
 
-  create(gl: WebGL2RenderingContext, build?: string, tag?: string): SceneRenderer | null;
+  /** Builds the renderer; `debug` is the query's debug parameters, handed in by the engine or the harness. */
+  create(gl: WebGL2RenderingContext, debug: DebugParams, build?: string, tag?: string): SceneRenderer | null;
   effects?: readonly EffectSpec[];
   look?:    LookSource;
 }
@@ -94,11 +96,11 @@ export function raymarch (fragment: string, options: RaymarchOptions = {}): Rend
     // The full build is never a phone's: `mobileFrom` counts in `lite`.
     mobileFrom: lite?.length ? (mobileFrom ?? 0) + 1 : undefined,
     probe,
-    create:     (gl, build = fragment, tag) => createShaderQuad(gl, build, { envUrl: envMapUrl, tag }),
+    create:     (gl, _debug, build = fragment, tag) => createShaderQuad(gl, build, { envUrl: envMapUrl, tag }),
   }
 }
 
 /** A hand-built renderer: passes of its own, or rasterized geometry, with a depth buffer unless it says not. */
-export function scene (create: (gl: WebGL2RenderingContext) => SceneRenderer | null, options: RenderOptions = {}): RenderSpec {
-  return { depth: true, ...options, create: gl => create(gl) }
+export function scene (create: (gl: WebGL2RenderingContext, debug: DebugParams) => SceneRenderer | null, options: RenderOptions = {}): RenderSpec {
+  return { depth: true, ...options, create: (gl, debug) => create(gl, debug) }
 }

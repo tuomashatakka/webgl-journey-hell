@@ -2,7 +2,7 @@
 
 import { noteGlFailure, takeGlFailure } from '𑁦/gl/program'
 import { detectDevice } from '𑁦/quality/device'
-import { readDebugParams } from '𑁦/web/debugParams'
+import type { DebugParams } from '𑁦/web/debugParams'
 
 /**
  * The first build that links, from the first one this device is known to
@@ -18,9 +18,10 @@ export function firstThatLinks<T> (
   gl: WebGL2RenderingContext,
   builds: readonly string[],
   make: (source: string, tag: string) => T | null,
-  mobileFrom = 0,
+  mobileFrom: number,
+  debug: DebugParams,
 ): T | null {
-  const chain              = startsLite() ? builds.slice(mobileFrom) : builds
+  const chain              = startsLite(debug) ? builds.slice(mobileFrom) : builds
   const key                = `wjh.gl.from.${chain.map(b => b.length).join('.')}`
   const failures: string[] = []
   for (let i = recall(key); i < chain.length; i++) {
@@ -37,11 +38,6 @@ export function firstThatLinks<T> (
   }
   noteGlFailure(`${failures.join(' · ')} · ${gpuName(gl)}`)
   return null
-}
-
-/** `?diag=1`: link every named build and say which did, drawing nothing. */
-export function diagnosing (): boolean {
-  return typeof location !== 'undefined' && new URLSearchParams(location.search).get('diag') === '1'
 }
 
 /** Link every probe build with `make`, release it, and put the verdicts on the failure screen. */
@@ -64,8 +60,7 @@ export function probeBuilds (
  * tier 0. A frozen `?t=` frame starts at the full build wherever it runs, so the
  * same URL is the same program everywhere; `?tier=0` asks for the lite path.
  */
-function startsLite (): boolean {
-  const d = readDebugParams()
+function startsLite (d: DebugParams): boolean {
   if (d.tier !== null)
     return d.tier === 0
   return d.t === null && detectDevice().lite

@@ -128,7 +128,7 @@ export default function JourneyShell ({ definition, children, ...options }: Jour
   const rt                        = useJourneyRuntime(definition, options)
   const { dbg, loading, section } = rt
   const staged                    = dbg.hud && dbg.t === null
-  const opening                   = useOpening({ staged, hasCard: true, begin: rt.begin, loading, sectionKey: section.key, sectionNamed: !!section.name })
+  const opening                   = useOpening({ staged, hasCard: true, begin: rt.begin, loading, sectionKey: section.key, sectionNamed: section.label !== null })
 
   return <JourneyRuntimeProvider value={ rt }>
     <main className="app-container" id="app-container" data-fullscreen={ rt.fullscreen ? '1' : undefined }>
@@ -137,12 +137,10 @@ export default function JourneyShell ({ definition, children, ...options }: Jour
       <Scanlines />
       {rt.graph.enabled && <GraphOverlay />}
 
-      {opening.showHeading &&
+      {opening.showHeading && section.label &&
       <SectionHeading
         key={ section.key }
-        title={ section.name }
-        index={ section.index }
-        loop={ section.loop }
+        label={ section.label }
         accent={ meta.accent }
         onDone={ opening.finishHeading } />
       }

@@ -4,6 +4,7 @@ import { defineJourney } from '𑁦/journey/definition'
 import { raymarch } from '𑁦/journey/render'
 import { createSwitchbackAudio } from './audio'
 import { createSwitchbackSimulation } from './kinematics'
+import { SWITCHBACK_TIMELINE } from './kinematics/route'
 import { switchbackFrag } from './shader'
 import { switchbackLift, switchbackLook } from './look'
 import meta from './meta'
@@ -25,6 +26,7 @@ const switchback = defineJourney({
   render:           raymarch(switchbackFrag, { effects: [ switchbackLift ], look: switchbackLook }),
   createAudio:      createSwitchbackAudio,
   createSimulation: createSwitchbackSimulation,
+  timeline:         SWITCHBACK_TIMELINE,
   continuity,
 })
 

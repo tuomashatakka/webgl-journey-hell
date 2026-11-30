@@ -330,9 +330,9 @@ export const CONFIG = {
 
     /** What a renderer may spend at each device tier (0 phone .. 2 desktop). See QualityHints. */
     tiers: [
-      { msaa: 0, bloomLevels: 3, shadowMap: 512, materialSize: 256 },
-      { msaa: 2, bloomLevels: 4, shadowMap: 1024, materialSize: 512 },
-      { msaa: 4, bloomLevels: 5, shadowMap: 2048, materialSize: 512 },
+      { msaa: 0, bloomLevels: 3, shadowMap: 512, materialSize: 256, parallax: false, mirrorEvery: 3 },
+      { msaa: 2, bloomLevels: 4, shadowMap: 1024, materialSize: 512, parallax: true, mirrorEvery: 1 },
+      { msaa: 4, bloomLevels: 5, shadowMap: 2048, materialSize: 512, parallax: true, mirrorEvery: 1 },
     ],
 
     /** Highest dpr the render scale is ever derived from. */
@@ -375,11 +375,7 @@ export const CONFIG = {
     flashSeconds: 0.28,
 
     /** A progress sample is kept every this much of the lap. */
-    sampleStep:             0.0025,
-    // A journey with no marks() still gets working transport, it just moves by the
-    // clock. These are the "lap" and "section" it pretends to have.
-    fallbackLoopSeconds:    30,
-    fallbackSectionSeconds: 8,
+    sampleStep: 0.0025,
   },
 
   titleCard: {

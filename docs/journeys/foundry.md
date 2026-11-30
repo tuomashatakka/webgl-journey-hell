@@ -11,7 +11,10 @@ gravity, quadratic drag, coulomb brake friction with wedge seating and a
 stribeck speed curve, a governed lowering servo and a nonlinear hydraulic
 buffer. six free rigid bodies ride loose in the cage. the walk is an
 inverted-pendulum gait whose camera pose is the *output* of the gait, never a
-sine. nothing here is authored as an easing curve.
+sine. nothing here is authored as an easing curve. the integrator steps at
+1/120 s, up to 31 steps a frame, which covers the 250 ms the clock is allowed:
+a frame below 20 fps is integrated in full, and the time the cap holds back is
+carried to the next frame, never dropped.
 
 ## the drop, run by run
 
@@ -159,8 +162,8 @@ rubber hoses. rust comes out of the wear field and the decay on top.
 lit the way the loop line lights its bays: the three nearest lamps through a
 GGX BRDF, the hall's bounce as the ambient, and every nearby lamp's glow in the
 air in closed form (Macklin's single scattering) — this hall's five and the
-next hall's, so the halos never pop at a bulkhead. linear light throughout,
-ACES at the end.
+next hall's, so the halos never pop at a bulkhead. linear light throughout;
+the film's tone curve is the last thing before the picture (see the finish).
 
 the hoist shaft is not brick any more: its walls sample the steel scan and are
 dressed as riveted plate (below), and its lamps hang either side of the guide
@@ -395,6 +398,29 @@ pay nothing for it:
 - there is no melt under the shaft on runs 1 to 3 (the pit has a floor); the
   red from below is oblivion's. the casting pit under the span is a different
   pit.
+
+## the finish and the heavy build
+
+the shader hands the film linear light (`look.ts`): the film does the tone
+curve on 0.9 of the picture (ACES), the decay and oblivion grades (as gains on
+the toned picture: the red rotting up and the green and blue down, and the pit's
+red in a fall), the gamma, the vignette and the grain. the vignette is the one
+the old shader drew, after the encode, so the film's `vignetteAfterEncode` is
+set; the grain's amplitude and the vignette's strength follow the lap's decay,
+the cage's acceleration and the depth of the fall. what stays in the shader is
+linear: the free-fall desaturation and cooling, and the spark light.
+
+two things the film cannot express are display effects on the finished picture.
+the lens split of the decay (the red lifted at the frame's edges) needs the
+lens-warped coordinate the scene was drawn at, so it repeats the barrel and the
+torn scanlines. the scanlines are a fixed sine of the pixel row, heavier the
+further round the lap.
+
+`uHeavy` gates the air. with heavy effects off the march does not gather steam,
+leaks or fume, and the sparks are five layers instead of fourteen. the lamps'
+glow stays in both. the probe runs with heavy effects on, so the air is as it was: the probe rows
+moved by a mean of +0.4 of 255 at the port, from the finish (the film's 16-bit
+scene, and the vignette darkening after the encode, as the old shader drew it).
 
 ## gates
 

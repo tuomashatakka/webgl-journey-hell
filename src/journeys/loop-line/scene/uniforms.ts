@@ -100,11 +100,12 @@ export function createBayUniforms () {
   const medA    = new Float32Array(8)
   const medB    = new Float32Array(8)
   const medC    = new Float32Array(8)
+  const media   = [ medA, medB, medC ]
 
   /** Per-bay uniforms: its medium and its neighbours', its lamps, its rupture. */
   const setBay = (prog: GlProgram, br: BayRender, camPos: number[], camFwd: number[],
-    decay: number[], time: number, isShell: boolean) => {
-    setMedia(prog, br, decay, [ medA, medB, medC ])
+    decay: number[], time: number, isShell: boolean, mask: Uint8Array | null) => {
+    setMedia(prog, br, decay, media)
     prog.uniform4f('uBay', br.span.s0, br.span.s1, BLEND, isShell ? 1 : 0)
 
     // Rupture: shard weight, the special amount for this bay's mode, the mode.
@@ -138,28 +139,38 @@ export function createBayUniforms () {
         }
       }
     }
+
+    // A lamp the mask rules out cannot light this draw's fragments (the shader
+    // adds nothing past a lamp's range), so it is left out; the rest keep their
+    // order, which keeps the sum the same.
+    let u = 0
     for (let j = 0; j < m; j++) {
-      const l            = br.lamps[pick[j]]
-      lampPos[j * 4]     = l.x
-      lampPos[j * 4 + 1] = l.y
-      lampPos[j * 4 + 2] = l.z
-      lampPos[j * 4 + 3] = l.range
-      lampCol[j * 4]     = l.r
-      lampCol[j * 4 + 1] = l.g
-      lampCol[j * 4 + 2] = l.b
-      lampCol[j * 4 + 3] = flicker(time, l.roll, decay[1])
+      const i = pick[j]
+      if (mask && mask[i] === 0)
+        continue
+
+      const l            = br.lamps[i]
+      lampPos[u * 4]     = l.x
+      lampPos[u * 4 + 1] = l.y
+      lampPos[u * 4 + 2] = l.z
+      lampPos[u * 4 + 3] = l.range
+      lampCol[u * 4]     = l.r
+      lampCol[u * 4 + 1] = l.g
+      lampCol[u * 4 + 2] = l.b
+      lampCol[u * 4 + 3] = flicker(time, l.roll, decay[1])
+      u++
     }
-    prog.uniform1i('uLampCount', m)
+    prog.uniform1i('uLampCount', u)
     prog.uniform4fv('uLampPos', lampPos)
     prog.uniform4fv('uLampCol', lampCol)
   }
 
-  const setSurface = (prog: GlProgram, d: Draw) => {
+  const setSurface = (prog: GlProgram, d: Draw, parallax: boolean) => {
     const s = d.surface
     prog.uniform4f('uSurf', s.layer, s.mode, s.rough, s.metal)
     prog.uniform3f('uTint', s.tint[0], s.tint[1], s.tint[2])
     prog.uniform3f('uGlow', s.glow[0], s.glow[1], s.glow[2])
-    prog.uniform1f('uPom', s.pom ? 1 : 0)
+    prog.uniform1f('uPom', parallax && s.pom ? 1 : 0)
     prog.uniform1f('uMapping', d.mapping)
   }
 

@@ -22,7 +22,7 @@ export interface Pump {
 /** Runs `work` when the browser is idle; setTimeout where there is no idle callback. */
 export type IdleScheduler = (work: () => void) => () => void
 
-export const idleScheduler: IdleScheduler = work => {
+const idleScheduler: IdleScheduler = work => {
   if (typeof window === 'undefined')
     return () => {}
 

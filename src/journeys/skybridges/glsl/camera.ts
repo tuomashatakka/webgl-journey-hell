@@ -166,26 +166,23 @@ export const cameraGlsl = /* glsl */`
     }
     #endif
 
-    // --- the picture ---
-    col = aces(col * gExposure * 0.8 * (1.0 + shove * 2.0));
-    col = pow(col, vec3(1.0 / 2.2));
-    #ifndef PLAIN_BLAST
-    if (gE > 0.0) {
-      // The eyes coming back: no colour at first, and the afterimage.
-      float blind = exp(-gE / 3.0);
-      col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(1.04, 1.0, 0.94), blind * 0.85);
-      float a0 = wrapPi(atan(gBlastDir.x, gBlastDir.z) - pathYaw - uPointer.x * 0.45);
-      vec2 burnAt = vec2(tan(clamp(a0, -1.2, 1.2)) * 1.25, 0.02);
-      vec2 db = uv - burnAt;
-      float burn = exp(-dot(db, db) / 0.003) * smoothstep(0.25, 1.0, gE) * exp(-gE / 9.0) * step(abs(a0), 0.9);
-      col *= 1.0 - burn * vec3(0.55, 0.75, 0.45);
-    }
-    #endif
-    col = mix(col, vec3(1.0), blastFlash(gE) * 0.97);
+    // --- the picture: linear light, which the film finishes (look.ts) ---
+    // The scene's own exposure, and the shove of the shockfront.
+    col *= gExposure * 0.8 * (1.0 + shove * 2.0);
+    #ifdef INDEX_FINISH
+    // The index's channel is drawn with no film: it is finished here, as it always was.
+    col = pow(max(aces(col), 0.0), vec3(1.0 / 2.2));
     // The crown dissolves into light across the seam (from the second lap: the first starts in the dawn).
     float seam = smoothstep(522.0, 540.0, z) + (1.0 - smoothstep(0.0, 9.0, z)) * step(LOOP_Z, gZ);
     col = mix(col, vec3(1.0, 0.98, 0.95), clamp(seam, 0.0, 1.0) * 0.55);
     col *= 1.0 - 0.25 * dot(uv, uv);
+    #else
+    // The ending (the white-out, the afterimage, the seam, the falloff) is the
+    // display effect skybridgesEnding (ending.ts): it reads the same clock and
+    // works on the picture after the tone curve and the gamma, as it always did.
+    // Where the device has no float targets the scene is 8-bit and encoded.
+    if (uEncode > 0.5) col = postEncode(col);
+    #endif
     gl_FragColor = vec4(col, 1.0);
   }
 `

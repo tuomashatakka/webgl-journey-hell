@@ -43,31 +43,53 @@ Every journey is drawn through one pipeline (`docs/pipeline.md`): a scene target
   every build's error and the GPU. `probe` is a list of named builds linked only
   on `?diag=1`, whose results the failure screen lists: a way to bisect a driver
   that refuses a shader silently.
-* **`scene(create, options)`** — a hand-built renderer, `create(gl) => SceneRenderer`, for
+* **`scene(create, options)`** — a hand-built renderer, `create(gl, debug) => SceneRenderer` (`debug` is the query's debug parameters, for `createMaterialArrays(gl, debug)`), for
   triangles or several passes: it gets a depth buffer unless it says
   `depth: false`, and `msaa: true` gives it the tier's multisampled target. Reach
   for `src/packages/math/mat4.ts`, `src/packages/geometry/curve.ts`,
   `src/packages/geometry/meshBuilder.ts` and `src/packages/gl/mesh.ts`. `loop-line` is the worked
   example of a rasterizer (the film does its bloom and grade), `stairwell/` of a
   multi-pass raymarcher. A renderer with lighter builds sets `builds` and
-  `mobileFrom` on its spec by hand (liminal's `LITE`): `create(gl, build)` gets the first that links.
+  `mobileFrom` on its spec by hand (liminal's `LITE`): `create(gl, debug, build)` gets the first that links.
 
 Whichever you pick, `draw(frame, target)` draws into `target` (`target.bind()`; never the default framebuffer), and the options say the rest: `hdr` (half-float scene colour, the default; `false` for a journey that finishes its own 8-bit image), `msaa`, `depth`, `effects` (full-screen ES 3.00 passes, before or after the film) and `look` (what the film does: exposure, tone, bloom, vignette, grade, grain; an object or a function of the frame). A new journey should be `hdr` with its finishing in the `look`, as `switchback` and `loop-line` are.
 
 The rest of the definition:
 
-* `createSimulation()` — a CPU simulation, stepped once per frame on the
-  speed-scaled delta; its `uniforms()` go straight to the renderer and its
-  `label()` drives the HUD. Use it whenever speed varies by section, because then
-  position is an *integral* and has no closed form.
-* `marks()` on the simulation — or `marksAt(time)` in the definition, for a
-  journey with no simulation (`sectionNameAt(time)` for its label). Which lap,
-  which section, how far through: the transport navigates by *structure*.
+* `timeline` — the route's structure, declared once (`𑁦/journey/timeline`): one
+  lap of named sections with their lengths, an `ending` (`laps` with an optional
+  hold, a `section` never left after N laps, or an `event` the simulation
+  reports with `ended()`; the counts come from `CONFIG.signal`), the `word`
+  (`'LAP'` or `'LOOP'`), `bareFirst` and `numbering` (`'SECTION'`, `'SECTOR'`,
+  `'ROMAN'`) for the label. The engine derives the marks (lap, section,
+  progress, `terminal`, `signalAge`), the section label, the signal and the
+  transport's chapters from it and from a position; a journey writes none of
+  those and keeps no section table of its own for them (`Track.locate` folds a
+  position into lap, section and progress where it needs one).
+* `createSimulation(ending)` — a CPU simulation, stepped once per frame on the
+  speed-scaled delta. Use it whenever speed varies by section, because then
+  position is an *integral* and has no closed form. It reports `position()`
+  (distance along the route since the start, laps unwrapped, in the timeline's
+  unit), `uniforms()` (filled in place, straight to the renderer), and
+  optionally `detail()` (a live readout such as the speed, never part of the
+  heading), `event()` (what the heading says in place of the section's name,
+  `'THE CABLE PARTS'`, or `{ title, number }` to change the number too) and
+  `ended()` for an `event` ending. A journey with no simulation, whose route is
+  a pure function of time, sets `clock` (position per second) instead.
+* `uniforms.ts` — the uniforms the simulation emits, as `uniformBlock({ uCam:
+  vec4(), uSecA: vec4(3), uSeam: audio(float()) })` (`𑁦/glsl/uniforms`).
+  `BLOCK.glsl` is interpolated into the shader's declarations, `BLOCK.create()`
+  gives the zeroed values the simulation allocates once and fills in place
+  (`Uniforms<typeof BLOCK>` is its type), so the shader and the simulation cannot
+  drift. The schema's key order is the emit order. A key only the soundtrack
+  reads is tagged `audio` and left out of the declarations.
 * `createAudio()` — a soundtrack: extend `JourneyAudio` (`src/packages/audio`), build the
   graph in `build()`, and modulate it from the frame's uniforms in `update()`.
+  The gate (`src/journeys/audio.test.mjs`) records its graph under a fixed script; a new
+  soundtrack needs its log once: `AUDIO_GATE_UPDATE=1 bun test src/journeys/audio.test.mjs`.
 * Shared GLSL comes from `src/packages/glsl` (`${HASH21}`, `${valueNoise2('hash21')}`,
-  `${SD_BOX}`, `${ACES}`…); shared scalar maths from `src/packages/math`; HUD labels from
-  `lapLabel`.
+  `${SD_BOX}`, `${ACES}`…); shared scalar maths from `src/packages/math`. The HUD label and the
+  heading are built from the timeline (`𑁦/journey/label`, `SectionLabel`).
 
 Then register it:
 

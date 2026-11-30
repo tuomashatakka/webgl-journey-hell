@@ -4,6 +4,7 @@ import { SATURATE } from '𑁦/glsl/color'
 import { HASH11, HASH12 } from '𑁦/glsl/hash'
 import { ROT, SD_BOX } from '𑁦/glsl/sdf'
 import { LOD } from '𑁦/glsl/lod'
+import { STAIRWELL_UNIFORMS } from '../uniforms'
 
 
 export const foundationGlsl = `#version 300 es
@@ -18,17 +19,7 @@ uniform float iTime;
 uniform vec2 uPointer;
 uniform float uHeavy;
 ${LOD}
-uniform float uPlayerZ;
-uniform float uSection;
-uniform float uSectionProgress;
-uniform float uLoop;
-uniform float uRupture;
-uniform float uDecay;
-uniform float uPurgatory;
-uniform float uFinale;
-uniform float uPrevSection;
-uniform float uNextSection;
-uniform float uFarSection;
+${STAIRWELL_UNIFORMS.glsl}
 
 uniform sampler2D uSkyA;      // this act's sky
 uniform sampler2D uSkyB;      // the next act's sky
@@ -90,11 +81,6 @@ float sdCylinderY (vec3 p, float h, float r) {
   vec2 q = vec2(length(p.xz) - r, abs(p.y) - h);
   return min(max(q.x, q.y), 0.0) + length(max(q, 0.0));
 }
-float sdCylinderZ (vec3 p, float h, float r) {
-  vec2 q = vec2(length(p.xy) - r, abs(p.z) - h);
-  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0));
-}
-float sdTorusY (vec3 p, vec2 t) { return length(vec2(length(p.xz) - t.x, p.y)) - t.y; }
 float sdTorusX (vec3 p, vec2 t) { return length(vec2(length(p.yz) - t.x, p.x)) - t.y; }
 float brace (vec3 q, float lean, vec3 b) { q.xy *= rot(lean); return sdBox(q, b); }
 float benchedGround (float x, float stepW, float stepH, float slope) {

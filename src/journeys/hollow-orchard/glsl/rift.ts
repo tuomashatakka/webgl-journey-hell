@@ -15,7 +15,6 @@
 // uRift: breach · warp amplitude · shaft strength · heartbeat
 
 export const riftGlsl = `  // --- the breach ------------------------------------------------------------
-  uniform vec4 uRift;
 
   // The light rises out of the ground, leaning forward and to one side so its
   // shafts read as shafts rather than as a wall straight up.

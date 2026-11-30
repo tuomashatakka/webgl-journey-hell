@@ -15,10 +15,11 @@ import { CONFIG } from '𑁦/config/config'
 import type { JourneyDefinition, JourneyMeta } from '𑁦/journey/definition'
 import { tuneIn } from '𑁦/journey/tuneIn'
 import type { TunedIn } from '𑁦/journey/tuneIn'
+import { useSearchParams } from 'next/navigation'
 import { clamp01 } from '𑁦/math/scalar'
-import { readDebugParams } from '𑁦/web/debugParams'
 import { journeyMeta } from '✦/journeys/catalog'
 import { loadJourney } from '✦/journeys/load'
+import { useDebugParams } from '✦/hooks/use-debug-params'
 
 
 const { programmes, offerAfter, seamMs } = CONFIG.broadcast
@@ -79,8 +80,8 @@ async function prepare (index: number, frozen: boolean): Promise<Programme | nul
 }
 
 /** `?p=3` starts the night at the third programme. */
-function firstProgramme (): number {
-  const p = Number(new URLSearchParams(location.search).get('p'))
+function firstProgramme (params: URLSearchParams): number {
+  const p = Number(params.get('p'))
   return Number.isInteger(p) && p >= 1 && p <= programmes.length ? p - 1 : 0
 }
 
@@ -94,16 +95,22 @@ export function useBroadcast (): Broadcast {
   const nextRef    = useRef<Promise<Programme | null> | null>(null)
   const seamFrom   = useRef<number | null>(null)
 
+  // The night is tuned in once per page (its start and whether it is frozen);
+  // a change to either, from the URL, starts it again.
+  const dbg    = useDebugParams()
+  const first  = firstProgramme(useSearchParams())
+  const frozen = dbg.t !== null
+
   useEffect(() => {
     let live = true
-    prepare(firstProgramme(), readDebugParams().t !== null).then(p => {
+    prepare(first, frozen).then(p => {
       if (live)
         setProgramme(p)
     })
     return () => {
       live = false
     }
-  }, [])
+  }, [ first, frozen ])
 
   const channel   = programme?.index ?? 0
   const following = wrap(channel + 1)

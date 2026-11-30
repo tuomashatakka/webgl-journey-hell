@@ -5,9 +5,10 @@
 // every sleeper and window and server — and never rebuilt. A frame is a
 // handful of uniforms and the draws for whatever is within the fog:
 //
-//   sky (one quad) → the bays in reach, one draw per material and per prop
-//   family → the headwalls, their portals cut per pixel → the flood → the cab
-//   → MSAA resolve → five-level bloom → composite into the pipeline's scene target.
+//   the bays in reach, nearest first, one draw per material and per prop
+//   family → the headwalls, their portals cut per pixel → the sky (one quad at
+//   the far plane, behind the depth test) → the flood → the cab → MSAA resolve
+//   → five-level bloom → composite into the pipeline's scene target.
 //
 // ---------------------------------------------------------------------------
 // Resolving the owning bay — the repo's most repeated bug
@@ -42,6 +43,7 @@ import type { Mat4 } from '𑁦/math/mat4'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import { createMaterialArrays, createSkyTexture } from '𑁦/delta/gl'
 import type { SkyTexture } from '𑁦/delta/gl'
+import type { DebugParams } from '𑁦/web/debugParams'
 import { skyAsset, sunDirection } from '𑁦/delta/manifest'
 import { BAYS, CHORD_BAY, Theme, getCircuits, spanIndexAt } from './stations'
 import type { Circuits } from './stations'
@@ -60,6 +62,13 @@ import type { FrameType } from './scene/uniforms'
 const CULL_DIST = 420
 
 const FOV = 70 * Math.PI / 180
+
+// The fallbacks the frame reads when the simulation sends nothing: shared, never
+// written, so a frame without a simulation allocates nothing either.
+const NO_POS: number[]  = [ 0, 2, 0 ]
+const NO_FWD: number[]  = [ 0, 0, 1 ]
+const NO_UP: number[]   = [ 0, 1, 0 ]
+const NO_VEC4: number[] = [ 0, 0, 0, 0 ]
 
 interface Programs {
   surfProg:  GlProgram;
@@ -81,14 +90,14 @@ function createPrograms (gl: WebGL2RenderingContext): Programs | null {
   })
 }
 
-export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer | null {
+export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugParams): SceneRenderer | null {
   const programs = createPrograms(gl)
   if (!programs)
     return null
 
   const { surfProg, wallProg, waterProg, skyProg } = programs
 
-  const materials = createMaterialArrays(gl)
+  const materials = createMaterialArrays(gl, debug)
   const skyIds    = [ ...new Set([ ...BAYS, CHORD_BAY ].map(b => b.sky).filter(Boolean) as string[]) ]
   const skies     = new Map<string, SkyTexture>(skyIds.map(id => [ id, createSkyTexture(gl, id) ]))
 
@@ -122,6 +131,36 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
   const target: [ number, number, number ] = [ 0, 0, 1 ]
   const upv: [ number, number, number ]    = [ 0, 1, 0 ]
 
+  // Which bays are in reach this frame, their order, and their distances: one
+  // array each, written every frame, with the walls' and the flood's bays
+  // resolved to their slot once.
+  const seen      = new Uint8Array(bays.length)
+  const order     = new Int32Array(bays.length)
+  const keyDist   = new Float64Array(bays.length)
+  const wallSlot  = walls.map(w => bays.indexOf(w.bay))
+  const annexSlot = bays.indexOf(annex)
+
+  // The frame's own state, written every frame and never reallocated: the
+  // sun, the head, the look, the cab's pose and the frame object all live here.
+  const look: [ number, number, number ] = [ 0, 0, 0 ]
+  const sun                              = [ 0, 0, 0, 0 ]
+  const headPos                          = [ 0, 0, 0 ]
+  const frame: FrameType                 = {
+    camPos:    NO_POS,
+    time:      0,
+    heavy:     0,
+    decay:     NO_VEC4,
+    ride:      NO_VEC4,
+    headPos,
+    headDir:   NO_FWD,
+    skyMix:    0,
+    expA:      0,
+    expB:      0,
+    sun,
+    scatCount: 0,
+    scatter:   0,
+  }
+
   const { setBay, setSurface } = createBayUniforms()
   const shared                 = { viewProj, camMed, scatPos, scatCol, encode: 0 }
   const bind                   = (prog: GlProgram, frame: FrameType) => {
@@ -138,18 +177,18 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       return done / (skies.size + 1)
     },
 
-    draw ({ time, pointer, custom, heavy }: FrameUniforms, out: SceneTarget) {
+    draw ({ time, pointer, custom, heavy, quality }: FrameUniforms, out: SceneTarget) {
       const w = out.width
       const h = out.height
 
-      const camPos   = (custom?.uCamPos as number[]) ?? [ 0, 2, 0 ]
-      const camFwd   = (custom?.uCamFwd as number[]) ?? [ 0, 0, 1 ]
-      const camUp    = (custom?.uCamUp as number[]) ?? [ 0, 1, 0 ]
+      const camPos   = (custom?.uCamPos as number[]) ?? NO_POS
+      const camFwd   = (custom?.uCamFwd as number[]) ?? NO_FWD
+      const camUp    = (custom?.uCamUp as number[]) ?? NO_UP
       const trainFwd = (custom?.uTrainFwd as number[]) ?? camFwd
       const trainUp  = (custom?.uTrainUp as number[]) ?? camUp
-      const ride     = (custom?.uRide as number[]) ?? [ 0, 0, 0, 0 ]
-      const decay    = (custom?.uDecay as number[]) ?? [ 0, 0, 0, 0 ]
-      const loop     = (custom?.uLoop as number[]) ?? [ 0, 0, 0, 0 ]
+      const ride     = (custom?.uRide as number[]) ?? NO_VEC4
+      const decay    = (custom?.uDecay as number[]) ?? NO_VEC4
+      const loop     = (custom?.uLoop as number[]) ?? NO_VEC4
       const hv       = heavy
 
       const onAlt = ride[3] > 0.5
@@ -171,7 +210,9 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       fy /= fl
       fz /= fl
 
-      const look = [ fx, fy, fz ]
+      look[0] = fx
+      look[1] = fy
+      look[2] = fz
 
       eye[0]    = camPos[0]
       eye[1]    = camPos[1]
@@ -205,32 +246,36 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       const skyA    = skies.get(skyHere)!
       const skyTexB = skies.get(skyB)!
       const assetA  = skyAsset(skyHere)
-      const sun     = assetA.sun && skyHere === 'DAY'
-        ? [ ...sunDirection(assetA, SKY_YAW), 2.6 * (1 - decay[2] * 0.5) ]
-        : [ 0, 1, 0, 0 ]
+      if (assetA.sun && skyHere === 'DAY') {
+        const dir = sunDirection(assetA, SKY_YAW)
+        sun[0]    = dir[0]
+        sun[1]    = dir[1]
+        sun[2]    = dir[2]
+        sun[3]    = 2.6 * (1 - decay[2] * 0.5)
+      }
+      else {
+        sun[0] = 0
+        sun[1] = 1
+        sun[2] = 0
+        sun[3] = 0
+      }
 
       const sc = gatherScatter(bays, eye, time, decay, scatPos, scatCol)
 
-      const headPos = [
-        eye[0] + trainFwd[0] * 1.4 - trainUp[0] * 1.3,
-        eye[1] + trainFwd[1] * 1.4 - trainUp[1] * 1.3,
-        eye[2] + trainFwd[2] * 1.4 - trainUp[2] * 1.3,
-      ]
-      const frame = {
-        camPos,
-        time,
-        heavy:     hv,
-        decay,
-        ride,
-        headPos,
-        headDir:   trainFwd,
-        skyMix,
-        expA:      assetA.exposure,
-        expB:      skyAsset(skyB).exposure,
-        sun,
-        scatCount: sc,
-        scatter:   camMed[3] * 0.16,
-      }
+      headPos[0]      = eye[0] + trainFwd[0] * 1.4 - trainUp[0] * 1.3
+      headPos[1]      = eye[1] + trainFwd[1] * 1.4 - trainUp[1] * 1.3
+      headPos[2]      = eye[2] + trainFwd[2] * 1.4 - trainUp[2] * 1.3
+      frame.camPos    = camPos
+      frame.time      = time
+      frame.heavy     = hv
+      frame.decay     = decay
+      frame.ride      = ride
+      frame.headDir   = trainFwd
+      frame.skyMix    = skyMix
+      frame.expA      = assetA.exposure
+      frame.expB      = skyAsset(skyB).exposure
+      frame.scatCount = sc
+      frame.scatter   = camMed[3] * 0.16
 
       // --- geometry ---
       out.bind()
@@ -242,36 +287,33 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       skyA.bind(gl, 3)
       skyTexB.bind(gl, 4)
 
-      // The sky first, behind everything, without touching depth.
-      gl.disable(gl.DEPTH_TEST)
-      gl.depthMask(false)
-      gl.disable(gl.CULL_FACE)
-      bind(skyProg!, frame)
-      skyProg!.uniformMatrix4fv('uInvViewProj', invVP)
-      skyProg!.uniform1f('uSkyFog', 140)
-      drawQuad()
-      gl.depthMask(true)
       gl.enable(gl.DEPTH_TEST)
       gl.depthFunc(gl.LEQUAL)
       gl.enable(gl.CULL_FACE)
       gl.cullFace(gl.BACK)
-
       bind(surfProg!, frame)
 
-      const visible = new Set<BayRender>()
-      for (const br of bays) {
-        const dx   = br.cx - eye[0],
-          dy       = br.cy - eye[1],
-          dz       = br.cz - eye[2]
-        const dist = Math.hypot(dx, dy, dz)
-        if (dist - br.radius > CULL_DIST)
-          continue
-        if (dist > br.radius && (dx * fx + dy * fy + dz * fz) / dist < -0.5)
-          continue
-        visible.add(br)
+      // The bays in reach, nearest first: the depth test then rejects what lies
+      // behind what is already drawn, and the arrays are the scratch the frame
+      // reuses (no allocation per frame).
+      for (let i = 0; i < bays.length; i++) {
+        const br      = bays[i]
+        const dx      = br.cx - eye[0],
+          dy          = br.cy - eye[1],
+          dz          = br.cz - eye[2]
+        const dist    = Math.hypot(dx, dy, dz)
+        const inReach = !(dist - br.radius > CULL_DIST) &&
+          !(dist > br.radius && (dx * fx + dy * fy + dz * fz) / dist < -0.5)
+        seen[i]    = inReach ? 1 : 0
+        order[i]   = i
+        keyDist[i] = inReach ? dist : Infinity
+      }
+      order.sort((a, b) => keyDist[a] < keyDist[b] ? -1 : keyDist[a] > keyDist[b] ? 1 : 0)
+      for (let k = 0; k < bays.length && seen[order[k]]; k++) {
+        const br = bays[order[k]]
         for (const d of br.draws) {
-          setBay(surfProg!, br, camPos, look, decay, time, d.shell)
-          setSurface(surfProg!, d)
+          setBay(surfProg!, br, camPos, look, decay, time, d.shell, d.lampMask ?? null)
+          setSurface(surfProg!, d, quality.parallax)
           d.mesh.drawInstanced(gl, d.count)
         }
       }
@@ -280,11 +322,12 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       // through alpha-to-coverage.
       bind(wallProg!, frame)
       gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
-      for (const wr of walls) {
-        if (!visible.has(wr.bay))
+      for (let w = 0; w < walls.length; w++) {
+        const wr = walls[w]
+        if (!seen[wallSlot[w]])
           continue
-        setBay(wallProg!, wr.bay, camPos, look, decay, time, false)
-        setSurface(wallProg!, { mesh: wr.mesh, surface: SURF[wr.wall.surface], count: 1, mapping: 0, shell: false })
+        setBay(wallProg!, wr.bay, camPos, look, decay, time, false, null)
+        setSurface(wallProg!, { mesh: wr.mesh, surface: SURF[wr.wall.surface], count: 1, mapping: 0, shell: false }, quality.parallax)
         wallProg!.uniform1f('uPom', 0)
         gl.uniform2fv(wallProg!.loc('uHoleA'), wr.holeA)
         gl.uniform2fv(wallProg!.loc('uHoleB'), wr.holeB)
@@ -293,13 +336,25 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       }
       gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
 
+      // The sky last, at the far plane: the depth test leaves it only where no
+      // opaque geometry was drawn, and it writes no depth of its own.
+      gl.depthMask(false)
+      gl.disable(gl.CULL_FACE)
+      bind(skyProg!, frame)
+      skyProg!.uniformMatrix4fv('uInvViewProj', invVP)
+      skyProg!.uniform1f('uSkyFog', 140)
+      drawQuad()
+      gl.depthMask(true)
+      gl.enable(gl.CULL_FACE)
+      gl.cullFace(gl.BACK)
+
       // The flood.
-      if (visible.has(annex)) {
+      if (seen[annexSlot]) {
         bind(waterProg!, frame)
         // The water's vertices carry their own arc length in uv.x, like a
         // shell's: fogged by where each part of the flood is, not by s = 0.
-        setBay(waterProg!, annex, camPos, look, decay, time, true)
-        setSurface(waterProg!, { mesh: waterMesh, surface: SURF.black, count: 1, mapping: 0, shell: false })
+        setBay(waterProg!, annex, camPos, look, decay, time, true, null)
+        setSurface(waterProg!, { mesh: waterMesh, surface: SURF.black, count: 1, mapping: 0, shell: false }, quality.parallax)
         waterProg!.uniform1f('uLift', flood - waterBase)
         waterProg!.uniform4f('uWater', 0.82, 0.6, 0, 0)
         gl.enable(gl.BLEND)
@@ -314,12 +369,17 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
 
       // The cab, last and on top, lit by whatever the car is passing.
       {
-        cabInstance.set([
-          eye[0], eye[1], eye[2], 1,
-          trainFwd[0], trainFwd[1], trainFwd[2], 1,
-          trainUp[0], trainUp[1], trainUp[2], 1,
-          s, 0, 0.99, 0,
-        ])
+        const pose = cabInstance
+        pose.set(eye, 0)
+        pose[3]  = 1
+        pose.set(trainFwd, 4)
+        pose[7]  = 1
+        pose.set(trainUp, 8)
+        pose[11] = 1
+        pose[12] = s
+        pose[13] = 0
+        pose[14] = 0.99
+        pose[15] = 0
 
         const here = bays.find(b => b.spans === spans && b.index === spanIndexAt(spans, s, L)) ??
           bays.find(b => b.bay.id === spans[spanIndexAt(spans, s, L)].bay.id) ?? bays[0]
@@ -327,9 +387,9 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
         surfProg!.use()
         for (const d of cabDraws) {
           d.mesh.setInstances(gl, cabInstance)
-          setBay(surfProg!, here, camPos, look, decay, time, false)
+          setBay(surfProg!, here, camPos, look, decay, time, false, null)
           surfProg!.uniform4f('uRupture', 0, 0, -1, 0)
-          setSurface(surfProg!, d)
+          setSurface(surfProg!, d, quality.parallax)
           d.mesh.drawInstanced(gl, 1)
         }
       }

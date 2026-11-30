@@ -8,8 +8,10 @@
 // every journey without loading one, and carried by the definition so it is
 // written in exactly one place.
 
-import type { JourneyAudioEngine, JourneyMarks, JourneySimulation } from './types'
+import type { JourneyAudioEngine, JourneySimulation } from './types'
+import type { EndingClock } from './ending'
 import type { RenderSpec } from './render'
+import type { TimelineSpec } from './timeline'
 
 /** What is known about a journey without loading it. */
 export interface JourneyMeta {
@@ -43,11 +45,12 @@ export interface JourneyDefinition {
   render: RenderSpec;
 
   /**
-   * Per-mount CPU simulation. Instantiated on mount (never shared between
+   * Per-mount CPU simulation, given the run's ending clock for a soundtrack
+   * that reads the signal's age. Instantiated on mount (never shared between
    * mounts, so remounting restarts the physics), stepped once per frame before
    * the draw, and disposed with the GL resources.
    */
-  createSimulation?: () => JourneySimulation;
+  createSimulation?: (ending: EndingClock) => JourneySimulation;
 
   /**
    * Per-mount audio engine. Built lazily on the first unmute (an AudioContext
@@ -57,13 +60,17 @@ export interface JourneyDefinition {
   createAudio?: () => JourneyAudioEngine;
 
   /**
-   * Structural position for a journey whose motion is authored in GLSL and has
-   * no simulation at all, as a pure function of time.
+   * The route's structure: its lap of sections, its ending, how it is named
+   * (./timeline). The engine derives the marks, the label and the signal from
+   * it and the simulation's position, the same way on every path.
    */
-  marksAt?: (time: number) => JourneyMarks;
+  timeline: TimelineSpec;
 
-  /** Section title for a journey with no simulation, from time. */
-  sectionNameAt?: (time: number) => string;
+  /**
+   * For a journey with no simulation, whose route is a pure function of time:
+   * position per second of journey time, in the timeline's own unit.
+   */
+  clock?: number;
 
   /**
    * The continuity each simulation channel is held to, by uniform name
