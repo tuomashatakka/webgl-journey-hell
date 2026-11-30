@@ -30,6 +30,7 @@ src/packages/*    generic engine code, one folder per concern, imported as 𑁦/
 | `𑁦/audio` | `engine` (`JourneyAudio` base), `nodes`, `room` (the shared reverb) |
 | `𑁦/journey` | `definition`, `render` (the contract and its helpers), `pipeline` (the one frame), `builds`, `types`, `frame`, `seek`, `transport`, `label`, `signalLoss`, `signalOverlay`, `engine` |
 | `𑁦/quality` | `device`, `tiers`, `governor`, `settings` |
+| `𑁦/devtools` | the live graph overlay (`?graph=`): `timeline` (the precomputed walk), `pump` (idle slices), `trace` (live rings), `painter` (the canvas), `bands` and `envelope` (shared with `wjh sweep`), `filter` (the `?graph=` value), and the window maths in `painter` |
 | `𑁦/web` | `assetUrl`, `debugParams`, `frameLoopManager`, `panControl`, `glitchTitle`, `canvasText`, `keyboard` |
 | `𑁦/delta` | the CC0 asset library: manifest, loaders, GLSL, the asset-browser renderer, `build.mjs` |
 
