@@ -239,6 +239,11 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
   to be drawn first with the depth test off; the frame is byte-identical, and the
   depth test can now reject the sky's covered fragments early. Back-face culling
   is on for the bays (re-enable it after any pass that turned it off).
+* The frame allocates no arrays or Sets in the draw path: the look, the sun, the
+  head, the cab's pose and the frame object are written in place (`scene.ts`,
+  `scene/uniforms.ts` hoists the per-bay media array, `scene/lighting.ts` the
+  scatter scratch). The remaining per-frame allocation is `sunDirection`'s
+  one small array on a sunny sky, and `skyCrossfade`'s result object.
 * The flood is a level plane, not a track-following one: the annex is the bottom
   of a dip, so the water lies only where the floor is below it.
 * A slim cab — a dashboard band and two pillars at the frame's edges — rides

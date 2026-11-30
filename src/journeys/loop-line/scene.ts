@@ -62,6 +62,13 @@ const CULL_DIST = 420
 
 const FOV = 70 * Math.PI / 180
 
+// The fallbacks the frame reads when the simulation sends nothing: shared, never
+// written, so a frame without a simulation allocates nothing either.
+const NO_POS: number[]  = [ 0, 2, 0 ]
+const NO_FWD: number[]  = [ 0, 0, 1 ]
+const NO_UP: number[]   = [ 0, 1, 0 ]
+const NO_VEC4: number[] = [ 0, 0, 0, 0 ]
+
 interface Programs {
   surfProg:  GlProgram;
   wallProg:  GlProgram;
@@ -132,6 +139,27 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
   const wallSlot  = walls.map(w => bays.indexOf(w.bay))
   const annexSlot = bays.indexOf(annex)
 
+  // The frame's own state, written every frame and never reallocated: the
+  // sun, the head, the look, the cab's pose and the frame object all live here.
+  const look: [ number, number, number ] = [ 0, 0, 0 ]
+  const sun                              = [ 0, 0, 0, 0 ]
+  const headPos                          = [ 0, 0, 0 ]
+  const frame: FrameType                 = {
+    camPos:    NO_POS,
+    time:      0,
+    heavy:     0,
+    decay:     NO_VEC4,
+    ride:      NO_VEC4,
+    headPos,
+    headDir:   NO_FWD,
+    skyMix:    0,
+    expA:      0,
+    expB:      0,
+    sun,
+    scatCount: 0,
+    scatter:   0,
+  }
+
   const { setBay, setSurface } = createBayUniforms()
   const shared                 = { viewProj, camMed, scatPos, scatCol, encode: 0 }
   const bind                   = (prog: GlProgram, frame: FrameType) => {
@@ -152,14 +180,14 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       const w = out.width
       const h = out.height
 
-      const camPos   = (custom?.uCamPos as number[]) ?? [ 0, 2, 0 ]
-      const camFwd   = (custom?.uCamFwd as number[]) ?? [ 0, 0, 1 ]
-      const camUp    = (custom?.uCamUp as number[]) ?? [ 0, 1, 0 ]
+      const camPos   = (custom?.uCamPos as number[]) ?? NO_POS
+      const camFwd   = (custom?.uCamFwd as number[]) ?? NO_FWD
+      const camUp    = (custom?.uCamUp as number[]) ?? NO_UP
       const trainFwd = (custom?.uTrainFwd as number[]) ?? camFwd
       const trainUp  = (custom?.uTrainUp as number[]) ?? camUp
-      const ride     = (custom?.uRide as number[]) ?? [ 0, 0, 0, 0 ]
-      const decay    = (custom?.uDecay as number[]) ?? [ 0, 0, 0, 0 ]
-      const loop     = (custom?.uLoop as number[]) ?? [ 0, 0, 0, 0 ]
+      const ride     = (custom?.uRide as number[]) ?? NO_VEC4
+      const decay    = (custom?.uDecay as number[]) ?? NO_VEC4
+      const loop     = (custom?.uLoop as number[]) ?? NO_VEC4
       const hv       = heavy
 
       const onAlt = ride[3] > 0.5
@@ -181,7 +209,9 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       fy /= fl
       fz /= fl
 
-      const look = [ fx, fy, fz ]
+      look[0] = fx
+      look[1] = fy
+      look[2] = fz
 
       eye[0]    = camPos[0]
       eye[1]    = camPos[1]
@@ -215,32 +245,36 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       const skyA    = skies.get(skyHere)!
       const skyTexB = skies.get(skyB)!
       const assetA  = skyAsset(skyHere)
-      const sun     = assetA.sun && skyHere === 'DAY'
-        ? [ ...sunDirection(assetA, SKY_YAW), 2.6 * (1 - decay[2] * 0.5) ]
-        : [ 0, 1, 0, 0 ]
+      if (assetA.sun && skyHere === 'DAY') {
+        const dir = sunDirection(assetA, SKY_YAW)
+        sun[0]    = dir[0]
+        sun[1]    = dir[1]
+        sun[2]    = dir[2]
+        sun[3]    = 2.6 * (1 - decay[2] * 0.5)
+      }
+      else {
+        sun[0] = 0
+        sun[1] = 1
+        sun[2] = 0
+        sun[3] = 0
+      }
 
       const sc = gatherScatter(bays, eye, time, decay, scatPos, scatCol)
 
-      const headPos = [
-        eye[0] + trainFwd[0] * 1.4 - trainUp[0] * 1.3,
-        eye[1] + trainFwd[1] * 1.4 - trainUp[1] * 1.3,
-        eye[2] + trainFwd[2] * 1.4 - trainUp[2] * 1.3,
-      ]
-      const frame = {
-        camPos,
-        time,
-        heavy:     hv,
-        decay,
-        ride,
-        headPos,
-        headDir:   trainFwd,
-        skyMix,
-        expA:      assetA.exposure,
-        expB:      skyAsset(skyB).exposure,
-        sun,
-        scatCount: sc,
-        scatter:   camMed[3] * 0.16,
-      }
+      headPos[0]      = eye[0] + trainFwd[0] * 1.4 - trainUp[0] * 1.3
+      headPos[1]      = eye[1] + trainFwd[1] * 1.4 - trainUp[1] * 1.3
+      headPos[2]      = eye[2] + trainFwd[2] * 1.4 - trainUp[2] * 1.3
+      frame.camPos    = camPos
+      frame.time      = time
+      frame.heavy     = hv
+      frame.decay     = decay
+      frame.ride      = ride
+      frame.headDir   = trainFwd
+      frame.skyMix    = skyMix
+      frame.expA      = assetA.exposure
+      frame.expB      = skyAsset(skyB).exposure
+      frame.scatCount = sc
+      frame.scatter   = camMed[3] * 0.16
 
       // --- geometry ---
       out.bind()
@@ -334,12 +368,17 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
 
       // The cab, last and on top, lit by whatever the car is passing.
       {
-        cabInstance.set([
-          eye[0], eye[1], eye[2], 1,
-          trainFwd[0], trainFwd[1], trainFwd[2], 1,
-          trainUp[0], trainUp[1], trainUp[2], 1,
-          s, 0, 0.99, 0,
-        ])
+        const pose = cabInstance
+        pose.set(eye, 0)
+        pose[3]  = 1
+        pose.set(trainFwd, 4)
+        pose[7]  = 1
+        pose.set(trainUp, 8)
+        pose[11] = 1
+        pose[12] = s
+        pose[13] = 0
+        pose[14] = 0.99
+        pose[15] = 0
 
         const here = bays.find(b => b.spans === spans && b.index === spanIndexAt(spans, s, L)) ??
           bays.find(b => b.bay.id === spans[spanIndexAt(spans, s, L)].bay.id) ?? bays[0]

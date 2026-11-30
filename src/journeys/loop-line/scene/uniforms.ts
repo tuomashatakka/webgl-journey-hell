@@ -100,11 +100,12 @@ export function createBayUniforms () {
   const medA    = new Float32Array(8)
   const medB    = new Float32Array(8)
   const medC    = new Float32Array(8)
+  const media   = [ medA, medB, medC ]
 
   /** Per-bay uniforms: its medium and its neighbours', its lamps, its rupture. */
   const setBay = (prog: GlProgram, br: BayRender, camPos: number[], camFwd: number[],
     decay: number[], time: number, isShell: boolean, mask: Uint8Array | null) => {
-    setMedia(prog, br, decay, [ medA, medB, medC ])
+    setMedia(prog, br, decay, media)
     prog.uniform4f('uBay', br.span.s0, br.span.s1, BLEND, isShell ? 1 : 0)
 
     // Rupture: shard weight, the special amount for this bay's mode, the mode.
