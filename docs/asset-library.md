@@ -27,6 +27,16 @@ for WebGL2.
   approximately in the shader, and irradiance comes from the mip chain. Each
   sky records where its sun is in the photograph, so a journey's light comes
   from where the picture says it does.
+* **Strips are decoded off the main thread.** Each page is fetched and decoded
+  by `createImageBitmap` with colour conversion and premultiplication off, so its
+  texels are the JPEG's own bytes; each layer is then cropped out by source rect
+  and uploaded with `texSubImage3D`. A browser that cannot give the crop the size
+  asked for (a tier-0 layer is half the strip's edge) goes through a 2D canvas and
+  `getImageData` instead, as before. On the bare harness (SwiftShader, loop-line
+  at `?t=20&tier=2`) the main thread spent about 410 ms in `getImageData`,
+  `drawImage` and `texImage3D` before, and about 190 ms in `texSubImage3D` now;
+  long-task time over the load went from 1.8 s to 1.3 s. The probe rows of the
+  five journeys that sample the library are unchanged.
 * **The files are static imports** (`src/packages/delta/urls.ts`, generated), so the bundler
   owns them: Next emits them hashed under `_next/static/media` with the basePath
   applied; bun's file loader does the same for the bare harness.
