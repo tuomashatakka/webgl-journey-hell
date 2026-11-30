@@ -1,6 +1,6 @@
 // smootherstep, not smoothstep, wherever an act hands over: zeroing the second
 // derivative as well is what removed the kick as a blend opened and closed.
-import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, LegacyMarks } from '𑁦/journey/types'
 import { lapLabel } from '𑁦/journey/label'
 import { clamp01, smoothstep } from '𑁦/math/scalar'
 
@@ -318,7 +318,7 @@ export function createStairwellSimulation (): JourneySimulation {
     },
 
     /** Each traversal is a lap; each purgatory circuit is another one. */
-    marks (): JourneyMarks {
+    marks (): LegacyMarks {
       const state = getStairwellState(z)
       return {
         loop:         state.inPurgatory ? LOOP_COUNT + state.purgatoryLap : state.loop,

@@ -37,7 +37,7 @@
 // a bend instead of the world sliding sideways.
 
 import { CONFIG } from '𑁦/config/config'
-import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, LegacyMarks } from '𑁦/journey/types'
 import { lapLabel } from '𑁦/journey/label'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 import type { Frame } from '𑁦/geometry/curve'
@@ -254,7 +254,7 @@ class LoopLineRide implements JourneySimulation {
     return `${Math.round(this.speed * 3.6)} KM/H`
   }
 
-  marks (): JourneyMarks {
+  marks (): LegacyMarks {
     const i = this.spanIndex()
     return {
       loop:         this.lap,

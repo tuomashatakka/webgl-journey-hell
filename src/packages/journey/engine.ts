@@ -255,12 +255,11 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   let pipeline: Pipeline | null        = null
   let overlay: SignalOverlay | null    = null
   let { run, time: iTime }             = begin()
-  let disposed                         = false
+  const life                           = { announced: '', disposed: false, seeked: null as number | null }
   let paused                           = false
 
   // The title card is tearing away (or there is none): the clock may run.
   let started                       = false
-  let seeked: number | null         = null
   let debugUniforms: CustomUniforms = {}
   let label                         = ''
   let size                          = { w: 0, h: 0 }
@@ -269,7 +268,6 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
   const load = { shown: LOADING_BOOT, done: false, warm: 0, since: 0 }
   let section: SectionAnnouncement = { label: null, key: 0 }
-  let announced                    = ''
 
   const fps = { frames: 0, since: 0, value: 0 }
 
@@ -358,9 +356,9 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   // --- per-frame helpers -----------------------------------------------------
   const announce = (label: SectionLabel) => {
     const text = labelText(label)
-    if (text === announced)
+    if (text === life.announced)
       return
-    announced = text
+    life.announced = text
     section   = { label: { ...label, detail: undefined }, key: section.key + 1 }
     host.onSection(section)
   }
@@ -489,10 +487,10 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
   const attach = (target: HTMLCanvasElement): () => void => {
     canvas = target
-    if (disposed) {
+    if (life.disposed) {
       ({ run, time: iTime } = begin())
-      disposed              = false
-      seeked                = null
+      life.disposed = false
+      life.seeked   = null
     }
 
     let teardown: (() => void) | null = null
@@ -532,7 +530,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       target.removeEventListener('webglcontextrestored', onRestored)
       teardown?.()
       run.dispose()
-      disposed = true
+      life.disposed = true
       canvas   = null
     }
   }
@@ -540,10 +538,10 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   // --- the frame ---------------------------------------------------------------
   /** `?t=`: seek once, then redraw that instant. A pure function of the URL. */
   const frozenFrame = (r: Pipeline, d: DebugParams, s: GraphicsSettings, t: number) => {
-    if (seeked !== t) {
+    if (life.seeked !== t) {
       seekSimulation(run, t, d.dt)
       iTime  = t
-      seeked = t
+      life.seeked = t
     }
     if (d.pointer)
       host.pan.hold(d.pointer[0], d.pointer[1])

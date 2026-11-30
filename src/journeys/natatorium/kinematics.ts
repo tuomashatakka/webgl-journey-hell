@@ -1,6 +1,6 @@
 import { CONFIG } from '𑁦/config/config'
 import { zeros } from '𑁦/math/arrays'
-import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, LegacyMarks } from '𑁦/journey/types'
 import { lapLabel } from '𑁦/journey/label'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 import { clamp01, smootherstep, smoothstep } from '𑁦/math/scalar'
@@ -469,7 +469,7 @@ export function createNatatoriumSimulation (): JourneySimulation {
     },
 
     /** One lap of SECTIONS, walked over and over. `dist` is total, so fold it. */
-    marks (): JourneyMarks {
+    marks (): LegacyMarks {
       return {
         loop:         state.lap,
         section:      SECTIONS.indexOf(state.section),

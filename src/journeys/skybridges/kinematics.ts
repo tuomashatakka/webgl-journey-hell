@@ -1,5 +1,5 @@
 import { CONFIG } from '𑁦/config/config'
-import type { JourneyMarks } from '𑁦/journey/types'
+import type { TimelineSpec } from '𑁦/journey/timeline'
 
 // Twelve seconds per section at default speed gives each place room to land.
 // The shader is built from these (shader.ts), so they are the one source.
@@ -11,53 +11,20 @@ export const SKYBRIDGES_BLAST_T = CONFIG.signal.lossLaps.skybridges * SKYBRIDGES
 
 // Nine places on one continuous first-person run, 60 m each. The shader keeps
 // each section's set piece in its own z band. See docs/journeys/skybridges.md.
-const SKYBRIDGES_SECTIONS: SkybridgesSection[] = [
-  { id: 1, name: 'SECTION 1: DAWN APPROACH', startZ: 0, endZ: 60 },
-  { id: 2, name: 'SECTION 2: THE INTERCHANGE', startZ: 60, endZ: 120 },
-  { id: 3, name: 'SECTION 3: THE CURTAIN WALL', startZ: 120, endZ: 180 },
-  { id: 4, name: 'SECTION 4: THE WIRE', startZ: 180, endZ: 240 },
-  { id: 5, name: 'SECTION 5: THE GLASS LINE', startZ: 240, endZ: 300 },
-  { id: 6, name: 'SECTION 6: THE CANYON', startZ: 300, endZ: 360 },
-  { id: 7, name: 'SECTION 7: FROST GALLERY', startZ: 360, endZ: 420 },
-  { id: 8, name: 'SECTION 8: NIGHT HELIX', startZ: 420, endZ: 480 },
-  { id: 9, name: 'SECTION 9: THE CROWN', startZ: 480, endZ: SKYBRIDGES_LOOP_Z },
-]
-
-interface SkybridgesSection {
-  id:     number;
-  name:   string;
-  startZ: number;
-  endZ:   number;
-}
-
-function getSkybridgesSection (time: number): SkybridgesSection {
-  const z = (time * SKYBRIDGES_SPEED % SKYBRIDGES_LOOP_Z + SKYBRIDGES_LOOP_Z) % SKYBRIDGES_LOOP_Z
-  return SKYBRIDGES_SECTIONS.find(section => z >= section.startZ && z < section.endZ) ??
-    SKYBRIDGES_SECTIONS[SKYBRIDGES_SECTIONS.length - 1]
-}
-
-export function getSkybridgesSectionName (time: number): string {
-  return getSkybridgesSection(time).name
-}
-
-/**
- * Where the route is, for the transport controls. This journey has no
- * simulation — its run is a constant speed authored in GLSL — so the shell
- * takes this through marksAt rather than through JourneySimulation.
- */
-export function getSkybridgesMarks (time: number): JourneyMarks {
-  const z       = time * SKYBRIDGES_SPEED
-  const section = getSkybridgesSection(time)
-
-  return {
-    loop:         Math.floor(z / SKYBRIDGES_LOOP_Z),
-    section:      SKYBRIDGES_SECTIONS.indexOf(section),
-    sectionCount: SKYBRIDGES_SECTIONS.length,
-    progress:     z % SKYBRIDGES_LOOP_Z / SKYBRIDGES_LOOP_Z,
-
-    // No simulation to keep a counter in, and none needed: the route is a pure
-    // function of the clock, so the seconds since the ending began are too. The
-    // detonation plays at full picture for holdSeconds before they start counting.
-    signalAge: Math.max(0, time - SKYBRIDGES_BLAST_T - CONFIG.signal.holdSeconds.skybridges),
-  }
+// No simulation: the run is a constant speed (the journey's `clock`), and the
+// detonation plays at full picture for holdSeconds before the signal goes.
+export const SKYBRIDGES_TIMELINE: TimelineSpec = {
+  lap: [
+    { name: 'DAWN APPROACH', length: 60 },
+    { name: 'THE INTERCHANGE', length: 60 },
+    { name: 'THE CURTAIN WALL', length: 60 },
+    { name: 'THE WIRE', length: 60 },
+    { name: 'THE GLASS LINE', length: 60 },
+    { name: 'THE CANYON', length: 60 },
+    { name: 'FROST GALLERY', length: 60 },
+    { name: 'NIGHT HELIX', length: 60 },
+    { name: 'THE CROWN', length: 60 },
+  ],
+  ending:    { kind: 'laps', laps: CONFIG.signal.lossLaps.skybridges, hold: CONFIG.signal.holdSeconds.skybridges },
+  numbering: 'SECTION',
 }

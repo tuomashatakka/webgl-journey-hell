@@ -5,6 +5,8 @@
 import type { Numbering } from './timeline'
 
 
+const ROMAN = [ '', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII' ]
+
 export interface SectionLabel {
 
   /** Laps are counted when there are laps to count (not in the ending section, not on a bare first lap). */
@@ -31,8 +33,6 @@ export interface SectionLabel {
   legacy?: string;
 }
 
-const ROMAN = [ '', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII' ]
-
 /** "LAP 2 · THE VIADUCT", "SECTOR 3: MARROW GROVE", "LOOP 1 · II · THE BRIDGE": what a section is called, the detail left off. */
 export function labelText (label: SectionLabel): string {
   if (label.legacy !== undefined)
@@ -54,4 +54,9 @@ export function labelText (label: SectionLabel): string {
 export function hudText (label: SectionLabel): string {
   const text = labelText(label)
   return label.detail ? `${text} · ${label.detail}` : text
+}
+
+/** Legacy, until the last journey is migrated: "LAP 2 · THE VIADUCT". */
+export function lapLabel (lap: number, name: string, { word = 'LAP', bareFirst = false }: { word?: 'LAP' | 'LOOP'; bareFirst?: boolean } = {}): string {
+  return bareFirst && lap === 0 ? name : `${word} ${lap + 1} · ${name}`
 }

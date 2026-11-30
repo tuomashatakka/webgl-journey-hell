@@ -42,7 +42,7 @@
 // water's heave, roll and a slow yaw drift on the eddies.
 
 import { CONFIG } from '𑁦/config/config'
-import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, LegacyMarks } from '𑁦/journey/types'
 import { lapLabel } from '𑁦/journey/label'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 import type { Frame } from '𑁦/geometry/curve'
@@ -437,7 +437,7 @@ export class ScenicRide implements JourneySimulation {
   }
 
   /** One lap of the loop; the seven sections are its sections. */
-  marks (): JourneyMarks {
+  marks (): LegacyMarks {
     const span = spanAt(this.route, this.s)
     return {
       loop:         this.lap,

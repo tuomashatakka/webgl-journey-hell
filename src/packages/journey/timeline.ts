@@ -9,7 +9,7 @@
 // `Track.locate` folds it into a lap, a section and a progress.
 
 /** One stretch of a lap. */
-export interface SectionSpec {
+interface SectionSpec {
   name: string;
 
   /** In the journey's own unit of position. */
@@ -26,13 +26,13 @@ export interface SectionSpec {
 export type Ending =
 
   /** The route laps until it has stopped meaning anything: the signal goes after `laps` laps (and `hold` seconds at full picture). */
-  | { kind: 'laps'; laps: number; hold?: number }
+  | { kind: 'laps'; laps: number; hold?: number } |
 
   /** After `afterLaps` laps the route enters one more section and never leaves it. */
-  | { kind: 'section'; afterLaps: number; section: SectionSpec }
+  { kind: 'section'; afterLaps: number; section: SectionSpec } |
 
   /** Something happens that the simulation reports with `ended()`. */
-  | { kind: 'event' }
+  { kind: 'event' }
 
 /** How a journey's sections are numbered in its label. */
 export type Numbering = 'SECTION' | 'SECTOR' | 'ROMAN'
@@ -70,8 +70,8 @@ export interface Place {
 export interface Track {
 
   /** The sections `locate` can name: the lap's, and the ending's if it has one. */
-  readonly sections: readonly SectionSpec[];
-  readonly lapLength: number;
+  readonly sections:     readonly SectionSpec[];
+  readonly lapLength:    number;
   readonly sectionCount: number;
 
   /** Where the position is. Fills `out` (or a new place) and returns it. */

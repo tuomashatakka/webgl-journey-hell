@@ -11,6 +11,8 @@
 import { describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
+import { labelText } from '𑁦/journey/label'
+import { createRun } from '𑁦/journey/run'
 import { seekSimulation } from '𑁦/journey/seek'
 import { JOURNEYS } from './catalog'
 import { loadJourney } from './load'
@@ -67,19 +69,17 @@ function breachesOf (m, prev) {
   return out
 }
 
-const marksOf = (definition, sim, t) => sim?.marks?.() ?? definition.marksAt?.(t)
-
 /** Walk a journey to past its ending; the contract breaches seen, by kind. */
 function walk (definition) {
-  const sim      = definition.createSimulation?.() ?? null
+  const run      = createRun(definition)
   const breaches = new Set()
   let prev  = null
   let ended = null
   for (let i = 1; i * DT <= LIMIT; i++) {
     const t = i * DT
-    sim?.step(DT, t)
+    run.step(DT, t)
 
-    const m = marksOf(definition, sim, t)
+    const m = run.marks(t)
     for (const b of breachesOf(m, prev))
       breaches.add(b)
     if (ended === null && (m.signalAge ?? 0) > 0)
@@ -115,15 +115,14 @@ for (const [ meta, definition ] of DEFINITIONS)
     })
 
     test('a seek is a pure function of time', () => {
-      if (!definition.createSimulation)
-        return
       for (const t of [ 7.3, 61.25 ]) {
-        const a = definition.createSimulation()
-        const b = definition.createSimulation()
+        const a = createRun(definition)
+        const b = createRun(definition)
         seekSimulation(a, t, 1 / 60)
         seekSimulation(b, t, 1 / 60)
         expect(JSON.stringify(b.uniforms())).toBe(JSON.stringify(a.uniforms()))
-        expect(b.label?.()).toBe(a.label?.())
+        expect(labelText(b.label(t))).toBe(labelText(a.label(t)))
+        expect(JSON.stringify(b.marks(t))).toBe(JSON.stringify(a.marks(t)))
       }
     })
 

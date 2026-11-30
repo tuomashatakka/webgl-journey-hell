@@ -14,7 +14,7 @@
 //               palette sickness and (falling) walk speed
 //   • fall    — per-stage pitch amount; the camera never flips, it leans
 
-import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, LegacyMarks } from '𑁦/journey/types'
 import { lapLabel } from '𑁦/journey/label'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 import { clamp01, mix, smoothstep } from '𑁦/math/scalar'
@@ -648,7 +648,7 @@ export function createHollowOrchardSimulation (): JourneySimulation {
     },
 
     /** Twelve stages on one 660-unit loop; STAGE_COMPOST is the last, so it is also the count. */
-    marks (): JourneyMarks {
+    marks (): LegacyMarks {
       return {
         loop:         state.loop,
         section:      state.stageA - 1,

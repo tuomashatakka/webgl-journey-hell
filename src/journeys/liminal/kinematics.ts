@@ -1,5 +1,5 @@
 import type { CustomUniforms } from '𑁦/gl/uniforms'
-import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, LegacyMarks } from '𑁦/journey/types'
 import { mix, smoothstep } from '𑁦/math/scalar'
 
 /** One traversal. The literals below predate this constant; it is not a rename. */
@@ -37,7 +37,7 @@ interface KinematicState {
 interface LiminalRide {
   readonly z: number;
   step(dt: number): void;
-  marks(): JourneyMarks;
+  marks(): LegacyMarks;
 }
 
 // ---- Sector 666 keyframe tables (identical literals to GLSL fsScene) ----
@@ -320,7 +320,7 @@ function createLiminalRide (): LiminalRide {
         signalAge += dt
     },
 
-    marks (): JourneyMarks {
+    marks (): LegacyMarks {
       const state = getKinematicState(z)
       return {
         loop:         state.loop,

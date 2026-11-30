@@ -14,7 +14,7 @@ import type { JourneyDefinition } from './definition'
 import { createEndingClock } from './ending'
 import type { SectionLabel } from './label'
 import { createTrack } from './timeline'
-import type { Place } from './timeline'
+import type { Place, TimelineSpec } from './timeline'
 import type { JourneyMarks, JourneySimulation, SectionEvent } from './types'
 
 
@@ -37,18 +37,20 @@ export interface JourneyRun {
   dispose(): void;
 }
 
+interface Parsed { title: string; number: number }
+
 export function createRun (definition: RunDefinition): JourneyRun {
   const sim      = definition.createSimulation?.() ?? null
   const timeline = definition.timeline
   if (!timeline)
     return createLegacyRun(definition, sim)
 
-  const track  = createTrack(timeline)
-  const ending = createEndingClock(timeline.ending, track.lapLength)
+  const track        = createTrack(timeline)
+  const ending       = createEndingClock(timeline.ending, track.lapLength)
   const place: Place = { lap: 0, section: 0, progress: 0, ending: false }
 
-  const marks: JourneyMarks = { loop: 0, section: 0, sectionCount: track.sectionCount, progress: 0, terminal: false, signalAge: 0 }
-  const label: SectionLabel = { lap: 0, number: 1, numbering: null, title: '' }
+  const marks: JourneyMarks    = { loop: 0, section: 0, sectionCount: track.sectionCount, progress: 0, terminal: false, signalAge: 0 }
+  const label: SectionLabel    = { lap: 0, number: 1, numbering: null, title: '' }
   const custom: CustomUniforms = {}
 
   const positionAt = (time: number): number => sim?.position?.() ?? (definition.clock ?? 0) * time
@@ -78,11 +80,10 @@ export function createRun (definition: RunDefinition): JourneyRun {
 
       const section = track.sections[place.section]
       const event   = sim?.event?.()
-      const named   = section.number === undefined || section.number === null ? place.section + 1 : section.number
 
-      label.word      = timeline.word && !place.ending && !(timeline.bareFirst && place.lap === 0) ? timeline.word : undefined
+      label.word      = wordFor(timeline, place)
       label.lap       = place.lap
-      label.number    = named
+      label.number    = section.number ?? place.section + 1
       label.numbering = section.number === null ? null : timeline.numbering ?? null
       label.title     = section.name
       label.event     = undefined
@@ -102,6 +103,11 @@ export function createRun (definition: RunDefinition): JourneyRun {
   }
 }
 
+/** Laps are counted where there are laps to count: not in the ending section, not on a bare first lap. */
+function wordFor (timeline: TimelineSpec, place: Place): SectionLabel['word'] {
+  return place.ending || timeline.bareFirst && place.lap === 0 ? undefined : timeline.word
+}
+
 function applyEvent (label: SectionLabel, event: SectionEvent): void {
   if (typeof event === 'string') {
     label.event = event
@@ -118,7 +124,7 @@ function applyEvent (label: SectionLabel, event: SectionEvent): void {
 // Deleted with the last journey that does.
 
 /** Splits the old "LAP 2 · SECTOR 3: MARROW GROVE" into the heading's title and number. */
-function parseLegacy (text: string, index: number): { title: string; number: number } {
+function parseLegacy (text: string, index: number): Parsed {
   const parts = text.toUpperCase().split(' · ')
   const last  = parts[parts.length - 1]
   const named = (/^SECT(?:ION|OR)\s+(\d+)\s*:\s*/).exec(last)
@@ -126,8 +132,8 @@ function parseLegacy (text: string, index: number): { title: string; number: num
 }
 
 function createLegacyRun (definition: RunDefinition, sim: JourneySimulation | null): JourneyRun {
-  const marks: JourneyMarks = { loop: 0, section: 0, sectionCount: 1, progress: 0, terminal: false, signalAge: 0 }
-  const label: SectionLabel = { lap: 0, number: 1, numbering: null, title: '' }
+  const marks: JourneyMarks    = { loop: 0, section: 0, sectionCount: 1, progress: 0, terminal: false, signalAge: 0 }
+  const label: SectionLabel    = { lap: 0, number: 1, numbering: null, title: '' }
   const custom: CustomUniforms = {}
 
   const read = (time: number) => {
@@ -145,15 +151,15 @@ function createLegacyRun (definition: RunDefinition, sim: JourneySimulation | nu
     marks: read,
 
     label (time) {
-      const m    = read(time)
-      const text = sim?.label?.() ?? definition.sectionNameAt?.(time) ?? ''
+      const m                 = read(time)
+      const text              = sim?.label?.() ?? definition.sectionNameAt?.(time) ?? ''
       const { title, number } = parseLegacy(text, m.section)
 
-      label.lap       = m.loop
-      label.number    = number
-      label.title     = title
-      label.legacy    = text
-      label.detail    = sim?.detail?.() || undefined
+      label.lap    = m.loop
+      label.number = number
+      label.title  = title
+      label.legacy = text
+      label.detail = sim?.detail?.() || undefined
       return label
     },
 

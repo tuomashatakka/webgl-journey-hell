@@ -1,5 +1,5 @@
 import { zeros } from '𑁦/math/arrays'
-import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, LegacyMarks } from '𑁦/journey/types'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 import { clamp01, mix } from '𑁦/math/scalar'
 import { detailFor, getSwitchbackState, labelFor } from './kinematics/state'
@@ -207,7 +207,7 @@ export function createSwitchbackSimulation (): JourneySimulation {
      * `s`, not `lapF`: lapF deliberately ramps across THE OVERLOOK rather than
      * stepping at the seam, which makes it the wrong thing to draw a bar from.
      */
-    marks (): JourneyMarks {
+    marks (): LegacyMarks {
       if (state.inFall) {
         // Each block of shaft counts as another lap, so the transport can still
         // fast-forward through a section that has no structure left in it.

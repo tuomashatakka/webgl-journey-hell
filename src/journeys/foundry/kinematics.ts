@@ -8,7 +8,7 @@
 // same sections in the same order.
 
 import { zeros } from '𑁦/math/arrays'
-import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, LegacyMarks } from '𑁦/journey/types'
 import { lapLabel } from '𑁦/journey/label'
 import { advance, createFoundryState, MODE_BOARD, pistonExtension } from './physics'
 import { decayFor, LAP_ARC, SECTION_COUNT, SECTION_LEN, SPAN_ARC, SPAN_TILES, tileArc } from './physics/route'
@@ -185,7 +185,7 @@ export function createFoundrySimulation (): JourneySimulation {
      * One lap of the seven-hall ring. `state.z` is already cyclic — the shader's
      * world is periodic — so it doubles as the position within the lap.
      */
-    marks (): JourneyMarks {
+    marks (): LegacyMarks {
       return {
         loop:         state.loop,
         section:      sectionFor(state).id - 1,

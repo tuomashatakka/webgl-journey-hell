@@ -29,8 +29,6 @@ import { publishDebugState, readDebugParams } from '𑁦/web/debugParams'
 
 import type { DebugParams } from '𑁦/web/debugParams'
 
-import type { FrameUniforms } from '𑁦/gl/uniforms'
-
 import { createContext } from '𑁦/gl/context'
 
 import { createShaderQuad } from '𑁦/gl/shaderQuad'
@@ -41,7 +39,11 @@ import type { Pipeline } from '𑁦/journey/pipeline'
 
 import { createCrtRoom } from '𑁦/web/crtRoom'
 
-import { evaluateFrame } from '𑁦/journey/frame'
+import { buildFrame } from '𑁦/journey/frame'
+
+import type { FrameInputs } from '𑁦/journey/frame'
+
+import { createRun } from '𑁦/journey/run'
 
 import { seekSimulation } from '𑁦/journey/seek'
 
@@ -162,12 +164,10 @@ function withOverrides (custom: Record<string, number | number[]>): Record<strin
  * is. Walked at the seek's own timestep, like everything else here.
  */
 function signalOnset (journey: JourneyDefinition, dt: number, limit: number): number {
-  const sim = journey.createSimulation?.() ?? null
+  const run = createRun(journey)
   for (let time = dt; time < limit; time += dt) {
-    sim?.step(dt, time)
-
-    const marks = sim?.marks?.() ?? journey.marksAt?.(time)
-    if ((marks?.signalAge ?? 0) > CONFIG.signal.graceSeconds)
+    run.step(dt, time)
+    if (run.marks(time).signalAge > CONFIG.signal.graceSeconds)
       return time
   }
   return limit
@@ -178,7 +178,7 @@ function signalOnset (journey: JourneyDefinition, dt: number, limit: number): nu
  * defaults on for a desktop (𑁦/quality/settings), so the harness does too;
  * ?heavy=0 renders the cheap branches and ?tier=0 a phone's budgets.
  */
-function frameInputs (d: DebugParams): Omit<FrameUniforms, 'time' | 'custom'> {
+function frameInputs (d: DebugParams): FrameInputs {
   return {
     heavy:   new URLSearchParams(location.search).get('heavy') === '0' ? 0 : 1,
     lod:     d.lod ?? 1,
@@ -264,30 +264,30 @@ async function main (): Promise<void> {
   }
 
   const t   = d.t ?? 0
-  const sim = journey.createSimulation?.() ?? null
-  seekSimulation(sim, t, d.dt)
-
-  const frame  = evaluateFrame(journey, sim, t)
-  const custom = withOverrides(frame.custom ?? {})
-  await whenReady(renderer)
+  const run = createRun(journey)
+  seekSimulation(run, t, d.dt)
 
   const inputs = frameInputs(d)
-  const draw   = (time: number, uniforms: typeof custom) => {
+  const frame  = buildFrame(run, t, inputs)
+  const custom = withOverrides(frame.custom)
+  await whenReady(renderer)
+
+  const draw = (time: number, uniforms: typeof custom) => {
     renderer.draw({ ...inputs, time, custom: uniforms }, { scene: { w: canvas.width, h: canvas.height }, crt: null })
     gl.finish()
   }
   draw(t, custom)
-  publish(t, frame.label, custom)
+  publish(t, frame.text, custom)
 
   // Replayed from zero like any ?t=, which makes it the frame that URL shows.
   const replay = (time: number) => {
-    const fresh = journey.createSimulation?.() ?? null
+    const fresh = createRun(journey)
     seekSimulation(fresh, time, d.dt)
 
-    const at       = evaluateFrame(journey, fresh, time)
-    const uniforms = withOverrides(at.custom ?? {})
+    const at       = buildFrame(fresh, time, inputs)
+    const uniforms = withOverrides(at.custom)
     draw(time, uniforms)
-    return { label: at.label, uniforms }
+    return { label: at.text, uniforms }
   }
 
   holdPage({
