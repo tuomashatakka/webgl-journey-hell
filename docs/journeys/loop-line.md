@@ -233,6 +233,10 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
   corner until the lamps die. Every probe frame that does not see the city
   (through the annex's far mouth, or over the cut's coping) is
   byte-identical.
+* Depth: `scene()` with its default depth buffer, and it is used: the bays' depth
+  test, the sky's far-plane test and the cab's clear all need it. The resolved
+  depth texture is not read by this journey's effects; dropping that is a
+  pipeline change (`depth` split into a buffer and a texture), not made here.
 * Draw order: the bays in reach nearest first (opaque, so the depth test decides; the order changes cost, not pixels), the headwalls, then the sky as one quad at the
   far plane (`z = 1`, `depth LEQUAL`, no depth write), so it fills only what no
   opaque geometry covered; then the flood (blended), then the cab. The sky used
