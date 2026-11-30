@@ -99,10 +99,15 @@
     "norm": "43f3ea3887361112",
     "bytes": 336
   },
-  "src/journeys/natatorium/shader.ts#natatoriumFrag": {
-    "raw": "ce1fe7f5425bb798",
-    "norm": "21ff312b874cc870",
-    "bytes": 122973
+  "src/journeys/natatorium/shader.ts#NATATORIUM_BUILDS[0]": {
+    "raw": "cd059d9879c688fa",
+    "norm": "98cfd749b7fe1654",
+    "bytes": 124389
+  },
+  "src/journeys/natatorium/shader.ts#NATATORIUM_BUILDS[1]": {
+    "raw": "3785ad8e433ef780",
+    "norm": "c3b55908aba2929e",
+    "bytes": 124403
   },
   "src/journeys/scenic-route/look.ts#scenicDashboard.fragment": {
     "raw": "9efaf03040b4d6b1",
