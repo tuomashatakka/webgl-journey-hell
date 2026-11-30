@@ -59,7 +59,8 @@
 // Same road, one level deeper, worse every time round — and from the second
 // lap the cracks bleed red light into the air.
 
-import { HASH21 } from '𑁦/glsl/hash'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 import { foundationGlsl } from './glsl/foundation'
 import { decayGlsl } from './glsl/decay'
 import { hallsGlsl } from './glsl/halls'
@@ -71,18 +72,23 @@ import { shadingGlsl } from './glsl/shading'
 import { cameraGlsl } from './glsl/camera'
 
 
-const COMMON = foundationGlsl + MATERIAL_GLSL + SURFACE_GLSL + decayGlsl + hallsGlsl + shaftGlsl + propsGlsl +
-  oblivionGlsl + shadingGlsl + cameraGlsl
+const COMMON = chunk('foundry/scene', foundationGlsl + MATERIAL_GLSL + SURFACE_GLSL + decayGlsl + hallsGlsl + shaftGlsl + propsGlsl +
+  oblivionGlsl + shadingGlsl + cameraGlsl)
 
 // The route page (WebGL 2).
-export const foundryFrag = `#version 300 es
-#define RM_STEPS 96
-#define MAX_DIST 90.0
-#define STEP_K 0.72
-#define FBM_OCTAVES 4
-#define SPARK_LAYERS 14
-#define SPARK_LAYERS_LIGHT 5
-${COMMON}`
+export const foundryFrag = program({
+  dialect: '300',
+  stage:   'fragment',
+  defines: [
+    [ 'RM_STEPS', 96 ],
+    [ 'MAX_DIST', '90.0' ],
+    [ 'STEP_K', '0.72' ],
+    [ 'FBM_OCTAVES', 4 ],
+    [ 'SPARK_LAYERS', 14 ],
+    [ 'SPARK_LAYERS_LIGHT', 5 ],
+  ],
+  chunks: [ COMMON ],
+})
 
 
 // perf: expensive. 96 raymarch steps x (hall + deployed machinery + props +

@@ -6,13 +6,17 @@
 //
 // Needs `hash21` (𑁦/glsl/hash) before it. Valid GLSL ES 1.00 and 3.00.
 
+import { chunk } from './chunk'
+import { HASH21 } from './hash'
+
+
 /** Where a highlight stops being a surface and becomes a lamp. */
 const WHITE = 2.7
 
 /** The same white point, for the film's Reinhard. */
 export const LOOK_REINHARD_WHITE = WHITE
 
-export const POST = /* glsl */`
+export const POST = chunk('post/post', /* glsl */`
 // Relative luminance, Rec. 709: the weights of linear light.
 float postLuma (vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
@@ -36,13 +40,13 @@ vec3 postReinhard (vec3 col) {
 float postGrain (vec2 frag, float time, float amount) {
   return (hash21(frag + fract(time) * 71.3) - 0.5) * amount;
 }
-`
+`, [ HASH21 ])
 
 /**
  * A scene stored Reinhard-encoded in 8 bits, where half-float targets are not to
  * be had (`SceneTarget.encoded`): the shader encodes its last colour, the film
  * decodes the first thing it reads. Valid GLSL ES 1.00 and 3.00.
  */
-export const POST_ENCODE = /* glsl */`
+export const POST_ENCODE = chunk('post/encode', /* glsl */`
 vec3 postEncode (vec3 col) { return col / (1.0 + max(col, 0.0)); }
-`
+`)

@@ -269,50 +269,50 @@
     "norm": "6a2bd725543f2375",
     "bytes": 8963
   },
-  "src/journeys/skybridges/shader.ts#skybridgesFrag": {
+  "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[0]": {
     "raw": "5473ac9e2dbed022",
     "norm": "3a67ee6faf82e75a",
     "bytes": 108595
   },
-  "src/journeys/skybridges/shader.ts#skybridgesLastResort[0]": {
-    "raw": "2024ec4e5ae41f01",
-    "norm": "df372b0f88459fb9",
-    "bytes": 108608
-  },
-  "src/journeys/skybridges/shader.ts#skybridgesLastResort[1]": {
-    "raw": "51594ab8e2068598",
-    "norm": "d7f2b76c2a5088a9",
-    "bytes": 108608
-  },
-  "src/journeys/skybridges/shader.ts#skybridgesLighter[0]": {
+  "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[1]": {
     "raw": "a7f11253462bca5d",
     "norm": "6991e96f6fa01063",
     "bytes": 108608
   },
-  "src/journeys/skybridges/shader.ts#skybridgesLighter[1]": {
+  "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[2]": {
     "raw": "bfb14f18d2b3e627",
     "norm": "67c11f1d7f0a41e7",
     "bytes": 108607
   },
-  "src/journeys/skybridges/shader.ts#skybridgesLighter[2]": {
+  "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[3]": {
     "raw": "d5f44327f0150571",
     "norm": "62292a3e039e3453",
     "bytes": 108627
   },
-  "src/journeys/skybridges/shader.ts#skybridgesLighter[3]": {
+  "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[4]": {
     "raw": "a1dd4af540213825",
     "norm": "1e76171657ebb23b",
     "bytes": 108647
+  },
+  "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[5]": {
+    "raw": "a564f410609857f2",
+    "norm": "8cc8540a32a900a9",
+    "bytes": 108611
+  },
+  "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[6]": {
+    "raw": "2024ec4e5ae41f01",
+    "norm": "df372b0f88459fb9",
+    "bytes": 108608
+  },
+  "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[7]": {
+    "raw": "51594ab8e2068598",
+    "norm": "d7f2b76c2a5088a9",
+    "bytes": 108608
   },
   "src/journeys/skybridges/shader.ts#skybridgesPreviewFrag": {
     "raw": "0e29adc4e0fa2aad",
     "norm": "3aa544f583ab7caf",
     "bytes": 108560
-  },
-  "src/journeys/skybridges/shader.ts#skybridgesPreviewLite": {
-    "raw": "a564f410609857f2",
-    "norm": "8cc8540a32a900a9",
-    "bytes": 108611
   },
   "src/journeys/skybridges/shader.ts#skybridgesProbe[-all]": {
     "raw": "4c07e77d32e2b959",

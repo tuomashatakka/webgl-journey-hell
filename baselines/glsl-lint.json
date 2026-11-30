@@ -82,31 +82,31 @@
       "1.0 - vdh",
       "1.0 - ndv"
     ],
-    "src/journeys/skybridges/shader.ts#skybridgesFrag": [
+    "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[0]": [
       "c"
     ],
-    "src/journeys/skybridges/shader.ts#skybridgesLastResort[0]": [
+    "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[1]": [
       "c"
     ],
-    "src/journeys/skybridges/shader.ts#skybridgesLastResort[1]": [
+    "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[2]": [
       "c"
     ],
-    "src/journeys/skybridges/shader.ts#skybridgesLighter[0]": [
+    "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[3]": [
       "c"
     ],
-    "src/journeys/skybridges/shader.ts#skybridgesLighter[1]": [
+    "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[4]": [
       "c"
     ],
-    "src/journeys/skybridges/shader.ts#skybridgesLighter[2]": [
+    "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[5]": [
       "c"
     ],
-    "src/journeys/skybridges/shader.ts#skybridgesLighter[3]": [
+    "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[6]": [
+      "c"
+    ],
+    "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[7]": [
       "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesPreviewFrag": [
-      "c"
-    ],
-    "src/journeys/skybridges/shader.ts#skybridgesPreviewLite": [
       "c"
     ],
     "src/journeys/skybridges/shader.ts#skybridgesProbe[-all]": [
