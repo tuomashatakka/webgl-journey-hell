@@ -156,6 +156,7 @@ function envelopePath (values: number[], pw: number, y: (v: number) => number, l
   const lo = new Float64Array(pw)
   const hi = new Float64Array(pw)
   envelope(values, 0, values.length, pw, lo, hi)
+
   const upper: string[] = []
   const lower: string[] = []
   for (let c = 0; c < pw; c++) {

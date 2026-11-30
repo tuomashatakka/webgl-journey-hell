@@ -27,6 +27,20 @@
   --asset-ground: #25242a;   /* an asset card's ground */
   --mint:         #9dffd4;   /* the index's highlighted channel */
   --mint-ink:     #021;      /* text on --mint */
+
+  /* The live graph overlay (?graph=, src/packages/devtools), read once from these. */
+  --graph-strip:    rgba(8, 10, 14, 0.5);
+  --graph-band-a:   rgba(255, 255, 255, 0.04);
+  --graph-band-b:   rgba(255, 255, 255, 0.1);
+  --graph-env:      rgba(190, 196, 206, 0.45);
+  --graph-live:     var(--signal);
+  --graph-jump:     #ff5a5a;
+  --graph-lap:      rgba(255, 255, 255, 0.45);
+  --graph-signal:   #ffa040;
+  --graph-playhead: rgba(255, 255, 255, 0.85);
+  --graph-mismatch: #ff3cd0;
+  --graph-text:     var(--ink);
+  --graph-dim:      rgba(242, 241, 246, 0.55);
 }
 
 

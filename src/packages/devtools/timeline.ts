@@ -65,6 +65,7 @@ export function sampleAt (values: ArrayLike<number>, dt: number, t: number): num
   const k = Math.min(Math.floor(f), n - 1)
   if (k === n - 1)
     return values[k]
+
   const frac = f - k
   return values[k] + (values[k + 1] - values[k]) * frac
 }

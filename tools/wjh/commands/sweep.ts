@@ -73,7 +73,7 @@ async function run (cli: Cli): Promise<void> {
   const marks: MarkSamples = emptyMarks()
   const started            = performance.now()
   const channels           = walk(definition, to, dt, (_k, _t, m) => pushMarks(marks, m))
-  const walkMs = performance.now() - started
+  const walkMs             = performance.now() - started
 
   // The window: the samples at or after `from`. Sample k is the value at (k + 1) * dt.
   const k0              = Math.max(0, Math.ceil(from / dt) - 1)

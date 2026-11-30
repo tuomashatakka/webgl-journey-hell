@@ -8,6 +8,8 @@
 //
 // The raw value is what DebugParams carries; this reads it.
 
+const OFF: GraphFilter = { enabled: false, prefixes: null }
+
 export interface GraphFilter {
 
   /** Whether the overlay is on at all. */
@@ -17,8 +19,6 @@ export interface GraphFilter {
   prefixes: string[] | null;
 }
 
-const OFF: GraphFilter = { enabled: false, prefixes: null }
-
 export function graphFilter (raw: string | null): GraphFilter {
   if (raw === null || raw === '0' || raw === 'false')
     return OFF
@@ -26,7 +26,8 @@ export function graphFilter (raw: string | null): GraphFilter {
   if (raw === '' || raw === '1')
     return { enabled: true, prefixes: null }
 
-  const prefixes = raw.split(',').map(p => p.trim()).filter(p => p.length > 0)
+  const prefixes = raw.split(',').map(p => p.trim())
+    .filter(p => p.length > 0)
   return { enabled: true, prefixes: prefixes.length > 0 ? prefixes : null }
 }
 

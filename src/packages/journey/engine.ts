@@ -196,7 +196,7 @@ export interface FrameTick {
   marks:  JourneyMarks | null;
 }
 
-export type FrameListener = (tick: FrameTick) => void;
+export type FrameListener = (tick: FrameTick) => void
 
 interface Size {
   w: number;
@@ -575,9 +575,9 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   }
 
   // The frame listeners, told after each draw. One tick object is reused.
-  const listeners = new Set<FrameListener>()
+  const listeners       = new Set<FrameListener>()
   const tick: FrameTick = { time: 0, frozen: false, custom: undefined, marks: null }
-  const notify = (time: number, frozen: boolean, frame: FrameState) => {
+  const notify          = (time: number, frozen: boolean, frame: FrameState) => {
     if (listeners.size === 0)
       return
     tick.time   = time

@@ -15,6 +15,29 @@ import type { JourneyDefinition } from './definition'
 import type { JourneyMarks } from './types'
 
 
+/** Called once per walked step: the step's index, its time and the marks after it. */
+export type StepObserver = (k: number, t: number, marks: JourneyMarks | null) => void
+
+/**
+ * A walk that can be paused between steps: `walk` in one call, or a caller that
+ * steps it in chunks (the devtools' precomputed timeline does, so the page
+ * never stalls). Stepping is the same whichever way it is driven.
+ */
+export interface Walker {
+
+  /** Steps the simulation to the next instant, (steps + 1) * dt. */
+  step(): void;
+
+  /** Steps walked so far. */
+  readonly steps: number;
+
+  /** The channels as walked so far; their arrays grow as the walk does. */
+  channels(): Channel[];
+
+  /** Releases the simulation. The walker is spent. */
+  finish(): Channel[];
+}
+
 /** How a channel is held: see JourneyDefinition.continuity. */
 export type ContinuityKind = NonNullable<JourneyDefinition['continuity']>[string]
 
@@ -115,32 +138,9 @@ export function walk (
   return walker.finish()
 }
 
-/** Called once per walked step: the step's index, its time and the marks after it. */
-export type StepObserver = (k: number, t: number, marks: JourneyMarks | null) => void
-
-/**
- * A walk that can be paused between steps: `walk` in one call, or a caller that
- * steps it in chunks (the devtools' precomputed timeline does, so the page
- * never stalls). Stepping is the same whichever way it is driven.
- */
-export interface Walker {
-
-  /** Steps the simulation to the next instant, (steps + 1) * dt. */
-  step(): void;
-
-  /** Steps walked so far. */
-  readonly steps: number;
-
-  /** The channels as walked so far; their arrays grow as the walk does. */
-  channels(): Channel[];
-
-  /** Releases the simulation. The walker is spent. */
-  finish(): Channel[];
-}
-
 export function createWalker (definition: JourneyDefinition, dt: number, observe?: StepObserver): Walker {
-  const sim      = definition.createSimulation?.() ?? null
-  const index    = new Map<string, Channel>()
+  const sim                 = definition.createSimulation?.() ?? null
+  const index               = new Map<string, Channel>()
   const channels: Channel[] = []
   let steps      = 0
 

@@ -23,6 +23,8 @@ import useAudioEngine from '✦/hooks/use-audio-engine'
 import type { AudioEngineHandle } from '✦/hooks/use-audio-engine'
 import useFrameLoop from '✦/hooks/use-frame-loop'
 import useFullscreen from '✦/hooks/use-fullscreen'
+import { useGraphOverlay } from '✦/hooks/use-graph-overlay'
+import type { GraphHandle } from '✦/hooks/use-graph-overlay'
 import useLatestRef from '✦/hooks/use-latest-ref'
 import usePanControl from '✦/hooks/use-pan-control'
 
@@ -80,6 +82,9 @@ export interface JourneyRuntime {
 
   /** Debug panel feed. */
   debugState: () => JourneyDebugState;
+
+  /** The live graph overlay (?graph=): its canvas, and the G key's state. */
+  graph: GraphHandle;
 }
 
 /**
@@ -203,6 +208,8 @@ export function useJourneyRuntime (definition: JourneyDefinition, options: Runti
   }, [ engine, settings.resolution, settings.maxFrameRate, settings.brightness, settings.contrast, dbg.w, dbg.h, dbg.res ])
 
   useFrameLoop(engine.frame)
+
+  const graph = useGraphOverlay(engine, definition, dbg)
   useCarriedSound(definition, audio, loading.done, options)
 
   return {
@@ -225,5 +232,6 @@ export function useJourneyRuntime (definition: JourneyDefinition, options: Runti
     scrub:            engine.scrub,
     release:          engine.release,
     debugState:       engine.debugState,
+    graph,
   }
 }

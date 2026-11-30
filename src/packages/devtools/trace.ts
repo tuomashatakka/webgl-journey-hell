@@ -12,8 +12,11 @@ import type { JourneyMarks } from '𑁦/journey/types'
 import { labelOf } from '𑁦/journey/continuity'
 
 
+/** The mark series, in the order `record` writes them. The labels match the sweep's mark rows. */
+const MARK_LABELS = [ 'mark.section', 'mark.loop', 'mark.progress', 'mark.signalAge', 'mark.terminal' ]
+
 export interface LiveSeries {
-  readonly label:  string;
+  readonly label: string;
 
   /** One ring of samples, parallel to LiveTrace.times. */
   readonly values: Float32Array;
@@ -22,7 +25,7 @@ export interface LiveSeries {
 export interface LiveTrace {
 
   /** The journey time of each sample, parallel to every series. */
-  readonly times: Float64Array;
+  readonly times:    Float64Array;
   readonly capacity: number;
 
   /** Samples held, at most `capacity`. */
@@ -41,9 +44,6 @@ export interface LiveTrace {
   record(time: number, uniforms: CustomUniforms | undefined, marks: JourneyMarks | null): void;
 }
 
-/** The mark series, in the order `record` writes them. The labels match the sweep's mark rows. */
-const MARK_LABELS = [ 'mark.section', 'mark.loop', 'mark.progress', 'mark.signalAge', 'mark.terminal' ]
-
 /** Where a uniform's components sit in `series`: `first` onwards, `count` of them (0 if it did not fit). */
 interface Group {
   first: number;
@@ -51,11 +51,11 @@ interface Group {
 }
 
 export function createLiveTrace (capacity: number, maxSeries: number): LiveTrace {
-  const times  = new Float64Array(capacity)
+  const times                = new Float64Array(capacity)
   const series: LiveSeries[] = []
-  const groups = new Map<string, Group>()
-  let count    = 0
-  let newest   = -1
+  const groups               = new Map<string, Group>()
+  let count  = 0
+  let newest = -1
 
   const add = (label: string): void => {
     series.push({ label, values: new Float32Array(capacity) })
@@ -81,8 +81,8 @@ export function createLiveTrace (capacity: number, maxSeries: number): LiveTrace
     series[0].values[j] = m?.section ?? NaN
     series[1].values[j] = m?.loop ?? NaN
     series[2].values[j] = m?.progress ?? NaN
-    series[3].values[j] = m ? (m.signalAge ?? 0) : NaN
-    series[4].values[j] = m ? (m.terminal ? 1 : 0) : NaN
+    series[3].values[j] = m ? m.signalAge ?? 0 : NaN
+    series[4].values[j] = m ? m.terminal ? 1 : 0 : NaN
   }
 
   return {

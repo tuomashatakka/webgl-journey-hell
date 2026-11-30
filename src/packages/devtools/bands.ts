@@ -19,8 +19,16 @@ export interface MarkSamples {
   terminal:  number[];
 }
 
+/** A stretch of one (lap, section) pair, in seconds. `forEachRun` reuses one object: copy it to keep it. */
+export interface Run {
+  t0:      number;
+  t1:      number;
+  section: number;
+  loop:    number;
+}
+
 export function emptyMarks (): MarkSamples {
-  return { marked: [], section: [], loop: [], progress: [], signalAge: [], terminal: [] }
+  return { marked: [], section: [], loop: [], progress: [], signalAge: [], terminal: []}
 }
 
 /** Appends one step's marks. */
@@ -33,13 +41,6 @@ export function pushMarks (into: MarkSamples, m: JourneyMarks | null): void {
   into.terminal.push(m?.terminal ? 1 : 0)
 }
 
-/** A stretch of one (lap, section) pair, in seconds. `forEachRun` reuses one object: copy it to keep it. */
-export interface Run {
-  t0:      number;
-  t1:      number;
-  section: number;
-  loop:    number;
-}
 
 /**
  * Visits each run of one (lap, section) pair among the steps k0 up to k1, in
@@ -59,10 +60,10 @@ export function forEachRun (m: MarkSamples, dt: number, k0: number, k1: number, 
     if (open)
       visit(run)
     open         = true
-    run.t0       = k * dt
-    run.t1       = (k + 1) * dt
-    run.section  = m.section[k]
-    run.loop     = m.loop[k]
+    run.t0      = k * dt
+    run.t1      = (k + 1) * dt
+    run.section = m.section[k]
+    run.loop    = m.loop[k]
   }
   if (open)
     visit(run)

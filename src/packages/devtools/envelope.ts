@@ -18,8 +18,8 @@ export function envelope (values: ArrayLike<number>, from: number, to: number, c
   for (let c = 0; c < columns; c++) {
     const i0 = Math.floor(c * n / columns)
     const i1 = Math.max(i0 + 1, Math.floor((c + 1) * n / columns))
-    let min  = Infinity
-    let max  = -Infinity
+    let min = Infinity
+    let max = -Infinity
     for (let i = i0; i < i1 && i < n; i++) {
       const v = values[from + i]
       if (v < min)

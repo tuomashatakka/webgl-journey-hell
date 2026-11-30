@@ -28,6 +28,8 @@ import type { Timeline } from './timeline'
 import { sampleAt } from './timeline'
 
 
+const MARK_NAMES = [ 'section', 'loop', 'progress', 'signalAge', 'terminal' ] as const
+
 /** The overlay's colours, read once from the `--graph-*` custom properties (base.css). */
 export interface GraphColours {
   strip:    string;
@@ -42,24 +44,6 @@ export interface GraphColours {
   mismatch: string;
   text:     string;
   dim:      string;
-}
-
-export function readColours (read: (name: string) => string): GraphColours {
-  const token = (name: string) => read(`--graph-${name}`).trim()
-  return {
-    strip:    token('strip'),
-    bandA:    token('band-a'),
-    bandB:    token('band-b'),
-    env:      token('env'),
-    live:     token('live'),
-    jump:     token('jump'),
-    lap:      token('lap'),
-    signal:   token('signal'),
-    playhead: token('playhead'),
-    mismatch: token('mismatch'),
-    text:     token('text'),
-    dim:      token('dim'),
-  }
 }
 
 /** The tunables the painter reads, in CSS pixels and seconds (CONFIG.tools.graph). */
@@ -87,14 +71,14 @@ export interface GraphPainter {
 }
 
 interface Row {
-  label:   string;
-  kind:    ContinuityKind | null;
+  label: string;
+  kind:  ContinuityKind | null;
 
   /** The precomputed samples, or null for a channel the walk never saw. */
-  values:  number[] | null;
+  values: number[] | null;
 
   /** The live ring for this channel, once the engine has drawn it. */
-  live:    LiveSeries | null;
+  live: LiveSeries | null;
 
   /** The range of the precomputed samples scanned so far. */
   min:     number;
@@ -102,11 +86,9 @@ interface Row {
   scanned: number;
 
   /** Judged by the continuity rule (or never to be: marks, live-only channels). */
-  judged:  boolean;
-  jump:    boolean;
+  judged: boolean;
+  jump:   boolean;
 }
-
-const MARK_NAMES = [ 'section', 'loop', 'progress', 'signalAge', 'terminal' ] as const
 
 export function createGraphPainter (
   ctx: CanvasRenderingContext2D,
@@ -116,36 +98,36 @@ export function createGraphPainter (
   layout: GraphLayout,
   filter: GraphFilter,
 ): GraphPainter {
-  const rows: Row[]             = []
-  const byLabel                 = new Map<string, Row>()
-  let shown: Row[]              = []
-  let syncedChannels            = 0
-  let syncedSeries              = 0
-  let marksDecided              = false
-  let judgeCursor               = 0
-  let page                      = 0
-  let width                     = 0
-  let height                    = 0
-  let lo                        = new Float64Array(0)
-  let hi                        = new Float64Array(0)
+  const rows: Row[] = []
+  const byLabel     = new Map<string, Row>()
+  let shown: Row[]   = []
+  let syncedChannels = 0
+  let syncedSeries   = 0
+  let marksDecided   = false
+  let judgeCursor    = 0
+  let page           = 0
+  let width          = 0
+  let height         = 0
+  let lo             = new Float64Array(0)
+  let hi             = new Float64Array(0)
 
   // The mini-map's runs and the signal's start, recomputed when the timeline grows.
   const mapRuns: Run[]          = []
-  let mapSteps                  = -1
-  let signalAt: number | null   = null
+  let mapSteps                = -1
+  let signalAt: number | null = null
 
   // The view of the draw in progress, read by the visitors below.
-  let t0                        = 0
-  let t1                        = 1
-  let plotL                     = 0
-  let plotR                     = 0
-  let plotW                     = 1
-  let top                       = 0
-  let rowsBottom                = 0
-  let i0                        = 0
-  let i1                        = 0
-  let bandIndex                 = 0
-  let dt                        = timeline.dt
+  let t0         = 0
+  let t1         = 1
+  let plotL      = 0
+  let plotR      = 0
+  let plotW      = 1
+  let top        = 0
+  let rowsBottom = 0
+  let i0         = 0
+  let i1         = 0
+  let bandIndex  = 0
+  let dt         = timeline.dt
 
   const settled = Math.max(1, Math.floor(layout.precomputeSeconds / timeline.dt))
   const xOf     = (t: number): number => plotL + (t - t0) / (t1 - t0) * plotW
@@ -179,12 +161,11 @@ export function createGraphPainter (
 
     if (!marksDecided && timeline.steps > 0) {
       marksDecided = true
-      if (timeline.marks.marked.includes(true)) {
+      if (timeline.marks.marked.includes(true))
         for (const name of MARK_NAMES) {
           addRow(`mark.${name}`, null, timeline.marks[name])
           changed = true
         }
-      }
     }
 
     for (const s of trace.series) {
@@ -224,8 +205,8 @@ export function createGraphPainter (
       if (row.judged || !row.values || row.values.length < settled)
         continue
       judgeCursor = (judgeCursor + n + 1) % rows.length
-      row.jump    = judge(row.kind ?? 'C1', analyse(row.values).ratio) === 'jump'
-      row.judged  = true
+      row.jump   = judge(row.kind ?? 'C1', analyse(row.values).ratio) === 'jump'
+      row.judged = true
       return
     }
   }
@@ -259,7 +240,7 @@ export function createGraphPainter (
   }
 
   const paintLap = (t: number): void => {
-    const x = xOf(t)
+    const x         = xOf(t)
     ctx.strokeStyle = colours.lap
     ctx.beginPath()
     ctx.moveTo(x, top)
@@ -275,7 +256,7 @@ export function createGraphPainter (
     forEachLap(timeline.marks, dt, i0, i1, paintLap)
     ctx.setLineDash([])
     if (signalAt !== null && signalAt >= t0 && signalAt <= t1) {
-      const x = xOf(signalAt)
+      const x         = xOf(signalAt)
       ctx.strokeStyle = colours.signal
       ctx.lineWidth   = 1.5
       ctx.beginPath()
@@ -295,6 +276,7 @@ export function createGraphPainter (
     const j = trace.newest
     if (!s || !row.values || j < 0)
       return false
+
     const v   = s.values[j]
     const pre = sampleAt(row.values, dt, trace.times[j])
     if (!Number.isFinite(v) || !Number.isFinite(pre))
@@ -348,6 +330,7 @@ export function createGraphPainter (
     const cap   = trace.capacity
     const start = (trace.newest - n + 1 + cap) % cap
     ctx.beginPath()
+
     let pen = false
     for (let k = 0; k < n; k++) {
       const j = (start + k) % cap
@@ -356,6 +339,7 @@ export function createGraphPainter (
         pen = false
         continue
       }
+
       const x = xOf(trace.times[j])
       const p = x >= plotL - 1 && x <= plotR + 1
       const q = yOf(row, v, y, rh)
@@ -380,8 +364,8 @@ export function createGraphPainter (
   }
 
   const drawRow = (row: Row, y: number, t: number): void => {
-    const rh  = layout.rowHeight
-    const mid = y + rh / 2
+    const rh      = layout.rowHeight
+    const mid     = y + rh / 2
     ctx.fillStyle = colours.strip
     ctx.fillRect(0, y, width, rh - 2)
 
@@ -398,7 +382,7 @@ export function createGraphPainter (
     ctx.fillStyle = row.jump ? colours.jump : colours.text
     ctx.fillText(row.label, 8, mid + 4)
 
-    const v = readout(row, t)
+    const v       = readout(row, t)
     ctx.textAlign = 'right'
     ctx.fillStyle = bad ? colours.mismatch : colours.text
     ctx.fillText(format(v), width - 8, mid + 4)
@@ -445,6 +429,7 @@ export function createGraphPainter (
       width  = w
       height = h
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
       const n = Math.max(1, Math.floor(w - layout.labelWidth - layout.readoutWidth))
       if (lo.length < n) {
         lo = new Float64Array(n)
@@ -462,6 +447,7 @@ export function createGraphPainter (
 
       sync()
       dt     = timeline.dt
+
       const steps = timeline.steps
       t0     = t - layout.windowSeconds * layout.playhead
       t1     = t0 + layout.windowSeconds
@@ -476,8 +462,9 @@ export function createGraphPainter (
       const perPage = Math.max(1, Math.floor((height - top) / rh))
       const pages   = Math.max(1, Math.ceil(shown.length / perPage))
       page          = Math.min(page, pages - 1)
-      const first   = page * perPage
-      const last    = Math.min(shown.length, first + perPage)
+
+      const first = page * perPage
+      const last  = Math.min(shown.length, first + perPage)
       rowsBottom    = top + (last - first) * rh
 
       ctx.clearRect(0, 0, width, height)
@@ -506,4 +493,22 @@ function format (v: number): string {
   if (!Number.isFinite(v))
     return '—'
   return Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(3)
+}
+
+export function readColours (read: (name: string) => string): GraphColours {
+  const token = (name: string) => read(`--graph-${name}`).trim()
+  return {
+    strip:    token('strip'),
+    bandA:    token('band-a'),
+    bandB:    token('band-b'),
+    env:      token('env'),
+    live:     token('live'),
+    jump:     token('jump'),
+    lap:      token('lap'),
+    signal:   token('signal'),
+    playhead: token('playhead'),
+    mismatch: token('mismatch'),
+    text:     token('text'),
+    dim:      token('dim'),
+  }
 }

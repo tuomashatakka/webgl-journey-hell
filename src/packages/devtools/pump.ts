@@ -6,6 +6,18 @@
 import type { Timeline } from './timeline'
 
 
+/** Steps per slice between two clock reads; a walk step is far cheaper than a clock read. */
+const CHUNK = 32
+
+export interface Pump {
+
+  /** Asks for the timeline to cover `seconds`; work starts (or goes on) in idle time. */
+  want(seconds: number): void;
+
+  /** Stops scheduling. The timeline keeps what it has. */
+  stop(): void;
+}
+
 /** Runs `work` when the browser is idle; setTimeout where there is no idle callback. */
 export type IdleScheduler = (work: () => void) => () => void
 
@@ -17,30 +29,20 @@ export const idleScheduler: IdleScheduler = work => {
     const handle = window.requestIdleCallback(() => work(), { timeout: 250 })
     return () => window.cancelIdleCallback(handle)
   }
+
   const handle = window.setTimeout(work, 16)
   return () => window.clearTimeout(handle)
 }
 
-export interface Pump {
-
-  /** Asks for the timeline to cover `seconds`; work starts (or goes on) in idle time. */
-  want(seconds: number): void;
-
-  /** Stops scheduling. The timeline keeps what it has. */
-  stop(): void;
-}
-
-/** Steps per slice between two clock reads; a walk step is far cheaper than a clock read. */
-const CHUNK = 32
 
 /**
  * `onGrow` runs after each slice that walked something, so the view can show
  * the longer timeline. `budgetMs` bounds one idle callback.
  */
 export function createPump (timeline: Timeline, budgetMs: number, onGrow: () => void, schedule: IdleScheduler = idleScheduler): Pump {
-  let target    = 0
+  let target                      = 0
   let cancel: (() => void) | null = null
-  let stopped   = false
+  let stopped                     = false
 
   const covered = () => timeline.steps * timeline.dt >= target
 
