@@ -1,3 +1,4 @@
+import { valueNoise2 } from '𑁦/glsl/noise'
 // The breach: what the orchard is growing over, coming up through it from the
 // second loop on (see BREACH_* in kinematics.ts for the ramp).
 //
@@ -27,13 +28,7 @@ export const riftGlsl = `  // --- the breach -----------------------------------
     return fract((q.xx + q.yz) * q.zy);
   }
 
-  float vnoise2(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-               mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
-  }
+  ${valueNoise2('hash21')}
 
   // Where x lands on the fissure plane, in plates of about four metres. On a
   // surface the borders are shaken by a little noise so they run jagged instead
@@ -44,7 +39,7 @@ export const riftGlsl = `  // --- the breach -----------------------------------
     return vec2(dot(x, u), dot(x, v)) * 0.25;
   }
   vec2 riftJag(vec2 c) {
-    return c + (vec2(vnoise2(c * 3.8), vnoise2(c * 3.8 + 5.2)) - 0.5) * 0.22;
+    return c + (vec2(vnoise(c * 3.8), vnoise(c * 3.8 + 5.2)) - 0.5) * 0.22;
   }
 
   // Distance to the nearest fissure, in cells (F2 - F1, one 3x3 pass), and how
@@ -63,7 +58,7 @@ export const riftGlsl = `  // --- the breach -----------------------------------
         else if (d < d2) d2 = d;
       }
     // A head start, so the first cracks are already there early in the second loop.
-    float open = smoothstep(0.0, 0.25, uRift.x * 1.3 + 0.22 - vnoise2(c * 0.21 + 7.0));
+    float open = smoothstep(0.0, 0.25, uRift.x * 1.3 + 0.22 - vnoise(c * 0.21 + 7.0));
     return vec2(sqrt(d2) - sqrt(d1), open);
   }
 

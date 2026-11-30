@@ -6,8 +6,3 @@ export const MAX_SCATTER = 8
 
 /** Points per headwall opening; two openings at most. */
 export const MAX_HOLE = 24
-
-export const HEADER = /* glsl */`#version 300 es
-precision highp float;
-precision highp int;
-`

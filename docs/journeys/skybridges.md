@@ -366,7 +366,7 @@ Things to keep true:
 ## 7. Performance
 
 - The full build (route page, env map bound), then lighter builds tried in
-  order until one links (`skybridgesLighter` in `shader.ts`): lite (48 steps to
+  order until one links (`SKYBRIDGES_BUILDS` in `shader.ts`, from `builds()`): lite (48 steps to
   130 m, two octaves, no blast crazing), min (the index channel's budgets), glass (no
   crazing or burning floors: `PLAIN_GLASS`), plain (no pressure-wave wall,
   glare or afterimage, the cloud as reflections see it: `PLAIN_BLAST`), and as

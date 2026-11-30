@@ -2,9 +2,10 @@
 // it a short chop, foam lace, whitecaps, and surf wherever it meets tile or
 // the breakwater; seen from below, a Snell window.
 
-import { MATERIAL_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
-import { breakwater, HEAD, LIGHT, WARP } from './shaders'
+import { breakwater, LIGHT, WARP } from './shaders'
 import { SURF } from './tiledSea'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 
 const surfMin = [ Math.min(...SURF.map(b => b[0] - b[2])), Math.min(...SURF.map(b => b[1] - b[3])) ]
@@ -17,7 +18,7 @@ const vec4 SURF[${SURF.length}] = vec4[${SURF.length}](
 ${SURF.map(b => `  vec4(${b.map(v => v.toFixed(3)).join(', ')})`).join(',\n')}
 );`
 
-const GERSTNER = /* glsl */`
+const GERSTNER = chunk('stillwater/GERSTNER', /* glsl */`
 uniform float uSwell;
 
 // Eight swells, long to short, from the south-west. Amplitude by steepness,
@@ -45,17 +46,22 @@ vec3 sea (vec2 p, float dist, out vec3 normal) {
   normal = normalize(n);
   return offset;
 }
-`
+`)
 
-export const seaVert = /* glsl */`${HEAD}
-layout(location = 0) in vec3 aPosition;
+export const seaVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [
+    chunk('stillwater/seaVert:0', /* glsl */`layout(location = 0) in vec3 aPosition;
 out vec3 vWorld;
 out vec3 vNormal;
 out float vDist;
 out float vCrest;
-${WARP}
-${GERSTNER}
-
+`),
+    WARP,
+    GERSTNER,
+    chunk('stillwater/seaVert:1', /* glsl */`
 void main () {
   vec2 base = aPosition.xz;
   float dist = length(base - uEye.xz);
@@ -68,13 +74,17 @@ void main () {
   vCrest = offset.y / max(uSwell, 0.2);
   gl_Position = uViewProjection * vec4(warpWorld(p), 1.0);
 }
-`
+`),
+  ],
+})
 
-export const seaFrag = /* glsl */`${HEAD}
-${MATERIAL_GLSL}
-${SURFACE_GLSL}
-${LIGHT}
-in vec3 vWorld;
+export const seaFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    LIGHT,
+    chunk('stillwater/seaFrag', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in float vDist;
 in float vCrest;
@@ -194,4 +204,6 @@ void main () {
   }
   fragColor = vec4(sceneOut(fogged(color, p, vDist)), 1.0);
 }
-`
+`),
+  ],
+})

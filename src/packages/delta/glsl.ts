@@ -16,10 +16,11 @@
 // Triplanar Shader", 2017); the BRDF is the usual GGX / Smith-Schlick /
 // Schlick-Fresnel triple as in Karis, "Real Shading in Unreal Engine 4" (2013).
 
+import { chunk } from '𑁦/glsl/chunk'
 import { MATERIALS } from './manifest'
 
 
-export const MATERIAL_GLSL = [
+export const MATERIAL_GLSL = chunk('delta/material', [
   ...MATERIALS.map((m, i) => `#define MAT_${m.id} ${i}.0`),
   `#define MAT_COUNT ${MATERIALS.length}.0`,
   '',
@@ -34,9 +35,9 @@ export const MATERIAL_GLSL = [
   ...MATERIALS.map((m, i) => `  if (layer < ${i}.5) return ${m.depth.toFixed(4)};`),
   '  return 0.0;',
   '}',
-].join('\n')
+].join('\n') + '\n', [], 'any')
 
-export const SURFACE_GLSL = /* glsl */`
+const SURFACE_TYPES = chunk('delta/surface', /* glsl */`
 precision highp sampler2DArray;
 uniform sampler2DArray uMatColor;   // sRGB colour
 uniform sampler2DArray uMatNormal;  // normal.xy (GL), roughness
@@ -50,7 +51,9 @@ struct Surface {
   float metal;
   float height;   // 0..1 displacement at the (parallax-shifted) sample
 };
+`, [], '300')
 
+const COTANGENT_FRAME = chunk('delta/cotangentFrame', /* glsl */`
 // Cotangent frame from screen-space derivatives: T and B along +u and +v,
 // scaled so that the frame maps uv differentials back to world ones. Needs no
 // tangents in the vertex format, works on any uv layout including box mapping,
@@ -67,7 +70,9 @@ mat3 cotangentFrame (vec3 N, vec3 p, vec2 uv) {
   float invmax = inversesqrt(max(dot(T, T), dot(B, B)) + 1e-20);
   return mat3(T * invmax, B * invmax, N);
 }
+`, [], '300')
 
+const PARALLAX_UV = chunk('delta/parallaxUv', /* glsl */`
 // Parallax occlusion: march the view ray down through the displacement map
 // and return the uv where it enters the surface. Gradients are taken from the
 // unshifted uv and passed explicitly — the shifted uv is discontinuous at
@@ -99,12 +104,16 @@ vec2 parallaxUv (vec2 uv, vec3 viewTS, float layer, float depthUv, vec2 gx, vec2
   float t = clamp(a / (a - b + 1e-5), 0.0, 1.0);
   return mix(cur, cur + stepUv, t);
 }
+`, [ SURFACE_TYPES ], '300')
 
+const UNPACK_NORMAL = chunk('delta/unpackNormal', /* glsl */`
 vec3 unpackNormal (vec2 xy) {
   vec2 n = xy * 2.0 - 1.0;
   return vec3(n, sqrt(max(1.0 - dot(n, n), 0.0)));
 }
+`, [], '300')
 
+export const SAMPLE_MATERIAL = chunk('delta/sampleMaterial', /* glsl */`
 // Sample every map of one layer at a metric uv. \`pomSteps\` 0 turns parallax
 // off (distance, cost, or a surface whose relief would read as wrong).
 Surface sampleMaterial (float layer, vec2 uvMetres, vec3 N, vec3 P, vec3 V, int pomSteps) {
@@ -132,7 +141,9 @@ Surface sampleMaterial (float layer, vec2 uvMetres, vec3 N, vec3 P, vec3 V, int 
   s.height = d.r;
   return s;
 }
+`, [ MATERIAL_GLSL, SURFACE_TYPES, COTANGENT_FRAME, PARALLAX_UV, UNPACK_NORMAL ], '300')
 
+export const SAMPLE_TRIPLANAR = chunk('delta/sampleTriplanar', /* glsl */`
 // Triplanar variant for surfaces with no uv at all (the raymarched stairwell).
 // Three projections, weighted by the normal; the normal maps are combined with
 // the whiteout blend so a slope is not lit as if it were facing the camera.
@@ -173,7 +184,9 @@ Surface sampleTriplanar (float layer, vec3 p, vec3 N, float sharpness) {
   s.metal  = d.b;
   return s;
 }
+`, [ MATERIAL_GLSL, SURFACE_TYPES, UNPACK_NORMAL ], '300')
 
+export const SAMPLE_TRIPLANAR_GRAD = chunk('delta/sampleTriplanarGrad', /* glsl */`
 // The same, with explicit gradients: for a raymarcher, which samples inside a
 // branch on whether the ray hit anything, where implicit derivatives are
 // undefined. dpx/dpy are the screen-space derivatives of the hit position,
@@ -214,7 +227,9 @@ Surface sampleTriplanarGrad (float layer, vec3 p, vec3 N, float sharpness, vec3 
   s.metal  = d.b;
   return s;
 }
+`, [ MATERIAL_GLSL, SURFACE_TYPES, UNPACK_NORMAL ], '300')
 
+export const SHADE_BRDF = chunk('delta/shadeBrdf', /* glsl */`
 // GGX specular + Lambert diffuse for one light, radiance already applied by
 // the caller. Returns reflected radiance per unit incoming.
 vec3 shadeBrdf (Surface s, vec3 V, vec3 L) {
@@ -236,7 +251,9 @@ vec3 shadeBrdf (Surface s, vec3 V, vec3 L) {
   vec3 kd = (1.0 - F) * (1.0 - s.metal);
   return (kd * s.albedo / 3.14159 + spec) * ndl;
 }
+`, [ SURFACE_TYPES ], '300')
 
+export const SHADE_AMBIENT = chunk('delta/shadeAmbient', /* glsl */`
 // Split-sum-ish ambient: diffuse irradiance plus a crude specular term from
 // the same colour, both darkened by the map's AO and the caller's occlusion.
 vec3 shadeAmbient (Surface s, vec3 V, vec3 irradiance, vec3 reflected, float occlusion) {
@@ -247,16 +264,18 @@ vec3 shadeAmbient (Surface s, vec3 V, vec3 irradiance, vec3 reflected, float occ
   vec3 spec = reflected * F * (1.0 - s.rough * 0.7);
   return (diffuse * (1.0 - F) + spec) * s.ao * occlusion;
 }
-`
+`, [ SURFACE_TYPES ], '300')
 
-export const SKY_GLSL = /* glsl */`
+export const EQUIRECT_UV = chunk('delta/equirectUv', /* glsl */`
 // Equirectangular direction -> uv. Zenith at v = 0, the top row of the JPEG.
 vec2 equirectUv (vec3 d, float yaw) {
   float u = atan(d.z, d.x) * 0.15915494 + 0.5 + yaw;
   float v = acos(clamp(d.y, -1.0, 1.0)) * 0.31830989;
   return vec2(u, v);
 }
+`, [], 'any')
 
+export const SKY_TEXEL = chunk('delta/skyTexel', /* glsl */`
 // Lookup without the seam: atan wraps from 1 to 0 at the back of the sphere,
 // and the implicit derivative across that wrap selects the smallest mip — a
 // one-pixel vertical line through every sky. Taking the u-gradient from
@@ -272,7 +291,9 @@ vec3 skyTexel (sampler2D sky, vec3 d, float yaw) {
   if (abs(gy2.x) < abs(gy.x)) gy.x = gy2.x;
   return textureGrad(sky, uv, gx, gy).rgb;
 }
+`, [ EQUIRECT_UV ], '300')
 
+export const SKY_RADIANCE = chunk('delta/skyRadiance', /* glsl */`
 // The map is a tonemapped JPEG; scene lighting is not. Lift the highlights
 // back toward radiance with an inverse Reinhard on the brightest values, so a
 // sun behind cloud blooms and a grey cloud does not.
@@ -281,7 +302,9 @@ vec3 skyRadiance (vec3 c, float exposure) {
   float lift = 1.0 / max(1.0 - m * 0.86, 0.14);
   return c * mix(1.0, lift, smoothstep(0.55, 1.0, m)) * exposure;
 }
+`, [], 'any')
 
+export const SKY_IRRADIANCE = chunk('delta/skyIrradiance', /* glsl */`
 // Irradiance by mip chain: a high LOD around the normal is a blurred
 // hemisphere, close enough to a cosine convolution for an overcast sky.
 vec3 skyIrradiance (sampler2D sky, vec3 n, float yaw, float exposure) {
@@ -289,4 +312,4 @@ vec3 skyIrradiance (sampler2D sky, vec3 n, float yaw, float exposure) {
   vec3 b = textureLod(sky, equirectUv(vec3(0.0, 1.0, 0.0), yaw), 9.0).rgb;
   return mix(b, a, 0.7) * exposure;
 }
-`
+`, [ EQUIRECT_UV ], '300')

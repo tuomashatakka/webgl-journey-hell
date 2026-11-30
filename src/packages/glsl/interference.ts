@@ -8,7 +8,11 @@
 // `mod(iTime, 3600.0)`: sin() of an hour's ticks stops varying. Valid GLSL ES
 // 1.00 and 3.00.
 
-export const INTERFERENCE = /* glsl */`
+import { chunk } from './chunk'
+import { HASH12 } from './hash'
+
+
+export const INTERFERENCE = chunk('interference/interference', /* glsl */`
 // Horizontal bands (28 to the frame, crawling at 35 a second) a hash picks out
 // and shoves sideways; the offset to add to uv.x at height y.
 float interferenceTear (float y, float t, float strength) {
@@ -27,4 +31,4 @@ vec2 interferenceJolt (float t) {
   float g = t * 65.0;
   return vec2(sin(g * 1.5) * 0.012 * step(0.72, sin(g)), cos(g * 0.9) * 0.008 * step(0.82, cos(g * 1.1)));
 }
-`
+`, [ HASH12 ])

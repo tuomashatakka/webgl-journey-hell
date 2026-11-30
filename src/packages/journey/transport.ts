@@ -18,8 +18,12 @@
 //               replays a fresh simulation up to that time.
 //
 // The log survives jumps, and re-crossing a boundary produces the same time
-// again because the replay is deterministic: seekSimulation divides t into
-// equal steps rather than stepping until it overshoots.
+// again because the replay is deterministic: seekSimulation walks a fixed
+// schedule of steps (whole steps, then one remainder) rather than stepping
+// until it overshoots. The same schedule is what makes going back cheap: every
+// replay leaves a snapshot of the simulation every `CONFIG.transport.snapshotEvery`
+// seconds behind it, and the next one starts from the nearest, so a backward
+// move or a scrub replays at most that much, whatever the time.
 //
 // Every move is a cut (with the tape flash to cover it), never a shuttle: a
 // chapter button that fast-forwards through time to get somewhere is a
@@ -27,7 +31,7 @@
 
 import { CONFIG } from '𑁦/config/config'
 import type { JourneyMarks } from './types'
-import { seekSimulation } from './seek'
+import { createSnapshotCache, seekSimulation } from './seek'
 
 
 /** What the transport needs from whatever owns the live simulation. */
@@ -48,6 +52,8 @@ export interface TransportHost {
 
 interface TransportSim {
   step(dt: number, time: number): void;
+  snapshot(): unknown;
+  restore(state: unknown): void;
 
   /** Where it is at `time` (a journey that is a function of the clock reads it). */
   marks(time: number): JourneyMarks;
@@ -113,6 +119,7 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
   const log: Boundary[] = [{ time: 0, loop: 0, section: 0 }]
   const loopStart       = new Map<number, number>([[ 0, 0 ]])
   const tracks          = new Map<number, Track>()
+  const snapshots       = createSnapshotCache()
 
   let lastLoop    = 0
   let lastSection = 0
@@ -193,10 +200,10 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
     return track.t[lo] + (track.t[hi] - track.t[lo]) * k
   }
 
-  /** Replay a fresh simulation up to `t` and make it the live one. */
+  /** Replay a fresh simulation up to `t` (from the nearest snapshot behind it) and make it the live one. */
   const seekTo = (t: number) => {
     const sim = host.createSimulation()
-    seekSimulation(sim, Math.max(0, t), CONFIG.transport.seekDt)
+    seekSimulation(sim, Math.max(0, t), CONFIG.transport.seekDt, snapshots)
     host.adopt(sim, Math.max(0, t))
 
     // The log stays authoritative — re-observing on the way back would append

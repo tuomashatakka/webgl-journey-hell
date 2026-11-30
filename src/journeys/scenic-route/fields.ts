@@ -13,6 +13,7 @@
 // heath; `farmWeight` is that mask, shared the same way.
 
 import { smoothstep } from '𑁦/math/scalar'
+import { chunk } from '𑁦/glsl/chunk'
 
 /** Rotation of the field grid against the world axes, radians. */
 const FIELD_ROT = 0.38
@@ -42,7 +43,7 @@ const COS = Math.cos(FIELD_ROT)
 const SIN = Math.sin(FIELD_ROT)
 
 /** The same layout and mask for the terrain's fragment shader. */
-export const fieldsChunk = /* glsl */`
+export const fieldsChunk = chunk('scenic/fieldsChunk', /* glsl */`
 float fieldHash (float n) {
   float p = fract(n * 0.1031);
   p *= p + 33.33;
@@ -72,7 +73,7 @@ vec4 fieldAt (vec2 xz) {
   float along = fieldHash(col * 7.3 + row * 13.1 + 2.0) < 0.5 ? u : v;
   return vec4(col, row, edge, along);
 }
-`
+`)
 
 function fract (x: number): number {
   return x - Math.floor(x)

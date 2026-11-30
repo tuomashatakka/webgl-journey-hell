@@ -5,6 +5,8 @@ import { vector } from '𑁦/gl/uniforms'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import type { EffectSpec } from '𑁦/journey/render'
 import { LOOK_REINHARD_WHITE } from '𑁦/glsl/post'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 
 /**
@@ -15,9 +17,12 @@ import { LOOK_REINHARD_WHITE } from '𑁦/glsl/post'
 export const natatoriumTeal: EffectSpec = {
   name:     'natatorium teal',
   stage:    'display',
-  fragment: `#version 300 es
-precision highp float;
-in vec2 vUv;
+  fragment: program({
+    dialect:   '300',
+    stage:     'fragment',
+    precision: 'highp',
+    chunks:    [
+      chunk('natatorium/natatorium teal', /* glsl */`in vec2 vUv;
 uniform sampler2D uScene;
 out vec4 fragColor;
 void main () {
@@ -26,7 +31,9 @@ void main () {
   col *= mix(vec3(0.90, 1.02, 1.05), vec3(1.0), smoothstep(0.0, 0.55, gl));
   fragColor = vec4(col, 1.0);
 }
-`,
+`),
+    ],
+  }),
 }
 
 /**

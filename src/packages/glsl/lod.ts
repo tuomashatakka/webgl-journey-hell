@@ -14,8 +14,11 @@
 // march that cannot spare that many (liminal's cave steps at a third of the
 // distance) keeps more with `lodShare(n, least)`: `least` of them at 0.
 
-export const LOD = `
+import { chunk } from './chunk'
+
+
+export const LOD = chunk('lod/lod', `
   uniform float uLod;
   float lodShare (float n, float least) { return n * mix(least, 1.0, uLod); }
   float lodSteps (float n) { return lodShare(n, 0.45); }
-`
+`)

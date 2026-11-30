@@ -36,9 +36,10 @@ export default defineJourney({
 Every journey is drawn through one pipeline (`docs/pipeline.md`): a scene target the renderer draws into, then the shared film and the output pass. Pick the helper by what the journey is (`src/packages/journey/render.ts`):
 
 * **`raymarch(frag, { envMapUrl, lite, mobileFrom, probe, ...options })`** — one
-  fragment shader (GLSL ES 1.00 or 3.00; `es300` in `𑁦/glsl/dialect` converts a 1.00
-  source) on a full-screen quad, no depth buffer. `lite` is an optional list of
-  lighter builds, heaviest first: phones start at the first of them, anything else at the full
+  fragment shader (GLSL ES 1.00 or 3.00), assembled by `program()` (`𑁦/glsl/program`: the
+  `#version` line, the defines, the precision, the uniforms, then your `chunk()`s, dependencies
+  first and each id once; a '300' program converts 1.00 sources by `es300`) on a full-screen quad, no depth buffer. `lite` is an optional list of
+  lighter builds (`builds(base, ladder)`: one program under each rung of a define ladder), heaviest first: phones start at the first of them, anything else at the full
   build, and each is tried until one links. If none does, the failure screen names
   every build's error and the GPU. `probe` is a list of named builds linked only
   on `?diag=1`, whose results the failure screen lists: a way to bisect a driver

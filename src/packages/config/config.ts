@@ -359,8 +359,8 @@ export const CONFIG = {
 
   transport: {
 
-    /** Upper bound on seek iterations, so `?t=1e9` cannot hang the tab. */
-    maxSeekSteps: 200_000,
+    /** Upper bound on seek iterations (an hour and a half at the seek step), so `?t=1e9` cannot hang the tab. */
+    maxSeekSteps: 324_000,
 
     /** Forward search step: coarse, because it may cover minutes in one frame. */
     searchDt: 1 / 20,
@@ -368,8 +368,19 @@ export const CONFIG = {
     /** Journey-seconds a single forward move may cover before giving up. */
     forwardBudget: 900,
 
-    /** Replay dt for backward moves. */
-    seekDt: 1 / 20,
+    /**
+     * The fixed step every seek walks (`?t=`, the harness, the transport's
+     * backward moves), then one remainder step to land on `t`. The state at `t`
+     * is a pure function of `t`, and a snapshot taken at any whole number of
+     * these steps is reusable by every later seek.
+     */
+    seekDt: 1 / 60,
+
+    /** Seconds of journey time between snapshots on the seek schedule: a backward seek replays at most this much. */
+    snapshotEvery: 30,
+
+    /** Snapshots kept per journey; over it, every other one is dropped (the spacing doubles), so memory is bounded and the replay stays short. */
+    maxSnapshots: 240,
 
     /** How long you must be *into* a section (or lap) before going back restarts it. */
     graceSection: 1.5,

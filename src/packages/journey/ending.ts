@@ -12,6 +12,12 @@
 import type { Ending } from './timeline'
 
 
+/** All the clock carries between steps. */
+export interface EndingState {
+  begun:   boolean;
+  elapsed: number;
+}
+
 export interface EndingClock {
 
   /** Seconds of journey time in the ending, past its hold; 0 before. */
@@ -19,6 +25,9 @@ export interface EndingClock {
 
   /** Advance by `dt`. `position` is the route's, `ended` the simulation's own word (for an `event` ending). */
   step(dt: number, position: number, ended: boolean): void;
+
+  snapshot(): EndingState;
+  restore(state: EndingState): void;
 }
 
 export function createEndingClock (ending: Ending, lapLength: number): EndingClock {
@@ -37,6 +46,15 @@ export function createEndingClock (ending: Ending, lapLength: number): EndingClo
       begun ||= ending.kind === 'event' ? ended : position >= at
       if (begun)
         elapsed += dt
+    },
+
+    snapshot () {
+      return { begun, elapsed }
+    },
+
+    restore (state) {
+      begun   = state.begun
+      elapsed = state.elapsed
     },
   }
 }

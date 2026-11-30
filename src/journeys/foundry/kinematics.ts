@@ -42,6 +42,12 @@ const EVENT_BOARD    = 'THE SHUTTER'
 const EVENT_SPAN     = 'THE STEPPING STONES'
 const EVENT_OBLIVION = 'THE PIT HAS NO FLOOR'
 
+/** The physics state and the carried sub-step remainder: all a step carries. */
+export interface FoundrySnapshot {
+  state: FoundryState;
+  carry: number;
+}
+
 /**
  * True while the walker is out over the melt on the tumbling plate.
  *
@@ -89,7 +95,7 @@ function eventFor (state: FoundryState): string | undefined {
  * frame-capped loop and uniforms() immediately after, so the shader always
  * sees the state produced by the sub-steps of that same frame.
  */
-export function createFoundrySimulation (): JourneySimulation {
+export function createFoundrySimulation (): JourneySimulation<FoundrySnapshot> {
   const state = createFoundryState()
   let carry = 0
 
@@ -138,6 +144,15 @@ export function createFoundrySimulation (): JourneySimulation {
       set4(uMech, state.crank, pistonExtension(state.crank), state.hook, state.chain)
       set4(uFall, state.fallen, doomed ? state.modeTime : 0, shaftHeadFor(state.loop), doomed ? 1 : 0)
       return out
+    },
+
+    snapshot () {
+      return { state: structuredClone(state), carry }
+    },
+
+    restore (saved) {
+      Object.assign(state, structuredClone(saved.state))
+      carry = saved.carry
     },
 
     /**

@@ -1,5 +1,8 @@
-import { brdfChunk, deltaChunk, lightingChunk, noiseChunk, shadowChunk, skyLookupChunk } from './chunks'
+import { brdfChunk, lightingChunk, noiseChunk, shadowChunk, skyLookupChunk } from './chunks'
 import { bankChunk } from './world'
+import { MATERIAL_GLSL, SAMPLE_TRIPLANAR } from '𑁦/delta/glsl'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 // ---------------------------------------------------------------------------
 // the incline's rock cutting and retaining walls (cutting.ts)
@@ -11,17 +14,21 @@ import { bankChunk } from './world'
  * face stays in the level frame, where the land behind it is. A banked lap
  * therefore bends the face a little instead of tipping it out of the ground.
  */
-export const cutVert = /* glsl */`#version 300 es
-precision highp float;
-layout(location = 0) in vec4 aSpine;   // spine xyz, s
+export const cutVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/cutVert:0', /* glsl */`layout(location = 0) in vec4 aSpine;   // spine xyz, s
 layout(location = 1) in vec4 aRight;   // level right xyz, r
 layout(location = 2) in vec4 aUp;      // level up xyz, u
 layout(location = 3) in vec4 aAux;     // normal2d (r,u), edge param, the top edge's edge param (signed by side)
 uniform mat4 uViewProj;
 uniform float uWallFrom;   // arc length where the rock gives way to the walls
-${bankChunk}
-${noiseChunk}
-out vec3 vWorld;
+`),
+    bankChunk,
+    noiseChunk,
+    chunk('scenic/cutVert:1', /* glsl */`out vec3 vWorld;
 out vec3 vNormal;
 out vec4 vAux;    // s, r, u, edge
 out float vTop;
@@ -47,7 +54,9 @@ void main () {
   vTop = aAux.w;
   gl_Position = uViewProj * vec4(world, 1.0);
 }
-`
+`),
+  ],
+})
 
 /**
  * Rock, then concrete, from uWallFrom on. The rock is Δ's stratified scan with
@@ -57,22 +66,27 @@ void main () {
  * board marks, weep holes and the lime and grime they bleed, a coping, and a
  * damp foot. Turf on the benches and behind the top, turning with the season.
  */
-export const cutFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec3 vWorld;
+export const cutFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/cutFrag:0', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in vec4 vAux;
 in float vTop;
 uniform vec4 uRide;        // (speed, lapF, bank, section)
 uniform float uWallFrom;   // arc length where the rock gives way to the walls
 out vec4 fragColor;
-${brdfChunk}
-${noiseChunk}
-${skyLookupChunk}
-${shadowChunk}
-${lightingChunk}
-${deltaChunk}
-void main () {
+`),
+    brdfChunk,
+    noiseChunk,
+    skyLookupChunk,
+    shadowChunk,
+    lightingChunk,
+    MATERIAL_GLSL,
+    SAMPLE_TRIPLANAR,
+    chunk('scenic/cutFrag:1', /* glsl */`void main () {
   vec3 p = vWorld;
   float s = vAux.x;
   float u = vAux.z;
@@ -182,4 +196,6 @@ void main () {
   col = applyFog(col, p);
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})

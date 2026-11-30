@@ -1,5 +1,5 @@
 import { HASH11, HASH21 } from '𑁦/glsl/hash'
-import { SD_BOX, SD_SPHERE, SMAX, SMIN } from '𑁦/glsl/sdf'
+import { ROT, SD_BOX, SD_SPHERE, SMAX, SMIN } from '𑁦/glsl/sdf'
 import { LOD } from '𑁦/glsl/lod'
 import { POST_ENCODE } from '𑁦/glsl/post'
 import { HOLLOW_ORCHARD_UNIFORMS } from '../uniforms'
@@ -97,10 +97,7 @@ ${HOLLOW_ORCHARD_UNIFORMS.glsl}
     return 1.0 - abs(fbm3(p) * 2.0 - 1.0);
   }
 
-  mat2 rot2(float a) {
-    float c = cos(a), s = sin(a);
-    return mat2(c, -s, s, c);
-  }
+  ${ROT}
   // Signed domain repetition that behaves for negative coordinates.
   float repS(float x, float s) {
     return mod(x + 0.5 * s, s) - 0.5 * s;

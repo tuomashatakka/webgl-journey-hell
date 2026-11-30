@@ -396,6 +396,12 @@ interface LoopPlace {
   descent:  number;
 }
 
+/** The distance walked and the heartbeat's phase: the rest is a function of the distance. */
+export interface HollowOrchardSnapshot {
+  z:    number;
+  beat: number;
+}
+
 function mix3 (a: RGB, b: RGB, t: number): RGB {
   return [ mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t) ]
 }
@@ -555,7 +561,7 @@ function eventOf (stopped: boolean, blend: number, stageB: number, b: OrchardSta
  * loop and reads uniforms() immediately after, so the shader always renders the
  * state this frame's integration produced.
  */
-export function createHollowOrchardSimulation (): JourneySimulation {
+export function createHollowOrchardSimulation (): JourneySimulation<HollowOrchardSnapshot> {
   let z     = 0
   let state = getOrchardState(0)
 
@@ -625,6 +631,16 @@ export function createHollowOrchardSimulation (): JourneySimulation {
       set3(out.uTint, state.tint[0], state.tint[1], state.tint[2])
       set3(out.uLantern, state.lantern[0], state.lantern[1], state.lantern[2])
       return out
+    },
+
+    snapshot () {
+      return { z, beat }
+    },
+
+    restore (saved) {
+      z     = saved.z
+      beat  = saved.beat
+      state = getOrchardState(z)
     },
 
     /** Distance walked, laps unwrapped. */

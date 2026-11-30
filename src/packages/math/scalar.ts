@@ -5,6 +5,17 @@
 // parameter names. They live here once now, written to match GLSL's built-ins
 // exactly, so a curve computed on the CPU and the same curve in a shader agree.
 
+/**
+ * Zero for a magnitude below 1e-100, else `x`. A spring or a drag left to decay
+ * runs down through 1e-308 into the subnormals and sits there, and arithmetic on
+ * a subnormal costs an order of magnitude more than on a normal double: a
+ * simulation that has settled should not get slower for it. 1e-100 is far below
+ * anything a picture or a product of two such numbers can see.
+ */
+export function flushTiny (x: number): number {
+  return Math.abs(x) < 1e-100 ? 0 : x
+}
+
 /** Clamp `x` into [lo, hi]. */
 export function clamp (x: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, x))
