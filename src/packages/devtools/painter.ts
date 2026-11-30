@@ -80,11 +80,6 @@ interface Row {
   /** The live ring for this channel, once the engine has drawn it. */
   live: LiveSeries | null;
 
-  /** The range of the precomputed samples scanned so far. */
-  min:     number;
-  max:     number;
-  scanned: number;
-
   /** Judged by the continuity rule (or never to be: marks, live-only channels). */
   judged: boolean;
   jump:   boolean;
@@ -127,6 +122,10 @@ export function createGraphPainter (
   let i0         = 0
   let i1         = 0
 
+  // The value range of the row over the window, set by fitWindow.
+  let vMin = 0
+  let vMax = 1
+
   // The samples the envelope spans, unclamped: a column before the first sample is a gap, not a stretch of the first.
   let e0        = 0
   let e1        = 0
@@ -137,7 +136,7 @@ export function createGraphPainter (
   const xOf     = (t: number): number => plotL + (t - t0) / (t1 - t0) * plotW
 
   const addRow = (label: string, kind: ContinuityKind | null, values: number[] | null): Row => {
-    const row: Row = { label, kind, values, live: null, min: Infinity, max: -Infinity, scanned: 0, judged: kind === null, jump: false }
+    const row: Row = { label, kind, values, live: null, judged: kind === null, jump: false }
     rows.push(row)
     byLabel.set(label, row)
     return row
@@ -195,21 +194,6 @@ export function createGraphPainter (
       rebuildShown()
   }
 
-  // The precomputed samples of a row are scanned once, as they arrive, for the range the rows are drawn in.
-  const scan = (row: Row): void => {
-    const v = row.values
-    if (!v)
-      return
-    for (let k = row.scanned; k < v.length; k++) {
-      const x = v[k]
-      if (x < row.min)
-        row.min = x
-      if (x > row.max)
-        row.max = x
-    }
-    row.scanned = v.length
-  }
-
   // One row's continuity verdict per frame, once its whole precomputed span is walked: the judge is a sort, not a frame's work.
   const judgeOne = (): void => {
     for (let n = 0; n < rows.length; n++) {
@@ -230,9 +214,10 @@ export function createGraphPainter (
     mapSteps = steps
   }
 
-  const yOf = (row: Row, v: number, y: number, rh: number): number => {
-    const span = row.max - row.min
-    const f    = span > 0 ? Math.min(1, Math.max(0, (v - row.min) / span)) : 0.5
+  // A row is scaled to the values its window shows, so a slow channel still has a visible envelope.
+  const yOf = (v: number, y: number, rh: number): number => {
+    const span = vMax - vMin
+    const f    = span > 0 ? Math.min(1, Math.max(0, (v - vMin) / span)) : 0.5
     return y + 3 + (1 - f) * (rh - 8)
   }
 
@@ -282,7 +267,7 @@ export function createGraphPainter (
   }
 
   // The newest live value against the precomputed one at the same time: a seek or a
-  // determinism bug shows here as a disagreement beyond the epsilon of the channel's range.
+  // determinism bug shows here as a disagreement beyond the epsilon of the window's range.
   const disagrees = (row: Row): boolean => {
     const s = row.live
     const j = trace.newest
@@ -293,7 +278,7 @@ export function createGraphPainter (
     const pre = sampleAt(row.values, dt, trace.times[j])
     if (!Number.isFinite(v) || !Number.isFinite(pre))
       return false
-    return Math.abs(v - pre) > layout.agreeEpsilon * Math.max(row.max - row.min, 1e-9)
+    return Math.abs(v - pre) > layout.agreeEpsilon * Math.max(vMax - vMin, 1e-9)
   }
 
   const readout = (row: Row, t: number): number => {
@@ -303,42 +288,60 @@ export function createGraphPainter (
     return row.values ? sampleAt(row.values, dt, t) : NaN
   }
 
+  /**
+   * The window's envelope: the min and max per column into lo and hi, and the
+   * range of the row over the window into vMin and vMax. False when the window
+   * has no precomputed samples to show.
+   */
+  const fitWindow = (row: Row): boolean => {
+    const v = row.values
+    if (!v || e1 <= e0)
+      return false
+
+    envelope(v, e0, e1, plotW, lo, hi)
+    vMin = Infinity
+    vMax = -Infinity
+    for (let c = 0; c < plotW; c++) {
+      if (!Number.isFinite(hi[c]))
+        continue
+      vMin = Math.min(vMin, lo[c])
+      vMax = Math.max(vMax, hi[c])
+    }
+    return Number.isFinite(vMin) && Number.isFinite(vMax)
+  }
+
   // One filled polygon per run of columns that have samples; a column with none is a gap.
   const fillRun = (row: Row, y: number, rh: number, c0: number, c1: number): void => {
     ctx.beginPath()
     for (let c = c0; c < c1; c++) {
       const x = plotL + c + 0.5
       if (c === c0)
-        ctx.moveTo(x, yOf(row, hi[c], y, rh))
+        ctx.moveTo(x, yOf(hi[c], y, rh))
       else
-        ctx.lineTo(x, yOf(row, hi[c], y, rh))
+        ctx.lineTo(x, yOf(hi[c], y, rh))
     }
     for (let c = c1 - 1; c >= c0; c--)
-      ctx.lineTo(plotL + c + 0.5, yOf(row, lo[c], y, rh))
+      ctx.lineTo(plotL + c + 0.5, yOf(lo[c], y, rh))
     ctx.closePath()
     ctx.fill()
   }
 
-  const paintEnvelope = (row: Row, y: number, rh: number): void => {
-    const v    = row.values
-    const span = row.max - row.min
-    if (!v || e1 <= e0)
+  const paintEnvelope = (row: Row, has: boolean, y: number, rh: number): void => {
+    if (!has)
       return
 
     ctx.fillStyle = row.jump ? colours.jump : colours.env
-    if (!(span > 0)) {
+    if (!(vMax > vMin)) {
       ctx.fillRect(plotL, y + rh / 2, plotW, 1)
       return
     }
 
-    envelope(v, e0, e1, plotW, lo, hi)
-
     let c0 = -1
     for (let c = 0; c <= plotW; c++) {
-      const has = c < plotW && Number.isFinite(hi[c])
-      if (has && c0 < 0)
+      const present = c < plotW && Number.isFinite(hi[c])
+      if (present && c0 < 0)
         c0 = c
-      else if (!has && c0 >= 0) {
+      else if (!present && c0 >= 0) {
         fillRun(row, y, rh, c0, c)
         c0 = -1
       }
@@ -368,7 +371,7 @@ export function createGraphPainter (
 
       const x = xOf(trace.times[j])
       const p = x >= plotL - 1 && x <= plotR + 1
-      const q = yOf(row, v, y, rh)
+      const q = yOf(v, y, rh)
       if (p && pen)
         ctx.lineTo(x, q)
       else if (p)
@@ -384,7 +387,7 @@ export function createGraphPainter (
       const x = xOf(trace.times[j])
       if (x >= plotL && x <= plotR) {
         ctx.fillStyle = colours.live
-        ctx.fillRect(x - 1.5, yOf(row, s.values[j], y, rh) - 1.5, 3, 3)
+        ctx.fillRect(x - 1.5, yOf(s.values[j], y, rh) - 1.5, 3, 3)
       }
     }
   }
@@ -395,12 +398,13 @@ export function createGraphPainter (
     ctx.fillStyle = colours.strip
     ctx.fillRect(0, y, width, rh - 2)
 
+    const has = fitWindow(row)
     const bad = disagrees(row)
     ctx.save()
     ctx.beginPath()
     ctx.rect(plotL, top, plotW, rowsBottom - top)
     ctx.clip()
-    paintEnvelope(row, y, rh)
+    paintEnvelope(row, has, y, rh)
     paintLive(row, y, rh)
     ctx.restore()
 
@@ -497,8 +501,6 @@ export function createGraphPainter (
 
       ctx.clearRect(0, 0, width, height)
       ctx.font = '11px ui-monospace, Menlo, monospace'
-      for (let r = first; r < last; r++)
-        scan(shown[r])
       judgeOne()
 
       drawMap(t, steps, pages)
