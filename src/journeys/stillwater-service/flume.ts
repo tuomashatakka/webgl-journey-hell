@@ -2,9 +2,9 @@
 // what holds it up, built as props.
 
 import { newFrame } from '𑁦/geometry/curve'
-import { finishSweep, levelFrame, SWEEP_FLOATS, SWEEP_LAYOUT, sweepProfile } from '𑁦/geometry/sweep'
+import { finishSweep, levelFrame, sweepProfile } from '𑁦/geometry/sweep'
 import type { ProfilePoint, SweepArrays } from '𑁦/geometry/sweep'
-import { createMeshFromArrays } from '𑁦/gl/mesh'
+import { createSweepMesh } from '𑁦/gl/mesh'
 import type { Mesh } from '𑁦/gl/mesh'
 import { smoothstep } from '𑁦/math/scalar'
 import { RIGS } from './rooms'
@@ -54,8 +54,7 @@ function sectionAt (s: number): number {
 }
 
 function upload (gl: WebGL2RenderingContext, arrays: SweepArrays): Mesh {
-  const done = finishSweep(arrays)
-  return createMeshFromArrays(gl, done.vertices, done.indices, SWEEP_LAYOUT, SWEEP_FLOATS)
+  return createSweepMesh(gl, finishSweep(arrays))
 }
 
 export function buildFlume (gl: WebGL2RenderingContext) {

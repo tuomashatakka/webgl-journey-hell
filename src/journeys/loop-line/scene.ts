@@ -39,6 +39,7 @@ import { createFullscreenQuad } from '𑁦/gl/quad'
 import { createProgramSet } from '𑁦/gl/program'
 import type { GlProgram } from '𑁦/gl/program'
 import { aimCamera, createCamera } from '𑁦/math/camera'
+import { sphereVisible } from '𑁦/geometry/cull'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import { createMaterialArrays, createSkyTexture } from '𑁦/delta/gl'
 import type { SkyTexture } from '𑁦/delta/gl'
@@ -276,7 +277,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       gl.clearColor(camMed[0], camMed[1], camMed[2], 1)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 
-      materials.bind(gl, 0)
+      materials.bindSamplers(gl, 0)
       skyA.bind(gl, 3)
       skyTexB.bind(gl, 4)
 
@@ -291,15 +292,10 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       // reuses (no allocation per frame).
       for (let i = 0; i < bays.length; i++) {
         const br      = bays[i]
-        const dx      = br.cx - eye[0],
-          dy          = br.cy - eye[1],
-          dz          = br.cz - eye[2]
-        const dist    = Math.hypot(dx, dy, dz)
-        const inReach = !(dist - br.radius > CULL_DIST) &&
-          !(dist > br.radius && (dx * fx + dy * fy + dz * fz) / dist < -0.5)
-        seen[i]    = inReach ? 1 : 0
-        order[i]   = i
-        keyDist[i] = inReach ? dist : Infinity
+        const inReach = sphereVisible(br, eye, look, CULL_DIST, -0.5)
+        seen[i]       = inReach ? 1 : 0
+        order[i]      = i
+        keyDist[i]    = inReach ? Math.hypot(br.cx - eye[0], br.cy - eye[1], br.cz - eye[2]) : Infinity
       }
       order.sort((a, b) => keyDist[a] < keyDist[b] ? -1 : keyDist[a] > keyDist[b] ? 1 : 0)
       for (let k = 0; k < bays.length && seen[order[k]]; k++) {

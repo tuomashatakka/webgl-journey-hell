@@ -56,7 +56,7 @@ import { createPrograms } from './scene/programs'
 import { createCockpitRig } from './scene/rig'
 import { createTargets, sizeShadowMap } from './scene/textures'
 import { buildWorld } from './scene/world'
-import type { Drawable } from './scene/shared'
+import { sphereVisible } from '𑁦/geometry/cull'
 import { MIRROR_W, MIRROR_H, mirrorDue } from './scene/shared'
 
 /** Beyond this the fog has closed and a terrain chunk contributes nothing. */
@@ -172,21 +172,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
     prog.uniform3f('uFogCol', fogCol[0], fogCol[1], fogCol[2])
     prog.uniform1f('uTime', time)
     // Δ's scans on units 5–7, for the programs that sample them.
-    materials.bind(gl, 5)
-    prog.uniform1i('uMatColor', 5)
-    prog.uniform1i('uMatNormal', 6)
-    prog.uniform1i('uMatDetail', 7)
-  }
-
-  /** Chunk culling: sphere against distance and against being fully behind. */
-  const visible = (d: Drawable, camPos: number[], fx: number, fy: number, fz: number): boolean => {
-    const dx   = d.cx - camPos[0]
-    const dy   = d.cy - camPos[1]
-    const dz   = d.cz - camPos[2]
-    const dist = Math.hypot(dx, dy, dz)
-    if (dist - d.radius > CULL_DIST)
-      return false
-    return !(dist > d.radius && (dx * fx + dy * fy + dz * fz) / dist < -0.35)
+    materials.bindSamplers(gl, 5, prog)
   }
 
   return {
@@ -352,7 +338,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
         bindLit(terrainP, cp, sun, env, fogCol, time, shadowOn)
         terrainP.uniform4f('uRide', ride[0], ride[1], ride[2], ride[3])
         for (const c of chunks)
-          if (visible(c, cp, fwd[0], fwd[1], fwd[2]))
+          if (sphereVisible(c, cp, fwd, CULL_DIST, -0.35))
             c.mesh.draw(gl)
         farMesh.draw(gl)
 

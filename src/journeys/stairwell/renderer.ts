@@ -82,10 +82,7 @@ export function createStairwellRenderer (g2: WebGL2RenderingContext, debug: Debu
       out.bind()
       scene.use()
       scene.frame(frame, out.width, out.height)
-      materials.bind(g2, 0)
-      scene.uniform1i('uMatColor', 0)
-      scene.uniform1i('uMatNormal', 1)
-      scene.uniform1i('uMatDetail', 2)
+      materials.bindSamplers(g2, 0, scene)
       // This act, the next, and the one framed in the next one's far bore.
       bindAct('A', a, 3)
       bindAct('B', b, 4)

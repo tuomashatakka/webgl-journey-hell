@@ -28,6 +28,7 @@ import { MATERIALS, MATERIAL_SIZE, skyAsset } from './manifest'
 import { MATERIAL_KTX2_URLS, MATERIAL_URLS, SKY_URLS } from './urls'
 import { blockFormat, transcodeArray } from './compressed'
 import type { BlockFormat, TranscodedArray } from './compressed'
+import type { GlProgram } from '𑁦/gl/program'
 
 
 const ANISO = 0x84FE
@@ -49,8 +50,11 @@ export interface MaterialArrays {
   readonly detail: WebGLTexture;
   readonly ready:  boolean;
 
-  /** Bind the three arrays to `unit`, `unit + 1`, `unit + 2`. */
-  bind(gl: WebGL2RenderingContext, unit: number): void;
+  /**
+   * Bind the three arrays to `unit`, `unit + 1`, `unit + 2`. Given a program, point
+   * its uMatColor, uMatNormal and uMatDetail samplers at those units too.
+   */
+  bindSamplers(gl: WebGL2RenderingContext, unit: number, prog?: Pick<GlProgram, 'uniform1i'>): void;
   dispose(gl: WebGL2RenderingContext): void;
 }
 
@@ -306,13 +310,18 @@ export function createMaterialArrays (gl: WebGL2RenderingContext, debug: DebugPa
     get ready () {
       return ready
     },
-    bind (g, unit) {
+    bindSamplers (g, unit, prog) {
       g.activeTexture(g.TEXTURE0 + unit)
       g.bindTexture(g.TEXTURE_2D_ARRAY, tex.color)
       g.activeTexture(g.TEXTURE0 + unit + 1)
       g.bindTexture(g.TEXTURE_2D_ARRAY, tex.normal)
       g.activeTexture(g.TEXTURE0 + unit + 2)
       g.bindTexture(g.TEXTURE_2D_ARRAY, tex.detail)
+      if (prog) {
+        prog.uniform1i('uMatColor', unit)
+        prog.uniform1i('uMatNormal', unit + 1)
+        prog.uniform1i('uMatDetail', unit + 2)
+      }
     },
     dispose (g) {
       disposed = true

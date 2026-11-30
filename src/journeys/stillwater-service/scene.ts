@@ -264,7 +264,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
 
       // Allocate first: a new texture is bound to whichever unit is active.
       const deep = depthFormat && quality.tier > 0 ? depthTargets(depthFormat, width, height) : null
-      materials.bind(gl, 0)
+      materials.bindSamplers(gl, 0)
       skyMap.bind(gl, 3)
       if (deep)
         depthPass(deep[0], cue, time, quality.tier)
