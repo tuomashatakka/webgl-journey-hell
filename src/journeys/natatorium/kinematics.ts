@@ -1,11 +1,13 @@
-import { CONFIG } from '𑁦/config/config'
-import { zeros } from '𑁦/math/arrays'
-import type { JourneySimulation, LegacyMarks } from '𑁦/journey/types'
-import { lapLabel } from '𑁦/journey/label'
-import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { JourneySimulation } from '𑁦/journey/types'
+import type { Place } from '𑁦/journey/timeline'
+import type { Uniforms } from '𑁦/glsl/uniforms'
 import { clamp01, smootherstep, smoothstep } from '𑁦/math/scalar'
-import { FLOOR0, LAP_LEN, SECTIONS, SECTION_COUNT, STARTS, Section, sectionAt } from './kinematics/route'
+import { FLOOR0, NATATORIUM_TRACK, SECTIONS, SECTION_COUNT, STARTS, Section, sectionAt } from './kinematics/route'
+import { NATATORIUM_UNIFORMS } from './uniforms'
 import { blendScalar, poseInFrame } from './kinematics/blend'
+
+/** Scratch for the track's answer. */
+const PLACE: Place = { lap: 0, section: 0, progress: 0, within: 0, ending: false }
 
 /** Eye height above the floor. You walk on the bottom, even once that is a bad idea. */
 const EYE = 1.62
@@ -226,16 +228,9 @@ function slotsAround (idx: number, localZ: number): ReturnType<typeof makeSlot>[
  * which is why the shader needs exactly one transform routine.
  */
 function getNatatoriumState (dist: number): NatatoriumState {
-  const lap  = Math.floor(dist / LAP_LEN)
-  const lapZ = dist - lap * LAP_LEN
-  const lapF = lap + smootherstep(STARTS[RISE_FROM], STARTS[RISE_TO], lapZ)
+  const { lap, section: idx, within: lapZ } = NATATORIUM_TRACK.locate(dist, PLACE)
 
-  let idx = 0
-  for (let i = SECTION_COUNT - 1; i >= 0; i--)
-    if (lapZ >= STARTS[i]) {
-      idx = i
-      break
-    }
+  const lapF = lap + smootherstep(STARTS[RISE_FROM], STARTS[RISE_TO], lapZ)
 
   const cur    = SECTIONS[idx]
   const prev   = sectionAt(idx - 1)
@@ -323,12 +318,6 @@ function getNatatoriumState (dist: number): NatatoriumState {
   }
 }
 
-/** HUD label. Laps count from 1 the way the other journeys count them. */
-function labelFor (state: NatatoriumState): string {
-  const under = state.above < 0.5 ? ' ↓' : ''
-  return lapLabel(state.lap, `${state.name}${under}`, { bareFirst: true })
-}
-
 /**
  * Dev-only guard for the four table invariants. These are exactly the mistakes
  * that produce *geometry* bugs rather than type errors — a sealed doorway or a
@@ -384,9 +373,6 @@ export function createNatatoriumSimulation (): JourneySimulation {
   let dist  = 0
   let state = getNatatoriumState(0)
 
-  // Inside the simulation, so a ?t= seek rebuilds it. See lib/signalLoss.
-  let signalAge = 0
-
   if (process.env.NODE_ENV !== 'production') {
     const problems = assertRouteSane()
     for (const p of problems)
@@ -396,23 +382,16 @@ export function createNatatoriumSimulation (): JourneySimulation {
   // Packed in place every frame, never reallocated. Three slots x three vec4.
   // Separate arrays indexed by a bare loop variable rather than one array with
   // computed indices: both are legal GLSL ES 1.00, only one is well-trodden.
-  const uSecA = zeros(12) // cos, sin, tx, tz
-  const uSecB = zeros(12) // ty, halfW, ceilH, len
-  const uSecC = zeros(12) // slope, type, grime, lampPitch
-  const uSecD = zeros(12) // deploy, aisleY, sectionId, -
-  const uCam  = [ 0, 0, 0, 0 ]
-  const uLook = [ 0, 0, 0, 0 ]
-  const uWave = [ 0, 0, 0, 0 ]
+  const out                                                = NATATORIUM_UNIFORMS.create()
+  const { uSecA, uSecB, uSecC, uSecD, uCam, uLook, uWave } = out
 
   return {
     step (dt: number) {
       dist += state.speed * Math.min(dt, 0.1)
       state = getNatatoriumState(dist)
-      if (state.lap >= CONFIG.signal.lossLaps.natatorium)
-        signalAge += dt
     },
 
-    uniforms (): CustomUniforms {
+    uniforms (): Uniforms<typeof NATATORIUM_UNIFORMS> {
       for (let i = 0; i < 3; i++) {
         const s = state.slots[i]
         const o = i * 4
@@ -461,22 +440,17 @@ export function createNatatoriumSimulation (): JourneySimulation {
       uWave[2] = state.dist
       uWave[3] = state.section.type
 
-      return { uSecA, uSecB, uSecC, uSecD, uCam, uLook, uWave }
+      return out
     },
 
-    label () {
-      return labelFor(state)
+    /** Distance walked, laps unwrapped: the timeline folds it. */
+    position (): number {
+      return dist
     },
 
-    /** One lap of SECTIONS, walked over and over. `dist` is total, so fold it. */
-    marks (): LegacyMarks {
-      return {
-        loop:         state.lap,
-        section:      SECTIONS.indexOf(state.section),
-        sectionCount: SECTION_COUNT,
-        progress:     state.dist % LAP_LEN / LAP_LEN,
-        signalAge,
-      }
+    /** Below the waterline the heading says so. */
+    event (): string | undefined {
+      return state.above < 0.5 ? `${state.name} ↓` : undefined
     },
   }
 }
