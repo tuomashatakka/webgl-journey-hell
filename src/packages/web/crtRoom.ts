@@ -14,9 +14,11 @@ import { CONFIG } from '𑁦/config/config'
 
 import { clamp01, smoothstep } from '𑁦/math/scalar'
 
-import { createGlProgram } from '𑁦/gl/program'
+import { createContext } from '𑁦/gl/context'
 
-import type { GlProgram } from '𑁦/gl/program'
+import { createGlProgram, startGlProgram } from '𑁦/gl/program'
+
+import type { GlProgram, GlProgramJob } from '𑁦/gl/program'
 
 import { QUAD_VS_100, createFullscreenQuad } from '𑁦/gl/quad'
 
@@ -43,6 +45,9 @@ const FACE_Z         = SCREEN_C[2] - 0.02
 
 /** Words cut short, for the dead monitors — the ends of journeys' names. */
 const GLYPHS = [ 'Po', 'ma', 'res', 'and', 'oin', 'LOOP', 'sta', 'VOID', '∂t', 'hel', 'fall', 'Sky', 'rou', 'orc', 'nat', '∞' ]
+
+/** The callback a forced idle run is given: it has no time left and must not be asked for more. */
+const FORCED: Deadline = { didTimeout: true, timeRemaining: () => 0 }
 
 /** A channel: the journey's self-driving preview shader and its accent colour. */
 export interface CrtChannel {
@@ -86,14 +91,27 @@ interface Moves {
   onDone:  (() => void) | null;
 }
 
+/** A channel's preview: not yet handed to the driver, compiling, linked, or failed (drawn as black). */
+type Preview =
+  | { state: 'queued' } |
+  { state: 'compiling'; job: GlProgramJob } |
+  { state: 'ready'; prog: GlProgram } |
+  { state: 'failed' }
+
 interface Gpu {
   gl:       WebGL2RenderingContext;
   room:     GlProgram;
   quad:     FullscreenQuad;
   picture:  RenderTarget;
   glyphs:   WebGLTexture | null;
-  channels: Map<number, GlProgram | null>;
+  previews: Preview[];
 }
+
+/** What an idle callback is handed: `didTimeout` when the page never went idle and the callback was forced. */
+type Deadline = Pick<IdleDeadline, 'didTimeout' | 'timeRemaining'>
+
+/** One idle callback's worth of work, handed the deadline the browser allows it. */
+type IdleWork = (deadline: Deadline) => void
 
 const sub   = (a: V3, b: V3): V3 => [ a[0] - b[0], a[1] - b[1], a[2] - b[2] ]
 
@@ -169,11 +187,11 @@ function hexToRgb (hex: string): V3 {
   return [ (n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255 ]
 }
 
-/** Move the room's clocks on by `dt`: the snow decays, the menu eases, the dolly runs. */
-function advance (m: Moves, dt: number): void {
+/** Move the room's clocks on by `dt`: the snow decays (held while the channel is still compiling), the menu eases, the dolly runs. */
+function advance (m: Moves, dt: number, waiting: boolean): void {
   const { index } = CONFIG
   m.time += dt
-  m.snow  = Math.max(0, m.snow - dt * 1000 / index.staticMs)
+  m.snow  = waiting ? 1 : Math.max(0, m.snow - dt * 1000 / index.staticMs)
   m.menu += (m.menuTo - m.menu) * Math.min(1, dt * 8)
   if (!m.onDone)
     return
@@ -186,20 +204,117 @@ function advance (m: Moves, dt: number): void {
   }
 }
 
-/** The tuned channel's preview, drawn into the picture texture. */
-function drawPicture (g: Gpu, channels: CrtChannel[], m: Moves): void {
-  if (!g.channels.has(m.channel))
-    g.channels.set(m.channel, createGlProgram(g.gl, QUAD_VS_100, channels[m.channel].preview, 'crt-channel'))
+/** Whether the tuned channel's preview is still on its way: the snow stays up until it is linked. */
+function waiting (g: Gpu, m: Moves): boolean {
+  const { state } = g.previews[m.channel]
+  return state === 'queued' || state === 'compiling'
+}
 
-  const prog = g.channels.get(m.channel)
+/** The tuned channel's preview, drawn into the picture texture (black while it is not linked, or has failed). */
+function drawPicture (g: Gpu, m: Moves): void {
+  const preview = g.previews[m.channel]
   g.picture.bind()
   g.gl.clearColor(0, 0, 0, 1)
   g.gl.clear(g.gl.COLOR_BUFFER_BIT)
-  if (!prog)
+  if (preview.state !== 'ready')
     return
-  prog.use()
-  prog.frame({ time: m.time, pointer: { x: 0, y: 0 }, heavy: 0, lod: 1 }, g.picture.width, g.picture.height)
+  preview.prog.use()
+  preview.prog.frame({ time: m.time, pointer: { x: 0, y: 0 }, heavy: 0, lod: 1 }, g.picture.width, g.picture.height)
   g.quad.draw()
+}
+
+/**
+ * The first draw of a program is where some drivers finish it, which would
+ * land in the first frame the channel is tuned to. So it is made here, in idle
+ * time, scissored to one pixel of the picture (the one format the picture ever has).
+ */
+function warm (g: Gpu, prog: GlProgram): void {
+  const { gl } = g
+  g.picture.bind()
+  gl.enable(gl.SCISSOR_TEST)
+  gl.scissor(0, 0, 1, 1)
+  prog.use()
+  prog.frame({ time: 0, pointer: { x: 0, y: 0 }, heavy: 0, lod: 1 }, g.picture.width, g.picture.height)
+  g.quad.draw()
+  gl.disable(gl.SCISSOR_TEST)
+}
+
+/** Ring distance between two channels: the nearer way round the index. */
+function ringDistance (a: number, b: number, count: number): number {
+  const d = Math.abs(a - b)
+  return Math.min(d, count - d)
+}
+
+/** Run `work` in an idle callback (forced after the timeout), or on a timer where there is none. Returns the cancel. */
+function whenIdle (work: IdleWork): () => void {
+  if (typeof requestIdleCallback === 'function') {
+    const id = requestIdleCallback(work, { timeout: CONFIG.index.idleTimeoutMs })
+    return () => cancelIdleCallback(id)
+  }
+
+  const id = setTimeout(() => work(FORCED), 0)
+  return () => clearTimeout(id)
+}
+
+/**
+ * Compile every channel's preview in idle callbacks, the channel nearest the
+ * one tuned first. Each callback settles the programs the driver has finished,
+ * then hands out new ones while the callback has time to spare; a callback the
+ * browser forced (no idle time for too long) starts only one. Where the
+ * driver cannot compile in parallel a compile is one task, and it runs only
+ * with the time it needs.
+ */
+function compilePreviews (g: Gpu, channels: CrtChannel[], m: Moves): () => void {
+  const { idleBudgetMs, previewsInFlight } = CONFIG.index
+  const count                              = channels.length
+  const queue                              = channels.map((_, i) => i)
+  let stopped                     = false
+  let cancel: (() => void) | null = null
+
+  const inFlight = () => g.previews.filter(p => p.state === 'compiling').length
+  const settle   = () => {
+    g.previews.forEach((p, i) => {
+      if (p.state !== 'compiling' || !p.job.ready())
+        return
+
+      const prog    = p.job.finish()
+      if (prog)
+        warm(g, prog)
+      g.previews[i] = prog ? { state: 'ready', prog } : { state: 'failed' }
+    })
+  }
+  const start    = (i: number) => {
+    const job     = startGlProgram(g.gl, QUAD_VS_100, channels[i].preview, 'crt-channel')
+    g.previews[i] = job ? { state: 'compiling', job } : { state: 'failed' }
+  }
+
+  const pump: IdleWork = deadline => {
+    cancel = null
+    if (stopped)
+      return
+    settle()
+    queue.sort((a, b) => ringDistance(a, m.channel, count) - ringDistance(b, m.channel, count))
+
+    let started = 0
+    const room  = () => deadline.didTimeout ? started < 1 : deadline.timeRemaining() > idleBudgetMs
+    while (queue.length && inFlight() < previewsInFlight && room()) {
+      start(queue.shift()!)
+      started += 1
+      settle()
+    }
+    if (queue.length || inFlight())
+      cancel = whenIdle(pump)
+  }
+
+  cancel = whenIdle(pump)
+  return () => {
+    stopped = true
+    cancel?.()
+    g.previews.forEach(p => {
+      if (p.state === 'compiling')
+        p.job.cancel()
+    })
+  }
 }
 
 function drawRoom (g: Gpu, channels: CrtChannel[], m: Moves): void {
@@ -226,8 +341,9 @@ function drawRoom (g: Gpu, channels: CrtChannel[], m: Moves): void {
   g.quad.draw()
 }
 
-function createGpu (canvas: HTMLCanvasElement): Gpu | null {
-  const gl   = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false })
+function createGpu (canvas: HTMLCanvasElement, count: number): Gpu | null {
+  // The journeys' context: its attributes from CONFIG, and KHR_parallel_shader_compile on for the previews.
+  const gl   = createContext(canvas)
   const room = gl && createGlProgram(gl, QUAD_VS_100, ROOM_FRAG, 'crt-room')
   if (!gl || !room)
     return null
@@ -239,16 +355,17 @@ function createGpu (canvas: HTMLCanvasElement): Gpu | null {
     quad:     createFullscreenQuad(gl),
     picture:  createRenderTarget(gl, pictureWidth, pictureHeight, rgba8(gl)),
     glyphs:   glyphAtlas(gl),
-    channels: new Map(),
+    previews: Array.from({ length: count }, (): Preview => ({ state: 'queued' })),
   }
 }
 
 export function createCrtRoom (canvas: HTMLCanvasElement, channels: CrtChannel[]): CrtRoom | null {
-  const g = createGpu(canvas)
+  const g = createGpu(canvas, channels.length)
   if (!g)
     return null
 
-  const m: Moves = { time: 0, channel: 0, snow: 1, menu: 0, menuTo: 0, zoom: 0, onDone: null }
+  const m: Moves     = { time: 0, channel: 0, snow: 1, menu: 0, menuTo: 0, zoom: 0, onDone: null }
+  const stopCompiles = compilePreviews(g, channels, m)
 
   return {
     tune (index) {
@@ -263,8 +380,8 @@ export function createCrtRoom (canvas: HTMLCanvasElement, channels: CrtChannel[]
       m.onDone = onDone
     },
     frame (dt) {
-      advance(m, dt)
-      drawPicture(g, channels, m)
+      advance(m, dt, waiting(g, m))
+      drawPicture(g, m)
       drawRoom(g, channels, m)
     },
     resize (cssWidth, cssHeight, scale) {
@@ -277,7 +394,11 @@ export function createCrtRoom (canvas: HTMLCanvasElement, channels: CrtChannel[]
     },
     screenRect: () => projectScreen(canvas.clientWidth, canvas.clientHeight),
     dispose () {
-      g.channels.forEach(p => p?.dispose())
+      stopCompiles()
+      g.previews.forEach(p => {
+        if (p.state === 'ready')
+          p.prog.dispose()
+      })
       g.room.dispose()
       g.quad.dispose()
       g.picture.dispose()
