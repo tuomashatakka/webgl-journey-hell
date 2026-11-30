@@ -1,41 +1,15 @@
+import { normalTetra, occlusion, softShadow } from '𑁦/glsl/march'
+
+
 export const shadingGlsl = `    // Standard Normal Calculation
-    vec3 calcNormal(vec3 p, float ignoreWater) {
-        vec2 e = vec2(1.0, -1.0) * 0.5773 * 0.005;
-        return normalize(
-            e.xyy * map(p + e.xyy, ignoreWater).x +
-            e.yyx * map(p + e.yyx, ignoreWater).x +
-            e.yxy * map(p + e.yxy, ignoreWater).x +
-            e.xxx * map(p + e.xxx, ignoreWater).x
-        );
-    }
+    ${normalTetra({ map: 'map', eps: '0.5773 * 0.005', params: 'float ignoreWater', mapArgs: ', ignoreWater', read: '.x', indent: 4, tab: 4 })}
 
     // Ambient Occlusion
-    float calcAO(vec3 p, vec3 n, float ignoreWater) {
-        float occ = 0.0;
-        float sca = 1.0;
-        for(int i = 0; i < AO_STEPS; i++) {
-            float h = 0.02 + AO_SPAN * float(i);
-            float d = map(p + h * n, ignoreWater).x;
-            occ += (h - d) * sca;
-            sca *= AO_DECAY;
-        }
-        return clamp(1.0 - 2.5 * occ * (5.0 / float(AO_STEPS)), 0.0, 1.0);
-    }
+    ${occlusion({ map: 'map', taps: 'AO_STEPS', first: '0.02', spacing: 'AO_SPAN', falloff: 'AO_DECAY', gain: '2.5', tail: ' * (5.0 / float(AO_STEPS))', params: 'float ignoreWater', mapArgs: ', ignoreWater', read: '.x', indent: 4, tab: 4 })}
 
     #ifndef LITE
     // How much of the labyrinth's sun reaches a point: a soft shadow march.
-    float labShadow(vec3 ro, vec3 rd) {
-        float res = 1.0;
-        float t = 0.08;
-        for (int i = 0; i < 28; i++) {
-            if (float(i) >= lodSteps(28.0)) break;
-            float h = map(ro + rd * t, 1.0).x;
-            res = min(res, 8.0 * h / t);
-            t += clamp(h, 0.08, 2.5);
-            if (res < 0.02 || t > 40.0) break;
-        }
-        return clamp(res, 0.0, 1.0);
-    }
+    ${softShadow({ name: 'labShadow', map: 'map', mapArgs: ', 1.0', read: '.x', t0: '0.08', steps: 28, lod: 'lodSteps(28.0)', k: '8.0', hmin: '0.08', hmax: '2.5', after: 'res < 0.02 || t > 40.0', indent: 4, tab: 4 })}
     #endif
 
     #ifdef LITE

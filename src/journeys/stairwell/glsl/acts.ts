@@ -1,3 +1,6 @@
+import { normalTetra, occlusion, softShadow } from '𑁦/glsl/march'
+
+
 export const actsGlsl = `// --- the walls between the acts -----------------------------------------------
 
 // A barrier at a seam: two hundred metres of wall, seventy high, with a portal
@@ -553,34 +556,11 @@ vec2 mapScene (vec3 p) {
 
 float mapD (vec3 p) { return mapScene(p).x; }
 
-vec3 calcNormal (vec3 p) {
-  vec2 e = vec2(0.0022, -0.0022);
-  return normalize(e.xyy * mapD(p + e.xyy) + e.yyx * mapD(p + e.yyx) +
-                   e.yxy * mapD(p + e.yxy) + e.xxx * mapD(p + e.xxx));
-}
+${normalTetra({ map: 'mapD', eps: '0.0022', params: '', indent: 0 })}
 
-float ambientOcclusion (vec3 p, vec3 n) {
-  float a = 0.0, w = 1.0;
-  for (int i = 0; i < 4; i++) {
-    float h = 0.06 + float(i) * 0.22;
-    a += (h - mapD(p + n * h)) * w;
-    w *= 0.6;
-  }
-  return saturate(1.0 - a * 1.4);
-}
+${occlusion({ name: 'ambientOcclusion', map: 'mapD', taps: 4, first: '0.06', spacing: '0.22', falloff: '0.6', gain: '1.4', clamp: 'saturate', indent: 0 })}
 
 // iq's soft shadow: the closest the shadow ray came to anything, over distance.
-float softShadow (vec3 ro, vec3 rd, float k) {
-  float res = 1.0;
-  float t = 0.06;
-  for (int i = 0; i < 40; i++) {
-    if (uHeavy < 0.5 && i >= 20) break;
-    float h = mapD(ro + rd * t);
-    res = min(res, k * h / t);
-    t += clamp(h, 0.06, 3.0);
-    if (res < 0.02 || t > 70.0) break;
-  }
-  return saturate(res);
-}
+${softShadow({ map: 'mapD', params: 'vec3 ro, vec3 rd, float k', t0: '0.06', steps: 40, k: 'k', hmin: '0.06', hmax: '3.0', cap: 'uHeavy < 0.5 && i >= 20', after: 'res < 0.02 || t > 70.0', clamp: 'saturate', indent: 0 })}
 
 `

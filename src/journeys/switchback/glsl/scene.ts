@@ -1,4 +1,4 @@
-import { occlusion } from '𑁦/glsl/march'
+import { normalTetra, occlusion, softShadow } from '𑁦/glsl/march'
 
 
 export const sceneGlsl = `  // ---- the scene -----------------------------------------------------------
@@ -128,30 +128,12 @@ export const sceneGlsl = `  // ---- the scene ----------------------------------
   /** ...and in camera space, where the ray is straight. Only the march uses this. */
   float mapScene(vec3 p) { return mapTrack(toTrack(p)) / lipschitz(p.z); }
 
-  vec3 calcNormal(vec3 q, float t) {
-    // Scaled with distance: a fixed epsilon is noise up close and inside the
-    // surface far away, and this journey spans ninety metres in one frame.
-    float e = 0.0015 * (1.0 + t * 0.05);
-    vec2  k = vec2(1.0, -1.0);
-    return normalize(
-      k.xyy * mapTrack(q + k.xyy * e) +
-      k.yyx * mapTrack(q + k.yyx * e) +
-      k.yxy * mapTrack(q + k.yxy * e) +
-      k.xxx * mapTrack(q + k.xxx * e));
-  }
+  // Scaled with distance: a fixed epsilon is noise up close and inside the
+  // surface far away, and this journey spans ninety metres in one frame.
+  ${normalTetra({ map: 'mapTrack', p: 'q', eps: '0.0015 * (1.0 + t * 0.05)', unitWeights: true })}
 
   ${occlusion({ map: 'mapTrack', p: 'q', taps: 5, first: '0.02', spacing: '0.13', falloff: '0.62', gain: '2.2' })}
 
   /** Soft shadow toward a light, in track space. */
-  float shadowTo(vec3 q, vec3 l, float maxd) {
-    float s = 1.0, t = 0.08;
-    for (int i = 0; i < 14; i++) {
-      if (t > maxd) break;
-      float h = mapTrack(q + l * t);
-      if (h < 0.003) return 0.0;
-      s = min(s, 11.0 * h / t);
-      t += clamp(h, 0.09, 1.6);
-    }
-    return clamp(s, 0.0, 1.0);
-  }
+  ${softShadow({ name: 'shadowTo', map: 'mapTrack', params: 'vec3 q, vec3 l, float maxd', ro: 'q', rd: 'l', t0: '0.08', steps: 14, k: '11.0', hmin: '0.09', hmax: '1.6', before: 't > maxd', hard: 'h < 0.003' })}
 `

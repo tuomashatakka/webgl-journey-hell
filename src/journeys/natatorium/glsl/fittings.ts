@@ -450,7 +450,7 @@ export const fittingsGlsl = `  // --- the fittings -----------------------------
 
   // 4-tap tetrahedron rather than 6-tap central differences: mapScene evaluates
   // three transformed boxes, so a third fewer taps is a real saving per pixel.
-  ${normalTetra({ map: 'mapScene', eps: '0.0015 + 0.0016 * t' })}
+  ${normalTetra({ map: 'mapScene', eps: '(0.0015 + 0.0016 * t)' })}
 
   ${occlusion({ map: 'mapScene', taps: 4, first: '0.04', spacing: '0.22', falloff: '0.72', gain: '1.1' })}
 
