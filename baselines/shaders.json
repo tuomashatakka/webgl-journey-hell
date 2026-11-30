@@ -75,9 +75,9 @@
     "bytes": 16052
   },
   "src/journeys/loop-line/shader/world.ts#skyVert": {
-    "raw": "6f70bbbecd8feffa",
-    "norm": "af96c6fcb67fb84b",
-    "bytes": 375
+    "raw": "c4b22e51856aea16",
+    "norm": "d734217bae26d905",
+    "bytes": 459
   },
   "src/journeys/natatorium/glsl/preview.ts#previewGlsl": {
     "raw": "5ce48d70e270c25b",

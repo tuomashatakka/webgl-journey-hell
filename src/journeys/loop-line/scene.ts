@@ -5,9 +5,10 @@
 // every sleeper and window and server — and never rebuilt. A frame is a
 // handful of uniforms and the draws for whatever is within the fog:
 //
-//   sky (one quad) → the bays in reach, one draw per material and per prop
-//   family → the headwalls, their portals cut per pixel → the flood → the cab
-//   → MSAA resolve → five-level bloom → composite into the pipeline's scene target.
+//   the bays in reach, one draw per material and per prop
+//   family → the headwalls, their portals cut per pixel → the sky (one quad at
+//   the far plane, behind the depth test) → the flood → the cab → MSAA resolve
+//   → five-level bloom → composite into the pipeline's scene target.
 //
 // ---------------------------------------------------------------------------
 // Resolving the owning bay — the repo's most repeated bug
@@ -242,20 +243,10 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       skyA.bind(gl, 3)
       skyTexB.bind(gl, 4)
 
-      // The sky first, behind everything, without touching depth.
-      gl.disable(gl.DEPTH_TEST)
-      gl.depthMask(false)
-      gl.disable(gl.CULL_FACE)
-      bind(skyProg!, frame)
-      skyProg!.uniformMatrix4fv('uInvViewProj', invVP)
-      skyProg!.uniform1f('uSkyFog', 140)
-      drawQuad()
-      gl.depthMask(true)
       gl.enable(gl.DEPTH_TEST)
       gl.depthFunc(gl.LEQUAL)
       gl.enable(gl.CULL_FACE)
       gl.cullFace(gl.BACK)
-
       bind(surfProg!, frame)
 
       const visible = new Set<BayRender>()
@@ -292,6 +283,18 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
         wr.mesh.drawInstanced(gl, 1)
       }
       gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+
+      // The sky last, at the far plane: the depth test leaves it only where no
+      // opaque geometry was drawn, and it writes no depth of its own.
+      gl.depthMask(false)
+      gl.disable(gl.CULL_FACE)
+      bind(skyProg!, frame)
+      skyProg!.uniformMatrix4fv('uInvViewProj', invVP)
+      skyProg!.uniform1f('uSkyFog', 140)
+      drawQuad()
+      gl.depthMask(true)
+      gl.enable(gl.CULL_FACE)
+      gl.cullFace(gl.BACK)
 
       // The flood.
       if (visible.has(annex)) {

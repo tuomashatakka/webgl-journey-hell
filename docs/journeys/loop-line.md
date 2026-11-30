@@ -226,6 +226,12 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
   corner until the lamps die. Every probe frame that does not see the city
   (through the annex's far mouth, or over the cut's coping) is
   byte-identical.
+* Draw order: the bays in reach, the headwalls, then the sky as one quad at the
+  far plane (`z = 1`, `depth LEQUAL`, no depth write), so it fills only what no
+  opaque geometry covered; then the flood (blended), then the cab. The sky used
+  to be drawn first with the depth test off; the frame is byte-identical, and the
+  depth test can now reject the sky's covered fragments early. Back-face culling
+  is on for the bays (re-enable it after any pass that turned it off).
 * The flood is a level plane, not a track-following one: the annex is the bottom
   of a dip, so the water lies only where the floor is below it.
 * A slim cab — a dashboard band and two pillars at the frame's edges — rides
