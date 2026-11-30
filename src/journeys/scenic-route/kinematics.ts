@@ -65,7 +65,7 @@ import {
 
 } from './course'
 import type { LookParams, Route, SpeedParams } from './course'
-import { hash1, smootherstep } from '𑁦/math/scalar'
+import { approach, hash1, smootherstep } from '𑁦/math/scalar'
 import { CurveRide } from '𑁦/journey/curveRide'
 
 
@@ -223,7 +223,7 @@ export class ScenicRide extends CurveRide implements JourneySimulation<ScenicSna
       target = Math.max(RPM_IDLE, Math.min(RPM_MAX, rpm))
     }
     // The needle lags the engine through the clutch.
-    this.rpmDisp += (target - this.rpmDisp) * (1 - Math.exp(-h / CLUTCH_TAU))
+    this.rpmDisp = approach(this.rpmDisp, target, h, CLUTCH_TAU)
   }
 
   private updatePose (h: number): void {
@@ -310,15 +310,15 @@ export class ScenicRide extends CurveRide implements JourneySimulation<ScenicSna
 
       // Head roll against the load, eased.
       const rollT   = -HEAD_ROLL * Math.atan2(aLat, G)
-      this.headRoll += (rollT - this.headRoll) * (1 - Math.exp(-h / 0.28))
+      this.headRoll = approach(this.headRoll, rollT, h, 0.28)
 
       // Looking through the corner, eased.
-      const lookT   = Math.max(-LOOK_MAX, Math.min(LOOK_MAX, LOOK_AHEAD * this.curv * this.v))
-      this.lookYaw += (lookT - this.lookYaw) * (1 - Math.exp(-h / 0.35))
+      const lookT  = Math.max(-LOOK_MAX, Math.min(LOOK_MAX, LOOK_AHEAD * this.curv * this.v))
+      this.lookYaw = approach(this.lookYaw, lookT, h, 0.35)
 
       // The wheel.
       const steerT = Math.max(-1, Math.min(1, this.curv * 14))
-      this.steer  += (steerT - this.steer) * (1 - Math.exp(-h / 0.15))
+      this.steer   = approach(this.steer, steerT, h, 0.15)
     }
 
     // Suspension: fixed bumps in fixed places, by surface and by lap.

@@ -21,6 +21,7 @@ import { set3, set4 } from '𑁦/glsl/uniforms'
 import type { Uniforms } from '𑁦/glsl/uniforms'
 import { HOLLOW_ORCHARD_UNIFORMS } from './uniforms'
 import { clamp01, mix, smoothstep } from '𑁦/math/scalar'
+import { lerp3 } from '𑁦/math/vec3'
 
 // ---- Stage ids (mirrored as plain float comparisons in the shader) ----
 
@@ -402,10 +403,6 @@ export interface HollowOrchardSnapshot {
   beat: number;
 }
 
-function mix3 (a: RGB, b: RGB, t: number): RGB {
-  return [ mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t) ]
-}
-
 /** Its slope — the tangent of the heading, so the camera can face down it. */
 function pathDX (z: number): number {
   return Math.cos(z * PATH_K1) * PATH_A1 * PATH_K1 +
@@ -539,12 +536,12 @@ function getOrchardState (z: number): OrchardState {
     glow:    clamp01(descent * 0.6 + rot * 0.4),
     // Palette lerps on the CPU so the shader carries no colour table at all,
     // then slides toward bruised violet as the rot escalates.
-    bg:      mix3(mix3(mix3(a.bg, b.bg, blend), [ 0.055, 0.02, 0.075 ], rot * 0.55), [ 0.07, 0.012, 0.01 ], breach * 0.6),
-    key:     mix3(a.key, b.key, blend),
-    tint:    mix3(mix3(a.tint, b.tint, blend), [ 0.72, 0.28, 0.85 ], rot * 0.4),
+    bg:      lerp3(lerp3(lerp3(a.bg, b.bg, blend), [ 0.055, 0.02, 0.075 ], rot * 0.55), [ 0.07, 0.012, 0.01 ], breach * 0.6),
+    key:     lerp3(a.key, b.key, blend),
+    tint:    lerp3(lerp3(a.tint, b.tint, blend), [ 0.72, 0.28, 0.85 ], rot * 0.4),
     // The lanterns sicken with the rest of it, but stay the brightest thing
     // there, until the breach takes them and the lure is the red under it.
-    lantern: mix3(mix3(mix3(a.lantern, b.lantern, blend), [ 0.8, 0.5, 1 ], rot * 0.3), BREACH_RED, breach * 0.8),
+    lantern: lerp3(lerp3(lerp3(a.lantern, b.lantern, blend), [ 0.8, 0.5, 1 ], rot * 0.3), BREACH_RED, breach * 0.8),
     event:   eventOf(stalled && speed < 0.05, blend, stageB, b),
   }
 }

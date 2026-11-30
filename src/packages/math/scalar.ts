@@ -35,6 +35,14 @@ export function mix (a: number, b: number, t: number): number {
   return a * (1 - t) + b * t
 }
 
+/**
+ * Ease `x` toward `target` over a step `h` with time constant `tau`: the exact
+ * exponential approach, so a long step lands where a short one would have.
+ */
+export function approach (x: number, target: number, h: number, tau: number): number {
+  return x + (target - x) * (1 - Math.exp(-h / tau))
+}
+
 /** Hermite step from 0 at `edge0` to 1 at `edge1`, clamped — GLSL's `smoothstep`. */
 export function smoothstep (edge0: number, edge1: number, x: number): number {
   const t = clamp01((x - edge0) / (edge1 - edge0))

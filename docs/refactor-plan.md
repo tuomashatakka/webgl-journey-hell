@@ -289,7 +289,7 @@ Ranked by payoff against risk. Lines are net of the new shared code.
 | 12 | folded post (vignette, soft bloom, Reinhard, grain, gamma) | 4 journeys, 17 grains | `𑁦/glsl/post` | ~120 GLSL | probe (S4), posters (S5) |
 | 13 | bloom pyramids over the same targets | 4 | `𑁦/gl/targets` | ~80 | probe |
 | 14 | CRT interference post: the stairwell's is a copy of liminal's | 2 | `𑁦/glsl/post` | ~35 GLSL | probe |
-| 15 | exponential approach, small vector maths, nearest arc length | 6 + ~10 + 2 | `𑁦/math/scalar` `approach`, `𑁦/math/vec3`, `curve.nearestDistance` | ~60 | probe |
+| 15 | exponential approach, small vector maths, nearest arc length | 6 + ~10 + 2 | `𑁦/math/scalar` `approach`, `𑁦/math/vec3`, `curve.nearestDistance` | ~60 | probe. **Done for the exact copies**: `approach` at seven sites (loop-line 2, scenic 4, switchback's check 1), `lerp3`, `cross3`, `norm3` (natatorium, hollow-orchard, scenic maw). Left: switchback's `v +=` with a trailing `* grip` (a different product order), keymap and panControl (`exp(-rate·dt)`, not `h/tau`), and the two nearest-arc-length scans, which differ in window, step and wrap (stillwater pre-wraps `(s + L) % L` and scans ±6 m at 0.02; scenic scans the whole loop at 1 m, then refines) so one helper would move their bits |
 
 Roughly 1,200 TypeScript lines and 800 GLSL lines, plus the ~1,725 dead GLSL lines S3 drops.
 

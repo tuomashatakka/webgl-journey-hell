@@ -21,6 +21,7 @@
 import { createMeshBuilder } from '𑁦/geometry/meshBuilder'
 import type { MeshBuilder } from '𑁦/geometry/meshBuilder'
 import { finishSweep, levelFrame, sweepProfile } from '𑁦/geometry/sweep'
+import { cross3, norm3 } from '𑁦/math/vec3'
 import { newFrame } from '𑁦/geometry/curve'
 import type { ProfilePoint, SweepArrays } from '𑁦/geometry/sweep'
 import type { Route } from './course'
@@ -191,15 +192,6 @@ function dirWorld (b: Basis, r: number, u: number, f: number): [ number, number,
   const z = b.r.z * r + b.u.z * u + b.f.z * f
   const l = Math.hypot(x, y, z) || 1
   return [ x / l, y / l, z / l ]
-}
-
-function norm3 (v: P3): P3 {
-  const l = Math.hypot(v[0], v[1], v[2]) || 1
-  return [ v[0] / l, v[1] / l, v[2] / l ]
-}
-
-function cross3 (a: P3, b: P3): P3 {
-  return [ a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0] ]
 }
 
 /**

@@ -45,7 +45,7 @@ import type { Uniforms } from '𑁦/glsl/uniforms'
 import type { Frame } from '𑁦/geometry/curve'
 import type { BaySpan, Circuits } from './stations'
 import { DECAY_BAY, SWITCH_LAP, getCircuits } from './stations'
-import { clamp01, hash1, smootherstep } from '𑁦/math/scalar'
+import { approach, clamp01, hash1, smootherstep } from '𑁦/math/scalar'
 import { CurveRide } from '𑁦/journey/curveRide'
 
 
@@ -176,7 +176,7 @@ class LoopLineRide extends CurveRide implements JourneySimulation<LoopLineSnapsh
     const jitter = (hash1(Math.floor(joint)) - 0.5) * 2
     this.shake   = jitter * (0.01 + wear * 0.07) * (0.4 + Math.abs(Math.sin(joint * Math.PI)) * 0.6)
 
-    this.roll += (bank * HEAD_ROLL - this.roll) * (1 - Math.exp(-h / 0.28))
+    this.roll = approach(this.roll, bank * HEAD_ROLL, h, 0.28)
 
     // Head roll about the direction of travel (Rodrigues; the axis is unit and
     // already square to up, so two terms drop out).
@@ -257,7 +257,7 @@ class LoopLineRide extends CurveRide implements JourneySimulation<LoopLineSnapsh
 
     // Drag falls away as the line ages: darker and faster together.
     const target = span.bay.speed * (1 + this.lapF * 0.065)
-    this.speed  += (target - this.speed) * (1 - Math.exp(-h / SPEED_TAU))
+    this.speed   = approach(this.speed, target, h, SPEED_TAU)
 
     const before = this.s
     this.advance(this.speed * h, this.curve.length)
