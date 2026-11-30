@@ -14,9 +14,12 @@
 //               palette sickness and (falling) walk speed
 //   • fall    — per-stage pitch amount; the camera never flips, it leans
 
-import type { JourneySimulation, LegacyMarks } from '𑁦/journey/types'
-import { lapLabel } from '𑁦/journey/label'
-import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { JourneySimulation, SectionEvent } from '𑁦/journey/types'
+import { createTrack } from '𑁦/journey/timeline'
+import type { TimelineSpec } from '𑁦/journey/timeline'
+import { set3, set4 } from '𑁦/glsl/uniforms'
+import type { Uniforms } from '𑁦/glsl/uniforms'
+import { HOLLOW_ORCHARD_UNIFORMS } from './uniforms'
 import { clamp01, mix, smoothstep } from '𑁦/math/scalar'
 
 // ---- Stage ids (mirrored as plain float comparisons in the shader) ----
@@ -120,7 +123,7 @@ const AISLE_HY = 0.45
 const ORCHARD_STAGES: OrchardStage[] = [
   {
     id:      STAGE_NURSERY,
-    name:    'SECTOR 1: THE NURSERY',
+    name:    'THE NURSERY',
     len:     90,
     eye:     1.7,
     speed:   7.5,
@@ -133,7 +136,7 @@ const ORCHARD_STAGES: OrchardStage[] = [
   },
   {
     id:      STAGE_CATHEDRAL,
-    name:    'SECTOR 2: SPORE CATHEDRAL',
+    name:    'SPORE CATHEDRAL',
     len:     100,
     eye:     1.8,
     speed:   5.5,
@@ -146,7 +149,7 @@ const ORCHARD_STAGES: OrchardStage[] = [
   },
   {
     id:      STAGE_MARROW,
-    name:    'SECTOR 3: MARROW GROVE',
+    name:    'MARROW GROVE',
     len:     90,
     eye:     1.65,
     speed:   7,
@@ -159,7 +162,7 @@ const ORCHARD_STAGES: OrchardStage[] = [
   },
   {
     id:      STAGE_ROOTS,
-    name:    'SECTOR 4: THE ROOT LABYRINTH',
+    name:    'THE ROOT LABYRINTH',
     len:     100,
     eye:     1.15,
     speed:   4,
@@ -172,7 +175,7 @@ const ORCHARD_STAGES: OrchardStage[] = [
   },
   {
     id:      STAGE_FRUITING,
-    name:    'SECTOR 5: FRUITING BODY',
+    name:    'FRUITING BODY',
     len:     90,
     eye:     1.4,
     speed:   3.2,
@@ -185,7 +188,7 @@ const ORCHARD_STAGES: OrchardStage[] = [
   },
   {
     id:      STAGE_TRANSIT,
-    name:    'SECTOR 6: TRANSITION',
+    name:    'TRANSITION',
     len:     60,
     eye:     1.6,
     speed:   6,
@@ -278,16 +281,22 @@ const ORCHARD_STAGES: OrchardStage[] = [
   },
 ]
 
-// Cumulative start of each scape band, so getOrchardState stays a lookup.
-const SCAPE_STARTS: number[] = (() => {
-  const starts: number[] = []
-  let acc = 0
-  for (let i = 0; i < 6; i++) {
-    starts.push(acc)
-    acc += ORCHARD_STAGES[i].len
-  }
-  return starts
-})()
+/**
+ * Twelve stages on one loop: the six scapes by their length, then the six abyss
+ * slots evenly across what is left. Only the scapes are numbered. The loop
+ * counts from the second, and the journey ends where it stalls.
+ */
+export const HOLLOW_ORCHARD_TIMELINE: TimelineSpec = {
+  lap: ORCHARD_STAGES.map(st => st.id < STAGE_BLOOM
+    ? { name: st.name, length: st.len }
+    : { name: st.name, length: ABYSS_LEN / ABYSS_SLOTS, number: null }),
+  ending:    { kind: 'event' },
+  word:      'LOOP',
+  bareFirst: true,
+  numbering: 'SECTOR',
+}
+
+const TRACK = createTrack(HOLLOW_ORCHARD_TIMELINE)
 
 type RGB = [ number, number, number ]
 // half-height of its straight part
@@ -374,7 +383,8 @@ interface OrchardState {
   tint:    RGB;
   lantern: RGB;
 
-  name: string;
+  /** What the heading says in place of the section's name, where the blend has crossed into the next stage or the walk has stopped. */
+  event?: SectionEvent;
 }
 
 interface LoopPlace {
@@ -417,16 +427,11 @@ function placeInLoop (loopZ: number): LoopPlace {
 
   if (loopZ < ABYSS_START_Z) {
     // --- Walking a scape. Crossfade over the last SCAPE_W units of the band. ---
-    let idx = 0
-    for (let i = 5; i >= 0; i--)
-      if (loopZ >= SCAPE_STARTS[i]) {
-        idx = i
-        break
-      }
+    const idx = TRACK.locate(loopZ).section
     stageA   = idx + 1
     stageB   = idx + 2 // TRANSITION (6) hands over to THE BLOOM (7) — ids are contiguous
     stageLen = ORCHARD_STAGES[idx].len
-    localZ   = loopZ - SCAPE_STARTS[idx]
+    localZ   = loopZ - TRACK.starts[idx]
     blend    = smoothstep(stageLen - SCAPE_W, stageLen, localZ)
   }
   else {
@@ -534,13 +539,15 @@ function getOrchardState (z: number): OrchardState {
     // The lanterns sicken with the rest of it, but stay the brightest thing
     // there, until the breach takes them and the lure is the red under it.
     lantern: mix3(mix3(mix3(a.lantern, b.lantern, blend), [ 0.8, 0.5, 1 ], rot * 0.3), BREACH_RED, breach * 0.8),
-    name:    stalled && speed < 0.05 ? 'THE ABYSS — COMPOST (STOPPED)' : blend < 0.5 ? a.name : b.name,
+    event:   eventOf(stalled && speed < 0.05, blend, stageB, b),
   }
 }
 
-/** HUD label. Loops are counted from 1 the way the other journeys count them. */
-function labelFor (state: OrchardState): string {
-  return lapLabel(state.loop, state.name, { word: 'LOOP', bareFirst: true })
+/** The name is the stage's until the crossfade is half over, then the next one's: the heading follows what is on screen. Only the scapes are numbered. */
+function eventOf (stopped: boolean, blend: number, stageB: number, b: OrchardStage): SectionEvent | undefined {
+  if (stopped)
+    return 'THE ABYSS — COMPOST (STOPPED)'
+  return blend < 0.5 ? undefined : { title: b.name, number: stageB <= STAGE_TRANSIT ? stageB : null }
 }
 
 /**
@@ -552,25 +559,17 @@ export function createHollowOrchardSimulation (): JourneySimulation {
   let z     = 0
   let state = getOrchardState(0)
 
-  // Inside the simulation, so a ?t= seek rebuilds it. See lib/signalLoss.
-  let signalAge = 0
-
   // The heartbeat's phase, integrated so it can quicken without jumping.
   let beat = 0
 
   // Packed in place every frame, never reallocated.
-  const uStage = [ 0, 0, 0, 0 ]
-  const uWalk  = [ 0, 0, 0, 0 ]
-  const uCam   = [ 0, 0, 0, 0 ]
-  const uLook  = [ 0, 0, 0, 0 ]
-  const uPulse = [ 0, 0, 0, 0 ]
-  const uAisle = [ 0, 0, 0, 0 ]
-  const uRift  = [ 0, 0, 0, 0 ]
+  const out                                                          = HOLLOW_ORCHARD_UNIFORMS.create()
+  const { uStage, uWalk, uCam, uLook, uPulse, uPath, uAisle, uRift } = out
 
   // The route's shape, uploaded rather than duplicated in GLSL. The shader needs
   // pathX at every *marched* z, not just the camera's, so it cannot be a scalar
   // — but it can be the four coefficients the CPU authored it from.
-  const uPath = [ PATH_A1, PATH_K1, PATH_A2, PATH_K2 ]
+  set4(uPath, PATH_A1, PATH_K1, PATH_A2, PATH_K2)
 
   return {
     step (dt: number) {
@@ -578,15 +577,9 @@ export function createHollowOrchardSimulation (): JourneySimulation {
       z    += state.speed * Math.min(dt, 0.1)
       state = getOrchardState(z)
       beat += dt * BEAT_HZ * (1 + state.breach * 0.7)
-
-      // The stall, not merely the last stage: COMPOST on the stalling loop takes
-      // a while to actually stop, and the signal should start going as the world
-      // does rather than as it enters the room where it will.
-      if (state.loop >= STALL_LOOP && state.stageA === STAGE_COMPOST && state.speed < 0.5)
-        signalAge += dt
     },
 
-    uniforms (): CustomUniforms {
+    uniforms (): Uniforms<typeof HOLLOW_ORCHARD_UNIFORMS> {
       uStage[0] = state.stageA
       uStage[1] = state.stageB
       uStage[2] = state.blend
@@ -627,38 +620,29 @@ export function createHollowOrchardSimulation (): JourneySimulation {
       uRift[2] = state.breach ** 1.5
       uRift[3] = Math.exp(-(((ph - 0.25) * 9) ** 2)) + 0.6 * Math.exp(-(((ph - 0.45) * 9) ** 2))
 
-      return {
-        uStage,
-        uWalk,
-        uCam,
-        uLook,
-        uPulse,
-        uPath,
-        uAisle,
-        uRift,
-        uBg:      state.bg,
-        uKey:     state.key,
-        uTint:    state.tint,
-        uLantern: state.lantern,
-      }
+      set3(out.uBg, state.bg[0], state.bg[1], state.bg[2])
+      set3(out.uKey, state.key[0], state.key[1], state.key[2])
+      set3(out.uTint, state.tint[0], state.tint[1], state.tint[2])
+      set3(out.uLantern, state.lantern[0], state.lantern[1], state.lantern[2])
+      return out
     },
 
-    label () {
-      return labelFor(state)
+    /** Distance walked, laps unwrapped. */
+    position () {
+      return z
     },
 
-    /** Twelve stages on one 660-unit loop; STAGE_COMPOST is the last, so it is also the count. */
-    marks (): LegacyMarks {
-      return {
-        loop:         state.loop,
-        section:      state.stageA - 1,
-        sectionCount: STAGE_COMPOST,
-        progress:     state.loopZ / ORCHARD_LOOP_Z,
-        // Stalled in the compost: the route has stopped advancing, so a
-        // forward jump has nowhere to search for.
-        terminal:     signalAge > 0,
-        signalAge,
-      }
+    event () {
+      return state.event
+    },
+
+    /**
+     * The stall, not merely the last stage: COMPOST on the stalling loop takes
+     * a while to actually stop, and the signal should start going as the world
+     * does rather than as it enters the room where it will.
+     */
+    ended () {
+      return state.loop >= STALL_LOOP && state.stageA === STAGE_COMPOST && state.speed < 0.5
     },
   }
 }

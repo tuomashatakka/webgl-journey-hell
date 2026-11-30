@@ -20,9 +20,9 @@
     "bytes": 3252
   },
   "src/journeys/hollow-orchard/shader.ts#hollowOrchardFrag": {
-    "raw": "654eca8bc11f54a6",
-    "norm": "09a16f2afb9a9b63",
-    "bytes": 70494
+    "raw": "234fbe04c7559757",
+    "norm": "fecc40f4b1abec4e",
+    "bytes": 70145
   },
   "src/journeys/liminal/glsl/shading.ts#shadingGlsl": {
     "raw": "69f5393334268c86",

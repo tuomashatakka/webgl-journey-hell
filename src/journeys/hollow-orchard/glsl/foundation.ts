@@ -2,6 +2,7 @@ import { HASH11, HASH21 } from '𑁦/glsl/hash'
 import { SD_BOX, SD_SPHERE, SMAX, SMIN } from '𑁦/glsl/sdf'
 import { LOD } from '𑁦/glsl/lod'
 import { POST_ENCODE } from '𑁦/glsl/post'
+import { HOLLOW_ORCHARD_UNIFORMS } from '../uniforms'
 
 
 export const foundationGlsl = `
@@ -14,17 +15,7 @@ export const foundationGlsl = `
   uniform float uEncode;    // 1.0 when the scene is the encoded 8-bit fallback (postEncode)
 ${LOD}
 
-  uniform vec4 uStage;      // stageA, stageB, blend, localZ
-  uniform vec4 uWalk;       // loopZ, loop, descent, rot
-  uniform vec4 uCam;        // camX, eyeY, fall, stageLen
-  uniform vec4 uLook;       // yaw, pitch, roll, bob
-  uniform vec4 uPulse;      // breath, spore, wet, glow
-  uniform vec4 uPath;       // A1, k1, A2, k2 — the route's two harmonics
-  uniform vec4 uAisle;      // swayAmp, radius, centreY, halfHeight
-  uniform vec3 uBg;
-  uniform vec3 uKey;
-  uniform vec3 uTint;
-  uniform vec3 uLantern;    // the lanterns' colour and brightness, CPU-lerped
+${HOLLOW_ORCHARD_UNIFORMS.glsl}
 
   const float PI  = 3.14159265;
   const float TAU = 6.28318531;
