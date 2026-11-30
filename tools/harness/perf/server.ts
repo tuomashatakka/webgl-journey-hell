@@ -17,9 +17,20 @@ import { CONFIG } from '𑁦/config/config'
 import { bundle, errorText, ROOT } from '../bundle'
 
 
-const PAGE   = path.join(ROOT, 'tools/harness/perf/page.ts')
-const PUBLIC = '/__perf/'
+const PAGE                          = path.join(ROOT, 'tools/harness/perf/page.ts')
+const PUBLIC                        = '/__perf/'
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png' }
+
+const STYLE = `
+body{margin:0;padding:12px;background:#0a0c0f;color:#d8dde3;font:14px/1.4 system-ui,sans-serif}
+h1{font-size:18px;margin:0 0 6px}
+#status{color:#9aa4af;margin:0 0 8px}
+button,a.button{font:inherit;color:inherit;background:#15191e;border:1px solid #2a3038;border-radius:4px;padding:8px 12px;text-decoration:none;display:inline-block}
+canvas{width:1px;height:1px;opacity:0;position:absolute}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}
+td,th{border-bottom:1px solid #1d2126;padding:4px 6px;text-align:left}
+.mono{font-family:ui-monospace,monospace}
+`
 
 /** The commit the run measures: the page records it, so a file says what it was timed from. */
 async function commitOf (): Promise<string> {
@@ -36,6 +47,7 @@ async function commitOf (): Promise<string> {
 export async function startPerfLab ({ port = CONFIG.tools.perf.port, lan = false, quiet = true }: { port?: number; lan?: boolean; quiet?: boolean } = {}): Promise<{ url: string; addresses: string[]; close: () => Promise<void> }> {
   const outdir = await mkdtemp(path.join(os.tmpdir(), 'journey-perf-'))
   await bundle(PAGE, outdir, PUBLIC)
+
   const commit = await commitOf()
   const html   = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `<title>perf lab</title><link rel="icon" href="data:,"><style>${STYLE}</style></head><body>` +
@@ -59,10 +71,14 @@ export async function startPerfLab ({ port = CONFIG.tools.perf.port, lan = false
     }
     res.writeHead(404).end()
   })
-  server.on('error', err => { if (!quiet) console.error(errorText(err)) })
+  server.on('error', err => {
+    if (!quiet)
+      console.error(errorText(err))
+  })
 
   const host = lan ? '0.0.0.0' : '127.0.0.1'
   await new Promise<void>(resolve => server.listen(port, host, resolve))
+
   const { port: actual } = server.address() as { port: number }
   return {
     url:       `http://${lan ? lanAddresses()[0] ?? '127.0.0.1' : '127.0.0.1'}:${actual}`,
@@ -80,14 +96,3 @@ function lanAddresses (): string[] {
     .filter(a => a.family === 'IPv4' && !a.internal)
     .map(a => a.address))
 }
-
-const STYLE = `
-body{margin:0;padding:12px;background:#0a0c0f;color:#d8dde3;font:14px/1.4 system-ui,sans-serif}
-h1{font-size:18px;margin:0 0 6px}
-#status{color:#9aa4af;margin:0 0 8px}
-button,a.button{font:inherit;color:inherit;background:#15191e;border:1px solid #2a3038;border-radius:4px;padding:8px 12px;text-decoration:none;display:inline-block}
-canvas{width:1px;height:1px;opacity:0;position:absolute}
-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}
-td,th{border-bottom:1px solid #1d2126;padding:4px 6px;text-align:left}
-.mono{font-family:ui-monospace,monospace}
-`

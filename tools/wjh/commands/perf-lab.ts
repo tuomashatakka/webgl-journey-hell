@@ -45,6 +45,7 @@ async function run (cli: Cli): Promise<void> {
     const out = str(opts.out)
     if (!out)
       throw new UsageError('--auto needs --out=<file.json>')
+
     const gl      = str(opts.gl)
     const session = await launch({ gl: gl === 'gpu' || gl === 'swiftshader' ? gl as GlMode : undefined })
     try {
@@ -53,6 +54,7 @@ async function run (cli: Cli): Promise<void> {
       query.set('auto', '1')
       await page.goto(`${lab.url}/__perf?${query}`, { waitUntil: 'load' })
       await page.waitForFunction(() => (window as unknown as { __wjhPerfDone?: boolean }).__wjhPerfDone === true, null, { timeout: num(opts.timeout, 1_800_000) })
+
       const result = await page.evaluate(() => (window as unknown as { __wjhPerfResult: unknown }).__wjhPerfResult)
       await mkdir(path.dirname(path.resolve(out)), { recursive: true })
       await writeFile(out, `${JSON.stringify(result, null, 2)}\n`)
