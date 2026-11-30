@@ -47,6 +47,8 @@ export interface UniformBlock<S extends Record<string, Field>> {
 /** What a simulation fills for a block. */
 export type Uniforms<B> = B extends UniformBlock<infer S> ? {[K in keyof S]: Value<S[K]> } : never
 
+export const float = (): Field<'float', 1> => ({ kind: 'float', count: 1, audio: false })
+
 export function vec2<N extends number = 1> (count?: N): Field<'vec2', N> {
   return { kind: 'vec2', count: count ?? 1 as N, audio: false }
 }
@@ -57,6 +59,11 @@ export function vec3<N extends number = 1> (count?: N): Field<'vec3', N> {
 
 export function vec4<N extends number = 1> (count?: N): Field<'vec4', N> {
   return { kind: 'vec4', count: count ?? 1 as N, audio: false }
+}
+
+/** A key only the soundtrack reads: emitted with the others, declared by no shader. */
+export function audio<F extends Field> (field: F): F {
+  return { ...field, audio: true }
 }
 
 function declaration (name: string, field: Field): string {

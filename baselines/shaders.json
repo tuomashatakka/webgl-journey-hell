@@ -380,8 +380,8 @@
     "bytes": 9935
   },
   "src/journeys/stairwell/shaders.ts#fsScene": {
-    "raw": "fda5a70c6bc00b3b",
-    "norm": "ef032dec3dd659ef",
+    "raw": "ded984e2a30f493f",
+    "norm": "ba6ece44d00f9c9d",
     "bytes": 105004
   },
   "src/journeys/stillwater-service/depthShaders.ts#aoApplyFrag": {

@@ -1,3 +1,5 @@
+import { createRun } from '𑁦/journey/run'
+import { labelText } from '𑁦/journey/label'
 import { describe, expect, test } from 'bun:test'
 import {
   LOOP_COUNT,
@@ -7,7 +9,8 @@ import {
   STAIRWELL_SECTIONS,
   assertStairwellRoute,
   createStairwellSimulation,
-  getSectionLabel,
+  STAIRWELL_TIMELINE,
+  eventFor,
   getStairwellState,
   getWalkSpeed,
 } from './kinematics'
@@ -123,8 +126,8 @@ describe('stairwell purgatory', () => {
     expect(lapAt(PURGATORY_START)).toBe(0)
     expect(lapAt(PURGATORY_START + PURGATORY_LENGTH)).toBe(1)
     expect(lapAt(PURGATORY_START + PURGATORY_LENGTH * 5)).toBe(5)
-    expect(getSectionLabel(getStairwellState(PURGATORY_START + PURGATORY_LENGTH)))
-      .toBe('VII · PURGATORY · ∞02')
+    expect(eventFor(getStairwellState(PURGATORY_START + PURGATORY_LENGTH)))
+      .toBe('PURGATORY · ∞02')
   })
 
   test('walk speed stays finite and positive for the whole route', () => {
@@ -152,24 +155,16 @@ describe('stairwell simulation', () => {
     expect(simulation.uniforms().uPlayerZ).toBeGreaterThan(before)
   })
 
-  test('reports marks the transport can navigate by', () => {
-    const simulation = createStairwellSimulation()
-    expect(simulation.marks()).toEqual({
-      loop:         0,
-      section:      0,
-      sectionCount: 6,
-      progress:     0,
-      signalAge:    0,
-    })
+  test('the residue is the one act the route does not leave', () => {
+    const run = createRun({ createSimulation: createStairwellSimulation, timeline: STAIRWELL_TIMELINE })
+    expect(run.marks(0)).toEqual({ loop: 0, section: 0, sectionCount: 7, progress: 0, terminal: false, signalAge: 0 })
 
-    // Each purgatory circuit is another lap, so fast-forward keeps working
-    // after the anthology has stopped repeating.
     for (let i = 0; i < 100_000; i++)
-      simulation.step(1 / 30, i / 30)
+      run.step(1 / 30, i / 30)
 
-    const marks = simulation.marks()
-    expect(marks.loop).toBeGreaterThanOrEqual(LOOP_COUNT)
-    expect(marks).toMatchObject({ section: 0, sectionCount: 1 })
-    expect(marks.sectionCount).toBe(1)
+    const marks = run.marks(0)
+    expect(marks).toMatchObject({ loop: LOOP_COUNT, section: 6, sectionCount: 7, terminal: true })
+    expect(marks.signalAge).toBeGreaterThan(0)
+    expect(labelText(run.label(0))).toMatch(/^VII · PURGATORY · ∞\d\d$/)
   })
 })

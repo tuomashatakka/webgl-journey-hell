@@ -1,7 +1,10 @@
 // smootherstep, not smoothstep, wherever an act hands over: zeroing the second
 // derivative as well is what removed the kick as a blend opened and closed.
-import type { JourneySimulation, LegacyMarks } from '𑁦/journey/types'
-import { lapLabel } from '𑁦/journey/label'
+import type { JourneySimulation } from '𑁦/journey/types'
+import { createTrack } from '𑁦/journey/timeline'
+import type { TimelineSpec } from '𑁦/journey/timeline'
+import type { Uniforms } from '𑁦/glsl/uniforms'
+import { STAIRWELL_UNIFORMS } from './uniforms'
 import { clamp01, smoothstep } from '𑁦/math/scalar'
 
 
@@ -41,12 +44,12 @@ const PURGATORY_DRIFT = 1.6
 const MAX_BLEED = 0.73
 
 export const STAIRWELL_SECTIONS: readonly StairwellSection[] = [
-  { id: 0, start: 0, end: 70, speed: 6.2, name: 'I · THE SPILLWAY THRESHOLD', short: 'spillway' },
-  { id: 1, start: 70, end: 155, speed: 4.2, name: 'II · PROTEAN WEATHER BRIDGE', short: 'storm' },
-  { id: 2, start: 155, end: 235, speed: 5.4, name: 'III · THE TURBINE CANYON', short: 'turbines' },
-  { id: 3, start: 235, end: 325, speed: 5, name: 'IV · CONVEYOR ESCARPMENT', short: 'quarry' },
-  { id: 4, start: 325, end: 410, speed: 4.6, name: 'V · THE COOLING FIELD', short: 'cooling' },
-  { id: 5, start: 410, end: 500, speed: 4.1, name: 'VI · THE SHEAR HORIZON', short: 'shear' },
+  { id: 0, start: 0, end: 70, speed: 6.2, name: 'THE SPILLWAY THRESHOLD', short: 'spillway' },
+  { id: 1, start: 70, end: 155, speed: 4.2, name: 'PROTEAN WEATHER BRIDGE', short: 'storm' },
+  { id: 2, start: 155, end: 235, speed: 5.4, name: 'THE TURBINE CANYON', short: 'turbines' },
+  { id: 3, start: 235, end: 325, speed: 5, name: 'CONVEYOR ESCARPMENT', short: 'quarry' },
+  { id: 4, start: 325, end: 410, speed: 4.6, name: 'THE COOLING FIELD', short: 'cooling' },
+  { id: 5, start: 410, end: 500, speed: 4.1, name: 'THE SHEAR HORIZON', short: 'shear' },
 ] as const
 
 /**
@@ -60,9 +63,22 @@ const PURGATORY_SECTION: StairwellSection = {
   start: 0,
   end:   PURGATORY_LENGTH,
   speed: PURGATORY_DRIFT,
-  name:  'VII · PURGATORY',
+  name:  'PURGATORY',
   short: 'purgatory',
 }
+
+/**
+ * Four traversals of the six acts, then purgatory, which does not end and is
+ * not left. Acts are numbered in Roman; the lap is counted as a loop.
+ */
+export const STAIRWELL_TIMELINE: TimelineSpec = {
+  lap:       STAIRWELL_SECTIONS.map(section => ({ name: section.name, length: section.end - section.start })),
+  ending:    { kind: 'section', afterLaps: LOOP_COUNT, section: { name: PURGATORY_SECTION.name, length: PURGATORY_LENGTH }},
+  word:      'LOOP',
+  numbering: 'ROMAN',
+}
+
+const TRACK = createTrack(STAIRWELL_TIMELINE)
 
 export interface StairwellSection {
   id:    number;
@@ -129,9 +145,6 @@ function seamDepth (localZ: number, length: number): number {
   return 1 - smoothstep(0, SEAM_HALF, d)
 }
 
-function sectionAt (localZ: number): StairwellSection {
-  return STAIRWELL_SECTIONS.find(section => localZ < section.end) ?? STAIRWELL_SECTIONS.at(-1)!
-}
 
 export function getStairwellState (z: number): StairwellState {
   const safeZ = Math.max(0, z)
@@ -168,7 +181,7 @@ export function getStairwellState (z: number): StairwellState {
 
   const loop         = Math.floor(safeZ / LOOP_LENGTH)
   const localZ       = safeZ - loop * LOOP_LENGTH
-  const section      = sectionAt(localZ)
+  const section      = STAIRWELL_SECTIONS[TRACK.locate(localZ).section]
   const sectionLen   = section.end - section.start
   const sectionLocal = localZ - section.start
   const progress     = clamp01(sectionLocal / sectionLen)
@@ -254,12 +267,11 @@ export function getWalkSpeed (z: number): number {
   return Math.max(0.08, speed)
 }
 
-export function getSectionLabel (state: StairwellState): string {
+/** What the heading says in place of the act's name: the residue's circuits, and the fall that delivers you to it. The numeral stays. */
+export function eventFor (state: StairwellState): string | undefined {
   if (state.inPurgatory)
-    return `VII · PURGATORY · ∞${String(state.purgatoryLap + 1).padStart(2, '0')}`
-  if (state.finale > 0.76)
-    return 'VI · THE WORLD COMES APART'
-  return lapLabel(state.loop, state.section.name, { word: 'LOOP' })
+    return `PURGATORY · ∞${String(state.purgatoryLap + 1).padStart(2, '0')}`
+  return state.finale > 0.76 ? 'THE WORLD COMES APART' : undefined
 }
 
 export function assertStairwellRoute (): string[] {
@@ -280,10 +292,7 @@ export function assertStairwellRoute (): string[] {
 export function createStairwellSimulation (): JourneySimulation {
   let z = 0
 
-  // Counted here rather than by the shell: seekSimulation replays step() from
-  // zero without anyone watching, so an accumulator kept outside would not
-  // survive a ?t= and the signal loss would vanish from every screenshot.
-  let signalAge = 0
+  const out = STAIRWELL_UNIFORMS.create()
 
   return {
     step (dt) {
@@ -291,44 +300,33 @@ export function createStairwellSimulation (): JourneySimulation {
         return
 
       z += getWalkSpeed(z) * dt
-      if (z >= PURGATORY_START)
-        signalAge += dt
     },
 
-    uniforms () {
+    uniforms (): Uniforms<typeof STAIRWELL_UNIFORMS> {
       const state = getStairwellState(z)
-      return {
-        uPlayerZ:         state.z,
-        uSection:         state.section.id,
-        uSectionProgress: state.sectionProgress,
-        uSeam:            state.seam,
-        uPrevSection:     state.prevSection,
-        uNextSection:     state.nextSection,
-        uFarSection:      state.farSection,
-        uLoop:            state.loop,
-        uRupture:         state.rupture,
-        uDecay:           state.decay,
-        uPurgatory:       state.purgatory,
-        uFinale:          state.finale,
-      }
+
+      out.uPlayerZ         = state.z
+      out.uSection         = state.section.id
+      out.uSectionProgress = state.sectionProgress
+      out.uSeam            = state.seam
+      out.uPrevSection     = state.prevSection
+      out.uNextSection     = state.nextSection
+      out.uFarSection      = state.farSection
+      out.uLoop            = state.loop
+      out.uRupture         = state.rupture
+      out.uDecay           = state.decay
+      out.uPurgatory       = state.purgatory
+      out.uFinale          = state.finale
+      return out
     },
 
-    label () {
-      return getSectionLabel(getStairwellState(z))
+    event () {
+      return eventFor(getStairwellState(z))
     },
 
-    /** Each traversal is a lap; each purgatory circuit is another one. */
-    marks (): LegacyMarks {
-      const state = getStairwellState(z)
-      return {
-        loop:         state.inPurgatory ? LOOP_COUNT + state.purgatoryLap : state.loop,
-        section:      state.inPurgatory ? 0 : state.section.id,
-        sectionCount: state.inPurgatory ? 1 : STAIRWELL_SECTIONS.length,
-        progress:     state.inPurgatory ? state.purgatoryProgress : state.loopProgress,
-        signalAge,
-      }
+    /** Distance walked, laps unwrapped: four traversals, then the residue. */
+    position () {
+      return z
     },
   }
 }
-
-// perf: cheap cpu timeline; constant memory and one scalar integration per frame.
