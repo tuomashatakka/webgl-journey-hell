@@ -7,7 +7,7 @@
 // clock. Each journey's audio is driven through one fixed script: created,
 // unmuted, fed the uniforms its own simulation produces at 30 fps for 60 s of
 // journey time, paused, muted and unmuted again, then destroyed. The log is
-// committed in `audio-logs/<slug>.log.gz`, and a refactor is held to it.
+// committed in `baselines/audio/<slug>.log.gz`, and a refactor is held to it.
 //
 // Regenerate the logs only when the sound is meant to change:
 //   AUDIO_GATE_UPDATE=1 bun test src/journeys/audio.test.mjs
@@ -31,7 +31,7 @@ import { loadJourney } from './load'
 
 
 const HERE   = path.dirname(fileURLToPath(import.meta.url))
-const LOGS   = path.join(HERE, 'audio-logs')
+const LOGS   = path.join(HERE, '..', '..', 'baselines', 'audio')
 const UPDATE = process.env.AUDIO_GATE_UPDATE === '1'
 
 const FPS     = 30
