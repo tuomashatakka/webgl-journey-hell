@@ -170,7 +170,7 @@
   {
     "t": 64,
     "label": "LOOP 1 · IV · CONVEYOR ESCARPMENT",
-    "mean": 63,
+    "mean": 63.5,
     "dark": 0,
     "blown": 0.0001,
     "uniforms": {
@@ -191,7 +191,7 @@
   {
     "t": 72,
     "label": "LOOP 1 · V · THE COOLING FIELD",
-    "mean": 112.6,
+    "mean": 116.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -212,7 +212,7 @@
   {
     "t": 80,
     "label": "LOOP 1 · V · THE COOLING FIELD",
-    "mean": 85.9,
+    "mean": 85.6,
     "dark": 0,
     "blown": 0,
     "uniforms": {

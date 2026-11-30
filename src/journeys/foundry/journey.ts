@@ -4,6 +4,7 @@ import { defineJourney } from '𑁦/journey/definition'
 import { scene } from '𑁦/journey/render'
 import { createFoundrySimulation } from './kinematics'
 import { createFoundryRenderer } from './renderer'
+import { foundryEffects, foundryLook } from './look'
 import meta from './meta'
 
 
@@ -24,7 +25,7 @@ const continuity = {
 
 const foundry = defineJourney({
   meta,
-  render:           scene(createFoundryRenderer, { hdr: false, depth: false }),
+  render:           scene(createFoundryRenderer, { depth: false, effects: foundryEffects, look: foundryLook }),
   createSimulation: createFoundrySimulation,
   continuity,
 })

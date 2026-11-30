@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import CrtIndex from '✦/components/CrtIndex'
+import { Suspense } from 'react'
+import CrtIndex, { CrtIndexFallback } from '✦/components/CrtIndex'
+import QueryLink from '✦/components/QueryLink'
 import SettingsButton from '✦/components/SettingsButton'
 
 
@@ -23,11 +25,16 @@ export default function IndexPage () {
       </p>
 
       <p className="index-assets-link">
-        <Link href="/assets">Δ the asset library →</Link>
+        {/* The links and the room read the query (useSearchParams): their fallbacks are the static markup. */}
+        <Suspense fallback={ <Link href="/assets">Δ the asset library →</Link> }>
+          <QueryLink href="/assets">Δ the asset library →</QueryLink>
+        </Suspense>
       </p>
     </header>
 
-    <CrtIndex />
+    <Suspense fallback={ <CrtIndexFallback /> }>
+      <CrtIndex />
+    </Suspense>
 
     <footer className="index-footer">
       <span>{`// ${process.env.NODE_ENV === 'production' ? 'live' : 'dev'} — ◀ ▶ change the channel · M the menu · enter goes in`}</span>

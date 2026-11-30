@@ -6,20 +6,21 @@ import type { FrameUniforms } from '𑁦/gl/uniforms'
 
 
 const LOOK_IDENTITY: Look = {
-  exposure:      1,
-  tone:          'none',
-  white:         2.7,
-  contrast:      0,
-  saturation:    1,
-  lift:          [ 0, 0, 0 ],
-  gamma:         [ 1, 1, 1 ],
-  gain:          [ 1, 1, 1 ],
-  bloom:         { threshold: 1, strength: 0, radius: 1 },
-  vignette:      0,
-  vignetteInner: 0.42,
-  vignetteOuter: 1.12,
-  vignetteFrame: false,
-  grain:         0,
+  exposure:            1,
+  tone:                'none',
+  white:               2.7,
+  contrast:            0,
+  saturation:          1,
+  lift:                [ 0, 0, 0 ],
+  gamma:               [ 1, 1, 1 ],
+  gain:                [ 1, 1, 1 ],
+  bloom:               { threshold: 1, strength: 0, radius: 1 },
+  vignette:            0,
+  vignetteAfterEncode: false,
+  vignetteInner:       0.42,
+  vignetteOuter:       1.12,
+  vignetteFrame:       false,
+  grain:               0,
 }
 
 type Vec3 = readonly [ number, number, number ]
@@ -51,6 +52,12 @@ export interface Look {
 
   /** 0..1, how much the corners darken. */
   vignette: number;
+
+  /**
+   * Where the vignette darkens: before the gamma encode, in linear light (the
+   * default), or after it, on the encoded picture as a display would show it.
+   */
+  vignetteAfterEncode: boolean;
 
   /** Where the darkening starts and where it is complete, as a distance from the centre. */
   vignetteInner: number;

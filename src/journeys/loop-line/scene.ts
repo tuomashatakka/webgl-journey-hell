@@ -42,6 +42,7 @@ import type { Mat4 } from '𑁦/math/mat4'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import { createMaterialArrays, createSkyTexture } from '𑁦/delta/gl'
 import type { SkyTexture } from '𑁦/delta/gl'
+import type { DebugParams } from '𑁦/web/debugParams'
 import { skyAsset, sunDirection } from '𑁦/delta/manifest'
 import { BAYS, CHORD_BAY, Theme, getCircuits, spanIndexAt } from './stations'
 import type { Circuits } from './stations'
@@ -81,14 +82,14 @@ function createPrograms (gl: WebGL2RenderingContext): Programs | null {
   })
 }
 
-export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer | null {
+export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugParams): SceneRenderer | null {
   const programs = createPrograms(gl)
   if (!programs)
     return null
 
   const { surfProg, wallProg, waterProg, skyProg } = programs
 
-  const materials = createMaterialArrays(gl)
+  const materials = createMaterialArrays(gl, debug)
   const skyIds    = [ ...new Set([ ...BAYS, CHORD_BAY ].map(b => b.sky).filter(Boolean) as string[]) ]
   const skies     = new Map<string, SkyTexture>(skyIds.map(id => [ id, createSkyTexture(gl, id) ]))
 

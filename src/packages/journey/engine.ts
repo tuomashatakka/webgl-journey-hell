@@ -44,7 +44,7 @@ import type { Governor } from '𑁦/quality/governor'
 import { detectDevice } from '𑁦/quality/device'
 import type { GraphicsSettings } from '𑁦/quality/settings'
 import { qualityForTier, scaleRange } from '𑁦/quality/tiers'
-import { publishDebugState, readDebugParams } from '𑁦/web/debugParams'
+import { publishDebugState } from '𑁦/web/debugParams'
 import type { DebugParams, JourneyDebugState } from '𑁦/web/debugParams'
 import type { PanVector } from '𑁦/web/panControl'
 import type { FrameLoopManager } from '𑁦/web/frameLoopManager'
@@ -432,11 +432,11 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
   // --- GL setup / teardown ----------------------------------------------------
   const setup = (target: HTMLCanvasElement): (() => void) | null => {
-    // Read straight from the query string: this can run before the host's
-    // debug state lands, and context attributes cannot change afterwards.
-    // preserveDrawingBuffer is what lets a driver read the frame back at all,
-    // and costs a copy per frame — on only while something is debugging.
-    const boot = readDebugParams()
+    // The host's debug parameters, current since the shell's last render (the
+    // setup runs on attach, after mount). Context attributes cannot change
+    // afterwards. preserveDrawingBuffer is what lets a driver read the frame back
+    // at all, and costs a copy per frame — on only while something is debugging.
+    const boot = host.debug()
     takeGlFailure()
 
     const fail = (status: string) =>
@@ -451,7 +451,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
     resize()
 
-    const built = createPipeline(gl, definition.render)
+    const built = createPipeline(gl, definition.render, boot)
     if (!built) {
       fail('NO SIGNAL · RENDERER FAILED')
       return null

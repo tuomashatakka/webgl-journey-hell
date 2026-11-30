@@ -6,6 +6,7 @@
 
 import { createGlProgram } from '𑁦/gl/program'
 import { createMaterialArrays, createSkyTexture } from './gl'
+import type { DebugParams } from '𑁦/web/debugParams'
 import type { SkyTexture } from './gl'
 import { MAP_MODES, FRAG, VERT } from './browserShader'
 import { SKIES } from './manifest'
@@ -36,7 +37,7 @@ function fitCanvas (canvas: HTMLCanvasElement, dpr: number): [number, number] {
 
 /** Draw every registered slot, every frame, until the returned stop is called. */
 export function startAssetBrowser (
-  canvas: HTMLCanvasElement, read: () => AssetView, slots: Map<string, AssetSlot>,
+  canvas: HTMLCanvasElement, read: () => AssetView, slots: Map<string, AssetSlot>, debug: DebugParams,
 ): (() => void) | null {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: false })
   if (!gl)
@@ -46,7 +47,7 @@ export function startAssetBrowser (
   if (!prog)
     return null
 
-  const materials = createMaterialArrays(gl)
+  const materials = createMaterialArrays(gl, debug)
   const skies     = new Map<string, SkyTexture>(SKIES.map(s => [ s.id, createSkyTexture(gl, s.id) ]))
   const quad      = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, quad)

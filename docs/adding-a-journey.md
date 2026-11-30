@@ -43,14 +43,14 @@ Every journey is drawn through one pipeline (`docs/pipeline.md`): a scene target
   every build's error and the GPU. `probe` is a list of named builds linked only
   on `?diag=1`, whose results the failure screen lists: a way to bisect a driver
   that refuses a shader silently.
-* **`scene(create, options)`** — a hand-built renderer, `create(gl) => SceneRenderer`, for
+* **`scene(create, options)`** — a hand-built renderer, `create(gl, debug) => SceneRenderer` (`debug` is the query's debug parameters, for `createMaterialArrays(gl, debug)`), for
   triangles or several passes: it gets a depth buffer unless it says
   `depth: false`, and `msaa: true` gives it the tier's multisampled target. Reach
   for `src/packages/math/mat4.ts`, `src/packages/geometry/curve.ts`,
   `src/packages/geometry/meshBuilder.ts` and `src/packages/gl/mesh.ts`. `loop-line` is the worked
   example of a rasterizer (the film does its bloom and grade), `stairwell/` of a
   multi-pass raymarcher. A renderer with lighter builds sets `builds` and
-  `mobileFrom` on its spec by hand (liminal's `LITE`): `create(gl, build)` gets the first that links.
+  `mobileFrom` on its spec by hand (liminal's `LITE`): `create(gl, debug, build)` gets the first that links.
 
 Whichever you pick, `draw(frame, target)` draws into `target` (`target.bind()`; never the default framebuffer), and the options say the rest: `hdr` (half-float scene colour, the default; `false` for a journey that finishes its own 8-bit image), `msaa`, `depth`, `effects` (full-screen ES 3.00 passes, before or after the film) and `look` (what the film does: exposure, tone, bloom, vignette, grade, grain; an object or a function of the frame). A new journey should be `hdr` with its finishing in the `look`, as `switchback` and `loop-line` are.
 
