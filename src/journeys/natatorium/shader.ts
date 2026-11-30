@@ -1,5 +1,3 @@
-import { cameraRay } from '𑁦/glsl/camera'
-import { march } from '𑁦/glsl/march'
 // THE NATATORIUM — a flooded pool building, carved out of solid rock.
 //
 // Single pass via lib/gl/shaderQuad.ts, driven by createNatatoriumSimulation in
@@ -39,7 +37,21 @@ import { propsGlsl } from './glsl/props'
 import { dressingGlsl } from './glsl/dressing'
 import { chunk } from '𑁦/glsl/chunk'
 import { program } from '𑁦/glsl/program'
+import { cameraRay } from '𑁦/glsl/camera'
+import { march } from '𑁦/glsl/march'
+import { WJH_EVALS } from '𑁦/glsl/evals'
 
+
+// What the first bounce off the water does where its ray lands.
+const REFLECT_HIT = `
+      vec3  q  = p + r * rt;
+      // The reflected ray has travelled to the water and then on again, and the
+      // tile it lands on is that far away however near the surface is.
+      float keep = gDist;
+      gDist = keep + rt;
+      vec3 sc = shadeFace(q, calcNormal(q, rt), r);
+      gDist = keep;
+      return mix(HAZE, sc, exp(-rt * 0.035));`
 
 // Camera, march, water split and the inline post chain.
 const SCENE = chunk('natatorium/scene', `
@@ -163,15 +175,7 @@ const SCENE = chunk('natatorium/scene', `
   // box is simply the wrong shape there. 20 steps against exact box SDFs covers
   // plenty of distance, and the reflection is the whole look of a pool.
   vec3 reflectShade(vec3 p, vec3 r) {
-    ${march({ map:    'mapScene', ro:     'p', rd:     'r', t:      'rt', t0:     '0.06', steps:  '20', eps:    '0.004 * (1.0 + rt * 0.02)', exit:   false, step:   'd * 0.95', tMax:   '45.0', indent: 4, hit:    `
-      vec3  q  = p + r * rt;
-      // The reflected ray has travelled to the water and then on again, and the
-      // tile it lands on is that far away however near the surface is.
-      float keep = gDist;
-      gDist = keep + rt;
-      vec3 sc = shadeFace(q, calcNormal(q, rt), r);
-      gDist = keep;
-      return mix(HAZE, sc, exp(-rt * 0.035));` })}
+    ${march({ map: 'mapScene', ro: 'p', rd: 'r', t: 'rt', t0: '0.06', steps: '20', eps: '0.004 * (1.0 + rt * 0.02)', hit: REFLECT_HIT, exit: false, step: 'd * 0.95', tMax: '45.0', indent: 4 })}
     return HAZE;
   }
 
@@ -373,6 +377,7 @@ export const natatoriumFrag = program({
   dialect: '300',
   stage:   'fragment',
   chunks:  [
+    WJH_EVALS,
     chunk('natatorium/foundation', foundationGlsl),
     chunk('natatorium/route', routeGlsl),
     chunk('natatorium/fittings', fittingsGlsl),

@@ -22,16 +22,17 @@ import { foundationGlsl } from './glsl/foundation'
 import { materialsGlsl } from './glsl/materials'
 import { structuresGlsl } from './glsl/structures'
 import { SKYBRIDGES_BLAST_T, SKYBRIDGES_LOOP_Z, SKYBRIDGES_SPEED } from './kinematics'
+import { WJH_EVALS } from '𑁦/glsl/evals'
 
 
 const TIMELINE = { speed: SKYBRIDGES_SPEED, loopZ: SKYBRIDGES_LOOP_Z, blastT: SKYBRIDGES_BLAST_T }
 
 const COMMON = chunk('skybridges/scene', foundationGlsl(TIMELINE) + blastGlsl + atmosphereGlsl + cracksGlsl + structuresGlsl +
-  materialsGlsl + cameraGlsl)
+  materialsGlsl + cameraGlsl, [ WJH_EVALS ])
 
 // The index's channel: the same scene, finished by its own main (ES 1.00).
 const INDEX_COMMON = chunk('skybridges/scene:index', foundationGlsl(TIMELINE, true) + blastGlsl + atmosphereGlsl + cracksGlsl +
-  structuresGlsl + materialsGlsl + cameraGlsl)
+  structuresGlsl + materialsGlsl + cameraGlsl, [ WJH_EVALS ])
 
 // The builds, heaviest first: the route page's (env map bound, see-through
 // glass when heavy effects are on), then the lighter ones, of which a phone

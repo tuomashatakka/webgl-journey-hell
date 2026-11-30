@@ -50,6 +50,13 @@ interface PipelineView {
 
   /** The tube's treatment for this frame, or null for a plain copy or upscale. */
   crt: CrtDrawOptions | null;
+
+  /**
+   * The renderer's own output, as it left the scene target: no effects, no
+   * film, no display effects. For a measurement that is not a picture
+   * (`wjh probe --evals` reads scene evaluations out of the colour).
+   */
+  raw?: boolean;
 }
 
 export interface Pipeline {
@@ -241,6 +248,11 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
 
       gl.disable(gl.DEPTH_TEST)
       resetState()
+
+      if (view.raw) {
+        output.draw({ tex: t.scene.tex, width: t.w, height: t.h }, view.crt)
+        return
+      }
 
       let tex = runEffects(sceneFx, t.scene.tex, t.ping, format, frame)
 

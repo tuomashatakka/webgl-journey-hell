@@ -35,6 +35,8 @@ import { createShaderQuad } from '𑁦/gl/shaderQuad'
 
 import { createPipeline } from '𑁦/journey/pipeline'
 
+import { withEvals } from '𑁦/glsl/evals'
+
 import type { Pipeline } from '𑁦/journey/pipeline'
 
 import { createCrtRoom } from '𑁦/web/crtRoom'
@@ -87,6 +89,9 @@ declare global {
 
     /** The instant the journey's signal starts to go, or `limit`. */
     __harnessOnset?: (limit: number) => number;
+
+    /** Under ?evals=1: how many fragment programs came out counting scene evaluations (none: the journey has no tick). */
+    __harnessEvals?: { counting: number };
   }
 }
 
@@ -190,6 +195,24 @@ function frameInputs (d: DebugParams): FrameInputs {
   }
 }
 
+/**
+ * ?evals=1: every fragment program that has a scene-evaluation tick is
+ * compiled as its counting twin (𑁦/glsl/evals), and frames are read from the
+ * scene target before the film, so the colour is the count and nothing else.
+ */
+function countEvals (gl: WebGL2RenderingContext): void {
+  const seen            = { counting: 0 }
+  window.__harnessEvals = seen
+
+  const shaderSource = gl.shaderSource.bind(gl)
+  gl.shaderSource    = (shader, source) => {
+    const twin = withEvals(source)
+    if (twin !== source)
+      seen.counting += 1
+    shaderSource(shader, twin)
+  }
+}
+
 /** The canvas's pixels as base64 RGBA, bottom row first, the way readPixels hands them over. */
 function readRgba (gl: WebGLRenderingContext | WebGL2RenderingContext, canvas: HTMLCanvasElement): string {
   const px = new Uint8Array(canvas.width * canvas.height * 4)
@@ -258,6 +281,10 @@ async function main (): Promise<void> {
     return publishStatus(slug, 'BROKEN')
   }
 
+  const evals = new URLSearchParams(location.search).get('evals') === '1'
+  if (evals)
+    countEvals(gl)
+
   // The pipeline the page runs: the scene target, the effects, the film and the
   // output, here a 1:1 copy to a canvas the size of the scene (as under ?t=).
   const renderer = createPipeline(gl, journey.render, d)
@@ -276,7 +303,7 @@ async function main (): Promise<void> {
   await whenReady(renderer)
 
   const draw = (time: number, uniforms: typeof custom) => {
-    renderer.draw({ ...inputs, time, custom: uniforms }, { scene: { w: canvas.width, h: canvas.height }, crt: null })
+    renderer.draw({ ...inputs, time, custom: uniforms }, { scene: { w: canvas.width, h: canvas.height }, crt: null, raw: evals })
     gl.finish()
   }
   draw(t, custom)

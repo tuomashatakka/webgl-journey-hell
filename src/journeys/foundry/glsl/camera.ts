@@ -2,6 +2,20 @@ import { cameraRay } from '𑁦/glsl/camera'
 import { march } from '𑁦/glsl/march'
 
 
+// Each step of the march gathers the air: steam, leaks and fume, then moves on.
+const ADVANCE = `
+      float stepL = d * STEP_K;
+      if (uHeavy > 0.5 && oblivion() < 0.5 && p.y < CEIL_MAX) {
+        float zc = cyc(p.z);
+        float sec = secIndexAt(zc);
+        vec2 pr = secProfile(sec) * (1.0 - decay() * 0.18);
+        float w = min(stepL, 1.2);
+        steam += steamAt(p, zc, pr.x, pr.y, sec) * w;
+        leak += leakAt(p, pr.x) * w;
+        fume += fumeAt(p, zc) * w;
+      }
+      dist += stepL;`
+
 export const cameraGlsl = /* glsl */`
   // ============================ CAMERA =====================================
 
@@ -104,18 +118,7 @@ export const cameraGlsl = /* glsl */`
     float hit = -1.0;
     float steam = 0.0, leak = 0.0, fume = 0.0;
     vec3 p = ro;
-    ${march({ map:       'mapScene', t:         'dist', t0:        '0.0', steps:     'RM_STEPS', lod:       'lodSteps(float(RM_STEPS))', p:         'p', pDeclared: true, eps:       '0.0016 * dist + 0.0008', hit:       'hit = 1.0;', tMax:      'MAX_DIST', indent:    4, advance:   `
-      float stepL = d * STEP_K;
-      if (uHeavy > 0.5 && oblivion() < 0.5 && p.y < CEIL_MAX) {
-        float zc = cyc(p.z);
-        float sec = secIndexAt(zc);
-        vec2 pr = secProfile(sec) * (1.0 - decay() * 0.18);
-        float w = min(stepL, 1.2);
-        steam += steamAt(p, zc, pr.x, pr.y, sec) * w;
-        leak += leakAt(p, pr.x) * w;
-        fume += fumeAt(p, zc) * w;
-      }
-      dist += stepL;` })}
+    ${march({ map: 'mapScene', t: 'dist', t0: '0.0', steps: 'RM_STEPS', lod: 'lodSteps(float(RM_STEPS))', p: 'p', pDeclared: true, eps: '0.0016 * dist + 0.0008', hit: 'hit = 1.0;', advance: ADVANCE, tMax: 'MAX_DIST', indent: 4 })}
 
     // A ray skimming the bath can spend every step creeping along it and never
     // arrive. The bath is flat to a few centimetres, so one that runs out over

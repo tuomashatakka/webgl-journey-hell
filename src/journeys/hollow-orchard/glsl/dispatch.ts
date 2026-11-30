@@ -46,6 +46,7 @@ export const dispatchGlsl = `  // --- dispatch ---------------------------------
   }
 
   float mapScene(vec3 p) {
+    EVAL_TICK
     // Bend first: every SDF below sees the straight world it was authored in.
     p.x -= pathX(p.z);
 

@@ -396,6 +396,7 @@ export const fittingsGlsl = `  // --- the fittings -----------------------------
 
   // The concrete. Positive in the air, which is where the march lives.
   float mapScene(vec3 p) {
+    EVAL_TICK
     return -mapAir(p);
   }
 

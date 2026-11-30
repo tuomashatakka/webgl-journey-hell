@@ -84,12 +84,14 @@ import { driftGlsl } from './glsl/drift'
 import { surfacesGlsl } from './glsl/surfaces'
 import { lightingGlsl } from './glsl/lighting'
 import { mainGlsl } from './glsl/main'
+import { WJH_EVALS } from '𑁦/glsl/evals'
 
 
 export const switchbackFrag = program({
   dialect: '300',
   stage:   'fragment',
   chunks:  [
+    WJH_EVALS,
     chunk('switchback/foundation', foundationGlsl),
     chunk('switchback/rooms', roomsGlsl),
     chunk('switchback/scene', sceneGlsl),

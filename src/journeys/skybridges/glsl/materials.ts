@@ -27,6 +27,7 @@ export const materialsGlsl = /* glsl */`
   }
 
   float map(vec3 w) {
+    EVAL_TICK
     #ifdef STUB_MAP
     gMat = 0.0;
     return w.y + 2.0;

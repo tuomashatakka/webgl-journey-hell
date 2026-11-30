@@ -1,5 +1,3 @@
-import { cameraRay } from '𑁦/glsl/camera'
-import { march } from '𑁦/glsl/march'
 // THE HOLLOW ORCHARD — twelve stages of a fungal descent, one raymarch.
 //
 // Single-pass via lib/gl/shaderQuad.ts, driven by createHollowOrchardSimulation in
@@ -32,6 +30,9 @@ import { riftGlsl } from './glsl/rift'
 import { dispatchGlsl } from './glsl/dispatch'
 import { chunk } from '𑁦/glsl/chunk'
 import { program } from '𑁦/glsl/program'
+import { cameraRay } from '𑁦/glsl/camera'
+import { march } from '𑁦/glsl/march'
+import { WJH_EVALS } from '𑁦/glsl/evals'
 
 
 // Shading, camera and the folded-in post chain. Split from COMMON only so the
@@ -323,6 +324,7 @@ export const hollowOrchardFrag = program({
   dialect: '300',
   stage:   'fragment',
   chunks:  [
+    WJH_EVALS,
     chunk('hollow-orchard/foundation', foundationGlsl),
     chunk('hollow-orchard/rift', riftGlsl),
     chunk('hollow-orchard/stages', stagesGlsl),

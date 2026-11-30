@@ -98,6 +98,7 @@ export const sceneGlsl = `  // ---- the scene ----------------------------------
 
   /** The whole scene, in track space, where it is honestly 1-Lipschitz. */
   float mapTrack(vec3 q) {
+    EVAL_TICK
     float air   = 1e5;
     float props = 1e5;
 

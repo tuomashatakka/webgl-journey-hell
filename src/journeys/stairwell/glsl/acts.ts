@@ -502,6 +502,7 @@ vec2 debris (vec3 p) {
 // The whole scene, in this act's coordinates: (distance, material). Whose
 // light, coordinates and material a hit takes follows from where it is.
 vec2 mapScene (vec3 p) {
+  EVAL_TICK
   vec2 res = stair(p);
 
   // The scenery of whichever act's stretch p is in, in that act's own
