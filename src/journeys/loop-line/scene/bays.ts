@@ -24,6 +24,14 @@ const medA = new Float32Array(8)
 const medB = new Float32Array(8)
 const medC = new Float32Array(8)
 
+/**
+ * Metres a rupture can move a piece beyond its unit: ADVANCE walks a rack up to
+ * 3 m (scaled), and the throw is amount^2 * 1.35 with amount at most about 1.
+ * The turn about a pivot stays within the unit's own radius. A conservative
+ * bound: it only ever keeps a lamp.
+ */
+const RUPTURE_METRES = 4
+
 export interface Draw {
   mesh:    Mesh;
   surface: Surface;
@@ -32,6 +40,9 @@ export interface Draw {
   /** 0: the mesh's own uv (shells, headwalls); 1: box-mapped (props). */
   mapping: number;
   shell:   boolean;
+
+  /** Props only: per lamp of the bay, 1 where that lamp can reach any of this draw's fragments (see reachMask). */
+  lampMask?: Uint8Array;
 }
 
 export interface BayRender {
@@ -45,6 +56,34 @@ export interface BayRender {
   cy:     number;
   cz:     number;
   radius: number;
+}
+
+/**
+ * Which lamps can light a prop family at all. The surface shader adds a
+ * lamp's light only where the fragment is inside its range, so a lamp that is
+ * out of range of every instance (with the unit's extent and the rupture's
+ * slack) contributes exactly zero and need not be uploaded.
+ *
+ * `unitRadius` is the unit's largest vertex distance from its origin, in units
+ * of its own scale; each instance's scale is its three axis scales' maximum.
+ */
+function reachMask (lamps: Lamp[], data: ArrayLike<number>, unitRadius: number): Uint8Array {
+  const mask = new Uint8Array(lamps.length)
+  for (let j = 0; j < lamps.length; j++) {
+    const l = lamps[j]
+    for (let k = 0; k < data.length; k += INSTANCE_FLOATS) {
+      const s     = Math.max(Math.abs(data[k + 3]), Math.abs(data[k + 7]), Math.abs(data[k + 11]))
+      // A fragment is at most the unit's radius from its pivot, the pivot at most
+      // a radius from the origin, and the turn keeps a radius: three in all.
+      const reach = l.range + 3 * unitRadius * s + 3 * s + RUPTURE_METRES
+      const dist  = Math.hypot(data[k] - l.x, data[k + 1] - l.y, data[k + 2] - l.z)
+      if (dist <= reach) {
+        mask[j] = 1
+        break
+      }
+    }
+  }
+  return mask
 }
 
 export const IDENTITY = (s: number, bay: number): Float32Array => new Float32Array([
@@ -139,6 +178,16 @@ export function buildBays (gl: WebGL2RenderingContext, circuits: Circuits): BayR
   for (const [ name, spec ] of Object.entries(UNITS))
     unitBuilders.set(name, buildUnit(spec, SEED + 31 * k++))
 
+  // Each unit's largest vertex distance from its origin, for reachMask.
+  const unitRadius = new Map<string, number>()
+  for (const [ name, builder ] of unitBuilders) {
+    const v = builder.vertices()
+    let r   = 0
+    for (let i = 0; i < v.length; i += 12)
+      r = Math.max(r, Math.hypot(v[i], v[i + 1], v[i + 2]))
+    unitRadius.set(name, r)
+  }
+
   // --- bays ------------------------------------------------------------------
   const bays: BayRender[] = []
 
@@ -197,10 +246,11 @@ export function buildBays (gl: WebGL2RenderingContext, circuits: Circuits): BayR
         mesh.setInstances(gl, new Float32Array(data))
         draws.push({
           mesh,
-          surface: SURF[UNITS[name].surface],
-          count:   data.length / INSTANCE_FLOATS,
-          mapping: 1,
-          shell:   false,
+          surface:  SURF[UNITS[name].surface],
+          count:    data.length / INSTANCE_FLOATS,
+          mapping:  1,
+          shell:    false,
+          lampMask: reachMask(dressing.lamps, data, unitRadius.get(name)!),
         })
       }
 

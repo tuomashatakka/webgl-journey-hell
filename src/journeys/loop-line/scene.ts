@@ -262,22 +262,22 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       // behind what is already drawn, and the arrays are the scratch the frame
       // reuses (no allocation per frame).
       for (let i = 0; i < bays.length; i++) {
-        const br   = bays[i]
-        const dx   = br.cx - eye[0],
-          dy       = br.cy - eye[1],
-          dz       = br.cz - eye[2]
-        const dist = Math.hypot(dx, dy, dz)
+        const br      = bays[i]
+        const dx      = br.cx - eye[0],
+          dy          = br.cy - eye[1],
+          dz          = br.cz - eye[2]
+        const dist    = Math.hypot(dx, dy, dz)
         const inReach = !(dist - br.radius > CULL_DIST) &&
           !(dist > br.radius && (dx * fx + dy * fy + dz * fz) / dist < -0.5)
-        seen[i] = inReach ? 1 : 0
-        order[i] = i
+        seen[i]    = inReach ? 1 : 0
+        order[i]   = i
         keyDist[i] = inReach ? dist : Infinity
       }
       order.sort((a, b) => keyDist[a] < keyDist[b] ? -1 : keyDist[a] > keyDist[b] ? 1 : 0)
       for (let k = 0; k < bays.length && seen[order[k]]; k++) {
         const br = bays[order[k]]
         for (const d of br.draws) {
-          setBay(surfProg!, br, camPos, look, decay, time, d.shell)
+          setBay(surfProg!, br, camPos, look, decay, time, d.shell, d.lampMask ?? null)
           setSurface(surfProg!, d)
           d.mesh.drawInstanced(gl, d.count)
         }
@@ -291,7 +291,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
         const wr = walls[w]
         if (!seen[wallSlot[w]])
           continue
-        setBay(wallProg!, wr.bay, camPos, look, decay, time, false)
+        setBay(wallProg!, wr.bay, camPos, look, decay, time, false, null)
         setSurface(wallProg!, { mesh: wr.mesh, surface: SURF[wr.wall.surface], count: 1, mapping: 0, shell: false })
         wallProg!.uniform1f('uPom', 0)
         gl.uniform2fv(wallProg!.loc('uHoleA'), wr.holeA)
@@ -318,7 +318,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
         bind(waterProg!, frame)
         // The water's vertices carry their own arc length in uv.x, like a
         // shell's: fogged by where each part of the flood is, not by s = 0.
-        setBay(waterProg!, annex, camPos, look, decay, time, true)
+        setBay(waterProg!, annex, camPos, look, decay, time, true, null)
         setSurface(waterProg!, { mesh: waterMesh, surface: SURF.black, count: 1, mapping: 0, shell: false })
         waterProg!.uniform1f('uLift', flood - waterBase)
         waterProg!.uniform4f('uWater', 0.82, 0.6, 0, 0)
@@ -347,7 +347,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
         surfProg!.use()
         for (const d of cabDraws) {
           d.mesh.setInstances(gl, cabInstance)
-          setBay(surfProg!, here, camPos, look, decay, time, false)
+          setBay(surfProg!, here, camPos, look, decay, time, false, null)
           surfProg!.uniform4f('uRupture', 0, 0, -1, 0)
           setSurface(surfProg!, d)
           d.mesh.drawInstanced(gl, 1)

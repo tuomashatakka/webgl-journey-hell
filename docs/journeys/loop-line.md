@@ -116,7 +116,12 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
   riveted plate, the cut's overbridge girders, the depot shed's frames and the
   turnback's plate deck are rusted plate, the city's roof tanks weathered planks.
 * 24 lamps per draw — the bay's nearest to the camera, lamps ahead counted
-  nearer than lamps behind — plus the headlight, plus sky irradiance from the
+  nearer than lamps behind — then, for prop families, only those that can reach
+  one of the family's instances (`reachMask`: the unit's radius, the rupture's
+  slack and the lamp's range; a lamp out of range everywhere adds exactly zero,
+  so it is not uploaded). Shells, headwalls, the flood and the cab keep the full
+  set; the flood's mirror term has no range test. About 3 % fewer uploads over
+  the circuit (13.7 to 13.3 per prop draw). Plus the headlight, plus sky irradiance from the
   map's mip chain and the map's own sun where the bay is open.
 * The eight lamps nearest the camera scatter into the air with Miles Macklin's
   closed form (atan difference over closest approach), capped per lamp so a
