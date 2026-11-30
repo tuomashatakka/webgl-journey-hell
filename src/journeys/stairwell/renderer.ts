@@ -21,6 +21,7 @@ import { skyAsset, sunDirection } from '𑁦/delta/manifest'
 import { fsScene } from './shaders'
 import { ACTS, actsAt } from './acts'
 import type { ActLight } from './acts'
+import type { StairwellView } from './kinematics'
 
 
 /**
@@ -40,7 +41,7 @@ function lightFrom (d: [ number, number, number ]): [ number, number, number ] {
   return [ d[0] / h * c, minY, d[2] / h * c ]
 }
 
-export function createStairwellRenderer (g2: WebGL2RenderingContext, debug: DebugParams): SceneRenderer | null {
+export function createStairwellRenderer (g2: WebGL2RenderingContext, debug: DebugParams): SceneRenderer<StairwellView> | null {
   const scene = createGlProgram(g2, QUAD_VS_300, fsScene, 'stairwell')
   if (!scene)
     return null
@@ -75,7 +76,7 @@ export function createStairwellRenderer (g2: WebGL2RenderingContext, debug: Debu
     },
 
     draw (frame, out) {
-      const { a, b, c } = actsAt(frame.custom)
+      const { a, b, c } = actsAt(frame.state)
 
       g2.disable(g2.BLEND)
       g2.disable(g2.DEPTH_TEST)

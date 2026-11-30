@@ -1,6 +1,6 @@
 // smootherstep, not smoothstep, wherever an act hands over: zeroing the second
 // derivative as well is what removed the kick as a blend opened and closed.
-import type { JourneySimulation, SectionEvent } from '𑁦/journey/types'
+import type { JourneySimulation, SectionEvent, Writable } from '𑁦/journey/types'
 import { createTrack } from '𑁦/journey/timeline'
 import type { TimelineSpec } from '𑁦/journey/timeline'
 import type { Uniforms } from '𑁦/glsl/uniforms'
@@ -143,6 +143,23 @@ export interface StairwellState {
 /** The distance walked: everything else is a function of it. */
 export interface StairwellSnapshot {
   z: number;
+}
+
+/**
+ * What the renderer, the look and the soundtrack read of the stairwell: the act
+ * the walker is in (`section`, the section's id) and how far through it, the
+ * acts either side and beyond, how deep in a seam's tunnel, and the damage.
+ */
+export interface StairwellView {
+  readonly section:         number;
+  readonly sectionProgress: number;
+  readonly seam:            number;
+  readonly prevSection:     number;
+  readonly nextSection:     number;
+  readonly farSection:      number;
+  readonly rupture:         number;
+  readonly purgatory:       number;
+  readonly finale:          number;
 }
 
 function seamDepth (localZ: number, length: number): number {
@@ -294,10 +311,11 @@ export function assertStairwellRoute (): string[] {
   return failures
 }
 
-export function createStairwellSimulation (): JourneySimulation<StairwellSnapshot> {
+export function createStairwellSimulation (): JourneySimulation<StairwellSnapshot, StairwellView> {
   let z = 0
 
-  const out = STAIRWELL_UNIFORMS.create()
+  const out                           = STAIRWELL_UNIFORMS.create()
+  const view: Writable<StairwellView> = { section: 0, sectionProgress: 0, seam: 0, prevSection: 0, nextSection: 0, farSection: 0, rupture: 0, purgatory: 0, finale: 0 }
 
   return {
     step (dt) {
@@ -323,6 +341,21 @@ export function createStairwellSimulation (): JourneySimulation<StairwellSnapsho
       out.uPurgatory       = state.purgatory
       out.uFinale          = state.finale
       return out
+    },
+
+    state () {
+      const state = getStairwellState(z)
+
+      view.section         = state.section.id
+      view.sectionProgress = state.sectionProgress
+      view.seam            = state.seam
+      view.prevSection     = state.prevSection
+      view.nextSection     = state.nextSection
+      view.farSection      = state.farSection
+      view.rupture         = state.rupture
+      view.purgatory       = state.purgatory
+      view.finale          = state.finale
+      return view
     },
 
     event () {
