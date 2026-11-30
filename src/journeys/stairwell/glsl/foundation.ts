@@ -4,6 +4,7 @@ import { SATURATE } from '𑁦/glsl/color'
 import { HASH11, HASH12 } from '𑁦/glsl/hash'
 import { ROT, SD_BOX } from '𑁦/glsl/sdf'
 import { LOD } from '𑁦/glsl/lod'
+import { STAIRWELL_UNIFORMS } from '../uniforms'
 
 
 export const foundationGlsl = `#version 300 es
@@ -18,17 +19,7 @@ uniform float iTime;
 uniform vec2 uPointer;
 uniform float uHeavy;
 ${LOD}
-uniform float uPlayerZ;
-uniform float uSection;
-uniform float uSectionProgress;
-uniform float uLoop;
-uniform float uRupture;
-uniform float uDecay;
-uniform float uPurgatory;
-uniform float uFinale;
-uniform float uPrevSection;
-uniform float uNextSection;
-uniform float uFarSection;
+${STAIRWELL_UNIFORMS.glsl}
 
 uniform sampler2D uSkyA;      // this act's sky
 uniform sampler2D uSkyB;      // the next act's sky

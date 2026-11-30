@@ -5,7 +5,7 @@ import { WALK_START } from './constants'
 /** Section length, metres. Seven halls of this length make up one lap. */
 export const SECTION_LEN = 36
 
-export const SECTION_COUNT = 7
+const SECTION_COUNT = 7
 
 /** One full circuit of the foundry, metres. Geometry is periodic in this. */
 export const CYCLE_LEN = SECTION_LEN * SECTION_COUNT

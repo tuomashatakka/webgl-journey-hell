@@ -3,7 +3,7 @@
 import { defineJourney } from '𑁦/journey/definition'
 import { raymarch } from '𑁦/journey/render'
 import { createLiminalAudio } from './audio'
-import { createLiminalSimulation } from './kinematics'
+import { LIMINAL_TIMELINE, createLiminalSimulation } from './kinematics'
 import { liminalLens, liminalLook, liminalScreen } from './look'
 import { LIMINAL_BUILDS } from './shaders'
 import meta from './meta'
@@ -22,6 +22,7 @@ const liminal = defineJourney({
   }),
   createAudio:      createLiminalAudio,
   createSimulation: createLiminalSimulation,
+  timeline:         LIMINAL_TIMELINE,
   continuity,
 })
 

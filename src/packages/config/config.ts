@@ -369,11 +369,7 @@ export const CONFIG = {
     flashSeconds: 0.28,
 
     /** A progress sample is kept every this much of the lap. */
-    sampleStep:             0.0025,
-    // A journey with no marks() still gets working transport, it just moves by the
-    // clock. These are the "lap" and "section" it pretends to have.
-    fallbackLoopSeconds:    30,
-    fallbackSectionSeconds: 8,
+    sampleStep: 0.0025,
   },
 
   titleCard: {

@@ -1,4 +1,3 @@
-import { lapLabel } from '𑁦/journey/label'
 import { clamp01, mix, smootherstep } from '𑁦/math/scalar'
 import { Bend, fitBend } from './bend'
 import { FALL_BLOCK, FALL_LAPS, FALL_SECTION, FALL_START, LAP_LEN, PHASE_WRAP, PITCH_LAPS, SECTIONS, SECTION_COUNT, STARTS, Section, beatAt, curvAt, fallDepthAt, gradeAt, yawAt } from './route'
@@ -297,14 +296,9 @@ export function getSwitchbackState (s: number, speed: number, headRollPrev: numb
   }
 }
 
-/**
- * The section's name: what the heading announces, so nothing in it changes
- * inside a section. Laps count from 1, the way the rest of the repo counts them.
- */
-export function labelFor (state: SwitchbackState): string {
-  if (state.inFall)
-    return state.fallDepth < 45 ? 'THE TRACK ENDS' : 'THE FALL'
-  return lapLabel(state.lap, state.name, { bareFirst: true })
+/** What the heading says in place of the section's name: the first metres of the shaft are the track ending. Nothing in it changes inside a section. */
+export function eventFor (state: SwitchbackState): string | undefined {
+  return state.inFall && state.fallDepth < 45 ? 'THE TRACK ENDS' : undefined
 }
 
 /** The live readout beside the label on the transport: speed, and in the fall, depth. */

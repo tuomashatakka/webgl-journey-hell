@@ -104,7 +104,7 @@ export default function JourneyTransport () {
       writeText(modeRef.current, l, 'mode', MODE_TEXT[mode])
       writeText(counterRef.current, l, 'counter', counter(view.time))
       rootRef.current?.setAttribute('data-mode', mode)
-      writeTrack(fillRef.current, trackRef.current, l, p, view.hasMarks ? Math.max(1, view.sectionCount) : 1)
+      writeTrack(fillRef.current, trackRef.current, l, p, Math.max(1, view.sectionCount))
     },
   }), [])
 

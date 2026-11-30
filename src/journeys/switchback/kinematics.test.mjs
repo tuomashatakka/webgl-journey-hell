@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { FALL_BLOCK, FALL_LAPS, FALL_START, LAP_LEN, PITCH_LAPS, SECTIONS, gradeAt, lapFAt, pitchAt } from './kinematics/route'
+import { FALL_BLOCK, FALL_LAPS, FALL_START, LAP_LEN, PITCH_LAPS, SECTIONS, SWITCHBACK_TIMELINE, gradeAt, lapFAt, pitchAt } from './kinematics/route'
 import { assertRouteSane } from './kinematics/check'
+import { createRun } from '𑁦/journey/run'
+import { labelText } from '𑁦/journey/label'
 import { createSwitchbackSimulation } from './kinematics'
 
 
@@ -114,8 +116,6 @@ describe('switchback fall', () => {
       sim.step(1 / 60, i / 60)
 
     const entry = sim.uniforms().uCart[1]
-    // The fall is a lap of one section: in range, as every journey's marks are.
-    expect(sim.marks()).toMatchObject({ section: 0, sectionCount: 1 })
 
     const speeds = []
     for (let k = 0; k < 6; k++) {
@@ -134,20 +134,19 @@ describe('switchback fall', () => {
     expect(speeds.at(-1)).toBeGreaterThan(1000)
   })
 
-  test('reports each block of shaft as another lap, so the transport still works', () => {
-    const sim = createSwitchbackSimulation()
+  test('the fall is the one section the route does not leave, and the signal goes with it', () => {
+    const run = createRun({ createSimulation: createSwitchbackSimulation, timeline: SWITCHBACK_TIMELINE })
     for (let i = 0; i < 13_000; i++)
-      sim.step(1 / 60, i / 60)
+      run.step(1 / 60, i / 60)
 
-    const a = sim.marks()
-    expect(a.loop).toBeGreaterThanOrEqual(FALL_LAPS)
-    expect(a.sectionCount).toBe(1)
-    expect(a.progress).toBeGreaterThanOrEqual(0)
-    expect(a.progress).toBeLessThan(1)
+    const a = { ...run.marks(0) }
+    expect(a).toMatchObject({ loop: FALL_LAPS, section: SECTIONS.length, sectionCount: SECTIONS.length + 1, terminal: true })
+    expect(a.signalAge).toBeGreaterThan(0)
+    expect(labelText(run.label(0))).toMatch(/^THE (FALL|TRACK ENDS)$/)
 
     for (let i = 0; i < 600; i++)
-      sim.step(1 / 60, 0)
-    expect(sim.marks().loop).toBeGreaterThan(a.loop)
+      run.step(1 / 60, 0)
+    expect(run.marks(0).signalAge).toBeGreaterThan(a.signalAge)
   })
 
   test('the fissures open every lap and saturate in the shaft', () => {

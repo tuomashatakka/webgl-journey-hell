@@ -4,7 +4,7 @@ import { staticUrl } from '𑁦/web/assetUrl'
 import skybridgesEnv from '../../../assets/textures/skybridges-env.png'
 import { defineJourney } from '𑁦/journey/definition'
 import { raymarch } from '𑁦/journey/render'
-import { getSkybridgesMarks, getSkybridgesSectionName } from './kinematics'
+import { SKYBRIDGES_SPEED, SKYBRIDGES_TIMELINE } from './kinematics'
 import { skybridgesFrag, skybridgesLastResort, skybridgesLighter, skybridgesPreviewLite, skybridgesProbe } from './shader'
 import { skybridgesEnding } from './ending'
 import { skybridgesLook } from './look'
@@ -21,8 +21,8 @@ const skybridges = defineJourney({
     effects:    [ skybridgesEnding ],
     look:       skybridgesLook,
   }),
-  marksAt:       getSkybridgesMarks,
-  sectionNameAt: getSkybridgesSectionName,
+  timeline: SKYBRIDGES_TIMELINE,
+  clock:    SKYBRIDGES_SPEED,
 })
 
 export default skybridges

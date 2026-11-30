@@ -49,18 +49,22 @@ import type { DebugParams, JourneyDebugState } from '𑁦/web/debugParams'
 import type { PanVector } from '𑁦/web/panControl'
 import type { FrameLoopManager } from '𑁦/web/frameLoopManager'
 import type { JourneyDefinition } from './definition'
-import { evaluateFrame, hudLabel } from './frame'
-import type { FrameState } from './frame'
+import { buildFrame } from './frame'
+import type { JourneyFrame } from './frame'
+import { labelText } from './label'
+import type { SectionLabel } from './label'
 import { createPipeline } from './pipeline'
 import type { Pipeline } from './pipeline'
+import { createRun } from './run'
+import type { JourneyRun } from './run'
 import { seekSimulation } from './seek'
-import { signalLossAt } from './signalLoss'
+import type { SignalLoss } from './signalLoss'
 import { createSignalOverlay } from './signalOverlay'
 import type { SignalOverlay } from './signalOverlay'
 import { createJourneyTransport } from './transport'
 import type { JourneyTransport, TransportAction, TransportMode, TransportState } from './transport'
 import type { TunedIn } from './tuneIn'
-import type { JourneyMarks, JourneySimulation } from './types'
+import type { JourneyMarks } from './types'
 
 
 const { runtime } = CONFIG
@@ -81,14 +85,10 @@ export interface JourneyLoading {
   detail?:  string; /** With `failed`: the compiler's own words, when it gave any. */
 }
 
-/** The section to announce, and a key that changes whenever it does. */
+/** The section to announce, and a key that changes whenever it does. The label is a snapshot: the run keeps filling its own. */
 export interface SectionAnnouncement {
-  name: string;
-  key:  number;
-
-  /** The section's index in the lap and the lap's own, both from zero. */
-  index: number;
-  loop:  number;
+  label: SectionLabel | null;
+  key:   number;
 }
 
 /** What the transport bar shows, pushed every live frame. */
@@ -101,7 +101,6 @@ export interface TransportView {
   progress:     number;
   time:         number;
   label:        string;
-  hasMarks:     boolean;
 }
 
 /** What the UI hands the engine, and what the engine hands back. */
@@ -235,33 +234,32 @@ function lodOf (d: DebugParams, s: GraphicsSettings, governed: number): number {
 }
 
 /** What the transport bar shows for one live frame. */
-function transportView (ts: TransportState, m: JourneyMarks | null, now: Pick<TransportView, 'paused' | 'time' | 'label'>): TransportView {
+function transportView (ts: TransportState, m: JourneyMarks, now: Pick<TransportView, 'paused' | 'time' | 'label'>): TransportView {
   return {
     mode:         ts.mode,
     paused:       now.paused,
-    loop:         m?.loop ?? 0,
-    section:      m?.section ?? 0,
-    sectionCount: m?.sectionCount ?? 1,
-    progress:     m?.progress ?? 0,
+    loop:         m.loop,
+    section:      m.section,
+    sectionCount: m.sectionCount,
+    progress:     m.progress,
     time:         now.time,
     label:        now.label,
-    hasMarks:     m !== null,
   }
 }
 
 export function createJourneyEngine (definition: JourneyDefinition, host: EngineHost, options: EngineOptions = {}): JourneyEngine {
-  const begin = (): TunedIn => options.start?.() ?? { sim: definition.createSimulation?.() ?? null, time: 0 }
+  const begin = (): TunedIn => options.start?.() ?? { run: createRun(definition), time: 0 }
 
   // --- state ---------------------------------------------------------------
   let canvas: HTMLCanvasElement | null = null
   let pipeline: Pipeline | null        = null
   let overlay: SignalOverlay | null    = null
-  let { sim, time: iTime }             = begin()
+  let { run, time: iTime }             = begin()
+  const life                           = { announced: '', disposed: false, seeked: null as number | null }
   let paused                           = false
 
   // The title card is tearing away (or there is none): the clock may run.
   let started                       = false
-  let seeked: number | null         = null
   let debugUniforms: CustomUniforms = {}
   let label                         = ''
   let size                          = { w: 0, h: 0 }
@@ -269,7 +267,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   let resizeDue                     = true
 
   const load = { shown: LOADING_BOOT, done: false, warm: 0, since: 0 }
-  let section: SectionAnnouncement = { name: definition.sectionNameAt?.(0) ?? '', key: 0, index: 0, loop: 0 }
+  let section: SectionAnnouncement = { label: null, key: 0 }
 
   const fps = { frames: 0, since: 0, value: 0 }
 
@@ -285,17 +283,16 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
   // --- transport -------------------------------------------------------------
   const transport: JourneyTransport = createJourneyTransport({
-    createSimulation: () => definition.createSimulation?.() ?? null,
+    createSimulation: () => createRun(definition),
     adopt:            (next, time) => {
-      sim?.dispose?.()
-      sim   = next as JourneySimulation | null
+      run.dispose()
+      run   = next as JourneyRun
       iTime = time
     },
-    current: () => ({ sim, time: iTime }),
-    marksAt: definition.marksAt,
+    current: () => ({ sim: run, time: iTime }),
     advance: dt => {
       iTime += dt
-      sim?.step(dt, iTime)
+      run.step(dt, iTime)
     },
   })
 
@@ -357,10 +354,12 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   }
 
   // --- per-frame helpers -----------------------------------------------------
-  const announce = (name: string, m: JourneyMarks | null) => {
-    if (name === section.name)
+  const announce = (label: SectionLabel) => {
+    const text = labelText(label)
+    if (text === life.announced)
       return
-    section = { name, key: section.key + 1, index: m?.section ?? 0, loop: m?.loop ?? 0 }
+    life.announced = text
+    section   = { label: { ...label, detail: undefined }, key: section.key + 1 }
     host.onSection(section)
   }
 
@@ -370,12 +369,11 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
    * tube (so it is the same pixels on every display) but keeps the signal going,
    * which is a pure function of the URL.
    */
-  const crtOptions = (time: number, scrub: number, scrubMix: number, signalAge: number, frozen: boolean): CrtDrawOptions | null => {
+  const crtOptions = (time: number, scrub: number, scrubMix: number, loss: SignalLoss, frozen: boolean): CrtDrawOptions | null => {
     if (!pipeline)
       return null
 
     const s    = host.settings()
-    const loss = signalLossAt(signalAge)
     const seam = host.seam?.() ?? 0
     const tube = s.crt && !frozen
 
@@ -489,9 +487,11 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
   const attach = (target: HTMLCanvasElement): () => void => {
     canvas = target
-    if (!sim && options.start)
-      ({ sim, time: iTime } = begin())
-    sim ??= definition.createSimulation?.() ?? null
+    if (life.disposed) {
+      ({ run, time: iTime } = begin())
+      life.disposed = false
+      life.seeked   = null
+    }
 
     let teardown: (() => void) | null = null
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -529,29 +529,28 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       target.removeEventListener('webglcontextlost', onLost)
       target.removeEventListener('webglcontextrestored', onRestored)
       teardown?.()
-      sim?.dispose?.()
-      sim    = null
-      canvas = null
+      run.dispose()
+      life.disposed = true
+      canvas   = null
     }
   }
 
   // --- the frame ---------------------------------------------------------------
   /** `?t=`: seek once, then redraw that instant. A pure function of the URL. */
   const frozenFrame = (r: Pipeline, d: DebugParams, s: GraphicsSettings, t: number) => {
-    if (seeked !== t) {
-      seekSimulation(sim, t, d.dt)
+    if (life.seeked !== t) {
+      seekSimulation(run, t, d.dt)
       iTime  = t
-      seeked = t
+      life.seeked = t
     }
     if (d.pointer)
       host.pan.hold(d.pointer[0], d.pointer[1])
 
-    const frame = evaluateFrame(definition, sim, t)
-    r.draw({ time: t, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, custom: frame.custom, quality: qualityOf(d), pinned: true },
-           { scene: size, crt: crtOptions(t, 0, 0, frame.marks?.signalAge ?? 0, true) })
+    const frame = buildFrame(run, t, { pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, quality: qualityOf(d), pinned: true })
+    r.draw(frame, { scene: size, crt: crtOptions(t, 0, 0, frame.signal, true) })
 
-    debugUniforms = frame.custom ?? {}
-    label         = hudLabel(frame.label, frame.detail)
+    debugUniforms = frame.custom
+    label         = frame.text
     countFrame()
     if (!load.done)
       pollLoading(r)
@@ -564,7 +563,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   const advance = (s: GraphicsSettings, deltaTime: number) => {
     // Log where we are *before* moving, so every boundary ever crossed has a
     // recorded time to go back to.
-    transport.observe(iTime, sim?.marks?.() ?? definition.marksAt?.(iTime) ?? null)
+    transport.observe(iTime, run.marks(iTime))
 
     const ts = transport.tick(deltaTime)
 
@@ -580,7 +579,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       iTime += dt
 
       // Step before the draw, so the frame shows the state just integrated.
-      sim?.step(dt, iTime)
+      run.step(dt, iTime)
     }
     return { ts, pan }
   }
@@ -607,16 +606,16 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
 
   /** The HUD's share of a live frame: the label, the heading, the transport, the stats. */
-  const publishLive = (ts: TransportState, frame: FrameState, d: DebugParams) => {
+  const publishLive = (ts: TransportState, frame: JourneyFrame, d: DebugParams) => {
     const m       = frame.marks
-    debugUniforms = frame.custom ?? {}
-    label         = hudLabel(frame.label, frame.detail)
+    debugUniforms = frame.custom
+    label         = frame.text
     if (ts.mode !== 'scrub')
-      announce(frame.label, m)
+      announce(frame.label)
 
     host.transportView()?.update(transportView(ts, m, { paused, time: iTime, label }))
     countFrame()
-    if (m?.signalAge)
+    if (m.signalAge)
       host.onSignal?.(m.signalAge)
     if (d.debug)
       publishDebugState(debugState())
@@ -632,14 +631,13 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     if (governs(d, s) && governor.sample(deltaTime))
       fitScene()
 
-    const frame = evaluateFrame(definition, sim, iTime)
+    const frame = buildFrame(run, iTime, { pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: lodOf(d, s, governor.lod), quality: qualityOf(d), pinned: false })
 
     // A tape has no audio at speed, and a rewound clock makes a graph click.
     if (ts.mode === 'play' && !paused)
       host.audio()?.update?.(iTime, frame.custom)
 
-    r.draw({ time: iTime, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: lodOf(d, s, governor.lod), custom: frame.custom, quality: qualityOf(d), pinned: false },
-           { scene: size, crt: crtOptions(iTime, ts.scrub, ts.scrubMix, frame.marks?.signalAge ?? 0, false) })
+    r.draw(frame, { scene: size, crt: crtOptions(iTime, ts.scrub, ts.scrubMix, frame.signal, false) })
     Object.assign(drawn, { x: pan.x, y: pan.y, time: iTime, w: size.w, h: size.h, cw: target.width, ch: target.height, held: paused, settings: s })
     if (!load.done)
       pollLoading(r)

@@ -4,6 +4,7 @@ import { defineJourney } from '𑁦/journey/definition'
 import { raymarch } from '𑁦/journey/render'
 import { createNatatoriumAudio } from './audio'
 import { createNatatoriumSimulation } from './kinematics'
+import { NATATORIUM_TIMELINE } from './kinematics/route'
 import { natatoriumFrag } from './shader'
 import { natatoriumLook, natatoriumTeal } from './look'
 import meta from './meta'
@@ -24,6 +25,7 @@ const natatorium = defineJourney({
   render:           raymarch(natatoriumFrag, { effects: [ natatoriumTeal ], look: natatoriumLook }),
   createAudio:      createNatatoriumAudio,
   createSimulation: createNatatoriumSimulation,
+  timeline:         NATATORIUM_TIMELINE,
   continuity,
 })
 

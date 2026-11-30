@@ -1,5 +1,6 @@
-import type { CustomUniforms } from '𑁦/gl/uniforms'
-import type { JourneyMarks, JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, SectionEvent } from '𑁦/journey/types'
+import type { TimelineSpec } from '𑁦/journey/timeline'
+import { LIMINAL_UNIFORMS } from './uniforms'
 import { mix, smoothstep } from '𑁦/math/scalar'
 
 /** One traversal. The literals below predate this constant; it is not a rename. */
@@ -8,10 +9,25 @@ const LIMINAL_LOOP_Z = 500
 /** Where the fourth traversal stops being a traversal. */
 const LIMINAL_ABYSS_Z = 2000
 
-/** Six sectors plus the abyss. Drives the transport bar's tick marks. */
-const LIMINAL_SECTOR_COUNT = 7
-
 const PIECE_W = 0.28
+
+/**
+ * Four traversals of six sectors, then the abyss, which is never left. The
+ * last sector of the later traversals is the abyss's own hall (sector 666),
+ * named by the setpiece it is falling through.
+ */
+export const LIMINAL_TIMELINE: TimelineSpec = {
+  lap: [
+    { name: 'POOLROOMS', length: 60 },
+    { name: 'THE DESCENT', length: 70 },
+    { name: 'CRYSTAL CAVE', length: 80 },
+    { name: 'IRON HYDRAULICS', length: 70 },
+    { name: 'VOID LABYRINTH', length: 80 },
+    { name: 'TRANSITION', length: 140 },
+  ],
+  ending:    { kind: 'section', afterLaps: 4, section: { name: 'THE ABYSS — THE VOID', length: 200, number: 666 }},
+  numbering: 'SECTOR',
+}
 
 interface KinematicState {
   loop:      number;
@@ -23,21 +39,6 @@ interface KinematicState {
   localZ:    number;
   secLen:    number;
   fallAmt:   number; // 0..1 continuous fall pitch amount
-  name:      string;
-}
-
-/**
- * The route as a replayable object.
- *
- * This journey predates the journey shell and integrates its walk inline in the
- * render loop (see page.tsx). The transport controls need to *replay* that walk
- * to an arbitrary time, which an inline `currentZ += speed * dt` cannot do — so
- * the integration lives here instead, and the loop drives this.
- */
-interface LiminalRide {
-  readonly z: number;
-  step(dt: number): void;
-  marks(): JourneyMarks;
 }
 
 // ---- Sector 666 keyframe tables (identical literals to GLSL fsScene) ----
@@ -111,6 +112,23 @@ function pieceSpeed (id: number): number {
 }
 // cross-fade width
 
+/**
+ * What the heading says in place of the section's name: in the last section of
+ * every traversal after the first, which is sector 666 rather than the
+ * transition, the setpiece the fall is dominated by; and once the walk has
+ * stopped, that it has.
+ */
+function eventAt (z: number): SectionEvent | undefined {
+  if (z >= LIMINAL_ABYSS_Z)
+    // The abyss is the traversal it stopped in, for the heading's iteration.
+    return { title: z - LIMINAL_ABYSS_Z > 200 ? 'THE ABYSS (STOPPED)' : 'THE ABYSS — THE VOID', lap: 3 }
+
+  const state = getKinematicState(z)
+  if (state.sector !== 666)
+    return undefined
+  return { title: 'THE ABYSS — ' + pieceName(state.blend < 0.5 ? state.setpieceA : state.setpieceB), number: 666 }
+}
+
 function pieceName (id: number): string {
   if (id === 1)
     return 'THE BARBED DESCENT'
@@ -138,9 +156,6 @@ function getKinematicState (z: number): KinematicState {
   // If we reach the endless fall of the last Loop 3, we stay in it forever
   if (z >= 2000) {
     const localZ = z - 2000
-    const name   = localZ > 200
-      ? 'SECTOR 666: THE ABYSS (STOPPED)'
-      : 'SECTOR 666: THE ABYSS — THE VOID'
     return {
       loop:      3,
       sector:    666,
@@ -151,7 +166,6 @@ function getKinematicState (z: number): KinematicState {
       localZ,
       secLen:    1000000,
       fallAmt:   1 - smoothstep(0, 200, localZ) * 0.85,
-      name
     }
   }
 
@@ -169,7 +183,6 @@ function getKinematicState (z: number): KinematicState {
       localZ:    lz,
       secLen:    60,
       fallAmt:   0,
-      name:      'SECTOR 1: POOLROOMS'
     }
   if (lz < 130)
     return {
@@ -182,7 +195,6 @@ function getKinematicState (z: number): KinematicState {
       localZ:    lz - 60,
       secLen:    70,
       fallAmt:   0,
-      name:      'SECTOR 2: THE DESCENT'
     }
   if (lz < 210)
     return {
@@ -195,7 +207,6 @@ function getKinematicState (z: number): KinematicState {
       localZ:    lz - 130,
       secLen:    80,
       fallAmt:   0,
-      name:      'SECTOR 3: CRYSTAL CAVE'
     }
   if (lz < 280)
     return {
@@ -208,7 +219,6 @@ function getKinematicState (z: number): KinematicState {
       localZ:    lz - 210,
       secLen:    70,
       fallAmt:   0,
-      name:      'SECTOR 4: IRON HYDRAULICS'
     }
   if (lz < 360)
     return {
@@ -221,7 +231,6 @@ function getKinematicState (z: number): KinematicState {
       localZ:    lz - 280,
       secLen:    80,
       fallAmt:   0,
-      name:      'SECTOR 5: VOID LABYRINTH'
     }
 
   // Sector 6 / 666 transition zone (lz from 360.0 to 500.0, length 140)
@@ -237,7 +246,6 @@ function getKinematicState (z: number): KinematicState {
       localZ:    local666,
       secLen:    140,
       fallAmt:   0,
-      name:      'SECTOR 6: TRANSITION'
     }
 
   // Sector 666: continuous setpiece cross-fade model
@@ -255,9 +263,6 @@ function getKinematicState (z: number): KinematicState {
   const blend     = smoothstep(1 - PIECE_W, 1, frac)
   const fallAmt   = mix(pieceFall(setpieceA), pieceFall(setpieceB), blend)
 
-  const dominant = blend < 0.5 ? setpieceA : setpieceB
-  const name     = 'SECTOR 666: THE ABYSS — ' + pieceName(dominant)
-
   return {
     loop,
     sector: 666,
@@ -268,7 +273,6 @@ function getKinematicState (z: number): KinematicState {
     localZ,
     secLen,
     fallAmt,
-    name
   }
 }
 
@@ -303,40 +307,6 @@ function getWalkSpeed (z: number): number {
   return 8.2 // standard speed
 }
 
-function createLiminalRide (): LiminalRide {
-  let z = 0
-
-  // Inside the ride, so a ?t= seek rebuilds it. See lib/signalLoss.
-  let signalAge = 0
-
-  return {
-    get z () {
-      return z
-    },
-
-    step (dt: number) {
-      z += getWalkSpeed(z) * dt
-      if (z >= LIMINAL_ABYSS_Z)
-        signalAge += dt
-    },
-
-    marks (): JourneyMarks {
-      const state = getKinematicState(z)
-      return {
-        loop:         state.loop,
-        // Sectors 1..6 are sections 0..5, and 666 — the hall's place on the
-        // later loops, and the abyss — is the seventh. The heading still
-        // reads the sector's own number off the label.
-        section:      state.sector === 666 ? LIMINAL_SECTOR_COUNT - 1 : state.sector - 1,
-        sectionCount: LIMINAL_SECTOR_COUNT,
-        progress:     z >= LIMINAL_ABYSS_Z ? 1 : z % LIMINAL_LOOP_Z / LIMINAL_LOOP_Z,
-        terminal:     z >= LIMINAL_ABYSS_Z + 200,
-        signalAge,
-      }
-    },
-  }
-}
-
 /**
  * The loop counter the shaders decay by, eased across each 500-unit boundary
  * (±20 units) so the corridor's state slides rather than steps.
@@ -355,18 +325,24 @@ function smoothIteration (z: number): number {
   return loop
 }
 
-/** The ride as the shell drives every journey: uniforms, label, marks. */
+/** The ride as the shell drives every journey: uniforms, position, and what the heading says of the abyss. */
 export function createLiminalSimulation (): JourneySimulation {
-  const ride                = createLiminalRide()
-  const out: CustomUniforms = {}
+  let z     = 0
+  const out = LIMINAL_UNIFORMS.create()
   return {
-    step: dt => ride.step(dt),
+    step: dt => {
+      z += getWalkSpeed(z) * dt
+    },
+
     uniforms () {
-      out.uPlayerZ   = ride.z
-      out.uIteration = smoothIteration(ride.z)
+      out.uPlayerZ   = z
+      out.uIteration = smoothIteration(z)
       return out
     },
-    label: () => getKinematicState(ride.z).name,
-    marks: () => ride.marks(),
+
+    /** Distance walked, laps unwrapped. */
+    position: () => z,
+
+    event: () => eventAt(z),
   }
 }
