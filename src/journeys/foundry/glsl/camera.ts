@@ -1,3 +1,21 @@
+import { cameraRay } from '𑁦/glsl/camera'
+import { march } from '𑁦/glsl/march'
+
+
+// Each step of the march gathers the air: steam, leaks and fume, then moves on.
+const ADVANCE = `
+      float stepL = d * STEP_K;
+      if (uHeavy > 0.5 && oblivion() < 0.5 && p.y < CEIL_MAX) {
+        float zc = cyc(p.z);
+        float sec = secIndexAt(zc);
+        vec2 pr = secProfile(sec) * (1.0 - decay() * 0.18);
+        float w = min(stepL, 1.2);
+        steam += steamAt(p, zc, pr.x, pr.y, sec) * w;
+        leak += leakAt(p, pr.x) * w;
+        fume += fumeAt(p, zc) * w;
+      }
+      dist += stepL;`
+
 export const cameraGlsl = /* glsl */`
   // ============================ CAMERA =====================================
 
@@ -88,41 +106,19 @@ export const cameraGlsl = /* glsl */`
     float pitch = max(uGait.w + uPointer.y * 0.50 - fallLook, -1.25);
     float roll = uWalk.w + uSim.x * 0.02;
 
-    vec3 fwd = normalize(vec3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)));
-    vec3 wup = normalize(vec3(sin(roll), cos(roll), 0.0));
-    vec3 right = normalize(cross(wup, fwd));
-    vec3 upv = cross(fwd, right);
-
     // The fall widens the lens; nothing sells speed like the frame opening up.
     float fov = 1.20 - 0.16 * weightless()
       - oblivion() * 0.13 * smoothstep(8.0, 44.0, abs(uCage.y));
-    vec3 rd = normalize(uv.x * right + uv.y * upv + fov * fwd);
+    ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: 'fov', rgt: 'right', up: 'upv', tilt: true, indent: 4 })}
 
     // The march gathers the air on the way: steam off the flanges, the red
     // the cracks let through and the fume off the bath. That is the costliest
     // thing in the march, so it is heavy-only: with heavy effects off the air
     // is the lamps' glow alone.
-    float dist = 0.0, hit = -1.0;
+    float hit = -1.0;
     float steam = 0.0, leak = 0.0, fume = 0.0;
     vec3 p = ro;
-    for (int i = 0; i < RM_STEPS; i++) {
-      if (float(i) >= lodSteps(float(RM_STEPS))) break;
-      p = ro + rd * dist;
-      float d = mapScene(p);
-      if (d < 0.0016 * dist + 0.0008) { hit = 1.0; break; }
-      float stepL = d * STEP_K;
-      if (uHeavy > 0.5 && oblivion() < 0.5 && p.y < CEIL_MAX) {
-        float zc = cyc(p.z);
-        float sec = secIndexAt(zc);
-        vec2 pr = secProfile(sec) * (1.0 - decay() * 0.18);
-        float w = min(stepL, 1.2);
-        steam += steamAt(p, zc, pr.x, pr.y, sec) * w;
-        leak += leakAt(p, pr.x) * w;
-        fume += fumeAt(p, zc) * w;
-      }
-      dist += stepL;
-      if (dist > MAX_DIST) break;
-    }
+    ${march({ map: 'mapScene', t: 'dist', t0: '0.0', steps: 'RM_STEPS', lod: 'lodSteps(float(RM_STEPS))', p: 'p', pDeclared: true, eps: '0.0016 * dist + 0.0008', hit: 'hit = 1.0;', advance: ADVANCE, tMax: 'MAX_DIST', indent: 4 })}
 
     // A ray skimming the bath can spend every step creeping along it and never
     // arrive. The bath is flat to a few centimetres, so one that runs out over

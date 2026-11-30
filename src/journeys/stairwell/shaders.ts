@@ -56,6 +56,7 @@ import { actsGlsl } from './glsl/acts'
 import { coolingGlsl } from './glsl/cooling'
 import { detailGlsl } from './glsl/detail'
 import { skyAndMaterialsGlsl } from './glsl/skyAndMaterials'
+import { WJH_EVALS } from '𑁦/glsl/evals'
 
 
 export const fsScene = program({
@@ -64,6 +65,7 @@ export const fsScene = program({
   precision: 'highp',
   uniforms:  STAIRWELL_UNIFORMS,
   chunks:    [
+    WJH_EVALS,
     MATERIAL_GLSL, SAMPLE_TRIPLANAR_GRAD, SHADE_BRDF, SHADE_AMBIENT, EQUIRECT_UV, SKY_TEXEL, SKY_RADIANCE, SKY_IRRADIANCE,
     chunk('stairwell/inputs', inputsGlsl),
     LOD,

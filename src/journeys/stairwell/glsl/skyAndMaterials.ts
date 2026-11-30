@@ -1,3 +1,4 @@
+import { march } from '𑁦/glsl/march'
 import { ACES } from '𑁦/glsl/color'
 
 
@@ -234,23 +235,13 @@ void main () {
   vec3 rd = normalize(uv.x * right + uv.y * up + mix(1.28, 0.78, uFinale) *
                       (forward + right * uPointer.x * 0.42 + up * uPointer.y * 0.32));
 
-  float t = 0.0;
   vec2 hit = vec2(0.0);
   bool found = false;
   vec2 last = vec2(1e4, 0.0);
-  for (int i = 0; i < MAX_STEPS; i++) {
-    if (uHeavy < 0.5 && i >= 80) break;
-    if (float(i) >= lodSteps(float(MAX_STEPS))) break;
-    vec2 h = mapScene(ro + rd * t);
-    if (h.x < HIT_EPSILON * (1.0 + t * 0.02)) { hit = h; found = true; break; }
-    last = h;
-    t += h.x * 0.75;
-    if (t > FAR_CLIP) break;
-  }
   // A ray that runs out of steps skimming a surface (the shear horizon's
   // cliff tops, seen edge on) ends on it: taken for an escape, it drew a
   // seam of sky along every crest.
-  if (!found && t < FAR_CLIP && last.x < 1.0) { hit = last; found = true; }
+  ${march({ map: 'mapScene', t0: '0.0', steps: 'MAX_STEPS', cap: 'uHeavy < 0.5 && i >= 80', lod: 'lodSteps(float(MAX_STEPS))', field: { name: 'h', type: 'vec2', dist: 'h.x' }, eps: 'HIT_EPSILON * (1.0 + t * 0.02)', hit: 'hit = h; found = true;', beforeStep: 'last = h;', step: 'h.x * 0.75', tMax: 'FAR_CLIP', rescue: { when: '!found && t < FAR_CLIP && last.x < 1.0', then: '{ hit = last; found = true; }' }, indent: 2 })}
   if (!found) t = FAR_CLIP;
 
   // Which side of the far seam the ray ends on; for a ray that escapes, it is

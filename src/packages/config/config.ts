@@ -565,6 +565,14 @@ export const CONFIG = {
      */
     probe: { from: 0, to: 120, step: 8 },
 
+    /**
+     * `wjh probe --evals --check`: an instant fails when its mean scene
+     * evaluations per pixel (baselines/evals/<slug>.json) grow by more than
+     * `margin` of the baseline's. Counts are exact on one machine and move by a
+     * step here and there across GPUs, so the margin is a few percent.
+     */
+    evals: { margin: 0.05 },
+
     /** The DOM overlays `journey.mjs hud` measures. */
     hudIds: [ 'back-btn', 'fullscreen-btn', 'audio-btn', 'settings-btn', 'fps-display' ],
 

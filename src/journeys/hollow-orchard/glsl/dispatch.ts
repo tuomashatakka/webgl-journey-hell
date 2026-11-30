@@ -46,6 +46,7 @@ export const dispatchGlsl = `  // --- dispatch ---------------------------------
   }
 
   float mapScene(vec3 p) {
+    EVAL_TICK
     // Bend first: every SDF below sees the straight world it was authored in.
     p.x -= pathX(p.z);
 
@@ -70,7 +71,7 @@ export const dispatchGlsl = `  // --- dispatch ---------------------------------
     return smax(d, -aisleSD(pa), 0.35);
   }
 
-  ${normalTetra({ map: 'mapScene', eps: '0.0009 + 0.0012 * t' })}
+  ${normalTetra({ map: 'mapScene', eps: '(0.0009 + 0.0012 * t)' })}
 
   ${occlusion({ map: 'mapScene', taps: 4, first: '0.02', spacing: '0.14', falloff: '0.72', gain: '1.6' })}
 `

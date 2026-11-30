@@ -156,3 +156,8 @@ jobs:
         if: steps.base.outputs.sha != ''
         continue-on-error: ${{ github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'pixels') }}
         run: bun tools/probe-diff.ts "$RUNNER_TEMP/base-$SLUG.json" "$RUNNER_TEMP/head-$SLUG.json"
+      # Scene evaluations per pixel against baselines/evals: the cost of the
+      # frame, counted, so the same on every runner. About twenty seconds a
+      # journey; a journey with no tick (not a raymarcher) says so and passes.
+      - name: Evals
+        run: bun run wjh probe "$SLUG" --evals --check

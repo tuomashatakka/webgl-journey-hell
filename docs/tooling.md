@@ -109,6 +109,8 @@ bun run wjh film    natatorium --from=26 --to=34 --step=0.5
 bun run wjh probe   natatorium --from=0 --to=60 --step=2 [--json]
 bun run wjh probe   natatorium --check            # against baselines/probe; exit 1 on any change
 bun run wjh probe   natatorium --update           # rewrite that baseline
+bun run wjh probe   natatorium --evals [--from --to --step] [--out=dir]   # scene evaluations per pixel + heatmaps
+bun run wjh probe   natatorium --evals --check    # against baselines/evals; exit 1 on growth
 bun run wjh scan    natatorium --from=4 --to=24 --step=0.4 [--json[=path]]
 bun run wjh uv      natatorium --t=30
 bun run wjh hud     natatorium --from=0 --to=60 --step=2 [--json]
@@ -156,6 +158,17 @@ The page is held for the whole run, and each further instant is asked of it
   that clips to white has lost its grout, its mosaic course and its cracks, and
   the number says so long before the eye admits it. `--check` compares against
   `baselines/probe/<slug>.json` over `CONFIG.tools.probe` (0–120 s every 8 s).
+  **`probe --evals`** counts instead: every raymarcher puts `EVAL_TICK`
+  (`𑁦/glsl/evals`) first in its map, the harness (`?evals=1`) compiles the
+  counting twin of each program and reads the scene target raw, before the
+  effects and the film (`raw` in the pipeline's view), and each pixel's
+  R * 256 + G is how many times it evaluated the scene. It prints the mean, p95
+  and max per instant and writes a heatmap PNG per instant (to
+  `$TMPDIR/wjh-evals/<slug>/`, or `--out=`; one colour scale per run). A journey
+  with no tick says so. `--update` writes `baselines/evals/<slug>.json` over the
+  probe's instants; `--check` exits 1 when an instant's mean grows by more than
+  `CONFIG.tools.evals.margin` (5%) and prints the rows. It is the cost that
+  does not depend on the machine: use it before and after any change to a map.
 * **scan** walks time finely and reports where the image *jumps* between
   neighbouring frames, normalised against the median so it reads as a multiple
   of the journey's own baseline motion. Turning a corner at 5 m/s legitimately
@@ -181,9 +194,8 @@ The page is held for the whole run, and each further instant is asked of it
   again on every tick: without that the harness draws once and the count is the
   display's rate, whatever the shader costs. On a container's software GL the
   number is seconds per frame and drifts with the host, so compare two builds
-  back to back, and prefer a count to a clock: a `gEvals += 1.0` in the map,
-  written to the frame instead of the colour and read with `probe`, is the same
-  on every run.
+  back to back, and prefer a count to a clock: `probe --evals` is the same on
+  every run.
 
 The honest way to use these is against a baseline. Check out the last known-good
 commit over the journey's own files, probe, restore, probe again, and compare —
@@ -519,6 +531,9 @@ in the site. They are committed with each scheduled run (`AGENTS.md`).
   meant to move pixels; the diff is then reported and does not fail. On a push to
   `main` the render is against the parent commit and is only reported. A base from
   before `wjh` existed is rendered with the old `journey.mjs`, which takes the same flags.
+  The same job then runs `probe --evals --check` (about twenty seconds a journey:
+  one compile of the counting twin and sixteen held frames), so a change that
+  makes a map dearer fails there.
 
 ## Verifying the geometry primitives
 

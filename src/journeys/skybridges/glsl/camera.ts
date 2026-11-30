@@ -1,3 +1,5 @@
+import { cameraRay } from '𑁦/glsl/camera'
+import { march } from '𑁦/glsl/march'
 // The runner's head, and main(): set the per-pixel state, place the eye, march,
 // light, and then what the air and the event do to the picture.
 
@@ -67,12 +69,7 @@ export const cameraGlsl = /* glsl */`
       + 0.03 * sin(gTm * 2.1) * win(z, 258.0, 262.0, 284.0, 288.0)
       + shove * 0.10 + ringDown * 0.04;               // the wave takes the runner off their feet
 
-    vec3 fwd = normalize(vec3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)));
-    vec3 r0 = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));
-    vec3 u0 = cross(fwd, r0);
-    vec3 rgt = r0 * cos(roll) - u0 * sin(roll);
-    vec3 upv = u0 * cos(roll) + r0 * sin(roll);
-    vec3 rd = normalize(uv.x * rgt + uv.y * upv + 1.25 * fwd);
+    ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: '1.25', up: 'upv', indent: 4 })}
     vec3 rdW = toWorld(rd);
     #if defined(PROBE_NO_VIEW)
     gViewCloud = vec4(0.0);
@@ -88,14 +85,8 @@ export const cameraGlsl = /* glsl */`
     #endif
 
     // --- the march ---
-    float t = 0.0, hit = 0.0;
-    for (int i = 0; i < RM_STEPS; i++) {
-      if (float(i) >= lodSteps(float(RM_STEPS))) break;
-      float d = map(ro + rd * t);
-      if (d < 0.0012 * t + 0.0015) { hit = 1.0; break; }
-      t += d * STEP_K;
-      if (t > MAX_DIST) break;
-    }
+    float hit = 0.0;
+    ${march({ map: 'map', t0: '0.0', steps: 'RM_STEPS', lod: 'lodSteps(float(RM_STEPS))', eps: '0.0012 * t + 0.0015', hit: 'hit = 1.0;', step: 'd * STEP_K', tMax: 'MAX_DIST', indent: 4 })}
 
     vec3 col;
     float onTrain = hit * step(abs(gMat - M_TRAIN), 0.5);

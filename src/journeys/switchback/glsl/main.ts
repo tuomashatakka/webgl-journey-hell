@@ -1,3 +1,7 @@
+import { cameraRay } from '𑁦/glsl/camera'
+import { march } from '𑁦/glsl/march'
+
+
 export const mainGlsl = `  // ---- main ----------------------------------------------------------------
 
   void main() {
@@ -11,15 +15,6 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     float pitch = uRide.y + uPointer.y * 0.33;
     float roll  = uRide.z;
 
-    vec3 fwd = normalize(vec3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)));
-    vec3 rgt = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));
-    vec3 up  = cross(fwd, rgt);
-
-    float cr = cos(roll), sr = sin(roll);
-    vec3 r2 = rgt * cr - up * sr;
-    up  = rgt * sr + up * cr;
-    rgt = r2;
-
     // Speed widens the lens. Oldest trick in the coaster-cam book, worth every
     // one of its three instructions: nothing else makes 60 km/h feel like 60 km/h
     // in a picture with no motion blur in it.
@@ -28,8 +23,7 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     // uCart.y pins rush at twenty metres a second, which was the fastest this
     // railway ever went. The fall goes past that by two orders of magnitude, so
     // the lens keeps opening on a term that has no ceiling in it either.
-    vec3 rd = normalize(uv.x * rgt + uv.y * up +
-      (mix(1.20, 0.80, rush) - uFall.y * 0.30) * fwd);
+    ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: '(mix(1.20, 0.80, rush) - uFall.y * 0.30)', indent: 4 })}
 
     // --- march, in camera space, the one place the ray is straight ---
     //
@@ -40,18 +34,11 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     // and with a tight epsilon it burns all hundred and ten of them without ever
     // converging. A cone epsilon ends those rays where the surface is already
     // sub-pixel, and it can only ever stop a march *earlier*, never overshoot it.
-    float t = 0.03;
+    // 0.92 rather than natatorium's 0.95: the chapel's fold is a Chebyshev
+    // bound rather than a euclidean distance — honest, but slack — and the
+    // extra three percent is what stops its ribs stippling.
     bool hit = false;
-    for (int i = 0; i < 110; i++) {
-      if (float(i) >= lodSteps(110.0)) break;
-      float d = mapScene(rd * t);
-      if (d < 0.0022 + t * 0.0016) { hit = true; break; }
-      // 0.92 rather than natatorium's 0.95: the chapel's fold is a Chebyshev
-      // bound rather than a euclidean distance — honest, but slack — and the
-      // extra three percent is what stops its ribs stippling.
-      t += d * 0.92;
-      if (t > T_MAX) break;
-    }
+    ${march({ map: 'mapScene', ro: '', t0: '0.03', steps: 'MARCH_STEPS', lod: 'lodSteps(float(MARCH_STEPS))', eps: '0.0022 + t * 0.0016', hit: 'hit = true;', step: 'd * 0.92', tMax: 'T_MAX', indent: 4 })}
 
     // A ray that ran out of iterations short of T_MAX did not miss — it is
     // crawling along a surface it never quite touched. Calling that a miss is
@@ -96,16 +83,20 @@ export const mainGlsl = `  // ---- main ----------------------------------------
 
       Room r = roomAt(q.z);
 
-      if (onHeadland(q, r)) {
-        col = headlandAlbedo(q, n, t) * headlandLight(q, n, calcAO(q, n));
+      // One occlusion for both surfaces, taken after the albedo: its taps run the
+      // map, which rewrites gMat, and the material has to be read before that.
+      bool  hl = onHeadland(q, r);
+      float rough = 0.0;
+      vec3  emit  = vec3(0.0);
+      vec3  albedo = hl ? headlandAlbedo(q, n, t) : materialAlbedo(gMat, q, n, r, t, rough, emit);
+      float ao = calcAO(q, n);
+
+      if (hl) {
+        col = albedo * headlandLight(q, n, ao);
       }
       else {
-        float rough;
-        vec3 emit;
-        vec3 albedo = materialAlbedo(gMat, q, n, r, t, rough, emit);
-
         vec3 vdir = -toTrackDir(rd, p.z);
-        col = albedo * directLight(q, n, vdir, rough, calcAO(q, n)) + emit;
+        col = albedo * directLight(q, n, vdir, rough, ao) + emit;
       }
     }
     else {

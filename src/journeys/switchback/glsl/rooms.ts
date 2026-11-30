@@ -124,6 +124,11 @@ export const roomsGlsl = `  // ---- rooms --------------------------------------
 
   float roomAir(vec3 q, vec4 A, vec4 B) {
     float slab = roomSlab(q, A);
+
+    // A metre outside a room's slab only its bound is handed back: the union reads
+    // a room's air where it is smallest, and there another is (or it is solid).
+    if (slab > 1.0) return slab;
+
     vec3 w = A.z > T_FALL - 0.5 ? fallWarp(q) : q;
     float prof = roomProfile(w, A.z, A.w, B.x, B.y);
     if (abs(A.z - T_DRIFT) < 0.5) prof = driftHewn(q, prof, A, B);

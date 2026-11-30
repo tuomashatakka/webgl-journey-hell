@@ -1,3 +1,4 @@
+import { normalLoop } from '𑁦/glsl/march'
 import { facadesGlsl } from './facades'
 
 // The scene map, normals, sunlight, and how each material takes the light:
@@ -26,6 +27,7 @@ export const materialsGlsl = /* glsl */`
   }
 
   float map(vec3 w) {
+    EVAL_TICK
     #ifdef STUB_MAP
     gMat = 0.0;
     return w.y + 2.0;
@@ -53,15 +55,7 @@ export const materialsGlsl = /* glsl */`
    * see-through march), and an Adreno 722 would not link that: the probe that
    * stubbed either the shading or the map linked, every other one did not.
    */
-  vec3 normalAt(vec3 p, float t) {
-    float e = 0.0015 + t * 0.0004;
-    vec3 n = vec3(0.0);
-    for (int i = 0; i < 4; i++) {
-      vec3 k = i == 0 ? vec3(1.0, -1.0, -1.0) : i == 1 ? vec3(-1.0, -1.0, 1.0) : i == 2 ? vec3(-1.0, 1.0, -1.0) : vec3(1.0);
-      n += k * map(p + k * e);
-    }
-    return normalize(n);
-  }
+  ${normalLoop({ map: 'map', eps: '0.0015 + t * 0.0004' })}
 
   /** 1 inside the station's hall (canonical p), 0 outside it: the roof over the train. */
   float hallCover(vec3 p) {

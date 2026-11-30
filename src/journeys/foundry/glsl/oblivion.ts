@@ -79,6 +79,7 @@ export const oblivionGlsl = `  // ============================= OBLIVION =======
   // ============================== THE MAP ==================================
 
   float mapScene(vec3 p) {
+    EVAL_TICK
     if (oblivion() > 0.5) return mapOblivion(p);
 
     float zc = cyc(p.z);

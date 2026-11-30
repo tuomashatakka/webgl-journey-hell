@@ -30,6 +30,9 @@ import { riftGlsl } from './glsl/rift'
 import { dispatchGlsl } from './glsl/dispatch'
 import { chunk } from '𑁦/glsl/chunk'
 import { program } from '𑁦/glsl/program'
+import { cameraRay } from '𑁦/glsl/camera'
+import { march } from '𑁦/glsl/march'
+import { WJH_EVALS } from '𑁦/glsl/evals'
 
 
 // Shading, camera and the folded-in post chain. Split from COMMON only so the
@@ -235,37 +238,23 @@ const SCENE = chunk('hollow-orchard/scene', `
     gRo     = vec3(uCam.x, uCam.y + uLook.w, uWalk.x);
     vec3 ro = gRo + vec3(pathX(uWalk.x), 0.0, 0.0);
 
-    vec3 fwd = normalize(vec3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)));
-    vec3 rgt = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)));
-    vec3 up  = cross(rgt, fwd);
-
     float roll = uLook.z;
-    float cr = cos(roll), sr = sin(roll);
-    vec3 rgt2 = rgt * cr - up * sr;
-    up        = rgt * sr + up * cr;
-    rgt       = rgt2;
 
     // Wider the harder you are falling.
     float focal = mix(1.05, 0.52, fall) * mix(1.0, 0.86, uWalk.w);
-    vec3  rd    = normalize(uv.x * rgt + uv.y * up + focal * fwd);
+    // The screen runs the other way here (handed -1): right = cross(fwd, Y).
+    ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: 'focal', handed: -1, indent: 4 })}
 
     // --- march ---
     float t = 0.05;
     float d = 0.0;
     bool  hit = false;
-    for (int i = 0; i < 92; i++) {
-      // It steps at under half the distance, so it keeps more of its budget.
-      if (float(i) >= lodShare(92.0, 0.7)) break;
-      vec3 p = ro + rd * t;
-      d = mapScene(p);
-      if (d < 0.0015 * t + 0.0012) { hit = true; break; }
-      if (t > 120.0) break;
-      // Undershoot: fbm displacement breaks the Lipschitz bound, and the route's
-      // shear inflates the estimate by up to ~1.8x on top of that (see the note
-      // on PATH_A1 in kinematics.ts). 0.48 stays under the reciprocal of both,
-      // and the breach's writhing (riftWarp) inflates it again by its amplitude.
-      t += d * 0.48 / (1.0 + 0.9 * uRift.y);
-    }
+    // The ladder: it steps at under half the distance, so it keeps more of its budget.
+    // Undershoot: fbm displacement breaks the Lipschitz bound, and the route's
+    // shear inflates the estimate by up to ~1.8x on top of that (see the note
+    // on PATH_A1 in kinematics.ts). 0.48 stays under the reciprocal of both,
+    // and the breach's writhing (riftWarp) inflates it again by its amplitude.
+    ${march({ map: 'mapScene', steps: '92', lod: 'lodShare(92.0, 0.7)', p: 'p', field: { declared: true }, eps: '0.0015 * t + 0.0012', hit: 'hit = true;', farFirst: true, step: 'd * 0.48 / (1.0 + 0.9 * uRift.y)', tMax: '120.0', indent: 4 })}
 
     // SPORE CATHEDRAL's floor runs out to the far plane between the stems, and
     // a ray that grazes it past a stem's foot spends its steps there and
@@ -335,6 +324,7 @@ export const hollowOrchardFrag = program({
   dialect: '300',
   stage:   'fragment',
   chunks:  [
+    WJH_EVALS,
     chunk('hollow-orchard/foundation', foundationGlsl),
     chunk('hollow-orchard/rift', riftGlsl),
     chunk('hollow-orchard/stages', stagesGlsl),

@@ -73,7 +73,7 @@
 
 import { HASH21 } from '𑁦/glsl/hash'
 import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { builds } from '𑁦/glsl/program'
 import { foundationGlsl } from './glsl/foundation'
 import { roomsGlsl } from './glsl/rooms'
 import { sceneGlsl } from './glsl/scene'
@@ -84,12 +84,21 @@ import { driftGlsl } from './glsl/drift'
 import { surfacesGlsl } from './glsl/surfaces'
 import { lightingGlsl } from './glsl/lighting'
 import { mainGlsl } from './glsl/main'
+import { WJH_EVALS } from '𑁦/glsl/evals'
 
 
-export const switchbackFrag = program({
+/**
+ * The builds, heaviest first: the full one, then the light one, which a phone or
+ * a GPU fit only for tier 0 starts at and anything that will not link the full
+ * one falls to (`LITE`, foundation.ts: 72 march steps, three occlusion taps, no
+ * sun shadows, the battens' in six steps, half the volumetric samples, and one
+ * copy of the map for the normal).
+ */
+export const SWITCHBACK_BUILDS = builds({
   dialect: '300',
   stage:   'fragment',
   chunks:  [
+    WJH_EVALS,
     chunk('switchback/foundation', foundationGlsl),
     chunk('switchback/rooms', roomsGlsl),
     chunk('switchback/scene', sceneGlsl),
@@ -101,4 +110,4 @@ export const switchbackFrag = program({
     chunk('switchback/lighting', lightingGlsl),
     chunk('switchback/main', mainGlsl),
   ],
-})
+}, [[], [[ 'LITE' ]]])

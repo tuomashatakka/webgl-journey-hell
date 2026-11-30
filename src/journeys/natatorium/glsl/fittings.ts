@@ -1,4 +1,4 @@
-import { normalTetra, occlusion } from '𑁦/glsl/march'
+import { normalLoop, normalTetra, occlusion } from '𑁦/glsl/march'
 
 
 export const fittingsGlsl = `  // --- the fittings ---------------------------------------------------------
@@ -396,6 +396,7 @@ export const fittingsGlsl = `  // --- the fittings -----------------------------
 
   // The concrete. Positive in the air, which is where the march lives.
   float mapScene(vec3 p) {
+    EVAL_TICK
     return -mapAir(p);
   }
 
@@ -450,8 +451,13 @@ export const fittingsGlsl = `  // --- the fittings -----------------------------
 
   // 4-tap tetrahedron rather than 6-tap central differences: mapScene evaluates
   // three transformed boxes, so a third fewer taps is a real saving per pixel.
-  ${normalTetra({ map: 'mapScene', eps: '0.0015 + 0.0016 * t' })}
+  // The light build takes the same four taps in a loop: one copy of the map.
+  #ifdef LITE
+  ${normalLoop({ name: 'calcNormal', map: 'mapScene', eps: '(0.0015 + 0.0016 * t)', indent: 4 })}
+  #else
+  ${normalTetra({ map: 'mapScene', eps: '(0.0015 + 0.0016 * t)', indent: 4 })}
+  #endif
 
-  ${occlusion({ map: 'mapScene', taps: 4, first: '0.04', spacing: '0.22', falloff: '0.72', gain: '1.1' })}
+  ${occlusion({ map: 'mapScene', taps: 'AO_TAPS', first: '0.04', spacing: 'AO_SPACING', falloff: '0.72', gain: 'AO_GAIN' })}
 
 `

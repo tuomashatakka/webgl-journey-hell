@@ -1,41 +1,42 @@
+import { march, normalTetra, occlusion, softShadow } from '𑁦/glsl/march'
+
+
+const PRIMARY_GATHER = `
+        #ifndef LITE
+            // Accumulate volumetric oxblood vein/smoke glow during sector 666 falls (heavy effects only)
+            if (uHeavy > 0.5) {
+                float l_g, s_g, dc_g, sa_g, sb_g, bl_g, lZ_g, sLen_g, iF_g, iC_g;
+                getSegmentData(p.z, l_g, s_g, dc_g, sa_g, sb_g, bl_g, lZ_g, sLen_g, iF_g, iC_g);
+                if (s_g == 666.0 && iF_g > 0.3) {
+                    // Rising red flame-smoke tendrils near surfaces (vein fog tension)
+                    float vt = veinField(p, iTime);
+                    fogTension += max(0.0, 0.012 - res.x) * (0.5 + vt) * iF_g;
+                    voidGlow += vt * exp(-abs(res.x) * 4.0) * 0.02 * iF_g;
+                }
+            }
+
+            if (uHeavy > 0.5 && decayFactor > 0.05) {
+                float l, s, dc, sa, sb, bl, lZ, sLen, iF, iC;
+                getSegmentData(p.z, l, s, dc, sa, sb, bl, lZ, sLen, iF, iC);
+                float fY_p = getFloorY(p.z);
+                float heightAboveFloor = p.y - fY_p;
+                if (heightAboveFloor > 0.0 && heightAboveFloor < 15.0) {
+                    float fCrack = getFloorCrack(p, lZ, loop);
+                    godRayAccum += fCrack * exp(-heightAboveFloor * 0.28) * 0.02 * (1.0 + 3.0 * decayFactor);
+                }
+            }
+        #endif
+`
+
 export const shadingGlsl = `    // Standard Normal Calculation
-    vec3 calcNormal(vec3 p, float ignoreWater) {
-        vec2 e = vec2(1.0, -1.0) * 0.5773 * 0.005;
-        return normalize(
-            e.xyy * map(p + e.xyy, ignoreWater).x +
-            e.yyx * map(p + e.yyx, ignoreWater).x +
-            e.yxy * map(p + e.yxy, ignoreWater).x +
-            e.xxx * map(p + e.xxx, ignoreWater).x
-        );
-    }
+    ${normalTetra({ map: 'map', eps: '0.5773 * 0.005', params: 'float ignoreWater', mapArgs: ', ignoreWater', read: '.x', indent: 4, tab: 4 })}
 
     // Ambient Occlusion
-    float calcAO(vec3 p, vec3 n, float ignoreWater) {
-        float occ = 0.0;
-        float sca = 1.0;
-        for(int i = 0; i < AO_STEPS; i++) {
-            float h = 0.02 + AO_SPAN * float(i);
-            float d = map(p + h * n, ignoreWater).x;
-            occ += (h - d) * sca;
-            sca *= AO_DECAY;
-        }
-        return clamp(1.0 - 2.5 * occ * (5.0 / float(AO_STEPS)), 0.0, 1.0);
-    }
+    ${occlusion({ map: 'map', taps: 'AO_STEPS', first: '0.02', spacing: 'AO_SPAN', falloff: 'AO_DECAY', gain: '2.5', tail: ' * (5.0 / float(AO_STEPS))', params: 'float ignoreWater', mapArgs: ', ignoreWater', read: '.x', indent: 4, tab: 4 })}
 
     #ifndef LITE
     // How much of the labyrinth's sun reaches a point: a soft shadow march.
-    float labShadow(vec3 ro, vec3 rd) {
-        float res = 1.0;
-        float t = 0.08;
-        for (int i = 0; i < 28; i++) {
-            if (float(i) >= lodSteps(28.0)) break;
-            float h = map(ro + rd * t, 1.0).x;
-            res = min(res, 8.0 * h / t);
-            t += clamp(h, 0.08, 2.5);
-            if (res < 0.02 || t > 40.0) break;
-        }
-        return clamp(res, 0.0, 1.0);
-    }
+    ${softShadow({ name: 'labShadow', map: 'map', mapArgs: ', 1.0', read: '.x', t0: '0.08', steps: 28, lod: 'lodSteps(28.0)', k: '8.0', hmin: '0.08', hmax: '2.5', after: 'res < 0.02 || t > 40.0', indent: 4, tab: 4 })}
     #endif
 
     #ifdef LITE
@@ -371,7 +372,6 @@ export const shadingGlsl = `    // Standard Normal Calculation
         vec3 rd = normalize(uv.x * cu + uv.y * cv + focalLength * cw);
 
         // --- PRIMARY RAYMARCH ---
-        float t = 0.0;
         float matID = 0.0;
         float godRayAccum = 0.0;
         float decayFactor = clamp(loop * 0.15, 0.0, 0.9);
@@ -380,41 +380,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
         float fogTension = 0.0;
         float voidGlow = 0.0;
 
-        for (int i = 0; i < MAX_STEPS; i++) {
-            if (uHeavy < 0.5 && i >= 50) break;
-            if (float(i) >= lodShare(float(MAX_STEPS), 0.85)) break;
-            vec3 p = ro + rd * t;
-            vec2 res = map(p, 0.0);
-
-        #ifndef LITE
-            // Accumulate volumetric oxblood vein/smoke glow during sector 666 falls (heavy effects only)
-            if (uHeavy > 0.5) {
-                float l_g, s_g, dc_g, sa_g, sb_g, bl_g, lZ_g, sLen_g, iF_g, iC_g;
-                getSegmentData(p.z, l_g, s_g, dc_g, sa_g, sb_g, bl_g, lZ_g, sLen_g, iF_g, iC_g);
-                if (s_g == 666.0 && iF_g > 0.3) {
-                    // Rising red flame-smoke tendrils near surfaces (vein fog tension)
-                    float vt = veinField(p, iTime);
-                    fogTension += max(0.0, 0.012 - res.x) * (0.5 + vt) * iF_g;
-                    voidGlow += vt * exp(-abs(res.x) * 4.0) * 0.02 * iF_g;
-                }
-            }
-
-            if (uHeavy > 0.5 && decayFactor > 0.05) {
-                float l, s, dc, sa, sb, bl, lZ, sLen, iF, iC;
-                getSegmentData(p.z, l, s, dc, sa, sb, bl, lZ, sLen, iF, iC);
-                float fY_p = getFloorY(p.z);
-                float heightAboveFloor = p.y - fY_p;
-                if (heightAboveFloor > 0.0 && heightAboveFloor < 15.0) {
-                    float fCrack = getFloorCrack(p, lZ, loop);
-                    godRayAccum += fCrack * exp(-heightAboveFloor * 0.28) * 0.02 * (1.0 + 3.0 * decayFactor);
-                }
-            }
-        #endif
-
-            if (res.x < SURF_DIST) { matID = res.y; break; }
-            if (t > MAX_DIST) break;
-            t += res.x;
-        }
+        ${march({ map: 'map', mapArgs: ', 0.0', t0: '0.0', steps: 'MAX_STEPS', cap: 'uHeavy < 0.5 && i >= 50', lod: 'lodShare(float(MAX_STEPS), 0.85)', p: 'p', field: { name: 'res', type: 'vec2', dist: 'res.x' }, onStep: PRIMARY_GATHER, eps: 'SURF_DIST', hit: 'matID = res.y;', farFirst: true, step: 'res.x', tMax: 'MAX_DIST', indent: 8, tab: 4 })}
 
         vec3 col = vec3(0.0);
         vec3 fogColor = getBiomeColor(ro.z + 30.0);
@@ -480,15 +446,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
                 float wt = 0.1;
                 float wHit = 0.0;
 
-                for (int i = 0; i < 40; i++) {
-                    // Cut short by the quality ladder: a miss (the fog), not a surface.
-                    if (float(i) >= lodSteps(40.0)) { wt = 41.0; break; }
-                    vec3 wp = p + waterReflDir * wt;
-                    vec2 wres = map(wp, 1.0);
-                    if (wres.x < SURF_DIST) { wHit = 1.0; break; }
-                    if (wt > 40.0) break;
-                    wt += wres.x;
-                }
+                ${march({ map: 'map', mapArgs: ', 1.0', ro: 'p', rd: 'waterReflDir', t: 'wt', steps: '40', lod: 'lodSteps(40.0)', lodBreak: 'wt = 41.0;', p: 'wp', field: { name: 'wres', type: 'vec2', dist: 'wres.x' }, eps: 'SURF_DIST', hit: 'wHit = 1.0;', farFirst: true, step: 'wres.x', tMax: '40.0', indent: 16, tab: 4 })}
 
                 if (wt < 40.0) {
                     vec3 wp = p + waterReflDir * wt;
@@ -583,14 +541,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
                     #else
                         vec3 refCol = fogColor;
                         float rt = 0.05;
-                        for (int i = 0; i < 40; i++) {
-                            if (float(i) >= lodSteps(40.0)) { rt = 51.0; break; }
-                            vec3 rp = p + refDir * rt;
-                            vec2 rres = map(rp, 0.0);
-                            if (rres.x < SURF_DIST) break;
-                            if (rt > 50.0) break;
-                            rt += rres.x;
-                        }
+                        ${march({ map: 'map', mapArgs: ', 0.0', ro: 'p', rd: 'refDir', t: 'rt', steps: '40', lod: 'lodSteps(40.0)', lodBreak: 'rt = 51.0;', p: 'rp', field: { name: 'rres', type: 'vec2', dist: 'rres.x' }, eps: 'SURF_DIST', farFirst: true, step: 'rres.x', tMax: '50.0', indent: 24, tab: 4 })}
 
                         if (rt < 50.0) {
                             vec3 rp = p + refDir * rt;

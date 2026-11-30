@@ -1,5 +1,6 @@
 export const marchGlsl = `    // Signed Distance Field Map
     vec2 map(vec3 p, float ignoreWater) {
+        EVAL_TICK
         float loop, sector, descent, setpieceA, setpieceB, blend, localZ, secLen, fallAmt, isCrystal;
         getSegmentData(p.z, loop, sector, descent, setpieceA, setpieceB, blend, localZ, secLen, fallAmt, isCrystal);
 
