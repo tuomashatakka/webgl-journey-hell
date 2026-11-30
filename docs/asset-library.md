@@ -37,6 +37,48 @@ for WebGL2.
   `drawImage` and `texImage3D` before, and about 190 ms in `texSubImage3D` now;
   long-task time over the load went from 1.8 s to 1.3 s. The probe rows of the
   five journeys that sample the library are unchanged.
+* **The strips are also KTX2, for the GPU to transcode** (`src/packages/delta/compressed.ts`,
+  behind `CONFIG.quality.compressedMaterials`, which is **off**). `build.mjs`
+  encodes every page from its JPEG as a KTX2 2D array with the Basis Universal
+  encoder (ETC1S for all three maps, normal-map tuned for the normal strip, sRGB
+  for colour; mips built in). At load each layer of each level is transcoded
+  (`basis/transcoder.ts`, three.js r187's transcoder, MIT) to the first block
+  format the GPU reports: colour to BC1 sRGB, ETC2 sRGB or ASTC 4x4; the data
+  maps to BC7, ETC2 RGBA or ASTC 4x4. Only full-size layers take it: tier 0 keeps
+  the 256-px JPEG path, since there is no 256-px KTX2.
+  * **Measured** (25 layers, 512², all three maps). Download: 7.15 MB of JPEG strips
+    against 3.04 MB of KTX2 (colour 0.98, normal 1.16, detail 0.90). GPU memory
+    with mips: about 105 MB as RGBA8 against 21.8 MB as block formats (the
+    `compressedTexImage3D` bytes at loop-line, tier 2). Tier 0 is 19.7 MB base-level
+    on the JPEG path, unchanged. Main thread on SwiftShader, loop-line at tier 2:
+    the JPEG path spends 85 to 95 ms in `texSubImage3D`; the compressed path spends
+    about 130 ms transcoding the six pages on the main thread and 25 ms in
+    `compressedTexImage3D`.
+  * **Visual change, small but present.** Probe mean luminance moves by at most 0.9
+    of 255 per instant, and rows change in loop-line (10 of 16), stairwell (13),
+    foundry (16), scenic-route (5) and stillwater-service (6). Contact sheets of
+    loop-line, stairwell and foundry differ by an RMSE of 0.009, 0.010 and 0.022
+    (0 to 1 scale): the same frames, with brick and tile slightly crisper and
+    contrastier in the compressed set.
+  * **Why it is off.** The encoder runs in this container and every format was
+    checked in Chromium on SwiftShader, which exposes all of them, so the
+    fallbacks were exercised only by forcing an error. No real GPU or phone has
+    run it, the transcode still runs on the main thread (a worker is the next
+    step), and turning it on changes every probe baseline. Turn it on after a
+    device check: the flag is the only switch. A GPU with no matching block format
+    takes the JPEG path by itself.
+  * **UASTC was rejected for the data maps.** A UASTC normal page is 4.5 MB
+    (4.5 MB even with Zstd), more than the 1.8 MB JPEG it replaces; ETC1S with the
+    normal-map preset is 0.68 MB, so the normals are ETC1S. The frames compared
+    above are all ETC1S; UASTC normals were not rendered.
+  * **Why the glue is text.** `basis/basis_transcoder.js.txt` is the emscripten
+    glue, shipped as an asset and evaluated, not imported: its Node branch calls
+    `require('fs')`, which a browser bundle cannot resolve, and it is a classic
+    script (`var BASIS`), not a module. The wasm is an asset too. Both are
+    `type: 'asset'` rules in `next.config.ts` and `--loader` entries in the bare
+    harness (`tools/harness/serve.mjs`). The encoder is `ktx2-encoder` 0.6.0, a dev
+    dependency with npm provenance; the build reads its wasm through its own
+    `NodeBasisEncoder`.
 * **The files are static imports** (`src/packages/delta/urls.ts`, generated), so the bundler
   owns them: Next emits them hashed under `_next/static/media` with the basePath
   applied; bun's file loader does the same for the bare harness.
