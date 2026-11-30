@@ -4,7 +4,7 @@ import { defineJourney } from '𑁦/journey/definition'
 import { raymarch } from '𑁦/journey/render'
 import { createHollowOrchardAudio } from './audio'
 import { HOLLOW_ORCHARD_TIMELINE, createHollowOrchardSimulation } from './kinematics'
-import { hollowOrchardFrag } from './shader'
+import { hollowOrchardFrag, hollowOrchardVariants } from './shader'
 import { hollowOrchardLook } from './look'
 import meta from './meta'
 
@@ -24,7 +24,7 @@ const continuity = {
 
 const hollowOrchard = defineJourney({
   meta,
-  render:           raymarch(hollowOrchardFrag, { look: hollowOrchardLook }),
+  render:           raymarch(hollowOrchardFrag, { look: hollowOrchardLook, variants: hollowOrchardVariants }),
   createAudio:      createHollowOrchardAudio,
   createSimulation: createHollowOrchardSimulation,
   timeline:         HOLLOW_ORCHARD_TIMELINE,

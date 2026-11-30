@@ -6,6 +6,16 @@ import { HOLLOW_ORCHARD_UNIFORMS } from '../uniforms'
 
 
 export const foundationGlsl = `
+  // The stage pair this program is built for (shader.ts: one program per pair,
+  // chosen by the renderer). STAGE_A is the stage under the eye and STAGE_B the one
+  // it is crossfading into; undefined, the pair is the first one. Only the
+  // two stages' code is in the program: STAGE_HAS(n) is whether stage n is.
+#ifndef STAGE_A
+#define STAGE_A 1
+#define STAGE_B 2
+#endif
+#define STAGE_HAS(n) (STAGE_A == n || STAGE_B == n)
+
   precision highp float;
 
   uniform vec2  iResolution;

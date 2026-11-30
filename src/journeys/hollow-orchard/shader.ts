@@ -29,7 +29,9 @@ import { lanternsGlsl } from './glsl/lanterns'
 import { riftGlsl } from './glsl/rift'
 import { dispatchGlsl } from './glsl/dispatch'
 import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { program, withDefines } from '𑁦/glsl/program'
+import type { QuadVariants } from '𑁦/gl/shaderQuad'
+import { STAGE_COMPOST, STAGE_NURSERY } from './kinematics'
 import { cameraRay } from '𑁦/glsl/camera'
 import { march } from '𑁦/glsl/march'
 import { WJH_EVALS } from '𑁦/glsl/evals'
@@ -167,9 +169,9 @@ const SCENE = chunk('hollow-orchard/scene', `
     // The lanterns of both stages in the crossfade, and the glow of a lantern's
     // own body.
     vec3 ps = vec3(p.x - pathX(p.z), p.y, p.z);
-    vec3 ll = lanternLight(ps, n, uStage.x);
+    vec3 ll = lanternLight(ps, n, float(STAGE_A));
     if (uStage.z >= 0.002)
-      ll = mix(ll, lanternLight(ps, n, uStage.y), uStage.z);
+      ll = mix(ll, lanternLight(ps, n, float(STAGE_B)), uStage.z);
     col += base * ll * ao * 3.2;
     if (gut > 0.0)
       col += uLantern * lanternGloss(ps, n, rd, 5.0) * wet * ao * gut * 4.0;
@@ -297,9 +299,9 @@ const SCENE = chunk('hollow-orchard/scene', `
 
     // The lanterns' glow in the spore-laden air, thicker where the spores are.
     float T    = hit ? t : 120.0;
-    vec3  halo = lanternHalo(ro, rd, T, uStage.x, den);
+    vec3  halo = lanternHalo(ro, rd, T, float(STAGE_A), den);
     if (uStage.z >= 0.002)
-      halo = mix(halo, lanternHalo(ro, rd, T, uStage.y, den), uStage.z);
+      halo = mix(halo, lanternHalo(ro, rd, T, float(STAGE_B), den), uStage.z);
     col += halo * (0.12 + 0.14 * uPulse.y);
 
     if (uRift.z > 0.001)
@@ -333,3 +335,29 @@ export const hollowOrchardFrag = program({
     SCENE,
   ],
 })
+
+// One program per pair of stages (`STAGE_A`, `STAGE_B`: glsl/foundation), because
+// the march inlines the map at every site and the twelve stages inlined twice
+// each time were most of what the program was. The pair is what the frame says
+// (`uStage`); the pair after it is handed to the driver while this one plays
+// (𑁦/gl/shaderQuad). A stage is followed by the next one, and the last by
+// itself, which is where the simulation's own pairs come from.
+const pairKey = (a: number, b: number): string => `${a}.${b}`
+const pairOf  = (a: number): string => pairKey(a, Math.min(a + 1, STAGE_COMPOST))
+
+export const hollowOrchardVariants: QuadVariants = {
+  first: pairOf(STAGE_NURSERY),
+  pick (frame) {
+    const uStage = frame.custom?.uStage
+    if (!Array.isArray(uStage))
+      return { now: pairOf(STAGE_NURSERY), ahead: [] }
+    return {
+      now:   pairKey(uStage[0], uStage[1]),
+      ahead: [ pairOf(uStage[0] >= STAGE_COMPOST ? STAGE_NURSERY : uStage[0] + 1) ],
+    }
+  },
+  source: (build, key) => {
+    const [ a, b ] = key.split('.')
+    return withDefines(build, [ [ 'STAGE_A', a ], [ 'STAGE_B', b ] ])
+  },
+}

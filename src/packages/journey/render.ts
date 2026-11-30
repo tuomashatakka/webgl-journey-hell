@@ -8,6 +8,7 @@
 // default framebuffer.
 
 import { createShaderQuad } from '𑁦/gl/shaderQuad'
+import type { QuadVariants } from '𑁦/gl/shaderQuad'
 import type { CustomUniforms, FrameUniforms } from '𑁦/gl/uniforms'
 import type { SceneRenderer } from '𑁦/gl/scene'
 import type { LookSource } from '𑁦/gl/look'
@@ -81,6 +82,9 @@ export interface RaymarchOptions extends RenderOptions {
 
   /** Named builds compiled only on `?diag=1`. */
   probe?: readonly (readonly [string, string])[];
+
+  /** The shader as several programs, one drawn per frame (𑁦/gl/shaderQuad): `fragment` and each build are the source they are made from. */
+  variants?: QuadVariants;
 }
 
 /**
@@ -89,14 +93,16 @@ export interface RaymarchOptions extends RenderOptions {
  * line) and reads what 𑁦/gl/shaderQuad lists.
  */
 export function raymarch (fragment: string, options: RaymarchOptions = {}): RenderSpec {
-  const { envMapUrl, lite, mobileFrom, probe, ...rest } = options
+  const { envMapUrl, lite, mobileFrom, probe, variants, ...rest } = options
   return {
     ...rest,
     builds:     lite?.length ? [ fragment, ...lite ] : undefined,
     // The full build is never a phone's: `mobileFrom` counts in `lite`.
     mobileFrom: lite?.length ? (mobileFrom ?? 0) + 1 : undefined,
     probe,
-    create:     (gl, _debug, build = fragment, tag) => createShaderQuad(gl, build, { envUrl: envMapUrl, tag }),
+    create:     (gl, _debug, build = fragment, tag) => variants
+      ? createShaderQuad(gl, variants.source(build, variants.first), { envUrl: envMapUrl, tag, variants: { build, ...variants } })
+      : createShaderQuad(gl, build, { envUrl: envMapUrl, tag }),
   }
 }
 

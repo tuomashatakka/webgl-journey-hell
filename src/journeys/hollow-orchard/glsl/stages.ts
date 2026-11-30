@@ -1,6 +1,7 @@
 export const stagesGlsl = `  // --- the twelve stages ---------------------------------------------------
   // Each returns a distance and leaves gMat / gWet / gGlow describing the surface.
 
+#if STAGE_HAS(1)
   // 1 · THE NURSERY — rows of pale saplings under a low ceiling.
   float sdNursery(vec3 p) {
     float lod = lodAt(p);
@@ -40,7 +41,9 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     if (ceil < d) { d = ceil; gMat = 2.0; gWet = 0.2; gGlow = 0.0; }
     return d;
   }
+#endif
 
+#if STAGE_HAS(2)
   // 2 · SPORE CATHEDRAL — a nave of stems under funnel caps.
   //
   // One stem per NAVE_BAY, in two rows half a bay either side of the walked
@@ -124,7 +127,9 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     }
     return d;
   }
+#endif
 
+#if STAGE_HAS(3)
   // 3 · MARROW GROVE — long bones stood on end, knuckled at every joint.
   //
   // A trunk is a stack of bones: a shaft that waists between joints and swells
@@ -204,7 +209,9 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     }
     return d;
   }
+#endif
 
+#if STAGE_HAS(4)
   // 4 · THE ROOT LABYRINTH — a passage dug through earth, braided shut.
   //
   // Three strands twisting about one axis that runs down z: the braid that
@@ -223,12 +230,15 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     return d / sqrt(1.0 + r * r * k * k);
   }
 
+#endif
+
   // Half-width and height of the passage at z. The lanterns hang from it too.
   vec2 rootArch(float z) {
     return vec2(1.75 + 0.35 * sin(z * 0.19) + 0.22 * sin(z * 0.071 + 1.3),
                 2.55 + 0.30 * sin(z * 0.13 + 0.4));
   }
 
+#if STAGE_HAS(4)
   float sdRootLabyrinth(vec3 p) {
     float lod = lodAt(p);
 
@@ -289,6 +299,7 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     if (roots < room) { gMat = 2.4; gWet = 0.55; gGlow = 0.1; }
     return d;
   }
+#endif
 
   // 5 · FRUITING BODY — a tube of wet muscle that breathes.
   //
@@ -316,6 +327,7 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     return vec2(GUT_R - in_ * (0.4 + 0.4 * sq), in_);
   }
 
+#if STAGE_HAS(5)
   float sdFruitingBody(vec3 p) {
     vec2  o    = p.xy - fruitingAxis(p.z);
     float r    = length(o);
@@ -367,7 +379,9 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     }
     return d;
   }
+#endif
 
+#if STAGE_HAS(6)
   // 6 · TRANSITION — the nursery again, with the floor coming apart.
   float sdTransition(vec3 p) {
     float open = smoothstep(0.0, 1.0, uStage.w / max(uCam.w, 1.0));
@@ -404,7 +418,9 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     if (dangle < d) { d = dangle; gMat = 1.0; gWet = 0.3; gGlow = 0.05; }
     return d;
   }
+#endif
 
+#if STAGE_HAS(7)
   // 7 · THE BLOOM — one enormous cap overhead, and under it the gilled funnel
   // you fall into.
   //
@@ -484,7 +500,9 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     if (cap < d) { d = cap; gMat = 0.2; gWet = 0.25; gGlow = 0.2; }
     return d;
   }
+#endif
 
+#if STAGE_HAS(8)
   // 8 · HOST — bodies grown into the wall of the shaft.
   //
   // A shaft of flesh with people grown flat into it, lying in the wall the way
@@ -569,7 +587,9 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     d = smin(d, fig, 0.12);
     return min(d, nb);
   }
+#endif
 
+#if STAGE_HAS(9)
   // 9 · THE HARVEST — fruiting bodies hung on cords.
   float sdHarvest(vec3 p) {
     // The shaft is displaced, not a smooth cylinder — a clean tube reads as a
@@ -595,7 +615,9 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     if (fruit < d) { d = fruit; gMat = 3.0; gWet = 1.0; gGlow = 0.55 + 0.4 * rnd; }
     return d;
   }
+#endif
 
+#if STAGE_HAS(10)
   // 10 · MYCELIAL FALL — no floor, no walls: filament space.
   //
   // One family of hyphae: strands running down the axis the caller left out, on
@@ -652,7 +674,9 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     if (bead < d) { gMat = 3.0; gWet = 1.0; gGlow = 0.75; }
     return smin(d, bead, 0.16);
   }
+#endif
 
+#if STAGE_HAS(11)
   // 11 · SEED VAULT — chambered spheres, each with something curled inside.
   float sdSeedVault(vec3 p) {
     float rad = 8.0 - rotDisp(p * 0.4, 0.40) * 2.6;
@@ -680,7 +704,9 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     if (embryo < d) { d = embryo; gMat = 3.0; gWet = 0.95; gGlow = 0.4 + 0.5 * rnd; }
     return d;
   }
+#endif
 
+#if STAGE_HAS(12)
   // 12 · COMPOST — everything softened back into sludge.
   float sdCompost(vec3 p) {
     float d = p.y + 2.0
@@ -697,5 +723,6 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     d = smin(d, lump, 1.2);
     return d;
   }
+#endif
 
 `
