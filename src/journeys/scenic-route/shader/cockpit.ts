@@ -1,4 +1,3 @@
-import { ACES } from '𑁦/glsl/color'
 import { brdfChunk, lightingChunk, noiseChunk, skyLookupChunk } from './chunks'
 
 // ---------------------------------------------------------------------------
@@ -43,9 +42,8 @@ void main () {
 `
 
 /**
- * The cabin's materials by tag, lit by the same sun and sky as the world, then
- * tonemapped here: this pass draws after the composite, so it carries its own
- * exposure and ACES and no bloom.
+ * The cabin's materials by tag, lit by the same sun and sky as the world and
+ * written as scene light: the film (look.ts) exposes and tones it with the rest.
  */
 export const cockpitFrag = /* glsl */`#version 300 es
 precision highp float;
@@ -55,7 +53,6 @@ in vec2 vUv;
 in vec3 vLocal;
 uniform sampler2D uDial;
 uniform vec4  uDialRect;    // car-space: cx, cy, cz, half width (for face uv)
-uniform float uExposure;
 uniform vec4  uLamps;       // four warning lamps, 0..1 each
 uniform float uBlink;
 uniform mat4  uCarMat;
@@ -66,7 +63,6 @@ ${brdfChunk}
 ${noiseChunk}
 ${skyLookupChunk}
 ${lightingChunk}
-${ACES}
 void main () {
   vec3 p = vWorld;
   vec3 n = normalize(vNormal);
@@ -102,7 +98,7 @@ void main () {
     muv.x = 1.0 - muv.x;
     vec3 seen = texture(uMirror, clamp(muv, 0.0, 1.0)).rgb;
     float vig = 1.0 - 0.35 * dot(muv - 0.5, muv - 0.5) * 4.0;
-    fragColor = vec4(aces(seen * uExposure * 0.9 * vig), 1.0);
+    fragColor = vec4(seen * 0.9 * vig, 1.0);
     return;
   } else if (tag == 6) {                            // needle
     albedo = vec3(0.9, 0.2, 0.12);
@@ -118,6 +114,6 @@ void main () {
     rough = 0.3;
   }
   vec3 col = lightSurface(p, n, albedo, rough, metal, 0.6, 1.0) + emit;
-  fragColor = vec4(aces(col * uExposure), 1.0);
+  fragColor = vec4(col, 1.0);
 }
 `

@@ -9,11 +9,23 @@ import { switchbackLift, switchbackLook } from './look'
 import meta from './meta'
 
 
+const continuity = {
+  uSecA: 'step', // section table: constant within a section, rewritten at the boundary
+  uSecB: 'step', // section table: constant within a section, rewritten at the boundary
+  uSecC: 'step', // section table: constant within a section, rewritten at the boundary
+  uCart: 'step', // resets at the lap boundary (2559 -> 0.8 at 151 s)
+  uRide: 'step', // piecewise constant per section (median step is zero)
+  uAtm:  'step', // piecewise constant per section (median step is zero)
+  uUp:   'step', // piecewise constant per section (median step is zero)
+  uFall: 'step', // resets at the lap boundary (6.3 -> 0.0086 at 155 s)
+} as const
+
 const switchback = defineJourney({
   meta,
   render:           raymarch(switchbackFrag, { effects: [ switchbackLift ], look: switchbackLook }),
   createAudio:      createSwitchbackAudio,
   createSimulation: createSwitchbackSimulation,
+  continuity,
 })
 
 export default switchback

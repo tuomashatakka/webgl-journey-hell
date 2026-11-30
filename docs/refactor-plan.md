@@ -15,7 +15,7 @@ Decisions taken: snapshot seeks may re-baseline `?t=` once; post constants are u
 * The broadcast: `/broadcast` and channel 00 on the index; `𑁦/journey/tuneIn`; the offer, the seam, the carried sound (`docs/runtime.md`). One programme on the canvas at a time; the next one's code and simulation are prefetched while the offer is up.
 * Performance: GPU-name tiering (`𑁦/quality/gpu`), lite builds on any tier-0 GPU, a 30 fps default at tier 0, `powerPreference`; programs compiled side by side (`createProgramSet`, `KHR_parallel_shader_compile`); the quality ladder below the resolution floor (`lod`, `𑁦/glsl/lod`) in every raymarcher; liminal's post skipping zero-strength taps; shadow maps sized by tier.
 * Shaders: `𑁦/glsl/post` (one luma, vignette, white point and grain, used by the four single-pass journeys), `𑁦/glsl/march` (normal and AO generators, byte for byte at five sites).
-* Fixes from section 1: all but #9 (the foundry's unread `uHeavy` and its substep cap).
+* Fixes from section 1: all of them, #9 included. The foundry's `uHeavy` gates the air (steam, leaks, fume; fewer spark layers), and its substep cap covers a whole 250 ms frame, so time is carried, not dropped (`docs/journeys/foundry.md`).
 * Tooling: CI builds, runs the geometry invariants and compiles every journey as a tier-0 device; the archive's GIFs are LFS objects.
 
 **Still to do**, in the order this plan would take them: the engine-owned scene target with the CRT pass upscaling from it (§7 #3), light builds for the five raymarchers without one (§7 #2), the shared track and ending clock and typed uniforms (§3), the chunk resolver and `builds()` (§4 S1–S3), the scene kit and the remaining audio helpers (§5), the per-journey distance-function cuts (§7 #4), constant-time seeks (§7 #8), KTX2 textures (§7 #9), and the `wjh` CLI, GLSL lint, evals mode, sweep inspector and harness dev mode (§6).
@@ -321,7 +321,7 @@ Ranked by payoff over effort. The first three are partly in Phase 0.
 | natatorium | 96, ×0.95 | normal 4 ×2, AO 4, a 20-step reflection then a second full `shadeFace` | 16 | ~135, each over 3 sections | caustic octaves, motes, shafts | none |
 | hollow-orchard | 92, ×0.48 | normal 4, AO 4 | 10 × 2 stages × 12-way switch = 240 bodies inlined | ~101, doubled in crossfades | spores, SSS, ridges | none |
 | skybridges | 88, ×0.85, to 170 m | normal 4 ×2, a 32-step see-through march | 10 × 11 sub-maps | ~128 | see-through glass | six builds, chosen only by whether they compile |
-| foundry | 96, ×0.72, steam/leak/fume every step | 6-tap central-difference normal, AO 2, triplanar 2 × 9 fetches, 14 spark layers | 10 | ~104 | **nothing** (`uHeavy` unread) | none |
+| foundry | 96, ×0.72, steam/leak/fume every step | 6-tap central-difference normal, AO 2, triplanar 2 × 9 fetches, 14 spark layers | 10 | ~104 | steam, leak and fume in the march; 9 of the 14 spark layers (`uHeavy`, since fixed) | none |
 | stairwell | 120 (80), ×0.75 | normal 4, AO 4, 40-step shadow (20), clouds 56 × 2 (28) | 10 | ~168 + 112 cloud samples | steps, shadow, clouds, bloom | none |
 
 Rasterized: loop-line shades every fragment against up to 24 lamps with 5–14 parallax steps, draws the sky first and the bays in array order (no front-to-back sort, no early-z help); scenic-route renders a 2048² shadow map at every tier sampled 3×3, a second full world draw for the mirror, and a 17-tap streak in the composite; loop-line and stillwater ask for a default depth buffer they never use (`definition.ts:188`).

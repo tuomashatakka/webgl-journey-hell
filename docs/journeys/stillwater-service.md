@@ -207,18 +207,29 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   blurred 4 x 4 only across similar depths, and multiplied into the
   resolved scene from the nearest half-size texel in depth, squared, never
   below 0.15, faded out between 45 and 90 m where the fog has it.
-* **Frame** (`filmShaders.ts`): HDR scene with MSAA by tier, a bloom
-  pyramid, then the camera. Motion blur over a 1/120 s shutter: the ride is
-  a function of time, so the camera a shutter earlier is computed exactly,
-  and each pixel's world point (from the depth pass; the sky at 10 km) is
-  put back through that view and the picture smeared along the difference
-  in six taps, capped at 4 % of the frame; a replay of the same instant is
-  the same picture. The lens bends (barrel 0.03) and fringes (0.16 % at the
-  centre, growing to the corners) a little always, the warp much more, with
-  its ghost. ACES, then the print (colour drained 28 % toward a cold
-  blue-grey, blacks lifted a little, the corners closing in), then sensor
-  noise in display space, 1.2 % in the highlights to 4.7 % in the shadows,
+* **Frame** (`look.ts` and `camera.ts`; the pipeline's, `docs/pipeline.md`): the
+  scene is drawn into the pipeline's HDR target, multisampled by tier, with a
+  depth texture, and the occlusion above is multiplied into it (every sample of
+  it) before it is resolved. A scene effect, the lens, then works on the HDR
+  picture. Motion blur over a 1/120 s shutter: the ride is a function of time,
+  so the camera a shutter earlier is computed exactly, and each pixel's world
+  point (from the scene's own depth, linearized; the sky at 10 km) is put back
+  through that view and the picture smeared along the difference in six taps,
+  capped at 4 % of the frame; a replay of the same instant is the same
+  picture (all but the low tier, as before). The lens bends (barrel 0.03) and
+  fringes (0.16 % at the centre, growing to the corners) a little always, the
+  warp much more, with its ghost. The film's look follows: bloom (threshold
+  1.4, strength 0.42 over the pipeline's chain), the exposure, ACES, the print
+  (colour drained 28 % toward a cold blue-grey by saturation 0.72, a gain of
+  0.92/0.99/1.0 times 0.94 and a lift of 0.01/0.014/0.016, blacks lifted a
+  little), the display encode. A display effect, the sensor, closes the corners
+  in (as a multiplier raised to 1/2.2, which is the same as before the encode,
+  and keeps the shape this was tuned with: the film's own vignette is round) and
+  adds noise in display space, 1.2 % in the highlights to 4.7 % in the shadows,
   with a little colour in it; the shared CRT pass and signal loss follow.
+  The bloom replaced a five-level box pyramid with a knee of 1.1 to 2.75; the
+  film's is a 13-tap soft-knee pyramid, so its threshold and strength were set
+  by the probe's means, not carried over.
 
 ## Verification
 

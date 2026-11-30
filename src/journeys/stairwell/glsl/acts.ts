@@ -330,40 +330,6 @@ vec2 conveyorEscarpment (vec3 p) {
   return rock < machine ? vec2(rock, M_ROCK) : vec2(machine, M_MACHINE);
 }
 
-// V · THE COOLING FIELD — pale, chemical, every silhouette a curve.
-vec2 coolingField (vec3 p) {
-  float px = pathX(4.0, p.z);
-  float py = pathY(4.0, p.z);
-  float zCell = mod(p.z + 21.0, 42.0) - 21.0;
-  float dx = p.x - px;
-  vec3 towerP = vec3(abs(dx) - 15.0, p.y - py - 8.0, zCell);
-  float towerRadius = 4.4 + towerP.y * towerP.y * 0.018;
-  float tower = max(abs(length(towerP.xz) - towerRadius) - 0.3, abs(towerP.y) - 10.0);
-  float ang = atan(towerP.z, towerP.x);
-  vec3 legP = vec3(length(towerP.xz) - 5.6, towerP.y + 9.4, sin(ang * 9.0) * 1.4);
-  float legs = sdBox(legP, vec3(0.22, 1.6, 0.22));
-  float pipes = 1000.0;
-  for (int i = 0; i < 4; i++) {
-    float o = float(i) * 0.9;
-    pipes = min(pipes, sdCylinderZ(vec3(abs(dx) - 6.0 + o * 0.55, p.y - py - 0.2 - o * 0.42, zCell), 19.0, 0.34));
-  }
-  float loopPipe = sdTorusY(vec3(abs(dx) - 6.0, p.y - py - 1.6, zCell - 16.0), vec2(1.5, 0.34));
-  float rackFrame = sdBox(vec3(abs(dx) - 6.8, p.y - py - 0.8, mod(p.z + 6.0, 12.0) - 6.0), vec3(0.14, 1.6, 0.14));
-  vec3 stackP = vec3(abs(dx) - 9.0, p.y - py - 6.0, zCell);
-  float stack = sdCylinderY(stackP, 6.5, 0.7 - abs(stackP.y) * 0.02);
-  float bands = sdTorusY(vec3(stackP.x, mod(stackP.y + 1.0, 2.0) - 1.0, stackP.z), vec2(0.72, 0.09));
-  bands = max(bands, abs(stackP.y) - 6.5);
-  float valve = sdTorusY(vec3(abs(dx) - 6.0, p.y - py + 0.9, mod(p.z + 15.0, 30.0) - 15.0), vec2(0.55, 0.09));
-  float fence = sdBox(vec3(abs(dx) - 3.6, p.y - py - 0.9, mod(p.z + 3.0, 6.0) - 3.0), vec3(0.05, 0.9, 0.05));
-  float ground = p.y - py + 3.6;
-  float pond = p.y - py + 3.4 + sin(p.x * 0.35) * 0.1;
-  pond = max(pond, abs(dx) - 26.0);
-  float concrete = min(tower, min(legs, ground));
-  float steel = min(min(pipes, min(loopPipe, rackFrame)), min(stack, min(bands, min(valve, fence))));
-  vec2 r = concrete < steel ? vec2(concrete, M_CONCRETE) : vec2(steel, M_MACHINE);
-  return pond < r.x ? vec2(pond, M_WATER) : r;
-}
-
 // VI · THE SHEAR HORIZON — where the anthology stops being architecture.
 // The ground has torn open along the line of the stair. Either side, a cliff
 // of level strata broken into fault blocks 11 units long, each thrown up or

@@ -68,6 +68,14 @@ void concreteDetail (inout Surface s, vec3 tp, vec3 n, float act, float fp, floa
   float run = streaks(uv, 0.42) * vertical;
   float within = fract(uv.y / liftH);
   float bloom = smoothstep(0.55, 0.98, within) * smoothstep(0.55, 0.85, vnoise(vec2(uv.x * 1.6, uv.y * 0.7))) * vertical;
+  // The cooling field's shells and walls are slip-formed, not shuttered: no
+  // efflorescence at the lifts, but long rain stains down the whole height.
+  if (shell) {
+    bloom = 0.0;
+    board *= 0.3;
+    float rain = vnoise(vec2(uv.x * 0.45, uv.y * 0.015)) * vnoise(vec2(uv.x * 1.7 + 4.0, uv.y * 0.05));
+    run = max(run * 0.6, smoothstep(0.18, 0.5, rain) * vertical);
+  }
   float mottle = fbm2(tp.xz * 0.35 + tp.y * 0.2);
 
   float seams = max(lift, joint * 0.35) * vertical;
@@ -247,14 +255,33 @@ void machineDetail (inout Surface s, vec3 tp, vec3 n, float act, float fp) {
     return;
   }
   if (act > 3.5 && act < 4.5) {
-    // Aluminium lagging: a seam and two straps every metre along the pipe.
+    float cz = floor(tp.z / 42.0) * 42.0 + 21.0;
+    float cs = mod(floor(tp.z / 42.0), 2.0) < 0.5 ? 1.0 : -1.0;
+    vec2 cq = vec2(tp.x - pathX(4.0, cz) - cs * CHIM_X, tp.z - cz);
+    if (dot(cq, cq) < 16.0) {
+      // A chimney: bare concrete below, the top in red and white bands with
+      // a dark band of soot at the lip.
+      float ch = tp.y - coolGround(cz);
+      float band = step(0.5, fract((ch - 30.0) / 5.5)) * step(30.0, ch);
+      vec3 paint = mix(vec3(0.78, 0.77, 0.73), vec3(0.52, 0.11, 0.07), band);
+      paint *= 1.0 - smoothstep(CHIM_H - 6.0, CHIM_H, ch) * 0.75;
+      steelDetail(s, tp, n, fp, ch < 30.0 ? vec3(0.55, 0.54, 0.51) : paint, 0.92, 0.25, 0.0);
+      return;
+    }
+    // Aluminium lagging: clad sections with a lap and two straps every 1.2
+    // units along the pipe, dulled and streaked with grime on the underside.
     float strap = groove(tp.z, 1.2, 0.02, fp);
     float lap = groove(tp.z + 0.6, 1.2, 0.005, fp);
-    s.albedo = mix(s.albedo, vec3(0.62, 0.62, 0.6), 0.35);
+    vec2 uv; vec3 tu, tv;
+    faceFrame(n, tp, uv, tu, tv);
+    float under = smoothstep(0.1, -0.6, n.y);
+    s.albedo = vec3(0.66, 0.67, 0.66) * (0.9 + 0.12 * vnoise(vec2(tp.z * 0.8, floor(tp.z / 1.2) * 5.3)));
     s.albedo *= 1.0 - lap * 0.5;
     s.albedo = mix(s.albedo, vec3(0.42, 0.43, 0.44), strap * 0.5);
-    s.metal = mix(s.metal, 0.6, 0.4);
-    s.rough = mix(s.rough, 0.45, 0.5);
+    s.albedo = mix(s.albedo, s.albedo * vec3(0.55, 0.5, 0.44), under * 0.6 + streaks(uv + 1.3, 0.3) * 0.25);
+    s.metal = 0.55;
+    s.rough = mix(0.32, 0.6, under);
+    return;
   }
   steelDetail(s, tp, n, fp, vec3(0.0), 0.0, act > 2.5 && act < 3.5 ? 0.55 : 0.85, 1.0);
 }
@@ -265,7 +292,7 @@ vec3 surfaceDetail (inout Surface s, float m, float act, vec3 p, vec3 tp, vec3 n
   if (m < 1.5 || m > 7.5) {
     // Height over the water or the ground the concrete stands in.
     float wetY = act < 0.5 ? tp.y - spillWet(tp)
-               : act > 3.5 && act < 4.5 ? tp.y - (pathY(4.0, tp.z) - 3.4) : -100.0;
+               : act > 3.5 && act < 4.5 ? tp.y - coolWaterAt(tp) : -100.0;
     if (m > 7.5) wetY = -100.0;
     concreteDetail(s, tp, n, act, fp, wetY);
     return vec3(0.0);
@@ -366,9 +393,10 @@ vec3 bridgeTear (vec3 col, vec3 rd, float t) {
 
 // The vapour each tower breathes out, in closed form rather than marched: for
 // each tower a column of Gaussian density, leaning downwind and widening as it
-// climbs, integrated across the ray at its closest approach to the column.
-// Twelve evaluations at most, in act V's own coordinates wherever act V is in
-// view, and like the clouds it starts and stops with the act's scenery.
+// climbs from the shell's lip, integrated across the ray at its closest
+// approach to the column. Two evaluations, in act V's own coordinates wherever
+// act V is in view, and like the clouds it starts and stops with the act's
+// scenery.
 vec4 coolingPlumes (vec3 ro, vec3 rd, float maxD, vec3 haze) {
   vec3 off;
   if (gA > 3.5 && gA < 4.5) off = vec3(0.0);
@@ -376,40 +404,35 @@ vec4 coolingPlumes (vec3 ro, vec3 rd, float maxD, vec3 haze) {
   else if (gC > 3.5 && gC < 4.5) off = gOffC;
   else return vec4(0.0);
   float live = max(1.0 - uPurgatory, 0.0);
-  float len = actLen(4.0);
   vec3 o = ro - off;
   vec2 r2 = rd.xz;
   float rr = max(dot(r2, r2), 1e-4);
   float trans = 1.0;
   vec3 acc = vec3(0.0);
-  for (int j = 0; j < 3; j++) {
-    float zc = 42.0 * float(j);
-    if (zc < SEAM + 6.0 || zc > len - SEAM - 6.0) continue;
-    for (int side = 0; side < 2; side++) {
-      float sx = side == 0 ? -1.0 : 1.0;
-      float y0 = pathY(4.0, zc) + 18.0;
-      vec2 c = vec2(pathX(4.0, zc) + sx * 15.0, zc);
-      // Lean downwind: use the lean at the height the ray is at.
-      float s0 = dot(c - o.xz, r2) / rr;
-      float h = max(o.y + rd.y * s0 - y0, 0.0);
-      c.x += h * 0.55;
-      c.y += h * 0.12;
-      float s = dot(c - o.xz, r2) / rr;
-      if (s < 0.0 || s > maxD) continue;
-      float y = o.y + rd.y * s;
-      h = y - y0;
-      if (h < -1.0) continue;
-      float R = 4.6 + max(h, 0.0) * 0.32;
-      vec2 cp = o.xz + r2 * s - c;
-      float d2 = dot(cp, cp);
-      float billow = vnoise(vec2(atan(cp.y, cp.x) * 1.5 + h * 0.08, h * 0.22 - gTime * 0.35));
-      float body = smoothstep(-1.0, 3.0, h) * exp(-max(h, 0.0) / 34.0);
-      float od = 1.77 * R / sqrt(rr) * exp(-d2 / (R * R)) * body * (0.6 + billow * 0.8) * 0.09 * live;
-      float a = 1.0 - exp(-od);
-      vec3 lit = haze * (1.05 + 0.25 * billow) + vec3(0.06, 0.055, 0.05) * smoothstep(0.0, 20.0, h);
-      acc += lit * a * trans;
-      trans *= 1.0 - a;
-    }
+  float y0 = coolGround(COOL_TZ) + COOL_TH;
+  for (int side = 0; side < 2; side++) {
+    float sx = side == 0 ? -1.0 : 1.0;
+    vec2 c = vec2(pathX(4.0, COOL_TZ) + sx * COOL_TX, COOL_TZ);
+    // Lean downwind: use the lean at the height the ray is at.
+    float s0 = dot(c - o.xz, r2) / rr;
+    float h = max(o.y + rd.y * s0 - y0, 0.0);
+    c.x += h * 0.55;
+    c.y += h * 0.12;
+    float s = dot(c - o.xz, r2) / rr;
+    if (s < 0.0 || s > maxD) continue;
+    float y = o.y + rd.y * s;
+    h = y - y0;
+    if (h < -1.0) continue;
+    float R = 8.6 + max(h, 0.0) * 0.3;
+    vec2 cp = o.xz + r2 * s - c;
+    float d2 = dot(cp, cp);
+    float billow = vnoise(vec2(atan(cp.y, cp.x) * 1.5 + h * 0.08, h * 0.22 - gTime * 0.35));
+    float body = smoothstep(-1.0, 3.0, h) * exp(-max(h, 0.0) / 34.0);
+    float od = 1.77 * R / sqrt(rr) * exp(-d2 / (R * R)) * body * (0.6 + billow * 0.8) * 0.055 * live;
+    float a = 1.0 - exp(-od);
+    vec3 lit = haze * (1.05 + 0.25 * billow) + vec3(0.06, 0.055, 0.05) * smoothstep(0.0, 20.0, h);
+    acc += lit * a * trans;
+    trans *= 1.0 - a;
   }
   return vec4(acc, 1.0 - trans);
 }

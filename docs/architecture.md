@@ -25,7 +25,7 @@ src/packages/*    generic engine code, one folder per concern, imported as 𑁦/
 | `𑁦/config` | `CONFIG`: the one config file |
 | `𑁦/math` | `scalar` (clamp, mix, smoothstep, hash1), `rng` (mulberry32, hash2), `mat4`, `arrays` |
 | `𑁦/geometry` | `curve` (closed Catmull-Rom, arc-length LUT, transported frames), `sweep` (profile sweeps), `meshBuilder` (CPU mesh + pre-fracturing) |
-| `𑁦/gl` | `context` (the one WebGL 2 context), `program`, `quad`, `shaderQuad`, `scene` (target and renderer types), `targets` (+ post chain), `texture`, `uniforms`, `mesh` (VAO/VBO), `look`, `filmPass` (bloom, tone, grade), `outputPass` (copy, sharp upscale, the CRT) |
+| `𑁦/gl` | `context` (the one WebGL 2 context), `program`, `quad`, `shaderQuad`, `scene` (target and renderer types), `targets`, `texture`, `uniforms`, `mesh` (VAO/VBO), `look`, `filmPass` (bloom, tone, grade), `outputPass` (copy, sharp upscale, the CRT) |
 | `𑁦/glsl` | shared GLSL source: `hash`, `noise`, `sdf`, `color`, `lod` (the quality ladder: `uLod`, `lodSteps`), `march` (generators for a journey's normal and ambient occlusion around its own map function, byte for byte), `post` (the finishing maths the film and the shaders share: one luma, vignette, white point and grain), `dialect` (`es300`, GLSL ES 1.00 to 3.00) |
 | `𑁦/audio` | `engine` (`JourneyAudio` base), `nodes`, `room` (the shared reverb) |
 | `𑁦/journey` | `definition`, `render` (the contract and its helpers), `pipeline` (the one frame), `builds`, `types`, `frame`, `seek`, `transport`, `label`, `signalLoss`, `signalOverlay`, `engine` |

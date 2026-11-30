@@ -213,7 +213,7 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
       gl.activeTexture(gl.TEXTURE0)
       prog.uniform1i('uScene', 0)
       prog.uniform1i('uSceneDepth', 1)
-      prog.frame(frame, out.width, out.height)
+      prog.frame(fx.uniforms ? { ...frame, custom: { ...frame.custom, ...fx.uniforms(frame, out.width, out.height) }} : frame, out.width, out.height)
       quad.draw()
       tex = out.tex
     }
