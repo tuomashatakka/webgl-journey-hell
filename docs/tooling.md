@@ -32,7 +32,9 @@ centrally by the journey shell (`JourneyShell`), that let you ask for one exact 
 ```
 
 `?t=` **seeks rather than jumps**, replaying the simulation from zero in fixed
-increments. An integrating journey cannot be jumped — natatorium advances
+increments (whole steps of `?dt=`, default `CONFIG.transport.seekDt`, 1/60, then
+one remainder step that lands on `t`; the transport takes the same steps, from
+the nearest snapshot). An integrating journey cannot be jumped — natatorium advances
 `dist += speed * dt` and its speed depends on how deep the water is where it
 already is — so the only way to know where `t` seconds puts you is to walk it,
 and a fixed `dt` is what makes walking it reproducible. The same URL renders
@@ -326,7 +328,8 @@ starts to fail (`window.__harnessOnset`: the first step at which `signalAge`
 runs past `CONFIG.signal.graceSeconds`), and the film runs on from there for
 `CONFIG.signal.rampSeconds`, until the loss is complete, and for
 `CONFIG.tools.gifs.holdSeconds` of the dead channel after it: no film ends
-before the signal has. Every frame is replayed from zero like any `?t=`,
+before the signal has. Every frame is replayed like any `?t=` (from the
+nearest snapshot on the seek schedule, which is the same state as from zero),
 so two films of the same code are the same file. The encoder is `tools/gif.mjs`:
 one median-cut palette for the whole film, no dithering, LZW.
 
