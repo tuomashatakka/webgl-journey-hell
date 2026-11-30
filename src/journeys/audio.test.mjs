@@ -12,6 +12,11 @@
 // Regenerate the logs only when the sound is meant to change:
 //   AUDIO_GATE_UPDATE=1 bun test src/journeys/audio.test.mjs
 //
+// Numbers are logged to nine significant digits (`SIG`), and each frame's
+// uniforms are digested on a coarser grid (`DIGEST_FLOOR`), so a last-bit
+// difference in libm or the JIT does not fail the gate while any audible change
+// still does.
+//
 // Creation order is part of the log. A refactor may move a creation call only
 // where the order cannot change the graph (no shared random draw, no timer, no
 // parameter, no buffer fill between the two); `docs/architecture.md` says so
@@ -38,6 +43,24 @@ const FPS     = 30
 const SECONDS = 60
 const FRAMES  = FPS * SECONDS
 const DT      = 1 / FPS
+
+/**
+ * Significant digits a recorded number keeps. Transcendental maths (sin, exp,
+ * pow, atan2...) may differ in the last bit between CPUs and JS engines, so a
+ * log written at full precision would fail on a runner it was not recorded on.
+ * Nine digits sit far above that (about 1 ulp) and far below any audible change.
+ */
+const SIG = 9
+
+/**
+ * The finest grid each frame's uniforms are digested on: six significant digits
+ * of each value, but never finer than DIGEST_FLOOR. Coarser than `SIG`, because
+ * a frame holds far more numbers than the log does and a last-bit difference that
+ * crosses a rounding boundary changes the digest. The floor matters: a near-zero
+ * component of a rotation is a cancellation, so its last-bit error is large
+ * relative to itself and relative rounding alone flips it.
+ */
+const DIGEST_FLOOR = 1e-6
 
 /** The journey time at which each script step happens, in seconds. */
 const SCRIPT = [
@@ -68,15 +91,34 @@ const WITH_AUDIO  = DEFINITIONS.filter(([ , def ]) => def?.createAudio)
 
 const rec = { lines: [], ids: 0, clock: 0, timers: [], timerSeq: 0 }
 
-const emit = line => rec.lines.push(`@${rec.clock} ${line}`)
+const emit = line => rec.lines.push(`@${round(rec.clock)} ${line}`)
 
-/** A number, string or node as the log writes it: exact, so a change of rounding is a change. */
+/** A number as the log writes it: rounded to SIG digits, canonical text, -0 read as 0. */
+const round = v => {
+  const r = Number(v.toPrecision(SIG))
+  return String(r === 0 ? 0 : r)
+}
+
+/** A number, string or node as the log writes it. */
 const fmt = v => {
   if (v === null || v === undefined)
     return String(v)
   if (typeof v === 'object')
     return v.__id ?? JSON.stringify(v)
+  if (typeof v === 'number')
+    return round(v)
   return String(v)
+}
+
+/** JSON replacer that puts every number on the digest grid, so the digest is portable too. */
+const roundNumbers = (_, v) => {
+  if (typeof v !== 'number' || v === 0 || !Number.isFinite(v))
+    return v
+
+  // The decade's grid (six digits), built from an exact decimal string so it is the same on every machine.
+  const decade = Math.floor(Math.log10(Math.abs(v)))
+  const q      = Math.max(DIGEST_FLOOR, Number(`1e${decade - 5}`))
+  return Math.round(v / q) * q
 }
 
 /** A sum over a buffer's samples: the noise a buffer holds is part of the sound. */
@@ -151,7 +193,7 @@ function fakeNode (kind) {
     },
     set (_, key, value) {
       if (key === 'buffer')
-        emit(`set ${id}.buffer = ${fmt(value)} sum=${bufferSum(value)}`)
+        emit(`set ${id}.buffer = ${fmt(value)} sum=${round(bufferSum(value))}`)
       else
         emit(`set ${id}.${String(key)} = ${fmt(value)}`)
       return true
@@ -162,7 +204,7 @@ function fakeNode (kind) {
 function fakeBuffer (channels, length, sampleRate) {
   const id   = `Buffer#${rec.ids++}`
   const data = new Float32Array(length)
-  emit(`createBuffer ${id} ch=${channels} len=${length} sr=${sampleRate}`)
+  emit(`createBuffer ${id} ch=${channels} len=${length} sr=${fmt(sampleRate)}`)
   return {
     __id: id,
     data,
@@ -215,7 +257,7 @@ function fakeSetTimeout (fn, ms = 0) {
   const id  = ++rec.timerSeq
   const due = rec.clock + Number(ms)
   rec.timers.push({ id, due, fn })
-  emit(`timer+ #${id} ms=${ms} due=${due}`)
+  emit(`timer+ #${id} ms=${round(Number(ms))} due=${round(due)}`)
   return id
 }
 
@@ -257,7 +299,7 @@ function seeded (seed) {
   }
 }
 
-const digest = custom => createHash('sha1').update(JSON.stringify(custom))
+const digest = custom => createHash('sha1').update(JSON.stringify(custom, roundNumbers))
   .digest('hex')
   .slice(0, 10)
 

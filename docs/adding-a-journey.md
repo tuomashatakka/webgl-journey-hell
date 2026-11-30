@@ -1,5 +1,38 @@
 # Adding a journey
 
+Start with the scaffold:
+
+```bash
+bun run wjh new <slug> --title="NAME"
+```
+
+It writes the whole journey (the steps below, in that order), then checks what it
+wrote and leaves it passing the gates:
+
+* `src/journeys/<slug>/`: `meta.ts`, `journey.ts`, `timeline.ts` (two rooms and a
+  laps ending), `uniforms.ts` (a typed block), `kinematics.ts` (a simulation with a
+  `position()`, and a typed `snapshot()`/`restore()` as `JourneySimulation<S>`
+  requires), `shader.ts` (one raymarched sphere assembled by `program()`, with
+  its scene as a chunk and its `main`), `look.ts` and `preview.ts`;
+* the registrations: the catalog's list and import (`src/journeys/catalog.ts`), the
+  loader (`src/journeys/load.ts`), and `CONFIG.tools.posters` (a live shot and a bare
+  instant, `src/packages/config/config.ts`);
+* `docs/journeys/<slug>.md`, the spec, to be replaced with the journey's own;
+* `assets/posters/<slug>.jpg`, captured from the bare harness at the scaffold's
+  instant, and `meta.ts` importing it. (Until the capture, `poster` is `''`: the
+  build cannot resolve a poster that does not exist yet.)
+
+The folder is linted with the repo's config (`eslint --fix`) so the generated files
+pass `bun run check` without a hand edit. The scaffold proves itself on the way:
+`wjh glsl <slug>` and `wjh probe <slug>` are the next two commands to run.
+
+A scaffolded journey has the discrete channels declared (`continuity`): `uSection`
+is an index and `uProgress` wraps at the lap boundary, so both are `step`. A new
+simulation with another discrete channel needs the same entry, with its reason.
+
+The rest of this page is what the scaffold writes, and what a journey can use
+beyond it.
+
 A journey is **declared once**, in `src/journeys/<slug>/journey.ts`, and
 everything that runs journeys reads that declaration: the page, the broadcast,
 the bare harness, the tools. `src/components/JourneyShell` (a view over
