@@ -11,8 +11,9 @@ wrote and leaves it passing the gates:
 
 * `src/journeys/<slug>/`: `meta.ts`, `journey.ts`, `timeline.ts` (two rooms and a
   laps ending), `uniforms.ts` (a typed block), `kinematics.ts` (a simulation with a
-  `position()`), `shader.ts` (one raymarched sphere, ES 1.00 through `es300`),
-  `look.ts` and `preview.ts`;
+  `position()`, and a typed `snapshot()`/`restore()` as `JourneySimulation<S>`
+  requires), `shader.ts` (one raymarched sphere assembled by `program()`, with
+  its scene as a chunk and its `main`), `look.ts` and `preview.ts`;
 * the registrations: the catalog's list and import (`src/journeys/catalog.ts`), the
   loader (`src/journeys/load.ts`), and `CONFIG.tools.posters` (a live shot and a bare
   instant, `src/packages/config/config.ts`);
