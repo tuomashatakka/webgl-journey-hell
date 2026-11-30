@@ -208,6 +208,20 @@ faded to their average before they can alias.
   percent of the pixels by an edge's worth (the cage's shutter bars most) and
   the probe's mean luminance by at most 0.4 of 255.
 
+## the light build
+
+`FOUNDRY_BUILDS` (`shader.ts`, `𑁦/glsl/program` `builds`) is the full build and a
+light one (`LITE`), which a phone or a tier 0 GPU starts at (`scene(..., { builds,
+mobileFrom: 1 })`; `?tier=0` asks for it, and `firstThatLinks` falls to it where
+the full build will not link). it marches 72 steps for 96, gathers no steam,
+leaks or fume (the march's `advance` loses them; the air is the lamps' glow
+alone), takes the normal in a loop (`normalLoop`: one inlined map where four
+would be) and one tap of occlusion for two, samples the Δ material from the one
+projection the normal faces (`sampleSurface`: three fetches for nine), draws two
+spark layers (five where the full build draws five, fourteen with heavy) and
+three octaves of noise for four. a frozen `?t=` frame is the full build.
+
+
 ## the casting pit
 
 the cut in the furnace floor used to drop 30 m to a melt you never saw: the

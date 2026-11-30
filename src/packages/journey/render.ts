@@ -62,11 +62,15 @@ export interface RenderSpec {
 
 /** What a journey says besides how to draw its frame. */
 export interface RenderOptions {
-  hdr?:     boolean;
-  msaa?:    boolean;
-  depth?:   boolean;
-  effects?: readonly EffectSpec[];
-  look?:    LookSource;
+
+  /** Sources of one program, heaviest first, and where in them a phone starts (`RenderSpec`); `create` is handed the one to build. */
+  builds?:     readonly string[];
+  mobileFrom?: number;
+  hdr?:        boolean;
+  msaa?:       boolean;
+  depth?:      boolean;
+  effects?:    readonly EffectSpec[];
+  look?:       LookSource;
 }
 
 export interface RaymarchOptions extends RenderOptions {
@@ -107,6 +111,6 @@ export function raymarch (fragment: string, options: RaymarchOptions = {}): Rend
 }
 
 /** A hand-built renderer: passes of its own, or rasterized geometry, with a depth buffer unless it says not. */
-export function scene (create: (gl: WebGL2RenderingContext, debug: DebugParams) => SceneRenderer | null, options: RenderOptions = {}): RenderSpec {
-  return { depth: true, ...options, create: (gl, debug) => create(gl, debug) }
+export function scene (create: RenderSpec['create'], options: RenderOptions = {}): RenderSpec {
+  return { depth: true, ...options, create }
 }

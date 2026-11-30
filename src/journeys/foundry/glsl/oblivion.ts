@@ -1,4 +1,4 @@
-import { normalTetra } from '𑁦/glsl/march'
+import { normalLoop, normalTetra } from '𑁦/glsl/march'
 
 
 export const oblivionGlsl = `  // ============================= OBLIVION ==================================
@@ -203,6 +203,11 @@ export const oblivionGlsl = `  // ============================= OBLIVION =======
 
   // Four taps on a tetrahedron where there were six on the axes: the same
   // gradient (the taps sit 0.0016 from p, as the axis ones did 0.0015).
+  // The light build runs them in a loop, one inlined map where four would be.
+#ifdef LITE
+  ${normalLoop({ name: 'calcNormal', map: 'mapScene', eps: '0.0009', params: '' })}
+#else
   ${normalTetra({ map: 'mapScene', eps: '0.0009', params: '' })}
+#endif
 
 `
