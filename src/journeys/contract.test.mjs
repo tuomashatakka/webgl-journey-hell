@@ -9,7 +9,7 @@
 // own timestep.
 
 import { describe, expect, test } from 'bun:test'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { labelText } from '𑁦/journey/label'
 import { createRun } from '𑁦/journey/run'
@@ -35,6 +35,15 @@ const RASTERIZED = [ 'loop-line', 'scenic-route', 'stillwater-service' ]
 /** Uniforms a journey's soundtrack reads from the frame's map and no shader does. */
 const AUDIO_ONLY = {
   stairwell: [ 'uSeam' ],
+}
+
+/** The declarations a journey's uniform blocks interpolate into its shaders (its `uniforms.ts`, if it has one). */
+async function blockGlsl (dir) {
+  const file = path.join(dir, 'uniforms.ts')
+  if (!existsSync(file))
+    return ''
+  return Object.values(await import(file)).map(block => block.glsl)
+    .join('\n')
 }
 
 const DEFINITIONS = await Promise.all(JOURNEYS.map(async meta => [ meta, await loadJourney(meta.slug) ]))
@@ -129,11 +138,13 @@ for (const [ meta, definition ] of DEFINITIONS)
     // A raymarched journey uploads its simulation's map as it is; a rasterized
     // one reads it on the CPU (cameras, matrices), so only the first is held to
     // what its shaders declare.
-    test('every uniform a raymarcher uploads is declared by a shader', () => {
+    test('every uniform a raymarcher uploads is declared by a shader', async () => {
       if (!definition.createSimulation || RASTERIZED.includes(meta.slug))
         return
 
-      const declared = new Set([ ...glslText(path.join(import.meta.dir, meta.slug)).matchAll(/uniform\s+\w+\s+(\w+)/g) ].map(m => m[1]))
+      const dir      = path.join(import.meta.dir, meta.slug)
+      const text     = `${glslText(dir)}\n${await blockGlsl(dir)}`
+      const declared = new Set([ ...text.matchAll(/uniform\s+\w+\s+(\w+)/g) ].map(m => m[1]))
       const sim      = definition.createSimulation()
       seekSimulation(sim, 30, DT)
 
