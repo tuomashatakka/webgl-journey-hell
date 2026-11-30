@@ -269,6 +269,11 @@
     "norm": "6a2bd725543f2375",
     "bytes": 8963
   },
+  "src/journeys/skybridges/preview.ts#skybridgesPreviewFrag": {
+    "raw": "891c71fff86cd972",
+    "norm": "815bab260d64de04",
+    "bytes": 4688
+  },
   "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[0]": {
     "raw": "5473ac9e2dbed022",
     "norm": "3a67ee6faf82e75a",
@@ -308,11 +313,6 @@
     "raw": "51594ab8e2068598",
     "norm": "d7f2b76c2a5088a9",
     "bytes": 108608
-  },
-  "src/journeys/skybridges/shader.ts#skybridgesPreviewFrag": {
-    "raw": "0e29adc4e0fa2aad",
-    "norm": "3aa544f583ab7caf",
-    "bytes": 108560
   },
   "src/journeys/skybridges/shader.ts#skybridgesProbe[-all]": {
     "raw": "4c07e77d32e2b959",
@@ -505,8 +505,8 @@
     "bytes": 114
   },
   "src/packages/web/crtRoomShader.ts#ROOM_FRAG": {
-    "raw": "6dd6546c687fa556",
-    "norm": "b1f15e9e06e7f927",
-    "bytes": 9760
+    "raw": "3df09a0bc41f0303",
+    "norm": "225ef0e1fdbc6043",
+    "bytes": 9761
   }
 }

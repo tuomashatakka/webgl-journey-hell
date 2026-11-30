@@ -283,6 +283,14 @@ what a highp float carries, `sin()` stops varying, and the noise freezes into a
 constant. A constant offset does not read as noise; at signal-loss amplitudes it
 subtracts the entire picture.
 
+## The index, and its channels
+
+`/` is a CRT in a dark room (`src/packages/web/crtRoom.ts`, its picture in `crtRoomShader.ts`; the React side is `components/CrtIndex.tsx` and `hooks/use-crt-room.ts`). Each channel shows its journey's `meta.preview`, a self-driving ES 1.00 shader that reads only `iTime`, `iResolution` and `uPointer` (the lint holds it to that, `tools/glsl-lint.ts`) and draws into a 384 × 288 picture.
+
+* **Compiled ahead, in idle time.** The room is created with every channel's preview queued. Idle callbacks (`requestIdleCallback`, forced after `CONFIG.index.idleTimeoutMs`, a timer where it does not exist) start them nearest channel first, around the ring from the one tuned, at most `previewsInFlight` at a time, and start a new one only with `idleBudgetMs` of the callback left. With `KHR_parallel_shader_compile` (enabled by `createContext`) the driver compiles them side by side and the callbacks poll `COMPLETION_STATUS_KHR`; without it a compile is one task, and runs in the callback that starts it. A linked preview is drawn once, one pixel wide, in the same idle time, so the driver's first real draw is not in a frame either.
+* **Snow until it is ready.** A channel whose preview is still queued or compiling keeps the snow up (the static holds at full) until it links, then the snow decays as usual. A preview that fails to link draws black, as it always did.
+* **The frame is never the compiler's.** The only work in a frame is the tuned preview's draw and the room's; `tune` only moves the channel and the snow.
+
 ## The late broadcast
 
 `/broadcast` (channel 00 on the index, THE WHOLE NIGHT) plays every journey as

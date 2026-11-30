@@ -28,10 +28,7 @@ export function createFoundryRenderer (g2: WebGL2RenderingContext, debug: DebugP
       target.bind()
       prog.use()
       prog.frame(frame, target.width, target.height)
-      materials.bind(g2, 0)
-      prog.uniform1i('uMatColor', 0)
-      prog.uniform1i('uMatNormal', 1)
-      prog.uniform1i('uMatDetail', 2)
+      materials.bindSamplers(g2, 0, prog)
       quad.draw()
     },
 

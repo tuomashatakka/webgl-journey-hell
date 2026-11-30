@@ -68,10 +68,7 @@ export function startAssetBrowser (
     gl.enable(gl.SCISSOR_TEST)
 
     prog.use()
-    materials.bind(gl, 0)
-    prog.uniform1i('uMatColor', 0)
-    prog.uniform1i('uMatNormal', 1)
-    prog.uniform1i('uMatDetail', 2)
+    materials.bindSamplers(gl, 0, prog)
     prog.uniform1f('uTime', (performance.now() - t0) / 1000)
     prog.uniform1f('uMode', MAP_MODES.findIndex(m => m.id === read().mode))
     gl.bindBuffer(gl.ARRAY_BUFFER, quad)

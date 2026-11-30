@@ -3,7 +3,8 @@
 // before it, so it is aimed once per frame, here.
 
 import type { FrameUniforms } from '𑁦/gl/uniforms'
-import { lookAt, multiply, perspective } from '𑁦/math/mat4'
+import { aimCamera, createCamera } from '𑁦/math/camera'
+import type { Camera as Matrices } from '𑁦/math/camera'
 import { mix, smoothstep } from '𑁦/math/scalar'
 import { CLIP } from './depthShaders'
 import { insideness } from './rooms'
@@ -18,7 +19,7 @@ const FOV = 1.12
 const SHUTTER = 1 / 120
 
 /** The rider now, and as the shutter opened. */
-export const cameras = { now: createCamera(), before: createCamera() }
+export const cameras = { now: createRider(), before: createRider() }
 
 /** Where the tube runs (built with the route, on first need), so the exposure opens up gently on the way down. */
 let tubeSpan: readonly [number, number] | null = null
@@ -36,29 +37,24 @@ interface Size {
   height: number;
 }
 
-export interface Camera {
+export interface Camera extends Matrices {
   pose: Pose;
-  proj: Float32Array;
-  view: Float32Array;
-  vp:   Float32Array;
 }
 
 /** A camera: the rider's pose and the projection and view it gives. */
-function createCamera (): Camera {
-  return { pose: createPose(), proj: new Float32Array(16), view: new Float32Array(16), vp: new Float32Array(16) }
+function createRider (): Camera {
+  return { ...createCamera(), pose: createPose() }
 }
 
 /** The camera at journey time `at`, where the rider is and how the lens is set then. */
 function aim (camera: Camera, at: number, aspect: number, pointer?: Pointer): void {
-  const moment                   = momentAt(Math.max(0, at))
-  const time                     = Math.max(0, at) - moment.signalAge
-  const { pose, proj, view, vp } = camera
+  const moment   = momentAt(Math.max(0, at))
+  const time     = Math.max(0, at) - moment.signalAge
+  const { pose } = camera
   setPose(pose, moment.within, moment.lap, time, moment.warp, pointer?.x ?? 0, pointer?.y ?? 0)
 
   const look: [number, number, number] = [ pose.eye[0] + pose.forward[0], pose.eye[1] + pose.forward[1], pose.eye[2] + pose.forward[2] ]
-  perspective(proj, FOV * (1 - moment.warp * 0.16 * Math.sin(time * 0.19)), aspect, CLIP.near, CLIP.far)
-  lookAt(view, pose.eye, look, pose.up)
-  multiply(vp, proj, view)
+  aimCamera(camera, pose.eye, look, pose.up, FOV * (1 - moment.warp * 0.16 * Math.sin(time * 0.19)), aspect, CLIP.near, CLIP.far)
 }
 
 /**

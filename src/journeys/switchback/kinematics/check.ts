@@ -1,5 +1,6 @@
 import { FALL_START, LAP_LEN, PHASE_WRAP, SECTIONS, SECTION_COUNT, beatAt, gradeAt, liftAt, yawAt } from './route'
 import { D, DRAG, FIT_Z2, G, ROLL_RES, V_MAX, V_MIN } from './constants'
+import { approach } from '𑁦/math/scalar'
 
 /** The peak-to-mean ratio of the above. Curvature caps are stated against it. */
 const EASE_PEAK = 1.875
@@ -108,7 +109,7 @@ export function assertRouteSane (): string[] {
       const chain = liftAt(s)
       const h     = LAP_LEN / 4000 / Math.max(v, 0.05)
       if (chain > 0)
-        v += (chain - v) * (1 - Math.exp(-h / 0.55))
+        v = approach(v, chain, h, 0.55)
       else
         v += (-G * Math.sin(g) - DRAG * v * v - ROLL_RES * G * Math.cos(g)) * h
       if (v < V_MIN + 0.05 && !stalledAt)
