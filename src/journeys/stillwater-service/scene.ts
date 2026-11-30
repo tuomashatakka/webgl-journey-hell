@@ -21,7 +21,6 @@ import { createMesh } from '𑁦/gl/mesh'
 import { createRenderTarget } from '𑁦/gl/targets'
 import type { ColorFormat, RenderTarget } from '𑁦/gl/targets'
 import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
-import { invert } from '𑁦/math/mat4'
 import { buildClearance, buildFlume, buildSupports } from './flume'
 import { buildBreakwater } from './breakwater'
 import { aoApplyFrag, aoBlurFrag, flumeDepthFrag, seaDepthFrag, ssaoFrag, worldDepthFrag } from './depthShaders'
@@ -127,8 +126,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
   const depthFormat                 = floatTarget(gl)
   const deepTargets: RenderTarget[] = []
 
-  const { proj, view, vp, pose } = cameras.now
-  const inverse                  = new Float32Array(16)
+  const { proj, view, viewProj, pose } = cameras.now
   let encoded                            = false
   const tile: [number, number, number]   = [ 0, 0, 0 ]
   const ORIGIN: [number, number, number] = [ 0, 0, 0 ]
@@ -148,7 +146,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
   function common (p: GlProgram, cue: Cue, time: number): void {
     p.use()
     p.uniform1f('uEncode', encoded ? 1 : 0)
-    p.uniformMatrix4fv('uViewProjection', vp)
+    p.uniformMatrix4fv('uViewProjection', viewProj)
     p.uniform3f('uEye', ...pose.eye)
     p.uniform3f('uForward', ...pose.forward)
     p.uniform1f('uWarp', cue.warp)
@@ -258,7 +256,6 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
       encoded           = out.encoded
 
       const time        = frame.time - cue.signalAge
-      invert(inverse, vp)
 
       const angle = time * CAROUSEL.speed
       tile[0]     = -6 + Math.sin(angle) * CAROUSEL.radius
@@ -280,7 +277,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
 
       gl.disable(gl.DEPTH_TEST)
       common(sky, cue, time)
-      sky.uniformMatrix4fv('uInverse', inverse)
+      sky.uniformMatrix4fv('uInverse', cameras.now.invViewProj)
       sky.uniform2f('uResolution', width, height)
       quad.draw()
 

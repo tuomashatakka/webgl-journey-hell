@@ -282,7 +282,7 @@ Ranked by payoff against risk. Lines are net of the new shared code.
 | 5 | section-table lookup and cumulative starts | 9 + 4 | `𑁦/math/segments`, wrapped by `Track` | ~90 | probe all ten, contract test |
 | 6 | `signalAge` counters and marks builders | 8 + 10 | `EndingClock`, `marksFrom` in `𑁦/journey/track` | ~130 | probe across each ending |
 | 7 | labels parsed back by regex | 1 parser, 10 producers | structured `SectionLabel` | ~50 | probe (labels identical except switchback) |
-| 8 | scene kit: camera, sampler binding, loads, culling, composite | 4 + 6 + 5 + 2 + 3 | §4 | ~110 | probe on 5 journeys |
+| 8 | scene kit: camera, sampler binding, loads, culling, composite | 4 + 6 + 5 + 2 + 3 | §4 | ~110 | probe on 5 journeys. **Camera done** (`𑁦/math/camera`: loop-line, scenic-route camera and mirror, stillwater; the scenic light stays on `ortho`, not a perspective). Sampler binding, culling, loads and composite pending |
 | 9 | closed-curve ride (step cap, lap wrap, lap band, km/h, marks) | 2 near-identical | `createCurveRide` | ~70 | probe across the ending |
 | 10 | march / normal / AO / shadow | 8 / 8 / 6 / 3 | `𑁦/glsl/march` | ~200 GLSL | md5 then probe |
 | 11 | camera basis | 7 | `𑁦/glsl/camera` | ~60 GLSL | probe |

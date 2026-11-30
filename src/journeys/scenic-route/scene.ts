@@ -36,7 +36,8 @@ import { vector } from '𑁦/gl/uniforms'
 import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
 import { createFullscreenQuad } from '𑁦/gl/quad'
 import type { GlProgram } from '𑁦/gl/program'
-import { invert, lookAt, multiply, perspective } from '𑁦/math/mat4'
+import { lookAt, multiply } from '𑁦/math/mat4'
+import { aimCamera, createCamera } from '𑁦/math/camera'
 import type { Mat4 } from '𑁦/math/mat4'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import { BANK_STEP, bankGainAt, getRoute } from './course'
@@ -117,10 +118,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
 
   // --- per-frame scratch -----------------------------------------------------
   const rider                             = createView()
-  const mirrorProj: Mat4                  = new Float32Array(16)
-  const mirrorView: Mat4                  = new Float32Array(16)
-  const mirrorVP: Mat4                    = new Float32Array(16)
-  const mirrorInvVP: Mat4                 = new Float32Array(16)
+  const mirrorCam                         = createCamera()
   const mEye: [number, number, number]    = [ 0, 0, 0 ]
   const mTarget: [number, number, number] = [ 0, 0, 1 ]
   const mUp: [number, number, number]     = [ 0, 1, 0 ]
@@ -525,7 +523,6 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
         gl.depthMask(true)
         gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1)
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-        perspective(mirrorProj, 80 * Math.PI / 180, MIRROR_W / MIRROR_H, 0.3, 4000)
         mEye[0]    = camPos[0]
         mEye[1]    = camPos[1]
         mEye[2]    = camPos[2]
@@ -535,10 +532,8 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
         mUp[0]     = carUp[0]
         mUp[1]     = carUp[1]
         mUp[2]     = carUp[2]
-        lookAt(mirrorView, mEye, mTarget, mUp)
-        multiply(mirrorVP, mirrorProj, mirrorView)
-        invert(mirrorInvVP, mirrorVP)
-        drawWorld(mirrorVP, camPos, [ -carFwd[0], -carFwd[1], -carFwd[2] ], mirrorInvVP)
+        aimCamera(mirrorCam, mEye, mTarget, mUp, 80 * Math.PI / 180, MIRROR_W / MIRROR_H, 0.3, 4000)
+        drawWorld(mirrorCam.viewProj, camPos, [ -carFwd[0], -carFwd[1], -carFwd[2] ], mirrorCam.invViewProj)
       }
 
       // --- 3. the world ---

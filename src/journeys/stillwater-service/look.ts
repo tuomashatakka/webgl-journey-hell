@@ -16,7 +16,6 @@
 // multiplier raised to 1/2.2 after it: the film's vignette (round, by height)
 // would be a different shape from the one this was tuned with.
 
-import { invert } from '𑁦/math/mat4'
 import type { EffectSpec } from '𑁦/journey/render'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import { exposureAt, rideAt } from './camera'
@@ -24,8 +23,6 @@ import { CLIP } from './depthShaders'
 import { chunk } from '𑁦/glsl/chunk'
 import { program } from '𑁦/glsl/program'
 
-
-const inverse = new Float32Array(16)
 
 /** Motion blur over the shutter, the lens, the warp's ghost: on the HDR scene. */
 export const stillwaterLens: EffectSpec = {
@@ -178,10 +175,9 @@ function lensUniforms (frame: FrameUniforms, width: number, height: number) {
   const { now, before, cue, clock } = rideAt(frame, { width, height })
   const { forward }                 = now.pose
   const fl                          = Math.hypot(...forward) || 1
-  invert(inverse, now.vp)
   return {
-    ...columns('uInverse', inverse),
-    ...columns('uPrevious', before.vp),
+    ...columns('uInverse', now.invViewProj),
+    ...columns('uPrevious', before.viewProj),
     uEye:        [ ...now.pose.eye ],
     uCamForward: [ forward[0] / fl, forward[1] / fl, forward[2] / fl ],
     uWarp:       cue.warp,
