@@ -126,8 +126,12 @@ export function createGraphPainter (
   let rowsBottom = 0
   let i0         = 0
   let i1         = 0
-  let bandIndex  = 0
-  let dt         = timeline.dt
+
+  // The samples the envelope spans, unclamped: a column before the first sample is a gap, not a stretch of the first.
+  let e0        = 0
+  let e1        = 0
+  let bandIndex = 0
+  let dt        = timeline.dt
 
   const settled = Math.max(1, Math.floor(layout.precomputeSeconds / timeline.dt))
   const xOf     = (t: number): number => plotL + (t - t0) / (t1 - t0) * plotW
@@ -291,32 +295,46 @@ export function createGraphPainter (
     return row.values ? sampleAt(row.values, dt, t) : NaN
   }
 
-  const paintEnvelope = (row: Row, y: number, rh: number): void => {
-    const v    = row.values
-    const span = row.max - row.min
-    if (!v || i1 <= i0)
-      return
-
-    if (!(span > 0)) {
-      ctx.fillStyle = row.jump ? colours.jump : colours.env
-      ctx.fillRect(plotL, y + rh / 2, plotW, 1)
-      return
-    }
-
-    envelope(v, i0, i1, plotW, lo, hi)
+  // One filled polygon per run of columns that have samples; a column with none is a gap.
+  const fillRun = (row: Row, y: number, rh: number, c0: number, c1: number): void => {
     ctx.beginPath()
-    for (let c = 0; c < plotW; c++) {
+    for (let c = c0; c < c1; c++) {
       const x = plotL + c + 0.5
-      if (c === 0)
+      if (c === c0)
         ctx.moveTo(x, yOf(row, hi[c], y, rh))
       else
         ctx.lineTo(x, yOf(row, hi[c], y, rh))
     }
-    for (let c = plotW - 1; c >= 0; c--)
+    for (let c = c1 - 1; c >= c0; c--)
       ctx.lineTo(plotL + c + 0.5, yOf(row, lo[c], y, rh))
     ctx.closePath()
-    ctx.fillStyle = row.jump ? colours.jump : colours.env
     ctx.fill()
+  }
+
+  const paintEnvelope = (row: Row, y: number, rh: number): void => {
+    const v    = row.values
+    const span = row.max - row.min
+    if (!v || e1 <= e0)
+      return
+
+    ctx.fillStyle = row.jump ? colours.jump : colours.env
+    if (!(span > 0)) {
+      ctx.fillRect(plotL, y + rh / 2, plotW, 1)
+      return
+    }
+
+    envelope(v, e0, e1, plotW, lo, hi)
+
+    let c0 = -1
+    for (let c = 0; c <= plotW; c++) {
+      const has = c < plotW && Number.isFinite(hi[c])
+      if (has && c0 < 0)
+        c0 = c
+      else if (!has && c0 >= 0) {
+        fillRun(row, y, rh, c0, c)
+        c0 = -1
+      }
+    }
   }
 
   // The live line: each sample at its journey time, oldest to newest. A sample outside the
@@ -454,8 +472,10 @@ export function createGraphPainter (
       plotL  = layout.labelWidth
       plotR  = width - layout.readoutWidth
       plotW  = Math.max(1, Math.floor(plotR - plotL))
-      i0     = Math.max(0, Math.min(steps, Math.floor(t0 / dt) - 1))
-      i1     = Math.max(0, Math.min(steps, Math.ceil(t1 / dt) + 1))
+      e0     = Math.floor(t0 / dt) - 1
+      e1     = Math.ceil(t1 / dt) + 1
+      i0     = Math.max(0, Math.min(steps, e0))
+      i1     = Math.max(0, Math.min(steps, e1))
       top    = layout.mapHeight + 14
 
       const rh      = layout.rowHeight
