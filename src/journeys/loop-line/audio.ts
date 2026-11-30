@@ -53,11 +53,11 @@
 import { createRoomReverb } from '𑁦/audio/room'
 import type { RoomReverb } from '𑁦/audio/room'
 import { JourneyAudio, createOdometer } from '𑁦/audio/engine'
-import type { CustomUniforms } from '𑁦/gl/uniforms'
 import { clamp01 } from '𑁦/math/scalar'
 import { birdChirp, doorChime, planAnnouncement, relayClick, splash, syllable } from './audio/events'
 import { GLIDE, buildBore, buildConcourse, buildFormant, buildMotor, buildShimmer, buildStacks, buildVoid, buildWater, buildWind } from './audio/layers'
 import type { FormantVoice } from './audio/layers'
+import type { LoopLineView } from './kinematics'
 import { JOINT_PITCH, MAX_JOINTS, ROOMS, WHEELBASE } from './audio/patches'
 
 
@@ -83,7 +83,7 @@ type BayLayer = 'muzak' | 'wind' | 'water' | 'splash' | 'fan' | 'coil' | 'relay'
  * drives them from the shader's uniforms. What each voice is made of is in
  * `audio/layers`, the one-shots in `audio/events`, the data in `audio/patches`.
  */
-export class LoopLineAudioEngine extends JourneyAudio {
+export class LoopLineAudioEngine extends JourneyAudio<LoopLineView> {
   private room: RoomReverb | null = null
   private wet:  GainNode | null = null
 
@@ -292,31 +292,25 @@ export class LoopLineAudioEngine extends JourneyAudio {
       buildShimmer(ctx, this.wet)
   }
 
-  public update (_time: number, state?: CustomUniforms): void {
-    if (!this.ctx || this.isMuted || !state)
-      return
-
-    const ride  = state.uRide as number[] | undefined
-    const decay = state.uDecay as number[] | undefined
-    const loop  = state.uLoop as number[] | undefined
-    if (!ride || !decay || !loop)
+  public update (_time: number, view: LoopLineView): void {
+    if (!this.ctx || this.isMuted)
       return
 
     const now = this.ctx.currentTime
 
-    this.speed = ride[0]
-    this.lapF  = ride[1]
-    this.bay   = Math.round(loop[3])
+    this.speed = view.speed
+    this.lapF  = view.lapF
+    this.bay   = Math.round(view.sound)
 
     // --- joints, off distance ---
     //
-    // `uLoop[1]` is total metres travelled. A joint sounds every JOINT_PITCH of
+    // `travelled` is total metres. A joint sounds every JOINT_PITCH of
     // it, the distance since the last one carried from frame to frame (a frame
     // moves the train a third of a metre; throwing the remainder away meant no
     // joint ever sounded). Capped at MAX_JOINTS per frame, the rest dropped, so a
     // backgrounded tab does not come back and fire ten thousand at once; a
     // rewind starts the count again.
-    for (let n = this.joints(loop[1]); n > 0; n--)
+    for (let n = this.joints(view.travelled); n > 0; n--)
       this.fireJoint()
 
     // --- bay change: announcement + reverb crossfade ---
@@ -328,7 +322,7 @@ export class LoopLineAudioEngine extends JourneyAudio {
 
     this.updateBayLayers()
 
-    this.degrade(decay[1])
+    this.degrade(view.lightFail)
     this.emitSplash()
   }
 }

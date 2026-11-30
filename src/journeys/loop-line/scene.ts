@@ -47,6 +47,7 @@ import type { DebugParams } from '𑁦/web/debugParams'
 import { skyAsset, sunDirection } from '𑁦/delta/manifest'
 import { BAYS, CHORD_BAY, Theme, getCircuits, spanIndexAt } from './stations'
 import type { Circuits } from './stations'
+import type { LoopLineView } from './kinematics'
 import { SURF } from './geometry/surfaces'
 import { MAX_SCATTER } from './shader/header'
 import { loopLineFrag, loopLineVert, skyFrag, skyVert } from './shader/world'
@@ -90,7 +91,7 @@ function createPrograms (gl: WebGL2RenderingContext): Programs | null {
   })
 }
 
-export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugParams): SceneRenderer | null {
+export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugParams): SceneRenderer<LoopLineView> | null {
   const programs = createPrograms(gl)
   if (!programs)
     return null
@@ -174,25 +175,16 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       return done / (skies.size + 1)
     },
 
-    draw ({ time, pointer, custom, heavy, quality }: FrameUniforms, out: SceneTarget) {
+    draw ({ time, pointer, state, heavy, quality }: FrameUniforms<LoopLineView>, out: SceneTarget) {
       const w = out.width
       const h = out.height
 
-      const camPos   = (custom?.uCamPos as number[]) ?? NO_POS
-      const camFwd   = (custom?.uCamFwd as number[]) ?? NO_FWD
-      const camUp    = (custom?.uCamUp as number[]) ?? NO_UP
-      const trainFwd = (custom?.uTrainFwd as number[]) ?? camFwd
-      const trainUp  = (custom?.uTrainUp as number[]) ?? camUp
-      const ride     = (custom?.uRide as number[]) ?? NO_VEC4
-      const decay    = (custom?.uDecay as number[]) ?? NO_VEC4
-      const loop     = (custom?.uLoop as number[]) ?? NO_VEC4
-      const hv       = heavy
+      const { camPos, camFwd, camUp, trainFwd, trainUp, ride, decay, onAlt, s } = state
+      const hv                                                                  = heavy
 
-      const onAlt = ride[3] > 0.5
       const curve = onAlt ? circuits.alt : circuits.main
       const spans = onAlt ? circuits.altBays : circuits.mainBays
       const L     = curve.length
-      const s     = loop[0]
 
       // Look: the pointer yaws about world up and pitches about the camera's
       // right, applied here so where the rider looks never moves the train.
@@ -225,7 +217,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       // --- the camera's medium, its sky, its exposure ---
       mediumAt(spans, s, L, decay, camMed)
 
-      const flood = waterBase + 0.25 + ride[1] * 0.45
+      const flood = waterBase + 0.25 + state.lapF * 0.45
       const under = camPos[1] < flood &&
         spans[spanIndexAt(spans, s, L)].bay.theme === Theme.ANNEX
       if (under) {
@@ -245,7 +237,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
         sun[0]    = dir[0]
         sun[1]    = dir[1]
         sun[2]    = dir[2]
-        sun[3]    = 2.6 * (1 - decay[2] * 0.5)
+        sun[3]    = 2.6 * (1 - state.rot * 0.5)
       }
       else {
         sun[0] = 0

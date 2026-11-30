@@ -37,7 +37,7 @@
 // a bend instead of the world sliding sideways.
 
 import { CONFIG } from '𑁦/config/config'
-import type { JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, Writable } from '𑁦/journey/types'
 import { createTrack } from '𑁦/journey/timeline'
 import type { TimelineSpec, Track } from '𑁦/journey/timeline'
 import { set3, set4, uniformBlock, vec3, vec4 } from '𑁦/glsl/uniforms'
@@ -87,6 +87,32 @@ const LOOP_LINE_UNIFORMS = uniformBlock({
  */
 export const LOOP_LINE_TIMELINE = timelineOf(getCircuits().mainBays)
 
+/**
+ * What the scene, the look and the soundtrack read of the ride. The vectors are
+ * the very arrays `uniforms` filled, so they are valid after it: where the
+ * camera and the car are (`cam*`, `train*`), the shaders' `uRide` and `uDecay`
+ * (speed, lap, shake, which circuit; fracture, light failure, rot, wear), and
+ * the same numbers by name: how far round the circuit it is (`s`) and in all
+ * (`travelled`), and which room the soundtrack is in (`sound`).
+ */
+export interface LoopLineView {
+  readonly camPos:    number[];
+  readonly camFwd:    number[];
+  readonly camUp:     number[];
+  readonly trainFwd:  number[];
+  readonly trainUp:   number[];
+  readonly ride:      number[];
+  readonly decay:     number[];
+  readonly speed:     number;
+  readonly lapF:      number;
+  readonly onAlt:     boolean;
+  readonly lightFail: number;
+  readonly rot:       number;
+  readonly s:         number;
+  readonly travelled: number;
+  readonly sound:     number;
+}
+
 /** What the ride carries between steps; the camera and car are what the last step left, so they ride along. */
 export interface LoopLineSnapshot {
   s:         number;
@@ -103,7 +129,7 @@ export interface LoopLineSnapshot {
   train:     number[];
 }
 
-class LoopLineRide extends CurveRide implements JourneySimulation<LoopLineSnapshot> {
+class LoopLineRide extends CurveRide implements JourneySimulation<LoopLineSnapshot, LoopLineView> {
   private readonly circuits: Circuits
   private readonly main:     Track
   private readonly alt:      Track
@@ -115,9 +141,26 @@ class LoopLineRide extends CurveRide implements JourneySimulation<LoopLineSnapsh
   private roll = 0
   private shake = 0
 
-  private frame: Frame | null = null
-  private ahead: Frame | null = null
+  private frame:         Frame | null = null
+  private ahead:         Frame | null = null
   private readonly out = LOOP_LINE_UNIFORMS.create()
+  private readonly view: Writable<LoopLineView> = {
+    camPos:    this.out.uCamPos,
+    camFwd:    this.out.uCamFwd,
+    camUp:     this.out.uCamUp,
+    trainFwd:  this.out.uTrainFwd,
+    trainUp:   this.out.uTrainUp,
+    ride:      this.out.uRide,
+    decay:     this.out.uDecay,
+    speed:     0,
+    lapF:      0,
+    onAlt:     false,
+    lightFail: 0,
+    rot:       0,
+    s:         0,
+    travelled: 0,
+    sound:     0,
+  }
 
   private readonly cam = new Float32Array(9)
   private readonly train = new Float32Array(6)
@@ -287,6 +330,19 @@ class LoopLineRide extends CurveRide implements JourneySimulation<LoopLineSnapsh
     return out
   }
 
+  state (): LoopLineView {
+    const view     = this.view
+    view.speed     = this.speed
+    view.lapF      = this.lapF
+    view.onAlt     = this.onAlt
+    view.lightFail = view.decay[1]
+    view.rot       = view.decay[2]
+    view.s         = this.s
+    view.travelled = this.travelled
+    view.sound     = this.spans[this.spanIndex()].bay.sound
+    return view
+  }
+
   /** The chord's own name where the circuit is the chord's; the timeline names the main line's. */
   event (): string | undefined {
     return this.onAlt ? this.spans[this.spanIndex()].bay.name : undefined
@@ -327,6 +383,6 @@ function setDecay (out: number[], lapF: number): void {
   set4(out, clamp01((lapF - 0.8) * 0.135), Math.min(0.85, lapF * 0.135), Math.min(1, lapF * 0.105), clamp01(lapF * 0.16))
 }
 
-export function createLoopLineSimulation (): JourneySimulation<LoopLineSnapshot> {
+export function createLoopLineSimulation (): JourneySimulation<LoopLineSnapshot, LoopLineView> {
   return new LoopLineRide()
 }
