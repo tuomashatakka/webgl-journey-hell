@@ -19,6 +19,14 @@ Every journey gets a WebGL 2 context (`𑁦/gl/context`: `alpha: false`, `antial
 
 A program is built by `program({ dialect, stage, defines, precision, uniforms, chunks, main })` (`𑁦/glsl/program`): `#version 300 es` first (a '300' program converts ES 1.00 text by `es300`), the defines (`\n#define K V`; a float is spelled as a string), the precision, the uniform block, then the chunks depth first, each id once, then `main`. A `chunk(id, source, deps, dialect)` (`𑁦/glsl/chunk`) interpolates as its source. `program` throws on a cycle, on a '300' chunk in a '100' program (previews stay ES 1.00), on two chunks with one id and two sources, and on a function defined twice at top level. `builds(base, ladder)` is one program under each rung of a ladder of defines (skybridges' lite ladder, liminal's `LITE`). Δ's code is one chunk per function (`𑁦/delta/glsl`), so a program lists the entry points it calls and gets only what they need. Interpolating a chunk into a template yields only its own source, not its dependencies: a program that needs them lists the chunk in `chunks`.
 
+## The kits
+
+The functions every raymarcher wrote around its own map are generators, because GLSL ES 1.00 has no function pointers: each takes the map's name and returns that journey's text, with its constants as the strings they are spelled with (`indent` and `tab` fit the template's margin; a sum is parenthesised by the caller).
+
+* `𑁦/glsl/march`: `normalTetra` (`unitWeights` for the form with unit weights and a single step, `params`/`mapArgs`/`read` for liminal's water flag), `normalLoop` (skybridges' four taps in a loop, which a phone driver needs), `occlusion`, `softShadow` and `march`. `march` is the sphere-tracing loop: `t0`, `steps`, `cap` (heavy-only) and `lod` (quality ladder, with `lodBreak`), the position as `p`, a `field` (`vec2` maps), `onStep` (foundry's steam is its `advance`, liminal's god rays its `onStep`), `eps` as spelled (fixed or cone), `step` or `advance`, `tMax` (`farFirst` for the far-plane test before the step), `hit`/`exit` and a `rescue` for a ray that ran out of steps.
+* `𑁦/glsl/camera`: `cameraRay({ yaw, pitch, roll, focal, handed })`, one basis (`right = cross(up, forward)`). `handed: -1` is the mirrored screen natatorium and hollow-orchard were authored on: it flips the roll and the picture's x, operation for operation the old arithmetic. A mirrored world cannot be made right-handed without moving the picture, so the parameter is where that is said. `tilt` is foundry's roll as a tilt of the up vector.
+* `𑁦/glsl/evals`: `WJH_EVALS` (list it among the program's chunks) and `EVAL_TICK`, first in each map; empty unless `WJH_EVALS` is defined. `withEvals(source)` is the counting twin the harness compiles under `?evals=1` (`docs/tooling.md`, `probe --evals`).
+
 ## The contract
 
 `𑁦/journey/render` (`definition.render`):
