@@ -171,7 +171,7 @@ vec3 picture (vec2 uv) {
   float snow = hash12(floor(uv * vec2(320.0, 240.0)) + frame * 17.0);
   col = mix(col, vec3(snow) * vec3(0.9, 0.95, 1.0), clamp(uStatic, 0.0, 1.0));
 
-  col *= 0.78 + 0.22 * sin(uv.y * 240.0 * 3.14159);
+  col *= 0.78 + 0.22 * sin(gl_FragCoord.y * 2.0943);
   col *= 0.92 + 0.08 * sin(gl_FragCoord.x * 2.094);
   col *= 1.0 - 0.72 * uMenu;
   return col * smoothstep(1.35, 0.4, length(c)) * 1.35;

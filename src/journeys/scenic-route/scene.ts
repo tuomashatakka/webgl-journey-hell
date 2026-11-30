@@ -36,7 +36,8 @@ import { vector } from '𑁦/gl/uniforms'
 import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
 import { createFullscreenQuad } from '𑁦/gl/quad'
 import type { GlProgram } from '𑁦/gl/program'
-import { invert, lookAt, multiply, perspective } from '𑁦/math/mat4'
+import { lookAt, multiply } from '𑁦/math/mat4'
+import { aimCamera, createCamera } from '𑁦/math/camera'
 import type { Mat4 } from '𑁦/math/mat4'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import { BANK_STEP, bankGainAt, getRoute } from './course'
@@ -55,7 +56,7 @@ import { createPrograms } from './scene/programs'
 import { createCockpitRig } from './scene/rig'
 import { createTargets, sizeShadowMap } from './scene/textures'
 import { buildWorld } from './scene/world'
-import type { Drawable } from './scene/shared'
+import { sphereVisible } from '𑁦/geometry/cull'
 import { MIRROR_W, MIRROR_H, mirrorDue } from './scene/shared'
 
 /** Beyond this the fog has closed and a terrain chunk contributes nothing. */
@@ -117,10 +118,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
 
   // --- per-frame scratch -----------------------------------------------------
   const rider                             = createView()
-  const mirrorProj: Mat4                  = new Float32Array(16)
-  const mirrorView: Mat4                  = new Float32Array(16)
-  const mirrorVP: Mat4                    = new Float32Array(16)
-  const mirrorInvVP: Mat4                 = new Float32Array(16)
+  const mirrorCam                         = createCamera()
   const mEye: [number, number, number]    = [ 0, 0, 0 ]
   const mTarget: [number, number, number] = [ 0, 0, 1 ]
   const mUp: [number, number, number]     = [ 0, 1, 0 ]
@@ -174,21 +172,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
     prog.uniform3f('uFogCol', fogCol[0], fogCol[1], fogCol[2])
     prog.uniform1f('uTime', time)
     // Δ's scans on units 5–7, for the programs that sample them.
-    materials.bind(gl, 5)
-    prog.uniform1i('uMatColor', 5)
-    prog.uniform1i('uMatNormal', 6)
-    prog.uniform1i('uMatDetail', 7)
-  }
-
-  /** Chunk culling: sphere against distance and against being fully behind. */
-  const visible = (d: Drawable, camPos: number[], fx: number, fy: number, fz: number): boolean => {
-    const dx   = d.cx - camPos[0]
-    const dy   = d.cy - camPos[1]
-    const dz   = d.cz - camPos[2]
-    const dist = Math.hypot(dx, dy, dz)
-    if (dist - d.radius > CULL_DIST)
-      return false
-    return !(dist > d.radius && (dx * fx + dy * fy + dz * fz) / dist < -0.35)
+    materials.bindSamplers(gl, 5, prog)
   }
 
   return {
@@ -354,7 +338,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
         bindLit(terrainP, cp, sun, env, fogCol, time, shadowOn)
         terrainP.uniform4f('uRide', ride[0], ride[1], ride[2], ride[3])
         for (const c of chunks)
-          if (visible(c, cp, fwd[0], fwd[1], fwd[2]))
+          if (sphereVisible(c, cp, fwd, CULL_DIST, -0.35))
             c.mesh.draw(gl)
         farMesh.draw(gl)
 
@@ -525,7 +509,6 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
         gl.depthMask(true)
         gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1)
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-        perspective(mirrorProj, 80 * Math.PI / 180, MIRROR_W / MIRROR_H, 0.3, 4000)
         mEye[0]    = camPos[0]
         mEye[1]    = camPos[1]
         mEye[2]    = camPos[2]
@@ -535,10 +518,8 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
         mUp[0]     = carUp[0]
         mUp[1]     = carUp[1]
         mUp[2]     = carUp[2]
-        lookAt(mirrorView, mEye, mTarget, mUp)
-        multiply(mirrorVP, mirrorProj, mirrorView)
-        invert(mirrorInvVP, mirrorVP)
-        drawWorld(mirrorVP, camPos, [ -carFwd[0], -carFwd[1], -carFwd[2] ], mirrorInvVP)
+        aimCamera(mirrorCam, mEye, mTarget, mUp, 80 * Math.PI / 180, MIRROR_W / MIRROR_H, 0.3, 4000)
+        drawWorld(mirrorCam.viewProj, camPos, [ -carFwd[0], -carFwd[1], -carFwd[2] ], mirrorCam.invViewProj)
       }
 
       // --- 3. the world ---

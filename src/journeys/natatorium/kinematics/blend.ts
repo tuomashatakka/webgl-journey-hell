@@ -1,4 +1,5 @@
 import { mix, smootherstep } from '𑁦/math/scalar'
+import { lerp3 } from '𑁦/math/vec3'
 import { Section, localFloor, sectionAt } from './route'
 
 // ---- cornering ------------------------------------------------------------
@@ -31,10 +32,6 @@ type CornerBlendReturnType = { side: number; w: number }
 
 function rotY (x: number, z: number, c: number, s: number): [ number, number ] {
   return [ c * x - s * z, s * x + c * z ]
-}
-
-function lerp3 (a: Vec3, b: Vec3, t: number): Vec3 {
-  return [ mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t) ]
 }
 
 /**

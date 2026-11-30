@@ -13,6 +13,8 @@
 
 import { STANDARD_LAYOUT, VERTEX_FLOATS } from '𑁦/geometry/meshBuilder'
 import type { AttribSpec, MeshBuilder } from '𑁦/geometry/meshBuilder'
+import { SWEEP_FLOATS, SWEEP_LAYOUT } from '𑁦/geometry/sweep'
+import type { SweepArrays } from '𑁦/geometry/sweep'
 
 
 export interface Mesh {
@@ -46,6 +48,15 @@ export function createMesh (
   return createMeshFromArrays(
     gl, builder.vertices(), builder.indices(), STANDARD_LAYOUT, VERTEX_FLOATS, instanceVec4s,
   )
+}
+
+/**
+ * A finished sweep (`finishSweep`: a road, a rail, a tube, a cutting) as a drawable.
+ * Its vertices carry the spine, the level frame and the profile offsets, which the
+ * vertex shader rolls live; it takes no per-instance data.
+ */
+export function createSweepMesh (gl: WebGL2RenderingContext, arrays: SweepArrays): Mesh {
+  return createMeshFromArrays(gl, arrays.vertices, arrays.indices, SWEEP_LAYOUT, SWEEP_FLOATS, 0)
 }
 
 /**

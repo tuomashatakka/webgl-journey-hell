@@ -38,8 +38,8 @@ import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
 import { createFullscreenQuad } from '𑁦/gl/quad'
 import { createProgramSet } from '𑁦/gl/program'
 import type { GlProgram } from '𑁦/gl/program'
-import { invert, lookAt, multiply, perspective } from '𑁦/math/mat4'
-import type { Mat4 } from '𑁦/math/mat4'
+import { aimCamera, createCamera } from '𑁦/math/camera'
+import { sphereVisible } from '𑁦/geometry/cull'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import { createMaterialArrays, createSkyTexture } from '𑁦/delta/gl'
 import type { SkyTexture } from '𑁦/delta/gl'
@@ -120,10 +120,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
   const drawQuad = () => quad.draw()
 
   // --- per-frame scratch -----------------------------------------------------------
-  const proj: Mat4                         = new Float32Array(16)
-  const view: Mat4                         = new Float32Array(16)
-  const viewProj: Mat4                     = new Float32Array(16)
-  const invVP: Mat4                        = new Float32Array(16)
+  const camera                             = createCamera()
   const scatPos                            = new Float32Array(MAX_SCATTER * 4)
   const scatCol                            = new Float32Array(MAX_SCATTER * 4)
   const camMed                             = new Float32Array(8)
@@ -162,7 +159,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
   }
 
   const { setBay, setSurface } = createBayUniforms()
-  const shared                 = { viewProj, camMed, scatPos, scatCol, encode: 0 }
+  const shared                 = { viewProj: camera.viewProj, camMed, scatPos, scatCol, encode: 0 }
   const bind                   = (prog: GlProgram, frame: FrameType) => {
     setFrame(prog, frame, shared)
   }
@@ -223,10 +220,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       upv[0]    = camUp[0]
       upv[1]    = camUp[1]
       upv[2]    = camUp[2]
-      perspective(proj, FOV, w / Math.max(1, h), 0.1, 900)
-      lookAt(view, eye, target, upv)
-      multiply(viewProj, proj, view)
-      invert(invVP, viewProj)
+      aimCamera(camera, eye, target, upv, FOV, w / Math.max(1, h), 0.1, 900)
 
       // --- the camera's medium, its sky, its exposure ---
       mediumAt(spans, s, L, decay, camMed)
@@ -283,7 +277,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       gl.clearColor(camMed[0], camMed[1], camMed[2], 1)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 
-      materials.bind(gl, 0)
+      materials.bindSamplers(gl, 0)
       skyA.bind(gl, 3)
       skyTexB.bind(gl, 4)
 
@@ -298,15 +292,10 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       // reuses (no allocation per frame).
       for (let i = 0; i < bays.length; i++) {
         const br      = bays[i]
-        const dx      = br.cx - eye[0],
-          dy          = br.cy - eye[1],
-          dz          = br.cz - eye[2]
-        const dist    = Math.hypot(dx, dy, dz)
-        const inReach = !(dist - br.radius > CULL_DIST) &&
-          !(dist > br.radius && (dx * fx + dy * fy + dz * fz) / dist < -0.5)
-        seen[i]    = inReach ? 1 : 0
-        order[i]   = i
-        keyDist[i] = inReach ? dist : Infinity
+        const inReach = sphereVisible(br, eye, look, CULL_DIST, -0.5)
+        seen[i]       = inReach ? 1 : 0
+        order[i]      = i
+        keyDist[i]    = inReach ? Math.hypot(br.cx - eye[0], br.cy - eye[1], br.cz - eye[2]) : Infinity
       }
       order.sort((a, b) => keyDist[a] < keyDist[b] ? -1 : keyDist[a] > keyDist[b] ? 1 : 0)
       for (let k = 0; k < bays.length && seen[order[k]]; k++) {
@@ -341,7 +330,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       gl.depthMask(false)
       gl.disable(gl.CULL_FACE)
       bind(skyProg!, frame)
-      skyProg!.uniformMatrix4fv('uInvViewProj', invVP)
+      skyProg!.uniformMatrix4fv('uInvViewProj', camera.invViewProj)
       skyProg!.uniform1f('uSkyFog', 140)
       drawQuad()
       gl.depthMask(true)

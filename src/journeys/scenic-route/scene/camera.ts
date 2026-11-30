@@ -1,35 +1,28 @@
 import { vector } from '𑁦/gl/uniforms'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
-import { invert, lookAt, multiply, perspective } from '𑁦/math/mat4'
-import type { Mat4 } from '𑁦/math/mat4'
+import { aimCamera, createCamera } from '𑁦/math/camera'
+import type { Camera } from '𑁦/math/camera'
 
 
 const FOV_BASE = 62 * Math.PI / 180
 
 /** The rider's view of one frame: where the eye is, which way it looks, the matrices that follow. */
-export interface View {
+export interface View extends Camera {
   eye:    [number, number, number];
   target: [number, number, number];
   up:     [number, number, number];
 
   /** The unit direction the eye looks along, with the pointer's turn in it. */
-  forward:     [number, number, number];
-  proj:        Mat4;
-  view:        Mat4;
-  viewProj:    Mat4;
-  invViewProj: Mat4;
+  forward: [number, number, number];
 }
 
 export function createView (): View {
   return {
-    eye:         [ 0, 0, 0 ],
-    target:      [ 0, 0, 1 ],
-    up:          [ 0, 1, 0 ],
-    forward:     [ 0, 0, 1 ],
-    proj:        new Float32Array(16),
-    view:        new Float32Array(16),
-    viewProj:    new Float32Array(16),
-    invViewProj: new Float32Array(16),
+    ...createCamera(),
+    eye:     [ 0, 0, 0 ],
+    target:  [ 0, 0, 1 ],
+    up:      [ 0, 1, 0 ],
+    forward: [ 0, 0, 1 ],
   }
 }
 
@@ -79,9 +72,5 @@ export function aimView (v: View, custom: CustomUniforms | undefined, pointer: {
 
   // The lens widens with speed — a little, the way a rider's attention does.
   const fov = FOV_BASE * (1 + Math.min(ride[0], 60) / 60 * 0.14 + fall[0] * 0.2)
-  perspective(v.proj, fov, aspect, 0.1, 4000)
-  lookAt(v.view, v.eye, v.target, v.up)
-  multiply(v.viewProj, v.proj, v.view)
-  invert(v.invViewProj, v.viewProj)
-  return v
+  return aimCamera(v, v.eye, v.target, v.up, fov, aspect, 0.1, 4000)
 }

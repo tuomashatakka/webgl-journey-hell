@@ -1,7 +1,7 @@
 import type { Route } from '../course'
-import { createMesh, createMeshFromArrays } from '𑁦/gl/mesh'
+import { createMesh, createMeshFromArrays, createSweepMesh } from '𑁦/gl/mesh'
 import type { Mesh } from '𑁦/gl/mesh'
-import { SWEEP_FLOATS, SWEEP_LAYOUT, finishSweep, levelFrame, sweepProfile } from '𑁦/geometry/sweep'
+import { finishSweep, levelFrame, sweepProfile } from '𑁦/geometry/sweep'
 import { newFrame } from '𑁦/geometry/curve'
 import type { ProfilePoint } from '𑁦/geometry/sweep'
 import { SECTION_COUNT, lookAt as lookParamsAt, sectionWeights } from '../course'
@@ -51,9 +51,7 @@ export function buildWorld (gl: WebGL2RenderingContext, route: Route) {
       return best
     },
   }))
-  const roadMesh: Mesh = createMeshFromArrays(
-    gl, roadArrays.vertices, roadArrays.indices, SWEEP_LAYOUT, SWEEP_FLOATS, 0,
-  )
+  const roadMesh: Mesh = createSweepMesh(gl, roadArrays)
 
   // --- the land ----------------------------------------------------------------
   // The land follows the road sections, and rises over the cave so the tunnel
@@ -84,13 +82,11 @@ export function buildWorld (gl: WebGL2RenderingContext, route: Route) {
   const patchMesh = createMesh(gl, buildSeaPatch(SEA_PATCH.x, SEA_PATCH.z, SEA_PATCH.halfX, SEA_PATCH.halfZ, SEA_PATCH.cells))
 
   // --- the maw -------------------------------------------------------------------
-  const maw      = buildMaw(route)
-  const mouthF   = levelFrame(route.curve, maw.s0, newFrame())
-  const mouthLen = Math.hypot(mouthF.forward.x, mouthF.forward.z) || 1
-  const mouthDir = [ mouthF.forward.x / mouthLen, mouthF.forward.z / mouthLen ]
-  const headMesh = createMeshFromArrays(
-    gl, maw.head.vertices, maw.head.indices, SWEEP_LAYOUT, SWEEP_FLOATS, 0,
-  )
+  const maw                              = buildMaw(route)
+  const mouthF                           = levelFrame(route.curve, maw.s0, newFrame())
+  const mouthLen                         = Math.hypot(mouthF.forward.x, mouthF.forward.z) || 1
+  const mouthDir                         = [ mouthF.forward.x / mouthLen, mouthF.forward.z / mouthLen ]
+  const headMesh                         = createSweepMesh(gl, maw.head)
   const jaws: { jaw: Jaw; mesh: Mesh }[] = [ maw.upper, maw.lower ].map(jaw => ({
     jaw, mesh: createMesh(gl, jaw.builder),
   }))
@@ -100,9 +96,9 @@ export function buildWorld (gl: WebGL2RenderingContext, route: Route) {
   const falls                                 = buildFalls(route)
   const fallsMesh                             = createMesh(gl, falls.builder)
   const tube                                  = buildTube(route)
-  const tubeFront                             = createMeshFromArrays(gl, tube.front.vertices, tube.front.indices, SWEEP_LAYOUT, SWEEP_FLOATS, 0)
-  const tubeBack                              = createMeshFromArrays(gl, tube.back.vertices, tube.back.indices, SWEEP_LAYOUT, SWEEP_FLOATS, 0)
-  const waterMesh                             = createMeshFromArrays(gl, tube.water.vertices, tube.water.indices, SWEEP_LAYOUT, SWEEP_FLOATS, 0)
+  const tubeFront                             = createSweepMesh(gl, tube.front)
+  const tubeBack                              = createSweepMesh(gl, tube.back)
+  const waterMesh                             = createSweepMesh(gl, tube.water)
 
   // --- the props ---------------------------------------------------------------
   const props: { set: PropSet; mesh: Mesh }[] = buildProps(route, spine).map(set => {
@@ -120,15 +116,11 @@ export function buildWorld (gl: WebGL2RenderingContext, route: Route) {
   // A W-beam on posts on the sea side of section IV, swept like the road so
   // the bank LUT rolls it with the surface it guards (rail.ts).
   const railArrays     = buildRail(route)
-  const railMesh: Mesh = createMeshFromArrays(
-    gl, railArrays.vertices, railArrays.indices, SWEEP_LAYOUT, SWEEP_FLOATS, 0,
-  )
+  const railMesh: Mesh = createSweepMesh(gl, railArrays)
 
   // --- the incline's cutting and walls ----------------------------------------
   const cutArrays     = buildCutting(route)
-  const cutMesh: Mesh = createMeshFromArrays(
-    gl, cutArrays.vertices, cutArrays.indices, SWEEP_LAYOUT, SWEEP_FLOATS, 0,
-  )
+  const cutMesh: Mesh = createSweepMesh(gl, cutArrays)
 
   return { profile, roadMesh, cutMesh, chunks, far, farMesh, seaMesh, patchMesh, maw, mouthDir, headMesh, jaws, rings, lureMesh, strandMesh, falls, fallsMesh, tube, tubeFront, tubeBack, waterMesh, props, city, towerMesh, railMesh }
 }

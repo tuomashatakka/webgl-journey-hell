@@ -88,9 +88,6 @@
     "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[7]": [
       "c"
     ],
-    "src/journeys/skybridges/shader.ts#skybridgesPreviewFrag": [
-      "c"
-    ],
     "src/journeys/skybridges/shader.ts#skybridgesProbe[-all]": [
       "c"
     ],
@@ -178,10 +175,5 @@
       "1.0 - max(rr.y, 0.0)"
     ]
   },
-  "preview": {
-    "skybridges": [
-      "uEnv",
-      "uEnvLoaded"
-    ]
-  }
+  "preview": {}
 }

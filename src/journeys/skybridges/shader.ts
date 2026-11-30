@@ -5,8 +5,7 @@
 // docs/journeys/skybridges.md for the full design.
 //
 // Single-pass raymarch via 𑁦/gl/shaderQuad. The builds are GLSL ES 3.00 (es300,
-// 𑁦/glsl/dialect, applied to each assembled source) except the index's preview,
-// which stays ES 1.00 because the index compiles it as it is. Every build writes
+// 𑁦/glsl/dialect, applied to each assembled source). Every build writes
 // linear light; the film's look (look.ts) is the tone curve, the gamma and the
 // vignette. Uniforms: iResolution, iTime, uPointer, uHeavy (the view carries on
 // through glass), uEnv (equirect env), uEnvLoaded, uEncode.
@@ -29,10 +28,6 @@ const TIMELINE = { speed: SKYBRIDGES_SPEED, loopZ: SKYBRIDGES_LOOP_Z, blastT: SK
 
 const COMMON = chunk('skybridges/scene', foundationGlsl(TIMELINE) + blastGlsl + atmosphereGlsl + cracksGlsl + structuresGlsl +
   materialsGlsl + cameraGlsl, [ WJH_EVALS ])
-
-// The index's channel: the same scene, finished by its own main (ES 1.00).
-const INDEX_COMMON = chunk('skybridges/scene:index', foundationGlsl(TIMELINE, true) + blastGlsl + atmosphereGlsl + cracksGlsl +
-  structuresGlsl + materialsGlsl + cameraGlsl, [ WJH_EVALS ])
 
 // The builds, heaviest first: the route page's (env map bound, see-through
 // glass when heavy effects are on), then the lighter ones, of which a phone
@@ -61,16 +56,6 @@ export const SKYBRIDGES_BUILDS = builds({ dialect: '300', stage: 'fragment', chu
   lastResort(28),
   lastResort(12),
 ])
-
-// The index's channel: fewer steps, coarser noise, no env map, and no ending —
-// the channel loops on the run itself. ES 1.00, as the index compiles it, and
-// finished by its own main, because the index draws it with no film.
-export const skybridgesPreviewFrag = program({
-  dialect: '100',
-  stage:   'fragment',
-  defines: [ ...INDEX_BUDGET, [ 'NO_BLAST' ], [ 'INDEX_FINISH' ]],
-  chunks:  [ INDEX_COMMON ],
-})
 
 // For ?diag=1 only: the smallest build with whole stages stubbed out, to find
 // which one a driver rejects when it will link none of the above and says
