@@ -24,104 +24,127 @@ export const newJourney: Command = {
 /** The instant the scaffold's poster is taken at: inside its first room. */
 const POSTER_T = 10
 
+export interface ScaffoldOptions {
+
+  /** Capture the poster from the bare harness (a child `wjh posters`) and import it in meta. */
+  poster: boolean;
+
+  /** Run eslint --fix over the folder with the repo's config. */
+  lint: boolean;
+}
+
 async function run (cli: Cli): Promise<void> {
   const slug  = cli.args[0]
   const title = str(cli.opts.title)
-  if (!slug || !SLUG_PATTERN.test(slug))
-    throw new UsageError(`a slug of lower-case letters, digits and dashes is needed, got ${JSON.stringify(slug ?? '')}`)
-  if (!title || !title.trim() || (/['"\\\n]/).test(title))
-    throw new UsageError('--title="NAME" is needed, without quotes or backslashes (it is written into a TypeScript string)')
-
-  const dir = path.join(ROOT, 'src/journeys', slug)
-  if (existsSync(dir) || CONFIG.tools.posters.shots.some(s => s.slug === slug))
-    throw new UsageError(`a journey named ${slug} exists already`)
-
-  const names = namesOf(slug, title.trim())
-  scaffoldFolder(dir, names)
-  register(names)
-  writeFile(path.join(ROOT, 'docs/journeys', `${slug}.md`), specMd(names))
-  capturePoster(slug)
-  givePosterImport(names)
-  tidy(dir)
-
+  if (!slug)
+    throw new UsageError('a slug is needed')
+  scaffold(ROOT, slug, title ?? '', { poster: true, lint: true })
   console.log(`\n${slug}: scaffolded. Next: bun run check, then bun run wjh probe ${slug} and bun run wjh shot ${slug}.`)
 }
 
-/** The folder's files, each written once; a file that exists is never overwritten. */
-function scaffoldFolder (dir: string, names: Names): void {
+/**
+ * Write a journey into the repository at `root`: the folder, the spec, the
+ * registrations, and (per the options) the poster and the lint. Every
+ * registration is computed before anything is written, so a missing anchor
+ * refuses the whole scaffold and leaves the repository as it was. Returns the
+ * names the files were written with.
+ */
+export function scaffold (root: string, slug: string, title: string, options: ScaffoldOptions): Names {
+  if (!SLUG_PATTERN.test(slug))
+    throw new UsageError(`a slug of lower-case letters, digits and dashes is needed, got ${JSON.stringify(slug)}`)
+  if (!title.trim() || (/['"\\\n]/).test(title))
+    throw new UsageError('--title="NAME" is needed, without quotes or backslashes (it is written into a TypeScript string)')
+
+  const dir = path.join(root, 'src/journeys', slug)
+  if (existsSync(dir))
+    throw new UsageError(`a journey folder ${slug} exists already`)
+
+  const names = namesOf(slug, title.trim())
+  const edits = registrations(root, names)
+  writeFolder(root, dir, names)
+  for (const [ rel, text ] of edits)
+    writeRepo(root, rel, text)
+  writeRepo(root, `docs/journeys/${slug}.md`, specMd(names))
+  if (options.poster) {
+    capturePoster(root, slug)
+    givePosterImport(root, names)
+  }
+  if (options.lint)
+    tidy(root, dir)
+  return names
+}
+
+/** The folder's files, each written once. */
+function writeFolder (root: string, dir: string, names: Names): void {
   mkdirSync(dir, { recursive: true })
   for (const [ name, text ] of Object.entries(journeyFiles(names)))
-    writeFile(path.join(dir, name), text)
+    writeRepo(root, path.relative(root, path.join(dir, name)), text)
 }
 
-function writeFile (file: string, text: string): void {
+function writeRepo (root: string, rel: string, text: string): void {
+  const file = path.join(root, rel)
   mkdirSync(path.dirname(file), { recursive: true })
   writeFileSync(file, text)
-  console.log(`  wrote ${path.relative(ROOT, file)}`)
+  console.log(`  wrote ${rel}`)
 }
 
-/** The four places a journey is named, each by an anchor line that exists in every journey's list. */
-function register (n: Names): void {
-  editRepo('src/journeys/catalog.ts', text => {
-    const imports = [ ...text.matchAll(/^import \w+ from '\.\/[^']+\/meta'$/gm) ]
-    const last    = imports.at(-1)
-    if (!last)
-      throw new Error('catalog.ts: no meta imports to follow')
+/**
+ * The new text of each registered file, computed from its current text. Each
+ * change finds its anchor or throws: the registrations are all or none.
+ */
+function registrations (root: string, n: Names): [ string, string ][] {
+  const read = (rel: string) => readFileSync(path.join(root, rel), 'utf8')
 
-    const at         = last.index + last[0].length + 1
-    const withImport = `${text.slice(0, at)}import ${n.camel} from './${n.slug}/meta'\n${text.slice(at)}`
-    const list       = withImport.indexOf('export const JOURNEYS')
-    const close      = withImport.indexOf('\n]', list)
-    if (list < 0 || close < 0)
-      throw new Error('catalog.ts: no JOURNEYS list')
-    return `${withImport.slice(0, close + 1)}  ${n.camel},\n${withImport.slice(close + 1)}`
-  })
+  const catalogRel = 'src/journeys/catalog.ts'
+  const catalog    = read(catalogRel)
+  const imports    = [ ...catalog.matchAll(/^import \w+ from '\.\/[^']+\/meta'$/gm) ]
+  const lastImport = imports.at(-1)
+  const list       = catalog.indexOf('export const JOURNEYS')
+  if (!lastImport || list < 0)
+    throw new Error(`${catalogRel}: no meta imports or no JOURNEYS list`)
 
-  editRepo('src/journeys/load.ts', text => {
-    const loaders = [ ...text.matchAll(/^ {2}'[a-z0-9-]+': {1,}\(\) => import\([^\n]*\n/gm) ]
-    const last    = loaders.at(-1)
-    if (!last)
-      throw new Error('load.ts: no loader lines to follow')
+  const importAt   = lastImport.index + lastImport[0].length + 1
+  const withImport = `${catalog.slice(0, importAt)}import ${n.camel} from './${n.slug}/meta'\n${catalog.slice(importAt)}`
+  const close      = withImport.indexOf('\n]', withImport.indexOf('export const JOURNEYS'))
+  const catalogNew = `${withImport.slice(0, close + 1)}  ${n.camel},\n${withImport.slice(close + 1)}`
 
-    const at  = last.index + last[0].length
-    // The arrows line up under the longest key: the new key is padded to the same column.
-    const col = last[0].indexOf('(')
-    return `${text.slice(0, at)}  ${`'${n.slug}':`.padEnd(col - 2)}() => import('./${n.slug}/journey'),\n${text.slice(at)}`
-  })
+  const loadRel    = 'src/journeys/load.ts'
+  const load       = read(loadRel)
+  const loaders    = [ ...load.matchAll(/^ {2}'[a-z0-9-]+': {1,}\(\) => import\([^\n]*\n/gm) ]
+  const lastLoader = loaders.at(-1)
+  if (!lastLoader)
+    throw new Error(`${loadRel}: no loader lines to follow`)
 
-  editRepo('src/packages/config/config.ts', text => {
-    const shotsAt = text.indexOf('      shots: [')
-    const close   = text.indexOf('\n      ],', shotsAt)
-    if (shotsAt < 0 || close < 0)
-      throw new Error('config.ts: no posters.shots list')
+  // The arrows line up under the longest key: the new key is padded to the same column.
+  const col     = lastLoader[0].indexOf('(')
+  const loadAt  = lastLoader.index + lastLoader[0].length
+  const loadNew = `${load.slice(0, loadAt)}  ${`'${n.slug}':`.padEnd(col - 2)}() => import('./${n.slug}/journey'),\n${load.slice(loadAt)}`
 
-    const escaped = n.title.toUpperCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    let out       = `${text.slice(0, close + 1)}        { slug: '${n.slug}', section: '${escaped}' },\n${text.slice(close + 1)}`
-    out           = out.replace(/(bare: \{[^\n]*?) \},/, `$1, '${n.slug}': ${POSTER_T} },`)
-    return out
-  })
-}
+  const configRel = 'src/packages/config/config.ts'
+  const config    = read(configRel)
+  const shotsAt   = config.indexOf('      shots: [')
+  const shotsEnd  = config.indexOf('\n      ],', shotsAt)
+  if (shotsAt < 0 || shotsEnd < 0)
+    throw new Error(`${configRel}: no posters.shots list`)
 
-/** Read, change, write: a change that finds no anchor throws, so a registration never goes in half. */
-function editRepo (rel: string, change: (text: string) => string): void {
-  const file = path.join(ROOT, rel)
-  const was  = readFileSync(file, 'utf8')
-  const now  = change(was)
-  if (now === was)
-    throw new Error(`${rel}: the registration changed nothing`)
-  writeFileSync(file, now)
-  console.log(`  registered in ${rel}`)
+  const escaped   = n.title.toUpperCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const configNew = `${config.slice(0, shotsEnd + 1)}        { slug: '${n.slug}', section: '${escaped}' },\n${config.slice(shotsEnd + 1)}`
+    .replace(/(bare: \{[^\n]*?) \},/, `$1, '${n.slug}': ${POSTER_T} },`)
+  if (!configNew.includes(`'${n.slug}': ${POSTER_T} }`))
+    throw new Error(`${configRel}: no posters.bare map to add the instant to`)
+
+  return [[ catalogRel, catalogNew ], [ loadRel, loadNew ], [ configRel, configNew ]]
 }
 
 /**
  * The poster, from the bare harness at the scaffold's instant. The posters
  * command is a child process so it reads the config this run has just written.
  */
-function capturePoster (slug: string): void {
-  const run = spawnSync('bun', [ 'run', 'wjh', 'posters', slug ], { cwd: ROOT, stdio: 'inherit' })
+function capturePoster (root: string, slug: string): void {
+  const run = spawnSync('bun', [ 'run', 'wjh', 'posters', slug ], { cwd: root, stdio: 'inherit' })
   if (run.status !== 0)
     throw new Error(`the poster for ${slug} did not capture (wjh posters ${slug}); the registrations are in place`)
-  if (!existsSync(path.join(ROOT, CONFIG.tools.posters.dir, `${slug}.jpg`)))
+  if (!existsSync(path.join(root, CONFIG.tools.posters.dir, `${slug}.jpg`)))
     throw new Error(`no poster was written for ${slug}`)
 }
 
@@ -130,15 +153,15 @@ function capturePoster (slug: string): void {
  * generated file should need no hand edit to pass `bun run check`. Errors that
  * are left stop the scaffold, so a half-tidy journey is not reported as done.
  */
-function tidy (dir: string): void {
-  const run = spawnSync(path.join(ROOT, 'node_modules/.bin/eslint'), [ '--fix', path.relative(ROOT, dir) ], { cwd: ROOT, stdio: 'inherit' })
+function tidy (root: string, dir: string): void {
+  const run = spawnSync(path.join(root, 'node_modules/.bin/eslint'), [ '--fix', path.relative(root, dir) ], { cwd: root, stdio: 'inherit' })
   if (run.status !== 0)
-    throw new Error(`eslint --fix left errors in ${path.relative(ROOT, dir)}`)
+    throw new Error(`eslint --fix left errors in ${path.relative(root, dir)}`)
 }
 
 /** The meta imports its poster once it exists: the build cannot resolve the file before. */
-function givePosterImport (n: Names): void {
-  const file = path.join(ROOT, 'src/journeys', n.slug, 'meta.ts')
+function givePosterImport (root: string, n: Names): void {
+  const file = path.join(root, 'src/journeys', n.slug, 'meta.ts')
   const text = readFileSync(file, 'utf8')
   const next = text
     .replace("import type { JourneyMeta } from '𑁦/journey/definition'\n", `import type { JourneyMeta } from '𑁦/journey/definition'\nimport { staticUrl } from '𑁦/web/assetUrl'\nimport poster from '../../../assets/posters/${n.slug}.jpg'\n`)

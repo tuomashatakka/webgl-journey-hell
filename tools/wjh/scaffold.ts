@@ -1,11 +1,14 @@
 // The files `wjh new` writes for a journey: the smallest one that is a whole
-// journey (docs/adding-a-journey.md). A raymarched picture, a simulation with a
-// position and a typed uniform block, a timeline of two rooms and a laps
-// ending, a look, a preview. Each file is a template function of the slug and
-// the title, so the scaffold has one source and the names agree everywhere.
+// journey (docs/adding-a-journey.md). A raymarched picture assembled by program(),
+// a simulation with a position, a typed uniform block and a typed snapshot, a
+// timeline of two rooms and a laps ending, a look, a preview. Each file is a
+// template function of the slug and the title, so the scaffold has one source
+// and the names agree everywhere.
 //
 // The contract (src/journeys/contract.test.mjs) and the consistency test
-// (src/journeys/journeys.test.mjs) hold for it as written.
+// (src/journeys/journeys.test.mjs) hold for it as written. tools/wjh/scaffold.test.mjs
+// writes it into a copy of the repository and typechecks and runs the contract
+// on the result, so an interface change that breaks the scaffold fails there.
 
 /** A slug is a folder, a route segment and a catalog key: lower case, digits and dashes, starting with a letter. */
 export const SLUG_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
@@ -62,9 +65,10 @@ specification: what it shows, its route, and the constants a change must keep.
 
 ## Picture
 
-One fragment shader (\`shader.ts\`), raymarched: a sphere the camera drifts past,
-lit from one side. The simulation's uniforms (\`uniforms.ts\`) carry the position,
-the progress through the lap and the section.
+One fragment shader (\`shader.ts\`), assembled by \`program\` from one chunk and
+\`main\`: a raymarched sphere the camera drifts past, lit from one side. The
+simulation's uniforms (\`uniforms.ts\`) carry the position, the progress through
+the lap and the section.
 `
 }
 
@@ -151,16 +155,22 @@ export const ${n.upper}_UNIFORMS = uniformBlock({
 function kinematicsTs (n: Names): string {
   return `// The simulation: the walk along the route. A position that only grows; the
 // engine folds it into laps and sections (𑁦/journey/timeline), so this only
-// keeps the uniforms the picture reads.
+// keeps the uniforms the picture reads. Its state is one number, which is what
+// the snapshot carries: a seek through snapshots restores it bit for bit.
 
+import type { Uniforms } from '𑁦/glsl/uniforms'
 import { createTrack } from '𑁦/journey/timeline'
 import type { Place } from '𑁦/journey/timeline'
 import type { JourneySimulation } from '𑁦/journey/types'
-import type { Uniforms } from '𑁦/glsl/uniforms'
 import { ${n.upper}_SPEED, ${n.upper}_TIMELINE } from './timeline'
 import { ${n.upper}_UNIFORMS } from './uniforms'
 
-export function create${n.pascal}Simulation (): JourneySimulation {
+/** Everything \`step\` carries from one call to the next. */
+interface WalkState {
+  distance: number;
+}
+
+export function create${n.pascal}Simulation (): JourneySimulation<WalkState> {
   const track = createTrack(${n.upper}_TIMELINE)
   const place: Place = { lap: 0, section: 0, progress: 0, within: 0, ending: false }
   const out = ${n.upper}_UNIFORMS.create()
@@ -180,28 +190,43 @@ export function create${n.pascal}Simulation (): JourneySimulation {
       out.uSection  = place.section
       return out
     },
+
+    snapshot: () => ({ distance }),
+
+    restore (saved) {
+      distance = saved.distance
+    },
   }
 }
 `
 }
 
 function shaderTs (n: Names): string {
-  return `// The picture: one raymarched sphere, lit from one side. ES 1.00 source,
-// converted to 3.00 by es300 (𑁦/glsl/dialect).
+  return `// The picture: one raymarched sphere, lit from one side. Assembled by program
+// (docs/pipeline.md, "Assembling a program"): the uniform block, the scene chunk,
+// then main. The program is ES 3.00; its chunk and main are written in ES 1.00
+// and converted by program's es300.
 
-import { es300 } from '𑁦/glsl/dialect'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 import { ${n.upper}_UNIFORMS } from './uniforms'
 
-export const ${n.camel}Frag = es300(\`
-precision highp float;
+const SCENE = chunk('${n.slug}/scene', \`
 uniform vec2 iResolution;
 uniform float iTime;
-\${${n.upper}_UNIFORMS.glsl}
 
 float map (vec3 p) {
   return length(p - vec3(0.0, 0.0, 4.0)) - 1.0;
 }
+\`)
 
+export const ${n.camel}Frag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  uniforms:  ${n.upper}_UNIFORMS,
+  chunks:    [ SCENE ],
+  main:      \`
 void main () {
   vec2 uv = (2.0 * gl_FragCoord.xy - iResolution) / iResolution.y;
   vec3 ro = vec3(0.0, 0.0, uProgress * 2.0);
@@ -227,7 +252,8 @@ void main () {
   }
   gl_FragColor = vec4(col, 1.0);
 }
-\`)
+\`,
+})
 `
 }
 
