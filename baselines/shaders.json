@@ -380,9 +380,9 @@
     "bytes": 9935
   },
   "src/journeys/stairwell/shaders.ts#fsScene": {
-    "raw": "ded984e2a30f493f",
-    "norm": "ba6ece44d00f9c9d",
-    "bytes": 105004
+    "raw": "4d19acc2aad7e9cc",
+    "norm": "e43739759d343213",
+    "bytes": 104958
   },
   "src/journeys/stillwater-service/depthShaders.ts#aoApplyFrag": {
     "raw": "e42f4626fe9251ae",
@@ -489,11 +489,6 @@
     "norm": "7ebf6e411d7a0037",
     "bytes": 15927
   },
-  "src/packages/delta/browserShader.ts#VERT": {
-    "raw": "c8eb923362d77807",
-    "norm": "5bd9fbb5f09b0dd5",
-    "bytes": 146
-  },
   "src/packages/gl/quad.ts#QUAD_UV_VS_300": {
     "raw": "a1e645642f3a560b",
     "norm": "69b9862c7080f38c",
@@ -510,8 +505,8 @@
     "bytes": 114
   },
   "src/packages/web/crtRoomShader.ts#ROOM_FRAG": {
-    "raw": "70042b7a8e1fe547",
+    "raw": "6dd6546c687fa556",
     "norm": "b1f15e9e06e7f927",
-    "bytes": 9759
+    "bytes": 9760
   }
 }
