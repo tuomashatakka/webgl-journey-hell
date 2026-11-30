@@ -33,6 +33,9 @@ export interface QualityHints {
 
   /** Edge one Δ material layer is uploaded at (𑁦/delta/gl): half the strip's on a phone. */
   materialSize: number;
+
+  /** Parallax occlusion steps on the close surfaces (loop-line); a phone draws them flat. */
+  parallax: boolean;
 }
 
 /**

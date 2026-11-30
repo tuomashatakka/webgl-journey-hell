@@ -164,12 +164,12 @@ export function createBayUniforms () {
     prog.uniform4fv('uLampCol', lampCol)
   }
 
-  const setSurface = (prog: GlProgram, d: Draw) => {
+  const setSurface = (prog: GlProgram, d: Draw, parallax: boolean) => {
     const s = d.surface
     prog.uniform4f('uSurf', s.layer, s.mode, s.rough, s.metal)
     prog.uniform3f('uTint', s.tint[0], s.tint[1], s.tint[2])
     prog.uniform3f('uGlow', s.glow[0], s.glow[1], s.glow[2])
-    prog.uniform1f('uPom', s.pom ? 1 : 0)
+    prog.uniform1f('uPom', parallax && s.pom ? 1 : 0)
     prog.uniform1f('uMapping', d.mapping)
   }
 

@@ -110,7 +110,9 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
   shows the **rock layer** — the main section pushed outward and left whole —
   not the sky map behind everything.
 * Every Δ map is used: colour, normal (with a derivative-built tangent frame),
-  roughness (GGX), displacement (parallax occlusion close up), AO (on indirect
+  roughness (GGX), displacement (parallax occlusion close up; tier 0 draws it
+  flat: `QualityHints.parallax`, `CONFIG.quality.tiers`, the only tier-0 change
+  to the picture, mean 0.2 to 0.3 of 255 on the sampled frames), AO (on indirect
   light only), metalness.
 * Weather on the steel left outside: the running tunnel's cast-iron rings are
   riveted plate, the cut's overbridge girders, the depot shed's frames and the

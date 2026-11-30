@@ -148,7 +148,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       return done / (skies.size + 1)
     },
 
-    draw ({ time, pointer, custom, heavy }: FrameUniforms, out: SceneTarget) {
+    draw ({ time, pointer, custom, heavy, quality }: FrameUniforms, out: SceneTarget) {
       const w = out.width
       const h = out.height
 
@@ -278,7 +278,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
         const br = bays[order[k]]
         for (const d of br.draws) {
           setBay(surfProg!, br, camPos, look, decay, time, d.shell, d.lampMask ?? null)
-          setSurface(surfProg!, d)
+          setSurface(surfProg!, d, quality.parallax)
           d.mesh.drawInstanced(gl, d.count)
         }
       }
@@ -292,7 +292,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
         if (!seen[wallSlot[w]])
           continue
         setBay(wallProg!, wr.bay, camPos, look, decay, time, false, null)
-        setSurface(wallProg!, { mesh: wr.mesh, surface: SURF[wr.wall.surface], count: 1, mapping: 0, shell: false })
+        setSurface(wallProg!, { mesh: wr.mesh, surface: SURF[wr.wall.surface], count: 1, mapping: 0, shell: false }, quality.parallax)
         wallProg!.uniform1f('uPom', 0)
         gl.uniform2fv(wallProg!.loc('uHoleA'), wr.holeA)
         gl.uniform2fv(wallProg!.loc('uHoleB'), wr.holeB)
@@ -319,7 +319,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
         // The water's vertices carry their own arc length in uv.x, like a
         // shell's: fogged by where each part of the flood is, not by s = 0.
         setBay(waterProg!, annex, camPos, look, decay, time, true, null)
-        setSurface(waterProg!, { mesh: waterMesh, surface: SURF.black, count: 1, mapping: 0, shell: false })
+        setSurface(waterProg!, { mesh: waterMesh, surface: SURF.black, count: 1, mapping: 0, shell: false }, quality.parallax)
         waterProg!.uniform1f('uLift', flood - waterBase)
         waterProg!.uniform4f('uWater', 0.82, 0.6, 0, 0)
         gl.enable(gl.BLEND)
@@ -349,7 +349,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
           d.mesh.setInstances(gl, cabInstance)
           setBay(surfProg!, here, camPos, look, decay, time, false, null)
           surfProg!.uniform4f('uRupture', 0, 0, -1, 0)
-          setSurface(surfProg!, d)
+          setSurface(surfProg!, d, quality.parallax)
           d.mesh.drawInstanced(gl, 1)
         }
       }
