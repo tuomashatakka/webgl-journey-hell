@@ -47,6 +47,7 @@ async function bundle (outdir) {
   await run('bun', [
     'build', ENTRY, '--target=browser', '--format=esm', `--outdir=${outdir}`,
     '--public-path=/__harness/', '--loader=.jpg:file', '--loader=.png:file',
+    '--loader=.ktx2:file', '--loader=.wasm:file', '--loader=.txt:file',
     '--define', 'process.env.NEXT_PUBLIC_BASE_PATH=""',
     '--define', 'process.env.NODE_ENV="development"',
   ], { cwd: ROOT, maxBuffer: 1 << 24 })

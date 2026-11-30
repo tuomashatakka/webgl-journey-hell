@@ -329,6 +329,14 @@ export const CONFIG = {
       { msaa: 4, bloomLevels: 5, shadowMap: 2048, materialSize: 512, parallax: true, mirrorEvery: 1 },
     ],
 
+    /**
+     * Load the material library as KTX2 (ETC1S, transcoded to the GPU's block
+     * format: 𑁦/delta/compressed) where the GPU has one, instead of the JPEG
+     * strips. Full-size layers only; a tier-0 device keeps the JPEG path. The
+     * default and the measurements are in docs/asset-library.md.
+     */
+    compressedMaterials: false,
+
     /** Highest dpr the render scale is ever derived from. */
     maxDpr: 2,
 

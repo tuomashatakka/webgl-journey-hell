@@ -24,8 +24,10 @@
 import { CONFIG } from '𑁦/config/config'
 import { detectDevice } from '𑁦/quality/device'
 import type { DebugParams } from '𑁦/web/debugParams'
-import { MATERIALS, skyAsset } from './manifest'
-import { MATERIAL_URLS, SKY_URLS } from './urls'
+import { MATERIALS, MATERIAL_SIZE, skyAsset } from './manifest'
+import { MATERIAL_KTX2_URLS, MATERIAL_URLS, SKY_URLS } from './urls'
+import { blockFormat, transcodeArray } from './compressed'
+import type { BlockFormat, TranscodedArray } from './compressed'
 
 
 const ANISO = 0x84FE
@@ -196,10 +198,56 @@ async function uploadBitmaps (
   }
 }
 
-/** One map as a texture array: the bitmap path, or the canvas path if the bitmap path refuses. */
+/**
+ * Every level of a transcoded map as one compressed texture array. The levels
+ * come with the file's own mip chain, so nothing is generated here.
+ */
+function uploadCompressed (
+  gl: WebGL2RenderingContext, block: BlockFormat, array: TranscodedArray, size: number, aniso: number,
+): WebGLTexture {
+  const tex = gl.createTexture()!
+  try {
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex)
+    array.levels.forEach((data, level) => {
+      const edge = Math.max(1, size >> level)
+      gl.compressedTexImage3D(gl.TEXTURE_2D_ARRAY, level, block.internal, edge, edge, array.layers, 0, data)
+    })
+  }
+  catch (err) {
+    gl.deleteTexture(tex)
+    throw err
+  }
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, array.levels.length > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT)
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT)
+  if (aniso > 1)
+    gl.texParameterf(gl.TEXTURE_2D_ARRAY, ANISO, aniso)
+  return tex
+}
+
+/**
+ * One map as a texture array, by the first path that works: the KTX2 pages
+ * transcoded to this GPU's block format (when CONFIG allows it), then the
+ * decoded JPEG strips off the main thread, then the canvas.
+ */
 async function loadArray (
-  gl: WebGL2RenderingContext, internal: number, urls: readonly string[], size: number, aniso: number,
+  gl: WebGL2RenderingContext, map: 'color' | 'normal' | 'detail', internal: number, size: number, aniso: number,
 ): Promise<WebGLTexture> {
+  // The KTX2 pages are MATERIAL_SIZE: a half-size tier has none, so it is not fetched.
+  if (CONFIG.quality.compressedMaterials && size === MATERIAL_SIZE) {
+    const block = blockFormat(gl, map === 'color' ? 'colour' : 'data')
+    try {
+      const array = block && await transcodeArray(MATERIAL_KTX2_URLS[map], size, block.target)
+      if (block && array)
+        return uploadCompressed(gl, block, array, size, aniso)
+    }
+    catch (err) {
+      console.warn(`[Δ] ${map}: compressed pages unavailable, using the JPEG strips`, err)
+    }
+  }
+
+  const urls = MATERIAL_URLS[map]
   try {
     return await uploadBitmaps(gl, internal, urls, size, aniso)
   }
@@ -222,9 +270,9 @@ export function createMaterialArrays (gl: WebGL2RenderingContext, debug: DebugPa
   const aniso = anisotropy(gl)
   const size  = layerSize(debug)
   Promise.all([
-    loadArray(gl, gl.SRGB8_ALPHA8, MATERIAL_URLS.color, size, aniso),
-    loadArray(gl, gl.RGBA8, MATERIAL_URLS.normal, size, aniso),
-    loadArray(gl, gl.RGBA8, MATERIAL_URLS.detail, size, aniso),
+    loadArray(gl, 'color', gl.SRGB8_ALPHA8, size, aniso),
+    loadArray(gl, 'normal', gl.RGBA8, size, aniso),
+    loadArray(gl, 'detail', gl.RGBA8, size, aniso),
   ])
     .then(([ color, normal, detail ]) => {
       if (disposed || gl.isContextLost()) {
