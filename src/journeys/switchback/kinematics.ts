@@ -1,10 +1,11 @@
-import { zeros } from '𑁦/math/arrays'
-import type { JourneySimulation, LegacyMarks } from '𑁦/journey/types'
-import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { JourneySimulation } from '𑁦/journey/types'
+import { set4 } from '𑁦/glsl/uniforms'
+import type { Uniforms } from '𑁦/glsl/uniforms'
 import { clamp01, mix } from '𑁦/math/scalar'
-import { detailFor, getSwitchbackState, labelFor } from './kinematics/state'
+import { detailFor, eventFor, getSwitchbackState } from './kinematics/state'
+import { SWITCHBACK_UNIFORMS } from './uniforms'
 import { assertRouteSane } from './kinematics/check'
-import { FALL_BLOCK, FALL_LAPS, FALL_START, LAP_LEN, SECTIONS, SECTION_COUNT, liftAt } from './kinematics/route'
+import { FALL_START, liftAt } from './kinematics/route'
 import { DRAG, G, ROLL_RES, TYPE_FALL, V_MAX, V_MIN } from './kinematics/constants'
 
 /** Eye height above the rail head, sitting in the cart. */
@@ -14,22 +15,12 @@ const EYE = 1.15
  * One simulation instance per mount. Stepped on the shared frame-capped loop,
  * read immediately after, so the frame renders the state this step produced.
  */
-/** Overwrite a uniform array in place (its identity is what the renderer holds). */
-function put (target: number[], values: number[]): void {
-  values.forEach((v, i) => {
-    target[i] = v
-  })
-}
-
 export function createSwitchbackSimulation (): JourneySimulation {
   let s    = 0
   let v    = 9
   let roll = 0
 
-  // Counted inside the simulation, not by the shell: seekSimulation replays
-  // step() from zero without anyone watching. See lib/signalLoss.
-  let signalAge = 0
-  let state     = getSwitchbackState(0, v, 0)
+  let state = getSwitchbackState(0, v, 0)
 
   if (process.env.NODE_ENV !== 'production') {
     const problems = assertRouteSane()
@@ -37,16 +28,8 @@ export function createSwitchbackSimulation (): JourneySimulation {
       console.warn('[switchback route]', p)
   }
 
-  const uSecA = zeros(12) // z0, z1, type, bore
-  const uSecB = zeros(12) // ceilH, floorD, lamp, grime
-  const uSecC = zeros(12) // sky, id, lit, lampY
-  const uBend = [ 0, 0, 0, 0 ]
-  const uCart = [ 0, 0, 0, 0 ]
-  const uRide = [ 0, 0, 0, 0 ]
-  const uAtm  = [ 0, 0, 0, 0 ]
-  const uSun  = [ 0, 0, 0, 0 ]
-  const uUp   = [ 0, 0, 0, 0 ]
-  const uFall = [ 0, 0, 0, 0 ] // fall, over-speed, twist, crack
+  const out                                                                  = SWITCHBACK_UNIFORMS.create()
+  const { uSecA, uSecB, uSecC, uBend, uCart, uRide, uAtm, uSun, uUp, uFall } = out
 
   return {
     step (dt: number) {
@@ -59,7 +42,6 @@ export function createSwitchbackSimulation (): JourneySimulation {
         // s, so a seek still reproduces it exactly.
         v += G * Math.sin(-state.grade) * h
         s += v * h
-        signalAge += h
         roll  = state.headRoll
         state = getSwitchbackState(s, v, roll)
         return
@@ -111,7 +93,7 @@ export function createSwitchbackSimulation (): JourneySimulation {
       state = getSwitchbackState(s, v, roll)
     },
 
-    uniforms (): CustomUniforms {
+    uniforms (): Uniforms<typeof SWITCHBACK_UNIFORMS> {
       for (let i = 0; i < 3; i++) {
         const slot = state.slots[i]
         const o    = i * 4
@@ -136,97 +118,41 @@ export function createSwitchbackSimulation (): JourneySimulation {
         uSecC[o + 3] = slot.lampY
       }
 
-      put(uBend, [
-        state.bend.ax,
-        state.bend.bx,
-        state.bend.ay,
-        state.bend.by,
-      ])
+      set4(uBend, state.bend.ax, state.bend.bx, state.bend.ay, state.bend.by)
 
-      put(uCart, [
-        state.phase,
-        state.speed,
-        state.lapF,
-        EYE,
-      ])
+      set4(uCart, state.phase, state.speed, state.lapF, EYE)
 
-      put(uRide, [
-        state.lookYaw,
-        state.lookPitch + state.joltY,
-        state.headRoll + state.joltX,
-        state.chain,
-      ])
+      set4(uRide, state.lookYaw, state.lookPitch + state.joltY, state.headRoll + state.joltX, state.chain)
 
-      put(uFall, [
-        state.fall,
-        // Speed *past* what the ride was ever capable of. uCart.y already pins the
-        // shader's lens widening at 20 m/s, so this is the term that keeps saying
-        // something after the fall has left every previous number behind.
-        //
-        // Logarithmic, because the fall is unbounded and a linear map saturates
-        // fifteen seconds in — after which the picture stops acknowledging speed
-        // at exactly the point the speed becomes the only thing happening.
-        clamp01(Math.log2(1 + Math.max(0, state.speed - V_MAX) / 20) / 8),
-        state.twist,
-        state.crack,
-      ])
+      // Speed *past* what the ride was ever capable of. uCart.y already pins the
+      // shader's lens widening at 20 m/s, so this is the term that keeps saying
+      // something after the fall has left every previous number behind.
+      //
+      // Logarithmic, because the fall is unbounded and a linear map saturates
+      // fifteen seconds in — after which the picture stops acknowledging speed
+      // at exactly the point the speed becomes the only thing happening.
+      set4(uFall, state.fall, clamp01(Math.log2(1 + Math.max(0, state.speed - V_MAX) / 20) / 8), state.twist, state.crack)
 
-      put(uAtm, [
-        state.lightFail,
-        state.decay,
-        state.grade,
-        state.bank,
-      ])
+      set4(uAtm, state.lightFail, state.decay, state.grade, state.bank)
 
-      put(uSun, [
-        state.sun[0],
-        state.sun[1],
-        state.sun[2],
-        1,
-      ])
+      set4(uSun, state.sun[0], state.sun[1], state.sun[2], 1)
 
-      put(uUp, [
-        state.up[0],
-        state.up[1],
-        state.up[2],
-        state.slots[1].sky,
-      ])
+      set4(uUp, state.up[0], state.up[1], state.up[2], state.slots[1].sky)
 
-      return { uSecA, uSecB, uSecC, uBend, uCart, uRide, uAtm, uSun, uUp, uFall }
-    },
-
-    label () {
-      return labelFor(state)
+      return out
     },
 
     detail () {
       return detailFor(state)
     },
 
-    /**
-     * `s`, not `lapF`: lapF deliberately ramps across THE OVERLOOK rather than
-     * stepping at the seam, which makes it the wrong thing to draw a bar from.
-     */
-    marks (): LegacyMarks {
-      if (state.inFall) {
-        // Each block of shaft counts as another lap, so the transport can still
-        // fast-forward through a section that has no structure left in it.
-        const block = Math.floor(state.fallDepth / FALL_BLOCK)
-        return {
-          loop:         FALL_LAPS + block,
-          section:      0,
-          sectionCount: 1,
-          progress:     (state.fallDepth - block * FALL_BLOCK) / FALL_BLOCK,
-          signalAge,
-        }
-      }
+    event () {
+      return eventFor(state)
+    },
 
-      return {
-        loop:         state.lap,
-        section:      SECTIONS.indexOf(state.section),
-        sectionCount: SECTION_COUNT,
-        progress:     state.s % LAP_LEN / LAP_LEN,
-      }
+    /** Arc length run, laps unwrapped; past the last lap it is the shaft's. */
+    position () {
+      return s
     },
   }
 }

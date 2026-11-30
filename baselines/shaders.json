@@ -460,9 +460,9 @@
     "bytes": 2655
   },
   "src/journeys/switchback/shader.ts#switchbackFrag": {
-    "raw": "c92ba59dc70fcb98",
+    "raw": "485cefc79ec4fcc0",
     "norm": "d4fb87280d9d9037",
-    "bytes": 150691
+    "bytes": 150666
   },
   "src/packages/delta/browserShader.ts#FRAG": {
     "raw": "dc96ef56e2074573",

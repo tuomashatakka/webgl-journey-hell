@@ -3,6 +3,7 @@ import { SD_BOX, SD_BOX2, SD_ROUND_BOX } from '𑁦/glsl/sdf'
 import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
 import { LOD } from '𑁦/glsl/lod'
 import { POST_ENCODE } from '𑁦/glsl/post'
+import { SWITCHBACK_UNIFORMS } from '../uniforms'
 
 
 export const foundationGlsl = `
@@ -15,24 +16,13 @@ export const foundationGlsl = `
   uniform float uEncode;
 ${LOD}
 
-  uniform vec4 uSecA[3];
-  uniform vec4 uSecB[3];
-  uniform vec4 uSecC[3];
-  uniform vec4 uBend;
-  uniform vec4 uCart;
-  uniform vec4 uRide;
-  uniform vec4 uAtm;
-  uniform vec4 uSun;
-  uniform vec4 uUp;
+${SWITCHBACK_UNIFORMS.glsl}
 
-  /**
-   * The fall and the fissures.
-   *   x  0..1 how far into the shaft
-   *   y  0..1 speed past everything the railway was capable of, logarithmic
-   *   z  the shaft's corkscrew, radians, wrapped
-   *   w  0..1 fissure density — grows every lap, saturates in the shaft
-   */
-  uniform vec4 uFall;
+  // uFall, the fall and the fissures:
+  //   x  0..1 how far into the shaft
+  //   y  0..1 speed past everything the railway was capable of, logarithmic
+  //   z  the shaft's corkscrew, radians, wrapped
+  //   w  0..1 fissure density — grows every lap, saturates in the shaft
 
   const float PI = 3.14159265;
 
