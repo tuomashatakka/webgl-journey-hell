@@ -94,7 +94,7 @@ function recordingContext (texts) {
   return new Proxy({}, {
     get: (target, key) => {
       if (key === 'fillText')
-        return (text) => texts.push(text)
+        return text => texts.push(text)
       return key in target ? target[key] : () => {}
     },
     set: (target, key, value) => {
@@ -108,6 +108,7 @@ test('the marks filter paints the mark rows over a precomputed journey', async (
   const definition = await loadJourney('liminal')
   const timeline   = createTimeline(definition, CONFIG.tools.continuity.dt)
   timeline.advance(3000)
+
   const trace = createLiveTrace(64, 16)
   trace.record(10, undefined, { loop: 0, section: 1, sectionCount: 3, progress: 0.3, terminal: false, signalAge: 0 })
 
