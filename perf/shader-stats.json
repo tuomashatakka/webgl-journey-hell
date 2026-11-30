@@ -816,9 +816,9 @@
     {
       "id": "src/journeys/stillwater-service/shaders.ts#flumeFrag",
       "journey": "stillwater-service",
-      "bytes": 23170,
-      "lines": 593,
-      "loops": 4,
+      "bytes": 28310,
+      "lines": 690,
+      "loops": 5,
       "mapCallSites": 0,
       "raymarch": false
     },
