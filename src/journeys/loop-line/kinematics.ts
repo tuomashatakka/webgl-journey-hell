@@ -46,6 +46,7 @@ import type { Frame } from '𑁦/geometry/curve'
 import type { BaySpan, Circuits } from './stations'
 import { DECAY_BAY, SWITCH_LAP, getCircuits } from './stations'
 import { clamp01, hash1, smootherstep } from '𑁦/math/scalar'
+import { CurveRide } from '𑁦/journey/curveRide'
 
 
 const G = 9.81
@@ -55,9 +56,6 @@ const CAM_H = 2.05
 
 /** Time constant for easing toward a bay's target speed, seconds. */
 const SPEED_TAU = 2.6
-
-/** Hard clamp on the integration step. A backgrounded tab must not teleport. */
-const MAX_STEP = 0.05
 
 /** Bank is capped well short of vertical; this is a people-mover, not a coaster. */
 const MAX_BANK = 0.42
@@ -105,24 +103,16 @@ export interface LoopLineSnapshot {
   train:     number[];
 }
 
-class LoopLineRide implements JourneySimulation<LoopLineSnapshot> {
+class LoopLineRide extends CurveRide implements JourneySimulation<LoopLineSnapshot> {
   private readonly circuits: Circuits
   private readonly main:     Track
   private readonly alt:      Track
 
-  /** Arc length along whichever circuit is under the wheels. */
-  private s = 0
-
-  /** Total distance ever travelled — joints and audio ride on this. */
-  private travelled = 0
-
   private speed = 4
-  private lap = 0
   private onAlt = false
   private sway = 0
   private swayV = 0
   private roll = 0
-  private lapF = 0
   private shake = 0
 
   private frame: Frame | null = null
@@ -133,6 +123,7 @@ class LoopLineRide implements JourneySimulation<LoopLineSnapshot> {
   private readonly train = new Float32Array(6)
 
   constructor () {
+    super()
     this.circuits = getCircuits()
     this.main     = createTrack(LOOP_LINE_TIMELINE)
     this.alt      = createTrack(timelineOf(this.circuits.altBays))
@@ -261,7 +252,7 @@ class LoopLineRide implements JourneySimulation<LoopLineSnapshot> {
   }
 
   step (dt: number): void {
-    const h    = Math.min(dt, MAX_STEP)
+    const h    = this.capStep(dt)
     const span = this.spans[this.spanIndex()]
 
     // Drag falls away as the line ages: darker and faster together.
@@ -269,18 +260,11 @@ class LoopLineRide implements JourneySimulation<LoopLineSnapshot> {
     this.speed  += (target - this.speed) * (1 - Math.exp(-h / SPEED_TAU))
 
     const before = this.s
-    this.s         += this.speed * h
-    this.travelled += this.speed * h
-
-    if (this.s >= this.curve.length) {
-      this.s -= this.curve.length
-      this.lap++
-    }
-
+    this.advance(this.speed * h, this.curve.length)
     this.throwPointsIfDue(before)
 
     const decay = this.spans.find(sp => sp.bay.id === DECAY_BAY)!
-    this.lapF   = this.lap + smootherstep(decay.s0, decay.s1, this.s)
+    this.bandLap(decay.s0, decay.s1)
     this.updatePose(h)
   }
 
@@ -308,8 +292,8 @@ class LoopLineRide implements JourneySimulation<LoopLineSnapshot> {
     return this.onAlt ? this.spans[this.spanIndex()].bay.name : undefined
   }
 
-  detail (): string {
-    return `${Math.round(this.speed * 3.6)} KM/H`
+  protected get metresPerSecond (): number {
+    return this.speed
   }
 
   /** Laps unwrapped, in metres of the main circuit: on the chord's, each bay is scaled onto its main-line counterpart. */

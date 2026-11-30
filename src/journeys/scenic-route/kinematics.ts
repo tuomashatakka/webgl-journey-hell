@@ -66,15 +66,13 @@ import {
 } from './course'
 import type { LookParams, Route, SpeedParams } from './course'
 import { hash1, smootherstep } from '𑁦/math/scalar'
+import { CurveRide } from '𑁦/journey/curveRide'
 
 
 const G = 9.81
 
 /** Eye height above the road surface. A low seat in a low car. */
 const CAM_H = 1.3
-
-/** Hard clamp on the integration step. A backgrounded tab must not teleport. */
-const MAX_STEP = 0.05
 
 const V_MIN = 0.4
 
@@ -136,18 +134,10 @@ export interface ScenicSnapshot {
   look:    LookParams;
 }
 
-export class ScenicRide implements JourneySimulation<ScenicSnapshot> {
+export class ScenicRide extends CurveRide implements JourneySimulation<ScenicSnapshot> {
   private readonly route: Route
 
-  /** Arc length along the loop, metres. */
-  private s = 0
-
-  /** Total distance ever travelled — bumps and audio ride on this. */
-  private travelled = 0
-
   private v = 6
-  private lap = 0
-  private lapF = 0
   private time = 0
 
   // Springs.
@@ -199,6 +189,7 @@ export class ScenicRide implements JourneySimulation<ScenicSnapshot> {
 
   /** The run's ending clock: the signal's age, for the soundtrack's uSignal. */
   constructor (private readonly ending?: EndingClock) {
+    super()
     this.route = getRoute()
 
     const m    = this.route.curve.pointAtDistance(this.route.spans[5].s0)
@@ -415,7 +406,7 @@ export class ScenicRide implements JourneySimulation<ScenicSnapshot> {
   }
 
   step (dt: number, time: number): void {
-    const h   = Math.min(dt, MAX_STEP)
+    const h   = this.capStep(dt)
     this.time = time
 
     const route = this.route
@@ -434,16 +425,11 @@ export class ScenicRide implements JourneySimulation<ScenicSnapshot> {
     a          -= p.cD * this.v * this.v
     this.v      = Math.max(V_MIN, this.v + a * h)
 
-    this.s         += this.v * h
-    this.travelled += this.v * h
-    if (this.s >= route.length) {
-      this.s -= route.length
-      this.lap++
-    }
+    this.advance(this.v * h, route.length)
 
     // lapF ramps across the decay section rather than stepping at the seam.
     const decay = route.spans[DECAY_SECTION]
-    this.lapF   = this.lap + smootherstep(decay.s0, decay.s1, this.s)
+    this.bandLap(decay.s0, decay.s1)
 
     this.updateGearbox(h)
     this.updatePose(h)
@@ -484,8 +470,8 @@ export class ScenicRide implements JourneySimulation<ScenicSnapshot> {
     return o
   }
 
-  detail (): string {
-    return `${Math.round(this.v * 3.6)} KM/H`
+  protected get metresPerSecond (): number {
+    return this.v
   }
 
   /** Distance along the route since the start, laps unwrapped: the timeline folds it. */
