@@ -37,6 +37,9 @@ export interface JourneyMarks {
   signalAge: number;
 }
 
+/** A view as the simulation that fills it in place sees it: the consumers get it `readonly`. */
+export type Writable<T> = {-readonly [K in keyof T]: T[K] }
+
 /**
  * What a simulation says about the place it is in, where the timeline's own
  * name for it is not the whole story: the title in its place (a string), or

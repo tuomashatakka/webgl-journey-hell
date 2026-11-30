@@ -37,7 +37,7 @@ import { createRoomReverb } from '𑁦/audio/room'
 import type { RoomReverb, RoomTone } from '𑁦/audio/room'
 import { JourneyAudio, createOdometer } from '𑁦/audio/engine'
 import { bandpass, driftingChord, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
-import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { SwitchbackView } from './kinematics'
 import { PHASE_WRAP } from './kinematics/route'
 
 
@@ -58,14 +58,6 @@ const JOINT_PITCH = 5
 /** Wheelbase, as the gap between the two impacts of one joint. */
 const WHEELBASE = 1.9
 
-/**
- * Where the current section's type sits in the flat uSecA array: slot 1 is the
- * room the cart is in, and `.z` of a slot is its type. Reading it here rather
- * than adding a uniform for it, because the array is already uploaded and the
- * index is a property of the packing, which is documented in kinematics.ts.
- */
-const CUR_TYPE_INDEX = 1 * 4 + 2
-
 const ROOMS: RoomTone[] = [
   { time: 0.011, fb: 0.8, damp: 3200, wet: 0.55 }, // platform — tile flutter
   { time: 0.038, fb: 0.34, damp: 900, wet: 0.3 }, // drift — earth eats it
@@ -75,7 +67,7 @@ const ROOMS: RoomTone[] = [
   { time: 0.09, fb: 0.1, damp: 8000, wet: 0.08 }, // overlook — open air, and it is a shock
 ]
 
-export class SwitchbackAudioEngine extends JourneyAudio {
+export class SwitchbackAudioEngine extends JourneyAudio<SwitchbackView> {
   private room: RoomReverb | null = null
   private wet:  GainNode | null = null
 
@@ -377,29 +369,21 @@ export class SwitchbackAudioEngine extends JourneyAudio {
 
   // ---- per-frame ----------------------------------------------------------
 
-  public update (_time: number, state?: CustomUniforms): void {
-    if (!this.ctx || this.isMuted || !state)
-      return
-
-    const cart = state.uCart as number[] | undefined
-    const ride = state.uRide as number[] | undefined
-    const atm  = state.uAtm as number[] | undefined
-    const secA = state.uSecA as number[] | undefined
-    const fall = state.uFall as number[] | undefined
-    if (!cart || !ride || !atm || !secA)
+  public update (_time: number, view: SwitchbackView): void {
+    if (!this.ctx || this.isMuted)
       return
 
     // 0 while there is still track, 1 once there is not.
-    const inFall = fall ? fall[0] : 0
+    const inFall = view.fall
 
     const now = this.ctx.currentTime
 
-    this.speed   = cart[1]
-    this.lapF    = cart[2]
-    this.chain   = ride[3]
-    this.secType = secA[CUR_TYPE_INDEX]
+    this.speed   = view.speed
+    this.lapF    = view.lapF
+    this.chain   = view.chain
+    this.secType = view.sectionType
 
-    this.advanceTravel(cart[0])
+    this.advanceTravel(view.phase)
     this.advanceChain()
 
     // --- continuous layers ---
@@ -414,7 +398,7 @@ export class SwitchbackAudioEngine extends JourneyAudio {
     this.glide(this.rollLP?.frequency, 240 + v * 1600, GLIDE, 8)
 
     // Bank is v^2 * curvature, so this is the flange loading, near enough.
-    const load = Math.min(Math.abs(atm[3]) / 0.45, 1)
+    const load = Math.min(Math.abs(view.bank) / 0.45, 1)
     this.glide(this.squeal?.gain, load * load * 0.075 * v * onRail, GLIDE, EPS)
 
     // Wind: speed, and how little building there is around it.

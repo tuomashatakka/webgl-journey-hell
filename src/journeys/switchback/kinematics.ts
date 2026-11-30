@@ -1,4 +1,4 @@
-import type { JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, Writable } from '𑁦/journey/types'
 import { set4 } from '𑁦/glsl/uniforms'
 import type { Uniforms } from '𑁦/glsl/uniforms'
 import { clamp01, mix } from '𑁦/math/scalar'
@@ -22,7 +22,26 @@ export interface SwitchbackSnapshot {
  * One simulation instance per mount. Stepped on the shared frame-capped loop,
  * read immediately after, so the frame renders the state this step produced.
  */
-export function createSwitchbackSimulation (): JourneySimulation<SwitchbackSnapshot> {
+/**
+ * What the look and the soundtrack read of the ride: how far round the lap it
+ * is and how fast, the chain, the bank, how far into the shaft (and how fast
+ * past the ride's own), and what kind of room it is in.
+ */
+export interface SwitchbackView {
+  readonly phase:       number;
+  readonly speed:       number;
+  readonly lapF:        number;
+  readonly chain:       number;
+  readonly bank:        number;
+  readonly fall:        number;
+  readonly fallSpeed:   number;
+  readonly sectionType: number;
+}
+
+/** Speed *past* what the ride was ever capable of, 0..1 (`uFall.y`). */
+const fallSpeedOf = (speed: number): number => clamp01(Math.log2(1 + Math.max(0, speed - V_MAX) / 20) / 8)
+
+export function createSwitchbackSimulation (): JourneySimulation<SwitchbackSnapshot, SwitchbackView> {
   let s    = 0
   let v    = 9
   let roll = 0
@@ -34,6 +53,8 @@ export function createSwitchbackSimulation (): JourneySimulation<SwitchbackSnaps
     for (const p of problems)
       console.warn('[switchback route]', p)
   }
+
+  const view: Writable<SwitchbackView> = { phase: 0, speed: 0, lapF: 0, chain: 0, bank: 0, fall: 0, fallSpeed: 0, sectionType: 0 }
 
   const out                                                                  = SWITCHBACK_UNIFORMS.create()
   const { uSecA, uSecB, uSecC, uBend, uCart, uRide, uAtm, uSun, uUp, uFall } = out
@@ -138,7 +159,7 @@ export function createSwitchbackSimulation (): JourneySimulation<SwitchbackSnaps
       // Logarithmic, because the fall is unbounded and a linear map saturates
       // fifteen seconds in — after which the picture stops acknowledging speed
       // at exactly the point the speed becomes the only thing happening.
-      set4(uFall, state.fall, clamp01(Math.log2(1 + Math.max(0, state.speed - V_MAX) / 20) / 8), state.twist, state.crack)
+      set4(uFall, state.fall, fallSpeedOf(state.speed), state.twist, state.crack)
 
       set4(uAtm, state.lightFail, state.decay, state.grade, state.bank)
 
@@ -147,6 +168,18 @@ export function createSwitchbackSimulation (): JourneySimulation<SwitchbackSnaps
       set4(uUp, state.up[0], state.up[1], state.up[2], state.slots[1].sky)
 
       return out
+    },
+
+    state () {
+      view.phase       = state.phase
+      view.speed       = state.speed
+      view.lapF        = state.lapF
+      view.chain       = state.chain
+      view.bank        = state.bank
+      view.fall        = state.fall
+      view.fallSpeed   = fallSpeedOf(state.speed)
+      view.sectionType = state.slots[1].type
+      return view
     },
 
     snapshot () {
