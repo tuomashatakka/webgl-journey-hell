@@ -301,6 +301,21 @@ function buildRoute () {
     bankByS[i] = clamp(sum / (W + 1), -BANK_MAX, BANK_MAX)
   }
 
+  // The lift's belt carries the rider, so while they are on it it moves with
+  // them; the rest of the lap it runs at the lift's mean speed, so every lap
+  // it runs the same distance and its run is continuous across the seams. It
+  // stops with the rider at the top of the last lift.
+  const lift     = legs.length - 1
+  const beltMean = (legs[lift].s1 - legs[lift].s0) / legs[lift].seconds
+
+  function beltAt (within: number, lap: number): number {
+    const t    = clamp(within, 0, LAP_SECONDS)
+    const base = lap * LAP_SECONDS * beltMean
+    if (t < knotsT[lift])
+      return base + beltMean * t
+    return base + beltMean * knotsT[lift] + travel(t, lap).s - legs[lift].s0
+  }
+
   function lookup (table: Float32Array, s: number): number {
     const f = (s % length + length) % length / BANK_STEP
     const i = Math.floor(f)
@@ -319,6 +334,7 @@ function buildRoute () {
     length,
     legs,
     travel,
+    beltAt,
     bankAt:    (s: number) => lookup(bankByS, s),
     speedAt:   (s: number) => lookup(speedByS, s),
     sectionAt: (s: number) => legAt(s).section,
