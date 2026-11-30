@@ -257,6 +257,51 @@ so the bare harness and the dev page select a build the same way.
 The default (non-dev) harness is unchanged: `wjh probe loop-line --check` and
 `wjh probe liminal --check` report every row identical.
 
+## The perf lab
+
+`bun run wjh perf-lab` serves a page that times every journey on the device that
+opens it (`tools/harness/perf/`). It is for real devices: a phone, a tablet, a
+laptop's own GPU. The numbers mean something only against the same device, so
+the result is committed per GPU and compared across commits.
+
+**The procedure, from a phone.**
+
+1. On the computer that serves the page, run `bun run wjh perf-lab --lan`. It
+   prints the addresses it serves on, for example `http://192.168.1.20:4175/__perf`.
+2. On the phone, on the same Wi-Fi, open that address (the computer's firewall
+   must allow port 4175; `--port=` changes it).
+3. Press **start**. The page runs journey by journey: each section's midpoint
+   (lap 1), at each size in `CONFIG.tools.perf.sizes` (640×360 and 1280×720), with a
+   warm-up and a batch of draws per measurement. Keep the screen on and the page
+   in front: a backgrounded tab is throttled and its batch is discarded or slow.
+   It takes minutes on a phone.
+4. **Download** saves `<gpu>.json`, named from the GPU's renderer string. Commit it
+   as `perf/devices/<gpu>.json`.
+
+The file is `schema: 1`: `device` (the GPU, its vendor and GL version, the tier
+the device starts at, whether it is a phone, the DPR and the timing method),
+`run` (the commit the page was served from, the time, the sizes, the batch and
+warm-up, the instant rule), `compile` (ms to build each journey's pipeline),
+`results` (one row per journey, section and size: `ms` per frame, the `method`,
+and `luma`) and `skipped` (a journey whose pipeline did not build on that device,
+or a section the route does not reach).
+
+**What is measured.** Where the browser has `EXT_disjoint_timer_query_webgl2`,
+a row's `ms` is GPU time from a timer query around a batch of draws, and a
+disjoint event (the GPU was throttled mid-batch) discards that batch. Otherwise
+it is wall-clock around the batch, closed by a one-pixel readback. `gl.finish`
+alone is not a sync: on SwiftShader it returned before the work ran, reporting
+0.01 ms for a raymarch frame. The row's `method` says which; the two are not
+comparable. `luma` is the mean of one frame read back after the draw: a black
+frame has luma 0, so a fast-looking row that drew nothing shows as one.
+
+**Headless, to prove it works here:** `bun run wjh perf-lab --auto --out=<file>
+[--journeys=a,b] [--sizes=320x200] [--gl=swiftshader]` opens the page in
+Chromium, runs it and writes the file. A container's SwiftShader numbers are not
+a device: do not commit them as `perf/devices/<gpu>.json`. The page shows
+`done` and `window.__wjhPerfResult` when it has finished, which is what the
+`--auto` run waits for.
+
 ## Sweep: uniforms and marks over time
 
 `wjh sweep <slug>` steps a journey's simulation headless, with no browser and no

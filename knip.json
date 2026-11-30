@@ -9,6 +9,7 @@
         "tools/*.{mjs,ts}",
         "tools/harness/entry.ts",
         "tools/harness/dev/host.ts",
+        "tools/harness/perf/page.ts",
         "src/packages/delta/build.mjs"
       ],
       "project": [
