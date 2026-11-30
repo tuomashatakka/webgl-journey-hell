@@ -291,6 +291,8 @@ Ranked by payoff against risk. Lines are net of the new shared code.
 
 Roughly 1,200 TypeScript lines and 800 GLSL lines, plus the ~1,725 dead GLSL lines S3 drops.
 
+**Audio (rows 2–4, done 2026-11-30, gate: `src/journeys/audio.test.mjs`, logs in `baselines/audio/`).** `every`, `glide`, `createOdometer` (with the switchback's stall rule), `bufferSource` and `blip` are in use by all eight audio journeys, and every inline `setTargetAtTime` is a `glide`. The logs are unchanged. Net: the journeys lost 17 lines and the shared packages gained 47, mostly the new builders' docs, so the row estimates were high. The rest of the inline sites would need a changed parameter-event order to join a helper, which the gate forbids. Not done: stillwater's flange knock (one fire per crossing and no remainder, so not an odometer), the filters whose Q is set after a sweep, the `.value` assignments, the panner and the liminal drippers. Residual the gate cannot see: `glide` reads `currentTime` at each call where some code read it once per update, a difference of at most one render quantum.
+
 **Leave alone** (merging changes pixels or behaviour, and would need an accepted new baseline): the hash functions with different constants (`props/hash.ts`, `city.ts:59`, `walker.ts:59`, `scalar.hash1`, `signalHash`), liminal's own `3t² − 2t³` (not bit-identical to `smoothstep`), the per-journey pointer-look formulas, the cylinder and round-bar primitives and the two `sweepProfile`s (vertex order and UVs differ), and the two GGX implementations (Δ's `shadeBrdf` against scenic-route's height-correlated one).
 
 ## 6. Dev tooling
