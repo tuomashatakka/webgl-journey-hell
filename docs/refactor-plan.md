@@ -327,7 +327,7 @@ Ranked by payoff over effort. The first three are partly in Phase 0.
 | liminal | 120 steps (50), fixed 0.01 hit epsilon, ×0.55 | normal 4, AO 5, a 28-step shadow, two 40-step reflections | 36 | ~206 (~136) | the march length and fog; **not** the shadow or the reflections | phones only (`LITE`: 8 copies, ~57 evals) |
 | switchback | 110, ×0.92 / Lipschitz | normal 5, AO 5 ×2, 14-step shadow ×4; light glow 16, nave shafts 26, shafts 10 | 20 | ~148, each over 3 rooms × a 7-way props switch | shadows only | none (152 KB) |
 | natatorium | 96, ×0.95 | normal 4 ×2, AO 4, a 20-step reflection then a second full `shadeFace` | 16 | ~135, each over 3 sections | caustic octaves, motes, shafts | none |
-| hollow-orchard | 92, ×0.48 | normal 4, AO 4 | 10 × 2 stages × 12-way switch = 240 bodies inlined | ~101, doubled in crossfades | spores, SSS, ridges | none |
+| hollow-orchard | 92, ×0.48 inside the displaced shell, ×0.64 past it (§7 #4) | normal 4, AO 4 | 10 × the 2 stages of the pair (was 240 bodies inlined; one program per stage pair, §7 #2) | ~101, doubled in crossfades | spores, SSS, ridges | none |
 | skybridges | 88, ×0.85, to 170 m | normal 4 ×2, a 32-step see-through march | 10 × 11 sub-maps | ~128 | see-through glass | six builds, chosen only by whether they compile |
 | foundry | 96, ×0.72, steam/leak/fume every step | 6-tap central-difference normal, AO 2, triplanar 2 × 9 fetches, 14 spark layers | 10 | ~104 | steam, leak and fume in the march; 9 of the 14 spark layers (`uHeavy`, since fixed) | none |
 | stairwell | 120 (80), ×0.75 | normal 4, AO 4, 40-step shadow (20), clouds 56 × 2 (28) | 10 | ~168 + 112 cloud samples | steps, shadow, clouds, bloom | none |

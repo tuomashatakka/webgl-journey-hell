@@ -100,6 +100,16 @@ three ramps carry the arc, all continuous in distance walked, none table-driven.
   uniform: as a constant the compiler folded the cell arithmetic differently and
   a few pixels moved by one level. the frames are byte-identical to the one
   program's, and so are the probe's rows.
+- **the march** is 92 steps at 0.48 of the distance estimate (fbm breaks the
+  Lipschitz bound, the route's shear inflates it by up to 1.58, the breach's
+  warp by `1 + 0.9 uRift.y`), except where a step's whole ball lies past the
+  displaced shell: the stages fade their fbm out between 16 and `SHELL_FAR`
+  (30) from the eye, `WARP_SLACK` (1) more for the breach's warp. There only the
+  shear is left, and the step is its reciprocal, `farGain` (0.64 at the route's
+  steepest, from `uPath`), so far rays spend fewer steps. it moves a few percent
+  of the pixels of an open stage, in the far field, and the probe's mean
+  luminance by at most 0.2 of 255. evals per pixel fall by 0 to 2 %, because
+  the rays that are expensive are capped inside the shell.
 - the route bends by warping the domain (`pathX`), and an **aisle** (a capsule
   swept along the walked line) is carved out of everything, so the camera can
   never be inside geometry. the breach's warp is applied after the bend and

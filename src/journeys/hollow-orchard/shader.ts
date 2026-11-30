@@ -250,13 +250,17 @@ const SCENE = chunk('hollow-orchard/scene', `
     // --- march ---
     float t = 0.05;
     float d = 0.0;
+    float shear   = uPath.x * uPath.y + uPath.z * uPath.w;
+    float farGain = 2.0 / (sqrt(shear * shear + 4.0) + shear);
     bool  hit = false;
-    // The ladder: it steps at under half the distance, so it keeps more of its budget.
-    // Undershoot: fbm displacement breaks the Lipschitz bound, and the route's
-    // shear inflates the estimate by up to ~1.8x on top of that (see the note
-    // on PATH_A1 in kinematics.ts). 0.48 stays under the reciprocal of both,
-    // and the breach's writhing (riftWarp) inflates it again by its amplitude.
-    ${march({ map: 'mapScene', steps: '92', lod: 'lodShare(92.0, 0.7)', p: 'p', field: { declared: true }, eps: '0.0015 * t + 0.0012', hit: 'hit = true;', farFirst: true, step: 'd * 0.48 / (1.0 + 0.9 * uRift.y)', tMax: '120.0', indent: 4 })}
+    // The ladder: it steps at under half the distance inside the displaced shell, so
+    // it keeps more of its budget. Undershoot: fbm displacement breaks the
+    // Lipschitz bound, and the route's shear inflates the estimate by up to ~1.6x
+    // on top of that (see the note on PATH_A1 in kinematics.ts). 0.48 stays under
+    // the reciprocal of both, and past the shell (shellStep) only the shear is
+    // left, so the step is its reciprocal. The breach's writhing (riftWarp)
+    // inflates it again by its amplitude.
+    ${march({ map: 'mapScene', steps: '92', lod: 'lodShare(92.0, 0.7)', p: 'p', field: { declared: true }, eps: '0.0015 * t + 0.0012', hit: 'hit = true;', farFirst: true, step: 'shellStep(p, d, farGain) / (1.0 + 0.9 * uRift.y)', tMax: '120.0', indent: 4 })}
 
     // SPORE CATHEDRAL's floor runs out to the far plane between the stems, and
     // a ray that grazes it past a stem's foot spends its steps there and

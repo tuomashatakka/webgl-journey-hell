@@ -2,7 +2,7 @@
   {
     "t": 0,
     "label": "SECTOR 1: THE NURSERY",
-    "mean": 56.2,
+    "mean": 56.3,
     "dark": 0,
     "blown": 0.0004,
     "uniforms": {
@@ -79,7 +79,7 @@
   {
     "t": 8,
     "label": "SECTOR 1: THE NURSERY",
-    "mean": 57.3,
+    "mean": 57.4,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -156,7 +156,7 @@
   {
     "t": 16,
     "label": "SECTOR 2: SPORE CATHEDRAL",
-    "mean": 57.3,
+    "mean": 57.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -233,7 +233,7 @@
   {
     "t": 24,
     "label": "SECTOR 2: SPORE CATHEDRAL",
-    "mean": 54.3,
+    "mean": 54.4,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -310,7 +310,7 @@
   {
     "t": 32,
     "label": "SECTOR 3: MARROW GROVE",
-    "mean": 52.3,
+    "mean": 52.4,
     "dark": 0,
     "blown": 0.002,
     "uniforms": {
@@ -387,7 +387,7 @@
   {
     "t": 40,
     "label": "SECTOR 3: MARROW GROVE",
-    "mean": 66.5,
+    "mean": 66.7,
     "dark": 0,
     "blown": 0.0027,
     "uniforms": {

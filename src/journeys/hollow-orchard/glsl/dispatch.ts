@@ -59,6 +59,18 @@ ${withLanterns('B')}
     return smax(d, -aisleSD(pa), 0.35);
   }
 
+  // How far the march may step from a point where the field says d. Inside the
+  // shell (the eye's 30 units) the field is displaced, fbm breaks its Lipschitz
+  // bound, and so it steps at 0.48 of it. A step whose whole ball lies outside
+  // the shell crosses only the route's shear, which inflates the field by at most
+  // (sqrt(s^2 + 4) + s) / 2 for the steepest slope s the route has: farGain is
+  // the reciprocal, from uPath, and is the step's share of d out there.
+  float shellStep(vec3 p, float d, float farGain) {
+    float far = d * farGain;
+    vec3  o   = vec3(p.x - pathX(p.z), p.y, p.z) - gRo;
+    return length(o) - far > SHELL_FAR + WARP_SLACK ? far : d * 0.48;
+  }
+
   ${normalTetra({ map: 'mapScene', eps: '(0.0009 + 0.0012 * t)' })}
 
   ${occlusion({ map: 'mapScene', taps: 4, first: '0.02', spacing: '0.14', falloff: '0.72', gain: '1.6' })}

@@ -43,8 +43,13 @@ ${HOLLOW_ORCHARD_UNIFORMS.glsl}
   // field continuous, which a hard cutoff would not.
   vec3 gRo;
 
+  // The displaced shell: every stage fades its fbm out from 16 to this far from
+  // the eye (and the breach's warp moves a point by less than WARP_SLACK).
+  const float SHELL_FAR  = 30.0;
+  const float WARP_SLACK = 1.0;
+
   float lodAt(vec3 p) {
-    return 1.0 - smoothstep(16.0, 30.0, length(p - gRo));
+    return 1.0 - smoothstep(16.0, SHELL_FAR, length(p - gRo));
   }
 
   // How much of stage id is on screen, 0..1 through a crossfade. For what a
