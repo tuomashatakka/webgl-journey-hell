@@ -29,10 +29,10 @@
   --mint-ink:     #021;      /* text on --mint */
 
   /* The live graph overlay (?graph=, src/packages/devtools), read once from these. */
-  --graph-strip:    rgba(8, 10, 14, 0.5);
+  --graph-strip:    rgba(8, 10, 14, 0.62);
   --graph-band-a:   rgba(255, 255, 255, 0.04);
   --graph-band-b:   rgba(255, 255, 255, 0.1);
-  --graph-env:      rgba(190, 196, 206, 0.45);
+  --graph-env:      rgba(226, 230, 236, 0.7);
   --graph-live:     var(--signal);
   --graph-jump:     #ff5a5a;
   --graph-lap:      rgba(255, 255, 255, 0.45);
