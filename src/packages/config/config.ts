@@ -561,7 +561,7 @@ export const CONFIG = {
       mapHeight:         14,
       redrawHz:          30,
       precomputeSeconds: 300,
-      idleBudgetMs:      6,
+      idleBudgetMs:      16,
       capacity:          4096,
       maxSeries:         128,
       agreeEpsilon:      0.02,
