@@ -74,13 +74,13 @@ class StillwaterAudio extends JourneyAudio {
     const signal   = Math.exp(-cue.signalAge * 0.36)
     room.tuneIfChanged(cue.section, patch.room, now, 0.6)
 
-    this.hum?.frequency.setTargetAtTime(patch.tone * (1 - cue.warp * 0.08) - cue.lap * 3, now, 0.4)
-    this.humGain?.gain.setTargetAtTime((0.012 + patch.gain * 0.3) * signal, now, 0.5)
-    this.air?.frequency.setTargetAtTime(patch.air, now, 0.5)
-    this.airGain?.gain.setTargetAtTime(swell * patch.gain * signal, now, 0.5)
-    this.rush?.frequency.setTargetAtTime(600 + v * 260, now, 0.2)
-    this.rushGain?.gain.setTargetAtTime(Math.min(0.2, v * 0.035) * signal, now, 0.2)
-    this.masterLP?.frequency.setTargetAtTime(cue.id === 'lounge' ? 900 : 9500 - cue.lap * 1900, now, 0.6)
+    this.glide(this.hum?.frequency, patch.tone * (1 - cue.warp * 0.08) - cue.lap * 3, 0.4)
+    this.glide(this.humGain?.gain, (0.012 + patch.gain * 0.3) * signal, 0.5)
+    this.glide(this.air?.frequency, patch.air, 0.5)
+    this.glide(this.airGain?.gain, swell * patch.gain * signal, 0.5)
+    this.glide(this.rush?.frequency, 600 + v * 260, 0.2)
+    this.glide(this.rushGain?.gain, Math.min(0.2, v * 0.035) * signal, 0.2)
+    this.glide(this.masterLP?.frequency, cue.id === 'lounge' ? 900 : 9500 - cue.lap * 1900, 0.6)
 
     // A knock at every flange joint the rider slides over.
     const joint = Math.floor(s / FLUME.flange)
