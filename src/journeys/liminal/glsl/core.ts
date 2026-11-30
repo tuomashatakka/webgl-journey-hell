@@ -1,17 +1,17 @@
 import { SMIN } from '𑁦/glsl/sdf'
 import { LOD } from '𑁦/glsl/lod'
 import { POST_ENCODE } from '𑁦/glsl/post'
+import { LIMINAL_UNIFORMS } from '../uniforms'
 
 
 export const coreGlsl = `
     precision highp float;
     uniform vec2 iResolution;
     uniform float iTime;
-    uniform float uIteration;
     uniform vec2 uPointer;
-    uniform float uPlayerZ;
     uniform float uHeavy;
     uniform float uEncode;
+${LIMINAL_UNIFORMS.glsl}
 ${LOD}
 ${POST_ENCODE}
 
