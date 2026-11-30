@@ -2,6 +2,25 @@
 
 type WindowWithWebkitAudio = Window & { webkitAudioContext?: typeof AudioContext }
 
+/** A pitched one-shot: a tone that falls by an exponential sweep through a percussive envelope. */
+export interface Blip {
+  type: OscillatorType;
+  freq: number;
+
+  /** Frequency the tone sweeps down to, reached `sweepAt` seconds after it starts. */
+  sweep:   number;
+  sweepAt: number;
+
+  /** Envelope: linear attack to `peak`, exponential decay to silence. */
+  peak:   number;
+  attack: number;
+  decay:  number;
+
+  /** Seconds from start until the tone is stopped. */
+  stop: number;
+  to:   readonly AudioNode[];
+}
+
 /** A chord of triangle voices, each detuned and wobbling by its own slow LFO. */
 export interface DriftingChord {
 
@@ -79,6 +98,23 @@ export function lowpass (ctx: BaseAudioContext, f: number, q?: number): BiquadFi
   if (q !== undefined)
     lp.Q.setValueAtTime(q, ctx.currentTime)
   return lp
+}
+
+/** Start a blip now and feed it to each node in `to`. */
+export function blip (ctx: AudioContext, { type, freq, sweep, sweepAt, peak, attack, decay, stop, to }: Blip): void {
+  const now  = ctx.currentTime
+  const tone = osc(ctx, type, freq)
+  tone.frequency.exponentialRampToValueAtTime(sweep, now + sweepAt)
+
+  const env = gainAt(ctx, 0)
+  env.gain.linearRampToValueAtTime(peak, now + attack)
+  env.gain.exponentialRampToValueAtTime(0.0001, now + decay)
+
+  tone.connect(env)
+  for (const node of to)
+    env.connect(node)
+  tone.start(now)
+  tone.stop(now + stop)
 }
 
 /** A gain node starting at `value`. */

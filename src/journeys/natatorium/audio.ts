@@ -20,7 +20,7 @@
 //    every individual moment the ears break the surface.
 
 import { JourneyAudio } from '𑁦/audio/engine'
-import { bandpass, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
+import { bandpass, blip, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
 import type { CustomUniforms } from '𑁦/gl/uniforms'
 import { TYPE_PLANT, TYPE_RAW } from './kinematics/route'
 
@@ -201,18 +201,17 @@ export class NatatoriumAudioEngine extends JourneyAudio {
     if (!this.ctx || !this.wetBus || this.isMuted)
       return
 
-    const now  = this.ctx.currentTime
-    const tone = osc(this.ctx, 'sine', 900 + Math.random() * 700)
-    tone.frequency.exponentialRampToValueAtTime(240, now + 0.06)
-
-    const env = gainAt(this.ctx, 0)
-    env.gain.linearRampToValueAtTime(0.16, now + 0.004)
-    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.18)
-
-    tone.connect(env)
-    env.connect(this.wetBus)
-    tone.start(now)
-    tone.stop(now + 0.2)
+    blip(this.ctx, {
+      type:    'sine',
+      freq:    900 + Math.random() * 700,
+      sweep:   240,
+      sweepAt: 0.06,
+      peak:    0.16,
+      attack:  0.004,
+      decay:   0.18,
+      stop:    0.2,
+      to:      [ this.wetBus ],
+    })
   }
 
   private scheduleDrips (): void {
