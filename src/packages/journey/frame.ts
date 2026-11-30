@@ -1,64 +1,58 @@
-// What a journey shows at an instant, evaluated the same way everywhere.
+// What a journey shows at an instant, built one way for everyone.
 //
-// The shell's live frame, its frozen `?t=` frame and the bare harness all used
-// to assemble this themselves — and a harness that disagreed with the shell
-// would lie about what a URL renders. One function now.
+// The shell's live frame, its frozen `?t=` frame, the transport's replays and
+// the bare harness all used to assemble this themselves, and a harness that
+// disagreed with the shell would lie about what a URL renders. One function.
 
-import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { FrameUniforms, QualityHints } from '𑁦/gl/uniforms'
+import type { SectionLabel } from './label'
+import { hudText } from './label'
+import type { JourneyRun } from './run'
 import { signalLossAt } from './signalLoss'
-import type { JourneyDefinition } from './definition'
-import type { JourneyMarks, JourneySimulation } from './types'
+import type { SignalLoss } from './signalLoss'
+import type { JourneyMarks } from './types'
 
 
-export interface FrameState {
+/** What the frame takes from outside the journey. */
+export interface FrameInputs {
+  pointer: { x: number; y: number };
 
-  /** The uniform map to draw with (the simulation's, plus uSignalLoss). */
-  custom?: CustomUniforms;
-  marks:   JourneyMarks | null;
+  /** 1.0 enables heavyEffects-gated branches; 0.0 keeps them cheap. */
+  heavy: number;
 
-  /** Section title. */
-  label: string;
+  /** The quality ladder, 0..1. */
+  lod: number;
 
-  /** Live readout for the transport bar (speed, altitude). */
-  detail: string;
+  quality: QualityHints;
+}
+
+/** The renderer's inputs, and what the shell reads of the journey at the same instant. */
+export interface JourneyFrame extends FrameUniforms {
+
+  /** The simulation's uniform map, plus uSignalLoss once the signal is going. */
+  custom: NonNullable<FrameUniforms['custom']>;
+  marks:  JourneyMarks;
+  label:  SectionLabel;
+
+  /** The label with its live detail, the way the transport bar shows it. */
+  text: string;
+
+  /** The failing signal at this instant. */
+  signal: SignalLoss;
 }
 
 /**
  * Evaluate a journey at `time`. The signal-loss level rides along as a uniform
  * because a journey whose world reacts to the failing signal has to be told:
- * the CRT pass degrades the picture and knows nothing about the world in it. A journey without a simulation has no uniform map of its own,
- * so one is made for it.
+ * the CRT pass degrades the picture and knows nothing about the world in it.
  */
-export function evaluateFrame (
-  definition: Pick<JourneyDefinition, 'marksAt' | 'sectionNameAt'>,
-  sim: JourneySimulation | null,
-  time: number,
-): FrameState {
-  const marks = marksOf(definition, sim, time)
-  return {
-    custom: withSignal(sim?.uniforms(), marks),
-    marks,
-    label:  labelOf(definition, sim, time),
-    detail: sim?.detail?.() ?? '',
-  }
-}
+export function buildFrame (run: JourneyRun, time: number, inputs: FrameInputs): JourneyFrame {
+  const marks  = run.marks(time)
+  const label  = run.label(time)
+  const signal = signalLossAt(marks.signalAge)
+  const custom = run.uniforms()
+  if (marks.signalAge)
+    custom.uSignalLoss = signal.level
 
-function marksOf (definition: Pick<JourneyDefinition, 'marksAt'>, sim: JourneySimulation | null, time: number): JourneyMarks | null {
-  return sim?.marks?.() ?? definition.marksAt?.(time) ?? null
-}
-
-function labelOf (definition: Pick<JourneyDefinition, 'sectionNameAt'>, sim: JourneySimulation | null, time: number): string {
-  return sim?.label?.() ?? definition.sectionNameAt?.(time) ?? ''
-}
-
-/** The uniform map, with the signal-loss level added once the signal is going. */
-function withSignal (custom: CustomUniforms | undefined, marks: JourneyMarks | null): CustomUniforms | undefined {
-  if (!marks?.signalAge)
-    return custom
-  return { ...custom, uSignalLoss: signalLossAt(marks.signalAge).level }
-}
-
-/** Title plus the live detail, the way the transport bar shows them. */
-export function hudLabel (label: string, detail?: string): string {
-  return detail ? `${label} · ${detail}` : label
+  return { ...inputs, time, custom, marks, label, text: hudText(label), signal }
 }

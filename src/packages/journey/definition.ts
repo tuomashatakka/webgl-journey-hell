@@ -8,8 +8,9 @@
 // every journey without loading one, and carried by the definition so it is
 // written in exactly one place.
 
-import type { JourneyAudioEngine, JourneyMarks, JourneySimulation } from './types'
+import type { JourneyAudioEngine, JourneySimulation, LegacyMarks } from './types'
 import type { RenderSpec } from './render'
+import type { TimelineSpec } from './timeline'
 
 /** What is known about a journey without loading it. */
 export interface JourneyMeta {
@@ -57,12 +58,20 @@ export interface JourneyDefinition {
   createAudio?: () => JourneyAudioEngine;
 
   /**
-   * Structural position for a journey whose motion is authored in GLSL and has
-   * no simulation at all, as a pure function of time.
+   * The route's structure: its lap of sections, its ending, how it is named
+   * (./timeline). The engine derives the marks, the label and the signal from
+   * it and the simulation's position, the same way on every path.
    */
-  marksAt?: (time: number) => JourneyMarks;
+  timeline?: TimelineSpec;
 
-  /** Section title for a journey with no simulation, from time. */
+  /**
+   * For a journey with no simulation, whose route is a pure function of time:
+   * position per second of journey time, in the timeline's own unit.
+   */
+  clock?: number;
+
+  /** Legacy, until the last journey is migrated. */
+  marksAt?:       (time: number) => LegacyMarks;
   sectionNameAt?: (time: number) => string;
 
   /**
