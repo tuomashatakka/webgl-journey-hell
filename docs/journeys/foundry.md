@@ -201,6 +201,12 @@ faded to their average before they can alias.
   (`occ`, floor 0.4), scaled back up by the decay's step factor so the lap does
   not darken with it. it darkens the ambient and, as contact shadow, the lamps'
   direct light down to 0.55. two `mapScene` calls per pixel.
+- **the normal**: four taps on a tetrahedron (`normalTetra`, `glsl/oblivion.ts`,
+  `eps` 0.0009 so the taps sit 0.0016 from the hit, where the axis taps of the
+  six-tap central difference sat 0.0015), not six. a hit costs 4 + 2 `mapScene`
+  calls, so the most a pixel evaluates is 102 (it was 104). it moves a few
+  percent of the pixels by an edge's worth (the cage's shutter bars most) and
+  the probe's mean luminance by at most 0.4 of 255.
 
 ## the casting pit
 

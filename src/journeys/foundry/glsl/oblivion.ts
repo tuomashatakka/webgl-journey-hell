@@ -1,3 +1,6 @@
+import { normalTetra } from '𑁦/glsl/march'
+
+
 export const oblivionGlsl = `  // ============================= OBLIVION ==================================
   //
   // Past the pit there is no shaft, no landing and no bottom — only the machine
@@ -198,12 +201,8 @@ export const oblivionGlsl = `  // ============================= OBLIVION =======
     return d;
   }
 
-  vec3 calcNormal(vec3 p) {
-    vec2 e = vec2(0.0015, 0.0);
-    return normalize(vec3(
-      mapScene(p + e.xyy) - mapScene(p - e.xyy),
-      mapScene(p + e.yxy) - mapScene(p - e.yxy),
-      mapScene(p + e.yyx) - mapScene(p - e.yyx)));
-  }
+  // Four taps on a tetrahedron where there were six on the axes: the same
+  // gradient (the taps sit 0.0016 from p, as the axis ones did 0.0015).
+  ${normalTetra({ map: 'mapScene', eps: '0.0009', params: '' })}
 
 `

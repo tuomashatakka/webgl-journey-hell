@@ -329,7 +329,7 @@ Ranked by payoff over effort. The first three are partly in Phase 0.
 | natatorium | 96, ×0.95 | normal 4 ×2, AO 4, a 20-step reflection then a second full `shadeFace` | 16 | ~135, each over 3 sections | caustic octaves, motes, shafts | none |
 | hollow-orchard | 92, ×0.48 inside the displaced shell, ×0.64 past it (§7 #4) | normal 4, AO 4 | 10 × the 2 stages of the pair (was 240 bodies inlined; one program per stage pair, §7 #2) | ~101, doubled in crossfades | spores, SSS, ridges | none |
 | skybridges | 88, ×0.85, to 170 m | normal 4 ×2, a 32-step see-through march | 10 × 11 sub-maps | ~128 | see-through glass | six builds, chosen only by whether they compile |
-| foundry | 96, ×0.72, steam/leak/fume every step | 6-tap central-difference normal, AO 2, triplanar 2 × 9 fetches, 14 spark layers | 10 | ~104 | steam, leak and fume in the march; 9 of the 14 spark layers (`uHeavy`, since fixed) | none |
+| foundry | 96, ×0.72, steam/leak/fume every step | 4-tap tetrahedral normal (was 6-tap central difference, §7 #4), AO 2, triplanar 2 × 9 fetches, 14 spark layers | 10 | ~102 | steam, leak and fume in the march; 9 of the 14 spark layers (`uHeavy`, since fixed) | none |
 | stairwell | 120 (80), ×0.75 | normal 4, AO 4, 40-step shadow (20), clouds 56 × 2 (28) | 10 | ~168 + 112 cloud samples | steps, shadow, clouds, bloom | none |
 
 Rasterized: loop-line shades every fragment against up to 24 lamps with 5–14 parallax steps, draws the sky first and the bays in array order (no front-to-back sort, no early-z help); scenic-route renders a 2048² shadow map at every tier sampled 3×3, a second full world draw for the mirror, and a 17-tap streak in the composite; loop-line and stillwater ask for a default depth buffer they never use (`definition.ts:188`).
