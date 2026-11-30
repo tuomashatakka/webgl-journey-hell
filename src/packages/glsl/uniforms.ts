@@ -88,7 +88,7 @@ export function set2 (out: number[], x: number, y: number): void {
   out[1] = y
 }
 
-function set3 (out: number[], x: number, y: number, z: number): void {
+export function set3 (out: number[], x: number, y: number, z: number): void {
   out[0] = x
   out[1] = y
   out[2] = z

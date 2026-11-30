@@ -37,12 +37,14 @@
 // a bend instead of the world sliding sideways.
 
 import { CONFIG } from '𑁦/config/config'
-import type { JourneySimulation, LegacyMarks } from '𑁦/journey/types'
-import { lapLabel } from '𑁦/journey/label'
-import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { JourneySimulation } from '𑁦/journey/types'
+import { createTrack } from '𑁦/journey/timeline'
+import type { TimelineSpec, Track } from '𑁦/journey/timeline'
+import { set3, set4, uniformBlock, vec3, vec4 } from '𑁦/glsl/uniforms'
+import type { Uniforms } from '𑁦/glsl/uniforms'
 import type { Frame } from '𑁦/geometry/curve'
 import type { BaySpan, Circuits } from './stations'
-import { DECAY_BAY, SWITCH_LAP, getCircuits, spanIndexAt } from './stations'
+import { DECAY_BAY, SWITCH_LAP, getCircuits } from './stations'
 import { clamp01, hash1, smootherstep } from '𑁦/math/scalar'
 
 
@@ -67,8 +69,30 @@ const HEAD_ROLL = 0.55
 const LEAD     = 26
 const LEAD_MIX = 0.38
 
+/** What the simulation hands the scene and the soundtrack, in the order it emits it. The scene reads it on the CPU: no shader declares it. */
+const LOOP_LINE_UNIFORMS = uniformBlock({
+  uCamPos:   vec3(),
+  uCamFwd:   vec3(),
+  uCamUp:    vec3(),
+  uTrainFwd: vec3(),
+  uTrainUp:  vec3(),
+  uRide:     vec4(),
+  uDecay:    vec4(),
+  uLoop:     vec4(),
+  uBay:      vec4(),
+})
+
+/**
+ * The main circuit's bays are the journey's lap. The chord circuit has the same
+ * nine places with the cut replaced by the chord, and reports its position as
+ * the main circuit's equivalent so the timeline reads both the same way.
+ */
+export const LOOP_LINE_TIMELINE = timelineOf(getCircuits().mainBays)
+
 class LoopLineRide implements JourneySimulation {
   private readonly circuits: Circuits
+  private readonly main:     Track
+  private readonly alt:      Track
 
   /** Arc length along whichever circuit is under the wheels. */
   private s = 0
@@ -85,18 +109,17 @@ class LoopLineRide implements JourneySimulation {
   private lapF = 0
   private shake = 0
 
-  /** Counted inside the ride so a ?t= seek rebuilds it. See lib/signalLoss. */
-  private signalAge = 0
-
-  private frame:        Frame | null = null
-  private ahead:        Frame | null = null
-  private readonly out: CustomUniforms = {}
+  private frame: Frame | null = null
+  private ahead: Frame | null = null
+  private readonly out = LOOP_LINE_UNIFORMS.create()
 
   private readonly cam = new Float32Array(9)
   private readonly train = new Float32Array(6)
 
   constructor () {
     this.circuits = getCircuits()
+    this.main     = createTrack(LOOP_LINE_TIMELINE)
+    this.alt      = createTrack(timelineOf(this.circuits.altBays))
   }
 
   private get curve () {
@@ -108,7 +131,7 @@ class LoopLineRide implements JourneySimulation {
   }
 
   private spanIndex (): number {
-    return spanIndexAt(this.spans, this.s, this.curve.length)
+    return (this.onAlt ? this.alt : this.main).locate(this.s).section
   }
 
   // The point machine: once, on the first pass through the points at or after
@@ -218,9 +241,6 @@ class LoopLineRide implements JourneySimulation {
       this.lap++
     }
 
-    if (this.lap >= CONFIG.signal.lossLaps.loopLine)
-      this.signalAge += h
-
     this.throwPointsIfDue(before)
 
     const decay = this.spans.find(sp => sp.bay.id === DECAY_BAY)!
@@ -228,56 +248,62 @@ class LoopLineRide implements JourneySimulation {
     this.updatePose(h)
   }
 
-  uniforms (): CustomUniforms {
+  uniforms (): Uniforms<typeof LOOP_LINE_UNIFORMS> {
     const span = this.spans[this.spanIndex()]
     const cam  = this.cam
+    const out  = this.out
 
-    this.out.uCamPos   = [ cam[0], cam[1], cam[2] ]
-    this.out.uCamFwd   = [ cam[3], cam[4], cam[5] ]
-    this.out.uCamUp    = [ cam[6], cam[7], cam[8] ]
-    this.out.uTrainFwd = [ this.train[0], this.train[1], this.train[2] ]
-    this.out.uTrainUp  = [ this.train[3], this.train[4], this.train[5] ]
-    this.out.uRide     = [ this.speed, this.lapF, this.shake, this.onAlt ? 1 : 0 ]
-    this.out.uDecay    = decayOf(this.lapF)
+    set3(out.uCamPos, cam[0], cam[1], cam[2])
+    set3(out.uCamFwd, cam[3], cam[4], cam[5])
+    set3(out.uCamUp, cam[6], cam[7], cam[8])
+    set3(out.uTrainFwd, this.train[0], this.train[1], this.train[2])
+    set3(out.uTrainUp, this.train[3], this.train[4], this.train[5])
+    set4(out.uRide, this.speed, this.lapF, this.shake, this.onAlt ? 1 : 0)
+    setDecay(out.uDecay, this.lapF)
     // uLoop[3] is the audio engine's room, which is a sound, not a bay id: two
     // tunnels may sound alike without being the same place.
-    this.out.uLoop = [ this.s, this.travelled, this.lap, span.bay.sound ]
-    this.out.uBay  = [ span.bay.id, this.spanIndex(), 0, 0 ]
-    return this.out
+    set4(out.uLoop, this.s, this.travelled, this.lap, span.bay.sound)
+    set4(out.uBay, span.bay.id, this.spanIndex(), 0, 0)
+    return out
   }
 
-  label (): string {
-    return lapLabel(this.lap, this.spans[this.spanIndex()].bay.name)
+  /** The chord's own name where the circuit is the chord's; the timeline names the main line's. */
+  event (): string | undefined {
+    return this.onAlt ? this.spans[this.spanIndex()].bay.name : undefined
   }
 
   detail (): string {
     return `${Math.round(this.speed * 3.6)} KM/H`
   }
 
-  marks (): LegacyMarks {
-    const i = this.spanIndex()
-    return {
-      loop:         this.lap,
-      section:      i,
-      sectionCount: this.spans.length,
-      progress:     this.s / this.curve.length,
-      signalAge:    this.signalAge,
-    }
+  /** Laps unwrapped, in metres of the main circuit: on the chord's, each bay is scaled onto its main-line counterpart. */
+  position (): number {
+    if (!this.onAlt)
+      return this.lap * this.main.lapLength + this.s
+
+    const place = this.alt.locate(this.s)
+    const there = this.alt.sections[place.section].length
+    const here  = this.main.sections[place.section].length
+    return this.lap * this.main.lapLength + this.main.starts[place.section] + place.within * here / there
   }
 }
 
-/** The rupture channels, from lapF alone. Shared with the scene and the audio. */
-function decayOf (lapF: number): [ number, number, number, number ] {
+/** One lap of nine bays by their arc length on a circuit; the signal goes after the lossLaps-th lap. */
+function timelineOf (bays: BaySpan[]): TimelineSpec {
+  return {
+    lap:    bays.map(span => ({ name: span.bay.name, length: span.s1 - span.s0 })),
+    ending: { kind: 'laps', laps: CONFIG.signal.lossLaps.loopLine },
+    word:   'LAP',
+  }
+}
+
+/** The rupture channels, from lapF alone: fracture, lightFail, rot, wear. */
+function setDecay (out: number[], lapF: number): void {
   // The rates matter more than the effects. At three times these the line was
   // rubble by lap four, and a room that has stopped being a room cannot decay
   // any further. As set, lap two is a place with something wrong with it, lap
   // four is coming apart, and the next lap is always worse than this one.
-  return [
-    clamp01((lapF - 0.8) * 0.135), // fracture
-    Math.min(0.85, lapF * 0.135), // lightFail
-    Math.min(1, lapF * 0.105), // rot
-    clamp01(lapF * 0.16), // wear
-  ]
+  set4(out, clamp01((lapF - 0.8) * 0.135), Math.min(0.85, lapF * 0.135), Math.min(1, lapF * 0.105), clamp01(lapF * 0.16))
 }
 
 export function createLoopLineSimulation (): JourneySimulation {
