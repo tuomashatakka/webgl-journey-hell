@@ -183,7 +183,20 @@ export interface JourneyEngine {
 
   /** Snapshot for the debug panel and `window.__journeyDebug`. */
   debugState(): JourneyDebugState;
+
+  /** Called once per drawn frame (see FrameTick). Returns the unsubscribe. */
+  onFrame(listener: FrameListener): () => void;
 }
+
+/** What a drawn frame was drawn with. One object, rewritten each frame: a listener that keeps it must copy it. */
+export interface FrameTick {
+  time:   number;
+  frozen: boolean;
+  custom: CustomUniforms | undefined;
+  marks:  JourneyMarks | null;
+}
+
+export type FrameListener = (tick: FrameTick) => void;
 
 interface Size {
   w: number;
@@ -549,6 +562,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     const frame = evaluateFrame(definition, sim, t)
     r.draw({ time: t, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, custom: frame.custom, quality: qualityOf(d) },
            { scene: size, crt: crtOptions(t, 0, 0, frame.marks?.signalAge ?? 0, true) })
+    notify(t, true, frame)
 
     debugUniforms = frame.custom ?? {}
     label         = hudLabel(frame.label, frame.detail)
@@ -558,6 +572,20 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
     // Published after draw() returns: "the seeked frame is on the canvas".
     publishDebugState({ ...debugState(), seeking: true, ready: r.ready() })
+  }
+
+  // The frame listeners, told after each draw. One tick object is reused.
+  const listeners = new Set<FrameListener>()
+  const tick: FrameTick = { time: 0, frozen: false, custom: undefined, marks: null }
+  const notify = (time: number, frozen: boolean, frame: FrameState) => {
+    if (listeners.size === 0)
+      return
+    tick.time   = time
+    tick.frozen = frozen
+    tick.custom = frame.custom
+    tick.marks  = frame.marks
+    for (const listener of listeners)
+      listener(tick)
   }
 
   /** The transport, the pan and the clock, before a frame is drawn. */
@@ -640,6 +668,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
     r.draw({ time: iTime, pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: lodOf(d, s, governor.lod), custom: frame.custom, quality: qualityOf(d) },
            { scene: size, crt: crtOptions(iTime, ts.scrub, ts.scrubMix, frame.marks?.signalAge ?? 0, false) })
+    notify(iTime, false, frame)
     Object.assign(drawn, { x: pan.x, y: pan.y, time: iTime, w: size.w, h: size.h, cw: target.width, ch: target.height, held: paused, settings: s })
     if (!load.done)
       pollLoading(r)
@@ -695,5 +724,11 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     scrub:   fraction => transport.scrub(fraction),
     release: () => transport.release(),
     debugState,
+    onFrame (listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
   }
 }
