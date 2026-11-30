@@ -1,9 +1,9 @@
-import { MATERIAL_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
 import { HASH11, HASH12 } from '𑁦/glsl/hash'
 import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
+import { chunk } from '𑁦/glsl/chunk'
 
 
-export const noiseChunk = /* glsl */`
+export const noiseChunk = chunk('scenic/noiseChunk', /* glsl */`
 ${HASH11}
 ${HASH12}
 float hash13 (vec3 p3) {
@@ -32,13 +32,13 @@ float fbm3 (vec3 p) {
   }
   return s;
 }
-`
+`)
 
 /**
  * Cook-Torrance with GGX / Smith / Schlick, per learnopengl.com/PBR. Inputs are
  * clamped so no pow() ever sees a negative base.
  */
-export const brdfChunk = /* glsl */`
+export const brdfChunk = chunk('scenic/brdfChunk', /* glsl */`
 const float PI = 3.14159265;
 float D_GGX (float NoH, float a) {
   float a2 = a * a;
@@ -75,13 +75,13 @@ vec3 shade (vec3 n, vec3 v, vec3 l, vec3 albedo, float rough, float metal, vec3 
   vec3 kd = (1.0 - F) * (1.0 - metal);
   return (kd * albedo / PI + spec) * lc * NoL;
 }
-`
+`)
 
 /**
  * Reading the sky LUT. Rows 0..63 are elevation −90°..+90°; row 64 is the sun's
  * transmitted radiance. Azimuth wraps through REPEAT on S.
  */
-export const skyLookupChunk = /* glsl */`
+export const skyLookupChunk = chunk('scenic/skyLookupChunk', /* glsl */`
 uniform sampler2D uSky;
 const float SKY_ROWS = 65.0;
 vec3 skyLookup (vec3 d) {
@@ -93,7 +93,7 @@ vec3 skyLookup (vec3 d) {
 vec3 sunRadiance () {
   return texelFetch(uSky, ivec2(0, 64), 0).rgb;
 }
-`
+`)
 
 /**
  * The sun shadow, received. One 2048² depth map fitted ahead of the camera,
@@ -101,7 +101,7 @@ vec3 sunRadiance () {
  * that grows as the light grazes — the two biases learnopengl and MJP agree on.
  * Off entirely in the cave, where uShadowOn is zero.
  */
-export const shadowChunk = /* glsl */`
+export const shadowChunk = chunk('scenic/shadowChunk', /* glsl */`
 uniform highp sampler2DShadow uShadowMap;
 uniform mat4  uShadowMat;    // world -> [0,1]^3 in light space
 uniform float uShadowOn;
@@ -119,14 +119,14 @@ float shadowAt (vec3 p, vec3 n, vec3 l) {
       sum += texture(uShadowMap, vec3(uvz.xy + vec2(float(i), float(j)) * uShadowTexel, uvz.z - 0.0006));
   return sum / 9.0;
 }
-`
+`)
 
 /**
  * Per-fragment lighting shared by every world material: sun through the BRDF
  * and the shadow map, sky ambient at the normal, then fog toward the sky in
  * the view direction.
  */
-export const lightingChunk = /* glsl */`
+export const lightingChunk = chunk('scenic/lightingChunk', /* glsl */`
 uniform vec3  uCamPos;
 uniform vec3  uSunDir;
 uniform vec4  uEnv;        // (exposure EV, sky weight, fog density, water level)
@@ -218,12 +218,4 @@ vec3 applyFog (vec3 col, vec3 p) {
   float f = 1.0 - exp(-dist * uEnv.z * (1.0 + 1.8 * wx));
   return mix(col, fogCol, f);
 }
-`
-
-/**
- * Δ's scans (delta/), for the near field: rock, spoil, the road's aggregate,
- * ballast, timber, steel, concrete — the same library the loop line is built
- * from. Raster fragments have their derivatives, so the plain triplanar does.
- */
-export const deltaChunk = `${MATERIAL_GLSL}
-${SURFACE_GLSL}`
+`)

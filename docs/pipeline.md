@@ -15,6 +15,10 @@ renderer.draw(frame, sceneTarget)   the journey's picture at the scene target's 
 
 Every journey gets a WebGL 2 context (`𑁦/gl/context`: `alpha: false`, `antialias: false`, `depth: false`, `powerPreference` from `CONFIG.gl`). WebGL 2 compiles GLSL ES 1.00 and 3.00 both, so a shader may stay 1.00 until there is a reason to move it. `𑁦/glsl/dialect` has `es300(source)`, the mechanical conversion: `#version 300 es` first, `gl_FragColor` renamed to an `out vec4 fragColor`, `texture2D`/`textureCube` to `texture`, `varying` to `in`/`out` (by whether the source writes `gl_Position`), `attribute` to `in`, and the `GL_OES_standard_derivatives` family of `#extension` lines dropped. The full-screen quad picks its vertex stage from the fragment's first line.
 
+## Assembling a program
+
+A program is built by `program({ dialect, stage, defines, precision, uniforms, chunks, main })` (`𑁦/glsl/program`): `#version 300 es` first (a '300' program converts ES 1.00 text by `es300`), the defines (`\n#define K V`; a float is spelled as a string), the precision, the uniform block, then the chunks depth first, each id once, then `main`. A `chunk(id, source, deps, dialect)` (`𑁦/glsl/chunk`) interpolates as its source. `program` throws on a cycle, on a '300' chunk in a '100' program (previews stay ES 1.00), on two chunks with one id and two sources, and on a function defined twice at top level. `builds(base, ladder)` is one program under each rung of a ladder of defines (skybridges' lite ladder, liminal's `LITE`). Δ's code is one chunk per function (`𑁦/delta/glsl`), so a program lists the entry points it calls and gets only what they need. Interpolating a chunk into a template yields only its own source, not its dependencies: a program that needs them lists the chunk in `chunks`.
+
 ## The contract
 
 `𑁦/journey/render` (`definition.render`):

@@ -35,13 +35,12 @@ import { fittingsGlsl } from './glsl/fittings'
 import { waterSurfacesGlsl } from './glsl/waterSurfaces'
 import { propsGlsl } from './glsl/props'
 import { dressingGlsl } from './glsl/dressing'
-import { es300 } from '𑁦/glsl/dialect'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
-
-const COMMON = foundationGlsl + routeGlsl + fittingsGlsl + waterSurfacesGlsl + propsGlsl + dressingGlsl
 
 // Camera, march, water split and the inline post chain.
-const SCENE = `
+const SCENE = chunk('natatorium/scene', `
   vec3 shadeFace(vec3 p, vec3 n, vec3 rd) {
     vec4 A, B, C, A2, B2, C2; vec3 q; float w;
     resolveSlot(p, A, B, C, A2, B2, C2, q, w);
@@ -389,6 +388,18 @@ const SCENE = `
 
     gl_FragColor = vec4(col, 1.0);
   }
-`
+`)
 
-export const natatoriumFrag = es300(COMMON + SCENE)
+export const natatoriumFrag = program({
+  dialect: '300',
+  stage:   'fragment',
+  chunks:  [
+    chunk('natatorium/foundation', foundationGlsl),
+    chunk('natatorium/route', routeGlsl),
+    chunk('natatorium/fittings', fittingsGlsl),
+    chunk('natatorium/waterSurfaces', waterSurfacesGlsl),
+    chunk('natatorium/props', propsGlsl),
+    chunk('natatorium/dressing', dressingGlsl),
+    SCENE,
+  ],
+})

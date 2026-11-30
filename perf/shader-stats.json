@@ -51,7 +51,7 @@
     {
       "id": "src/journeys/foundry/shader.ts#foundryFrag",
       "journey": "foundry",
-      "bytes": 117042,
+      "bytes": 116363,
       "lines": 2517,
       "loops": 13,
       "mapCallSites": 10,
@@ -69,7 +69,7 @@
     {
       "id": "src/journeys/hollow-orchard/shader.ts#hollowOrchardFrag",
       "journey": "hollow-orchard",
-      "bytes": 70565,
+      "bytes": 70214,
       "lines": 1580,
       "loops": 12,
       "mapCallSites": 9,
@@ -114,7 +114,7 @@
     {
       "id": "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[0]",
       "journey": "liminal",
-      "bytes": 107845,
+      "bytes": 107837,
       "lines": 2349,
       "loops": 16,
       "mapCallSites": 10,
@@ -123,7 +123,7 @@
     {
       "id": "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[1]",
       "journey": "liminal",
-      "bytes": 107863,
+      "bytes": 107855,
       "lines": 2351,
       "loops": 16,
       "mapCallSites": 10,
@@ -168,8 +168,8 @@
     {
       "id": "src/journeys/loop-line/shader/world.ts#skyVert",
       "journey": "loop-line",
-      "bytes": 375,
-      "lines": 15,
+      "bytes": 459,
+      "lines": 16,
       "loops": 0,
       "mapCallSites": 0,
       "raymarch": false
@@ -195,7 +195,7 @@
     {
       "id": "src/journeys/natatorium/shader.ts#natatoriumFrag",
       "journey": "natatorium",
-      "bytes": 122420,
+      "bytes": 122406,
       "lines": 2437,
       "loops": 19,
       "mapCallSites": 10,
@@ -499,7 +499,7 @@
       "raymarch": false
     },
     {
-      "id": "src/journeys/skybridges/shader.ts#skybridgesFrag",
+      "id": "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[0]",
       "journey": "skybridges",
       "bytes": 108615,
       "lines": 2246,
@@ -508,7 +508,7 @@
       "raymarch": true
     },
     {
-      "id": "src/journeys/skybridges/shader.ts#skybridgesLastResort[0]",
+      "id": "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[1]",
       "journey": "skybridges",
       "bytes": 108628,
       "lines": 2247,
@@ -517,25 +517,7 @@
       "raymarch": true
     },
     {
-      "id": "src/journeys/skybridges/shader.ts#skybridgesLastResort[1]",
-      "journey": "skybridges",
-      "bytes": 108628,
-      "lines": 2247,
-      "loops": 15,
-      "mapCallSites": 4,
-      "raymarch": true
-    },
-    {
-      "id": "src/journeys/skybridges/shader.ts#skybridgesLighter[0]",
-      "journey": "skybridges",
-      "bytes": 108628,
-      "lines": 2247,
-      "loops": 15,
-      "mapCallSites": 4,
-      "raymarch": true
-    },
-    {
-      "id": "src/journeys/skybridges/shader.ts#skybridgesLighter[1]",
+      "id": "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[2]",
       "journey": "skybridges",
       "bytes": 108627,
       "lines": 2247,
@@ -544,7 +526,7 @@
       "raymarch": true
     },
     {
-      "id": "src/journeys/skybridges/shader.ts#skybridgesLighter[2]",
+      "id": "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[3]",
       "journey": "skybridges",
       "bytes": 108647,
       "lines": 2248,
@@ -553,10 +535,37 @@
       "raymarch": true
     },
     {
-      "id": "src/journeys/skybridges/shader.ts#skybridgesLighter[3]",
+      "id": "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[4]",
       "journey": "skybridges",
       "bytes": 108667,
       "lines": 2249,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[5]",
+      "journey": "skybridges",
+      "bytes": 108631,
+      "lines": 2247,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[6]",
+      "journey": "skybridges",
+      "bytes": 108628,
+      "lines": 2247,
+      "loops": 15,
+      "mapCallSites": 4,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[7]",
+      "journey": "skybridges",
+      "bytes": 108628,
+      "lines": 2247,
       "loops": 15,
       "mapCallSites": 4,
       "raymarch": true
@@ -566,15 +575,6 @@
       "journey": "skybridges",
       "bytes": 108580,
       "lines": 2249,
-      "loops": 15,
-      "mapCallSites": 4,
-      "raymarch": true
-    },
-    {
-      "id": "src/journeys/skybridges/shader.ts#skybridgesPreviewLite",
-      "journey": "skybridges",
-      "bytes": 108631,
-      "lines": 2247,
       "loops": 15,
       "mapCallSites": 4,
       "raymarch": true
@@ -699,8 +699,8 @@
     {
       "id": "src/journeys/stairwell/shaders.ts#fsScene",
       "journey": "stairwell",
-      "bytes": 105031,
-      "lines": 2306,
+      "bytes": 104985,
+      "lines": 2304,
       "loops": 9,
       "mapCallSites": 2,
       "raymarch": true
@@ -879,8 +879,8 @@
     {
       "id": "src/journeys/switchback/shader.ts#switchbackFrag",
       "journey": "switchback",
-      "bytes": 150787,
-      "lines": 3276,
+      "bytes": 150762,
+      "lines": 3274,
       "loops": 14,
       "mapCallSites": 9,
       "raymarch": true
@@ -891,15 +891,6 @@
       "bytes": 15931,
       "lines": 434,
       "loops": 1,
-      "mapCallSites": 0,
-      "raymarch": false
-    },
-    {
-      "id": "src/packages/delta/browserShader.ts#VERT",
-      "journey": null,
-      "bytes": 146,
-      "lines": 8,
-      "loops": 0,
       "mapCallSites": 0,
       "raymarch": false
     },
@@ -933,8 +924,8 @@
     {
       "id": "src/packages/web/crtRoomShader.ts#ROOM_FRAG",
       "journey": null,
-      "bytes": 9761,
-      "lines": 277,
+      "bytes": 9762,
+      "lines": 278,
       "loops": 2,
       "mapCallSites": 6,
       "raymarch": true

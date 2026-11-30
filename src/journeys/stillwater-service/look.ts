@@ -21,6 +21,8 @@ import type { EffectSpec } from '𑁦/journey/render'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import { exposureAt, rideAt } from './camera'
 import { CLIP } from './depthShaders'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 
 const inverse = new Float32Array(16)
@@ -30,9 +32,12 @@ export const stillwaterLens: EffectSpec = {
   name:     'stillwater lens',
   stage:    'scene',
   uniforms: lensUniforms,
-  fragment: /* glsl */`#version 300 es
-precision highp float;
-precision highp int;
+  fragment: program({
+    dialect:   '300',
+    stage:     'fragment',
+    precision: 'highp',
+    chunks:    [
+      chunk('stillwater-service/stillwater lens', /* glsl */`precision highp int;
 in vec2 vUv;
 uniform sampler2D uScene;
 uniform sampler2D uSceneDepth;
@@ -102,7 +107,9 @@ void main () {
   color = mix(color, tap(bent + ghost) * vec3(0.9, 1.0, 1.08), clamp(w * 0.32, 0.0, 0.45));
   fragColor = vec4(color, 1.0);
 }
-`,
+`),
+    ],
+  }),
 }
 
 /** The corners closing in and the sensor's noise, on the finished picture. */
@@ -110,9 +117,12 @@ export const stillwaterSensor: EffectSpec = {
   name:     'stillwater sensor',
   stage:    'display',
   uniforms: sensorUniforms,
-  fragment: /* glsl */`#version 300 es
-precision highp float;
-in vec2 vUv;
+  fragment: program({
+    dialect:   '300',
+    stage:     'fragment',
+    precision: 'highp',
+    chunks:    [
+      chunk('stillwater-service/stillwater sensor', /* glsl */`in vec2 vUv;
 uniform sampler2D uScene;
 uniform float uWarp;
 uniform float uClock;
@@ -134,7 +144,9 @@ void main () {
   shown += ((n1 + n2 - 1.0) + vec3(-0.15, 0.0, 0.15) * (n3 - 0.5)) * amount;
   fragColor = vec4(shown, 1.0);
 }
-`,
+`),
+    ],
+  }),
 }
 
 /** The grade the print gives: colour drained, blacks milky, a cold cast. */

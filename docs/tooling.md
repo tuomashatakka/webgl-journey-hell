@@ -33,7 +33,9 @@ centrally by the journey shell (`JourneyShell`), that let you ask for one exact 
 ```
 
 `?t=` **seeks rather than jumps**, replaying the simulation from zero in fixed
-increments. An integrating journey cannot be jumped — natatorium advances
+increments (whole steps of `?dt=`, default `CONFIG.transport.seekDt`, 1/60, then
+one remainder step that lands on `t`; the transport takes the same steps, from
+the nearest snapshot). An integrating journey cannot be jumped — natatorium advances
 `dist += speed * dt` and its speed depends on how deep the water is where it
 already is — so the only way to know where `t` seconds puts you is to walk it,
 and a fixed `dt` is what makes walking it reproducible. The same URL renders
@@ -99,6 +101,7 @@ catalog (or `previews`, the landing page's preview shaders) and these flags:
   phone build: that is `--tier=0`.
 * `--w=` and `--h=` set the backing store (default 320×200, `CONFIG.tools`).
 * `--u.name=value` overrides a uniform on the bare harness.
+* `--def.NAME=value` adds `#define NAME value` to every fragment shader the page builds, and `--build=N` keeps only a renderer's Nth build (heaviest first). See the dev harness below.
 
 ```
 bun run wjh shot    natatorium --t=30 --out=/tmp/a.png [--full]
@@ -119,6 +122,10 @@ bun run wjh posters [slug…] [--dev]               # assets/posters/<slug>.jpg
 bun run wjh ui                                    # assets/screenshots/app-*.png (needs bun run dev)
 bun run wjh gifs    [slug…] [--all] [--stamp=…]   # the archive, see below
 bun run wjh sweep   <slug> [--to=300] [--dt=1/60] [--json]   # uniforms and marks over time, see below
+bun run wjh dev     <slug> [--port=4174]          # the dev harness: watch, hot-swap, panel (see below)
+bun run wjh perf-lab [--lan]                      # the perf lab for a device (see below)
+bun run wjh perf-lab --auto --out=<file.json>     # the same, headless: the proof run
+bun run wjh new     <slug> --title="NAME"         # a whole scaffold journey (docs/adding-a-journey.md)
 ```
 
 `node tools/journey.mjs <same arguments>` still works: it forwards to `wjh`.
@@ -192,6 +199,115 @@ switch, scan it at a fine step (`--step=0.01`): a pop is a fixed amount of
 change while motion shrinks with the step, so a pop that hides at 0.1 s stands
 out at 10 ms. Note that `scan` rebuilds the bundle per frame in `--bare` mode —
 do not edit while one runs.
+
+## The dev harness
+
+`bun run wjh dev <slug>` (or `bun tools/harness/serve.mjs --dev`) serves the
+bare harness in dev mode at `http://127.0.0.1:4174/dev/<slug>` (`--port=`,
+`CONFIG.tools.devPort`). It watches `src/` and `tools/harness/`, rebuilds the
+bundle on a change (debounced), and hot-swaps it into the same page on the same
+canvas and GL context:
+
+| change | what happens | t |
+| --- | --- | --- |
+| a shader, look or GLSL file (`shader*`, `look`, `glsl/…`, `src/packages/gl`, `glsl`) | the pipeline is rebuilt; the run is kept | kept |
+| anything else in a journey (`journey.ts`, `meta.ts`, simulation, `uniforms.ts`), or a shared package | the run is re-seeked to the same t and the pipeline rebuilt | kept, replayed |
+| a dev tool file (`tools/harness/dev/*`, except `core.ts`) | the page reloads | from the URL |
+| a build error | the last good copy keeps running; the error is in the log | kept |
+
+The classification is by file name (`dev/classify.ts`), and it errs toward the
+re-seek: a file that matches no render name is a full change. A file the
+renderer and the simulation both import must not match a render name; if a
+render change looks stale, press **re-seek** in the panel. The server's own
+files (`tools/harness/dev/server.ts`, `classify.ts`) are not hot-swapped: restart
+`wjh dev` after editing them.
+
+The mechanism. `dev/core.ts` is the reloadable half, bundled on its own; the
+host page (`dev/host.ts`, never reloaded) imports it under a new `?v=N` URL after
+each change, so the new copy runs beside the old one on the same context. The
+host keeps the session (canvas, context, journey, run, pipeline and the instant)
+and each copy of the core works on it. The URL is the state: every control
+writes the query, so a reload returns to the same frame.
+
+**The panel** (`dev/panel.ts`, vanilla DOM, no React):
+
+* a play/pause button, a scrubber and a time box, one-frame steps (◂ f, f ▸ and
+  the arrow keys), space to play. Play steps the run on the fixed grid as it
+  goes; pausing replays it from zero to the instant on screen, so the URL
+  reproduces the frame. A scrub is always an exact replay, the way `?t=` is.
+* jump buttons: the lap before and after, each section of the lap, the ending,
+  and the signal loss. A jump walks a fresh run to the place (`tools/harness/places.ts`),
+  since a simulation's section start has no closed form.
+* uniform sliders for every numeric uniform at the instant (vectors per component),
+  writing `?u.name=`; **reset overrides** clears them.
+* render: heavy effects, tier (`?tier=`), lod (`?lod=`), size (`?w=&h=`) and build
+  (`?build=N`, the renderer's builds heaviest first). A tier or build change
+  rebuilds the renderer, since those are chosen when it is built.
+* defines: `?def.NAME=value`, added and removed here.
+* **copy repro** copies the page's URL and the matching command, e.g.
+  `bun run wjh shot skybridges --t=30 --w=640 --h=360 --def.RM_STEPS=20`.
+
+**`?def.NAME=value`** (`tools/harness/defines.ts`) is a harness hook, not a
+journey option. It wraps `gl.shaderSource` on the two WebGL prototypes and, for
+each *fragment* shader compiled after it is set, replaces a `#define NAME` the
+source already declares or inserts one after `#version`. It applies to every
+program the page builds: the journey's main shader, each lite and diag build,
+scene effects and the film. The vertex stages are untouched. With no `def.`
+parameter the wrapper is never installed, so a plain page is unchanged. Checked
+on skybridges, whose main build has `#define RM_STEPS 88` and lite build `52`:
+`--def.RM_STEPS=20` renders differently (`wjh shot`).
+
+**`?build=N`** keeps the Nth of a renderer's builds (`builds`), which the lite
+chain otherwise chooses by device. It is `renderFor` in `tools/harness/shared.ts`,
+so the bare harness and the dev page select a build the same way.
+
+The default (non-dev) harness is unchanged: `wjh probe loop-line --check` and
+`wjh probe liminal --check` report every row identical.
+
+## The perf lab
+
+`bun run wjh perf-lab` serves a page that times every journey on the device that
+opens it (`tools/harness/perf/`). It is for real devices: a phone, a tablet, a
+laptop's own GPU. The numbers mean something only against the same device, so
+the result is committed per GPU and compared across commits.
+
+**The procedure, from a phone.**
+
+1. On the computer that serves the page, run `bun run wjh perf-lab --lan`. It
+   prints the addresses it serves on, for example `http://192.168.1.20:4175/__perf`.
+2. On the phone, on the same Wi-Fi, open that address (the computer's firewall
+   must allow port 4175; `--port=` changes it).
+3. Press **start**. The page runs journey by journey: each section's midpoint
+   (lap 1), at each size in `CONFIG.tools.perf.sizes` (640×360 and 1280×720), with a
+   warm-up and a batch of draws per measurement. Keep the screen on and the page
+   in front: a backgrounded tab is throttled and its batch is discarded or slow.
+   It takes minutes on a phone.
+4. **Download** saves `<gpu>.json`, named from the GPU's renderer string. Commit it
+   as `perf/devices/<gpu>.json`.
+
+The file is `schema: 1`: `device` (the GPU, its vendor and GL version, the tier
+the device starts at, whether it is a phone, the DPR and the timing method),
+`run` (the commit the page was served from, the time, the sizes, the batch and
+warm-up, the instant rule), `compile` (ms to build each journey's pipeline),
+`results` (one row per journey, section and size: `ms` per frame, the `method`,
+and `luma`) and `skipped` (a journey whose pipeline did not build on that device,
+or a section the route does not reach).
+
+**What is measured.** Where the browser has `EXT_disjoint_timer_query_webgl2`,
+a row's `ms` is GPU time from a timer query around a batch of draws, and a
+disjoint event (the GPU was throttled mid-batch) discards that batch. Otherwise
+it is wall-clock around the batch, closed by a one-pixel readback. `gl.finish`
+alone is not a sync: on SwiftShader it returned before the work ran, reporting
+0.01 ms for a raymarch frame. The row's `method` says which; the two are not
+comparable. `luma` is the mean of one frame read back after the draw: a black
+frame has luma 0, so a fast-looking row that drew nothing shows as one.
+
+**Headless, to prove it works here:** `bun run wjh perf-lab --auto --out=<file>
+[--journeys=a,b] [--sizes=320x200] [--gl=swiftshader]` opens the page in
+Chromium, runs it and writes the file. A container's SwiftShader numbers are not
+a device: do not commit them as `perf/devices/<gpu>.json`. The page shows
+`done` and `window.__wjhPerfResult` when it has finished, which is what the
+`--auto` run waits for.
 
 ## Sweep: uniforms and marks over time
 
@@ -370,7 +486,8 @@ starts to fail (`window.__harnessOnset`: the first step at which `signalAge`
 runs past `CONFIG.signal.graceSeconds`), and the film runs on from there for
 `CONFIG.signal.rampSeconds`, until the loss is complete, and for
 `CONFIG.tools.gifs.holdSeconds` of the dead channel after it: no film ends
-before the signal has. Every frame is replayed from zero like any `?t=`,
+before the signal has. Every frame is replayed like any `?t=` (from the
+nearest snapshot on the seek schedule, which is the same state as from zero),
 so two films of the same code are the same file. The encoder is `tools/gif.mjs`:
 one median-cut palette for the whole film, no dithering, LZW.
 

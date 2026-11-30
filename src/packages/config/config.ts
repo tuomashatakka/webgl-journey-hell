@@ -335,6 +335,14 @@ export const CONFIG = {
       { msaa: 4, bloomLevels: 5, shadowMap: 2048, materialSize: 512, parallax: true, mirrorEvery: 1 },
     ],
 
+    /**
+     * Load the material library as KTX2 (ETC1S, transcoded to the GPU's block
+     * format: 𑁦/delta/compressed) where the GPU has one, instead of the JPEG
+     * strips. Full-size layers only; a tier-0 device keeps the JPEG path. The
+     * default and the measurements are in docs/asset-library.md.
+     */
+    compressedMaterials: false,
+
     /** Highest dpr the render scale is ever derived from. */
     maxDpr: 2,
 
@@ -357,8 +365,8 @@ export const CONFIG = {
 
   transport: {
 
-    /** Upper bound on seek iterations, so `?t=1e9` cannot hang the tab. */
-    maxSeekSteps: 200_000,
+    /** Upper bound on seek iterations (an hour and a half at the seek step), so `?t=1e9` cannot hang the tab. */
+    maxSeekSteps: 324_000,
 
     /** Forward search step: coarse, because it may cover minutes in one frame. */
     searchDt: 1 / 20,
@@ -366,8 +374,19 @@ export const CONFIG = {
     /** Journey-seconds a single forward move may cover before giving up. */
     forwardBudget: 900,
 
-    /** Replay dt for backward moves. */
-    seekDt: 1 / 20,
+    /**
+     * The fixed step every seek walks (`?t=`, the harness, the transport's
+     * backward moves), then one remainder step to land on `t`. The state at `t`
+     * is a pure function of `t`, and a snapshot taken at any whole number of
+     * these steps is reusable by every later seek.
+     */
+    seekDt: 1 / 60,
+
+    /** Seconds of journey time between snapshots on the seek schedule: a backward seek replays at most this much. */
+    snapshotEvery: 30,
+
+    /** Snapshots kept per journey; over it, every other one is dropped (the spacing doubles), so memory is bounded and the replay stays short. */
+    maxSnapshots: 240,
 
     /** How long you must be *into* a section (or lap) before going back restarts it. */
     graceSection: 1.5,
@@ -501,6 +520,24 @@ export const CONFIG = {
 
     /** Port of the standalone bare harness. */
     harnessPort: 4173,
+
+    /** Port of the dev harness (`wjh dev`, tools/harness/dev). */
+    devPort: 4174,
+
+    /**
+     * The dev panel (tools/harness/dev/panel.ts): the scrubber's range in seconds,
+     * the play rate in journey seconds per wall second, and how often the URL is
+     * rewritten while playing (the state a reload comes back to).
+     */
+    dev: { scrubSeconds: 300, playRate: 1, urlEveryMs: 250 },
+
+    /**
+     * The perf lab (tools/harness/perf, `wjh perf-lab`): the port it serves on,
+     * the sizes every journey is timed at, the frames in each timed batch and the
+     * warm-up frames before it. A phone's run is the same run: the sizes are the
+     * same on every device, so the files compare.
+     */
+    perf: { port: 4175, sizes: [[ 640, 360 ], [ 1280, 720 ]], batch: 30, warmup: 5, timeoutMs: 120_000 },
 
     /**
      * Small by default: journey.mjs frames are measurements, not portfolio shots,

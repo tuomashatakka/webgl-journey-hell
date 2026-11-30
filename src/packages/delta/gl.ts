@@ -11,20 +11,29 @@
 // at half its edge, a quarter of the memory: twenty-five layers of three maps
 // at 512² are about a hundred megabytes on a phone with two gigabytes.
 //
-// Strips go through a 2D canvas on their way to texImage3D. texImage3D will
-// take an <img> directly and slice it by UNPACK_IMAGE_HEIGHT, but how faithfully
-// that path is implemented varies by browser, and getting it wrong is a garbled
-// array rather than an error. getImageData is one well-trodden path everywhere,
-// and JPEG has no alpha for the canvas to premultiply.
+// A strip page is decoded off the main thread: `createImageBitmap` with the
+// colour conversion and premultiplication turned off, so its texels are the
+// JPEG's own bytes, then one cropped bitmap per layer (a source rect of the
+// page), each uploaded with texSubImage3D and closed. texImage3D will slice an
+// <img> by UNPACK_IMAGE_HEIGHT, but how faithfully browsers do that varies and a
+// wrong slice is a garbled array rather than an error, so the layer is cut out
+// explicitly. Where the bitmap path is missing or does not give the size asked
+// for, the strips go through a 2D canvas and getImageData instead: the one path
+// that is well trodden everywhere, and JPEG has no alpha for it to premultiply.
 
 import { CONFIG } from '𑁦/config/config'
 import { detectDevice } from '𑁦/quality/device'
 import type { DebugParams } from '𑁦/web/debugParams'
-import { MATERIALS, skyAsset } from './manifest'
-import { MATERIAL_URLS, SKY_URLS } from './urls'
+import { MATERIALS, MATERIAL_SIZE, skyAsset } from './manifest'
+import { MATERIAL_KTX2_URLS, MATERIAL_URLS, SKY_URLS } from './urls'
+import { blockFormat, transcodeArray } from './compressed'
+import type { BlockFormat, TranscodedArray } from './compressed'
 
 
 const ANISO = 0x84FE
+
+/** The options that keep a bitmap's texels the file's own bytes. */
+const RAW: ImageBitmapOptions = { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }
 
 type StripType = { data: Uint8Array; layers: number }
 
@@ -136,6 +145,118 @@ function uploadArray (
   return tex
 }
 
+/**
+ * A map's pages, decoded off the main thread and uploaded one cropped layer at
+ * a time. Throws, after deleting its texture, when the browser cannot give a
+ * layer the size asked for; the caller then takes the canvas path.
+ */
+async function uploadBitmaps (
+  gl: WebGL2RenderingContext, internal: number, urls: readonly string[], size: number, aniso: number,
+): Promise<WebGLTexture> {
+  const pages = await Promise.all(urls.map(async url => createImageBitmap(await (await fetch(url)).blob(), RAW)))
+  const tex   = gl.createTexture()!
+  try {
+    const edge   = pages[0].width
+    const counts = pages.map(p => Math.round(p.height / edge))
+    const layers = Math.min(MATERIALS.length, counts.reduce((a, b) => a + b, 0))
+    const resize = size === edge ? {} : { resizeWidth: size, resizeHeight: size, resizeQuality: 'high' as const }
+
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex)
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE)
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, internal, size, size, layers, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+
+    let z = 0
+    for (const [ p, page ] of pages.entries())
+      for (let i = 0; i < counts[p] && z < layers; i++, z++) {
+        const layer = await createImageBitmap(page, 0, i * edge, edge, edge, { ...RAW, ...resize })
+        if (layer.width !== size || layer.height !== size) {
+          layer.close()
+          throw new Error(`Δ: bitmap crop is ${layer.width}px, wanted ${size}px`)
+        }
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, z, size, size, 1, gl.RGBA, gl.UNSIGNED_BYTE, layer)
+        layer.close()
+      }
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL)
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT)
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT)
+    if (aniso > 1)
+      gl.texParameterf(gl.TEXTURE_2D_ARRAY, ANISO, aniso)
+    return tex
+  }
+  catch (err) {
+    gl.deleteTexture(tex)
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL)
+    throw err
+  }
+  finally {
+    for (const page of pages)
+      page.close()
+  }
+}
+
+/**
+ * Every level of a transcoded map as one compressed texture array. The levels
+ * come with the file's own mip chain, so nothing is generated here.
+ */
+function uploadCompressed (
+  gl: WebGL2RenderingContext, block: BlockFormat, array: TranscodedArray, size: number, aniso: number,
+): WebGLTexture {
+  const tex = gl.createTexture()!
+  try {
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex)
+    array.levels.forEach((data, level) => {
+      const edge = Math.max(1, size >> level)
+      gl.compressedTexImage3D(gl.TEXTURE_2D_ARRAY, level, block.internal, edge, edge, array.layers, 0, data)
+    })
+  }
+  catch (err) {
+    gl.deleteTexture(tex)
+    throw err
+  }
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, array.levels.length > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT)
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT)
+  if (aniso > 1)
+    gl.texParameterf(gl.TEXTURE_2D_ARRAY, ANISO, aniso)
+  return tex
+}
+
+/**
+ * One map as a texture array, by the first path that works: the KTX2 pages
+ * transcoded to this GPU's block format (when CONFIG allows it), then the
+ * decoded JPEG strips off the main thread, then the canvas.
+ */
+async function loadArray (
+  gl: WebGL2RenderingContext, map: 'color' | 'normal' | 'detail', internal: number, size: number, aniso: number,
+): Promise<WebGLTexture> {
+  // The KTX2 pages are MATERIAL_SIZE: a half-size tier has none, so it is not fetched.
+  if (CONFIG.quality.compressedMaterials && size === MATERIAL_SIZE) {
+    const block = blockFormat(gl, map === 'color' ? 'colour' : 'data')
+    try {
+      const array = block && await transcodeArray(MATERIAL_KTX2_URLS[map], size, block.target)
+      if (block && array)
+        return uploadCompressed(gl, block, array, size, aniso)
+    }
+    catch (err) {
+      console.warn(`[Δ] ${map}: compressed pages unavailable, using the JPEG strips`, err)
+    }
+  }
+
+  const urls = MATERIAL_URLS[map]
+  try {
+    return await uploadBitmaps(gl, internal, urls, size, aniso)
+  }
+  catch (err) {
+    console.warn('[Δ] bitmap strips unavailable, decoding through a canvas', err)
+    return uploadArray(gl, internal, await stack(urls, size), size, aniso)
+  }
+}
+
 /** Start loading the material library. Returns at once with safe placeholders. `debug` sets the layer size (see layerSize). */
 export function createMaterialArrays (gl: WebGL2RenderingContext, debug: DebugParams): MaterialArrays {
   const tex = {
@@ -148,20 +269,22 @@ export function createMaterialArrays (gl: WebGL2RenderingContext, debug: DebugPa
 
   const aniso = anisotropy(gl)
   const size  = layerSize(debug)
-  Promise.all([ MATERIAL_URLS.color, MATERIAL_URLS.normal, MATERIAL_URLS.detail ].map(urls => stack(urls, size)))
-    .then(([ c, n, d ]) => {
-      if (disposed || gl.isContextLost())
+  Promise.all([
+    loadArray(gl, 'color', gl.SRGB8_ALPHA8, size, aniso),
+    loadArray(gl, 'normal', gl.RGBA8, size, aniso),
+    loadArray(gl, 'detail', gl.RGBA8, size, aniso),
+  ])
+    .then(([ color, normal, detail ]) => {
+      if (disposed || gl.isContextLost()) {
+        for (const t of [ color, normal, detail ])
+          gl.deleteTexture(t)
         return
-
-      const next = {
-        color:  uploadArray(gl, gl.SRGB8_ALPHA8, c, size, aniso),
-        normal: uploadArray(gl, gl.RGBA8, n, size, aniso),
-        detail: uploadArray(gl, gl.RGBA8, d, size, aniso),
       }
+
       gl.deleteTexture(tex.color)
       gl.deleteTexture(tex.normal)
       gl.deleteTexture(tex.detail)
-      Object.assign(tex, next)
+      Object.assign(tex, { color, normal, detail })
       ready = true
     })
     .catch(err => {

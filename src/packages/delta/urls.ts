@@ -13,6 +13,12 @@ import detailPage0 from './materials/detail.jpg'
 import colorPage1 from './materials/color-1.jpg'
 import normalPage1 from './materials/normal-1.jpg'
 import detailPage1 from './materials/detail-1.jpg'
+import colorKtx2Page0 from './materials/color.ktx2'
+import normalKtx2Page0 from './materials/normal.ktx2'
+import detailKtx2Page0 from './materials/detail.ktx2'
+import colorKtx2Page1 from './materials/color-1.ktx2'
+import normalKtx2Page1 from './materials/normal-1.ktx2'
+import detailKtx2Page1 from './materials/detail-1.ktx2'
 import sky_DaySkyHDRI070B from './skies/DaySkyHDRI070B.jpg'
 import sky_DaySkyHDRI071B from './skies/DaySkyHDRI071B.jpg'
 import sky_EveningSkyHDRI046B from './skies/EveningSkyHDRI046B.jpg'
@@ -29,6 +35,13 @@ export const MATERIAL_URLS = {
   color:  [ staticUrl(colorPage0), staticUrl(colorPage1) ],
   normal: [ staticUrl(normalPage0), staticUrl(normalPage1) ],
   detail: [ staticUrl(detailPage0), staticUrl(detailPage1) ],
+}
+
+/** The same pages as KTX2 (see delta/build.mjs), for the compressed path. */
+export const MATERIAL_KTX2_URLS = {
+  color:  [ staticUrl(colorKtx2Page0), staticUrl(colorKtx2Page1) ],
+  normal: [ staticUrl(normalKtx2Page0), staticUrl(normalKtx2Page1) ],
+  detail: [ staticUrl(detailKtx2Page0), staticUrl(detailKtx2Page1) ],
 }
 
 /** Sky URL by ambientCG asset id. */

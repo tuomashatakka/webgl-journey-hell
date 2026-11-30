@@ -155,7 +155,7 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     q.z -= (rn3 - 0.5) * 1.3;
     q.xz -= vec2(rn2 - 0.5, rn3 - 0.5) * 0.09 * p.y;   // each one leans its own way
 
-    q.xz *= rot2(q.y * (0.06 + rnd * 0.09) + rnd * 6.0);   // slow twist up the trunk
+    q.xz *= rot(q.y * (0.06 + rnd * 0.09) + rnd * 6.0);   // slow twist up the trunk
 
     float seg   = mix(2.3, 3.3, rnd);                // one bone of the stack
     float jy    = repS(q.y - rn2 * seg, seg);        // height off the nearest joint
@@ -188,7 +188,7 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     vec2 lc   = floor(vec2(p.x + 2.25, p.z + 4.45) / 4.5);
     float lr  = hash21(lc + 29.3);
     l.x      += 1.15;
-    l.xz     *= rot2(lr * 6.28);
+    l.xz     *= rot(lr * 6.28);
     if (lr < 0.68) {
       float len  = mix(0.55, 0.95, fract(lr * 13.7));
       vec3  e    = vec3(len, 0.0, 0.0);
@@ -629,11 +629,11 @@ export const stagesGlsl = `  // --- the twelve stages --------------------------
     float da = sdHypha(vec2(p.x, p.y - 1.0), p.z, vec2(2.6), 0.050, 1.3, pa);
 
     vec3 b = p;
-    b.xz *= rot2(0.7);
+    b.xz *= rot(0.7);
     float db = sdHypha(b.xz, b.y, vec2(3.1), 0.042, 4.7, pb);
 
     vec3 c = p;
-    c.xy *= rot2(-0.5);
+    c.xy *= rot(-0.5);
     float dc = sdHypha(c.yz, c.x, vec2(2.2, 4.4), 0.055, 8.9, pc);
 
     // Where two meet they fuse rather than cross.

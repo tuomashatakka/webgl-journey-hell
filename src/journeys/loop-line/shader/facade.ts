@@ -155,8 +155,8 @@ vec3 cladding (inout Surface s, vec2 p, float alive) {
   vec3 lv = mix(vec3(0.02), s.albedo * 0.8, louvre);
 
   // Run-off from the louvres' sill, streaking the sheet below them.
-  float streak = smoothstep(0.45, 0.8, stainNoise(vec2(p.x * 2.2, 0.0))) *
-    (1.0 - smoothstep(0.0, 2.5 + 3.0 * stainNoise(vec2(p.x * 0.7, 3.0)), 7.2 - p.y)) * step(p.y, 7.2) * step(ax, 23.5);
+  float streak = smoothstep(0.45, 0.8, vnoise(vec2(p.x * 2.2, 0.0))) *
+    (1.0 - smoothstep(0.0, 2.5 + 3.0 * vnoise(vec2(p.x * 0.7, 3.0)), 7.2 - p.y)) * step(p.y, 7.2) * step(ax, 23.5);
   sheet *= 1.0 - streak * 0.45;
 
   // Corner and eaves flashings, the plinth from the street to above it.

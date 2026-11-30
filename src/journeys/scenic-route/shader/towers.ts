@@ -1,4 +1,7 @@
-import { brdfChunk, deltaChunk, lightingChunk, noiseChunk, shadowChunk, skyLookupChunk } from './chunks'
+import { brdfChunk, lightingChunk, noiseChunk, shadowChunk, skyLookupChunk } from './chunks'
+import { MATERIAL_GLSL, SAMPLE_TRIPLANAR } from '𑁦/delta/glsl'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 
 /**
@@ -8,9 +11,12 @@ import { brdfChunk, deltaChunk, lightingChunk, noiseChunk, shadowChunk, skyLooku
  * grows linearly, both scaled by the lap gain. Facade coordinates come out in
  * metres so the window grid is real.
  */
-export const towerVert = /* glsl */`#version 300 es
-precision highp float;
-layout(location = 0) in vec3 aPos;     // x sign, level, z sign
+export const towerVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/towerVert', /* glsl */`layout(location = 0) in vec3 aPos;     // x sign, level, z sign
 layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec2 aUv;
 layout(location = 3) in vec4 aShard;   // inset, part
@@ -81,15 +87,20 @@ void main () {
   vNormal = n;
   gl_Position = uViewProj * vec4(w, 1.0);
 }
-`
+`),
+  ],
+})
 
 /**
  * Facades: two families by seed — concrete with punched windows, and curtain
  * glass with mullions. Windows light up as the sun goes down, cell by cell.
  */
-export const towerFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec3 vWorld;
+export const towerFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/towerFrag:0', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in vec2 vFacade;
 flat in float vSeed;
@@ -101,13 +112,15 @@ in float vH;
 uniform float uSunEl;      // sun elevation, degrees
 uniform vec4  uRide;
 out vec4 fragColor;
-${brdfChunk}
-${noiseChunk}
-${skyLookupChunk}
-${shadowChunk}
-${lightingChunk}
-${deltaChunk}
-void main () {
+`),
+    brdfChunk,
+    noiseChunk,
+    skyLookupChunk,
+    shadowChunk,
+    lightingChunk,
+    MATERIAL_GLSL,
+    SAMPLE_TRIPLANAR,
+    chunk('scenic/towerFrag:1', /* glsl */`void main () {
   vec3 p = vWorld;
   vec3 n = normalize(vNormal);
   // The masonry is a Δ scan, sampled before any branch so its derivatives hold.
@@ -231,4 +244,6 @@ void main () {
   col = applyFog(col, p);
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})

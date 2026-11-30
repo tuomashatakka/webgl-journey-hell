@@ -14,15 +14,20 @@ import type { FrameUniforms } from '𑁦/gl/uniforms'
 import type { EffectSpec } from '𑁦/journey/render'
 import { exposureAt } from './scene/lighting'
 import { getCircuits } from './stations'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 
 /** Speed smear, chromatic aberration and the power cuts, on the HDR scene. */
 export const loopLineStreak: EffectSpec = {
   name:     'loop line streak',
   stage:    'scene',
-  fragment: /* glsl */`#version 300 es
-precision highp float;
-in vec2 vUv;
+  fragment: program({
+    dialect:   '300',
+    stage:     'fragment',
+    precision: 'highp',
+    chunks:    [
+      chunk('loop-line/loop line streak:0', /* glsl */`in vec2 vUv;
 uniform sampler2D uScene;
 uniform vec2 iResolution;
 uniform float iTime;
@@ -31,8 +36,9 @@ uniform vec4 uDecay;
 uniform vec4 uRide;
 out vec4 fragColor;
 
-${HASH12}
-
+`),
+      HASH12,
+      chunk('loop-line/loop line streak:1', /* glsl */`
 void main () {
   vec2 aspect = vec2(iResolution.x / iResolution.y, 1.0);
   vec2 c = vUv - 0.5;
@@ -65,7 +71,9 @@ void main () {
   col *= 1.0 - uDecay.y * 0.35 * step(0.965, hash12(vec2(floor(mod(iTime, 997.0) * 15.0), 3.0)));
   fragColor = vec4(col, 1.0);
 }
-`,
+`),
+    ],
+  }),
 }
 
 /** The picture's grade: the line's exposure by where it is, its vignette by speed, its colour by rot. */

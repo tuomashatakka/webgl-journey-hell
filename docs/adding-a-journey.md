@@ -1,5 +1,38 @@
 # Adding a journey
 
+Start with the scaffold:
+
+```bash
+bun run wjh new <slug> --title="NAME"
+```
+
+It writes the whole journey (the steps below, in that order), then checks what it
+wrote and leaves it passing the gates:
+
+* `src/journeys/<slug>/`: `meta.ts`, `journey.ts`, `timeline.ts` (two rooms and a
+  laps ending), `uniforms.ts` (a typed block), `kinematics.ts` (a simulation with a
+  `position()`, and a typed `snapshot()`/`restore()` as `JourneySimulation<S>`
+  requires), `shader.ts` (one raymarched sphere assembled by `program()`, with
+  its scene as a chunk and its `main`), `look.ts` and `preview.ts`;
+* the registrations: the catalog's list and import (`src/journeys/catalog.ts`), the
+  loader (`src/journeys/load.ts`), and `CONFIG.tools.posters` (a live shot and a bare
+  instant, `src/packages/config/config.ts`);
+* `docs/journeys/<slug>.md`, the spec, to be replaced with the journey's own;
+* `assets/posters/<slug>.jpg`, captured from the bare harness at the scaffold's
+  instant, and `meta.ts` importing it. (Until the capture, `poster` is `''`: the
+  build cannot resolve a poster that does not exist yet.)
+
+The folder is linted with the repo's config (`eslint --fix`) so the generated files
+pass `bun run check` without a hand edit. The scaffold proves itself on the way:
+`wjh glsl <slug>` and `wjh probe <slug>` are the next two commands to run.
+
+A scaffolded journey has the discrete channels declared (`continuity`): `uSection`
+is an index and `uProgress` wraps at the lap boundary, so both are `step`. A new
+simulation with another discrete channel needs the same entry, with its reason.
+
+The rest of this page is what the scaffold writes, and what a journey can use
+beyond it.
+
 A journey is **declared once**, in `src/journeys/<slug>/journey.ts`, and
 everything that runs journeys reads that declaration: the page, the broadcast,
 the bare harness, the tools. `src/components/JourneyShell` (a view over
@@ -36,9 +69,10 @@ export default defineJourney({
 Every journey is drawn through one pipeline (`docs/pipeline.md`): a scene target the renderer draws into, then the shared film and the output pass. Pick the helper by what the journey is (`src/packages/journey/render.ts`):
 
 * **`raymarch(frag, { envMapUrl, lite, mobileFrom, probe, ...options })`** — one
-  fragment shader (GLSL ES 1.00 or 3.00; `es300` in `𑁦/glsl/dialect` converts a 1.00
-  source) on a full-screen quad, no depth buffer. `lite` is an optional list of
-  lighter builds, heaviest first: phones start at the first of them, anything else at the full
+  fragment shader (GLSL ES 1.00 or 3.00), assembled by `program()` (`𑁦/glsl/program`: the
+  `#version` line, the defines, the precision, the uniforms, then your `chunk()`s, dependencies
+  first and each id once; a '300' program converts 1.00 sources by `es300`) on a full-screen quad, no depth buffer. `lite` is an optional list of
+  lighter builds (`builds(base, ladder)`: one program under each rung of a define ladder), heaviest first: phones start at the first of them, anything else at the full
   build, and each is tried until one links. If none does, the failure screen names
   every build's error and the GPU. `probe` is a list of named builds linked only
   on `?diag=1`, whose results the failure screen lists: a way to bisect a driver

@@ -13,7 +13,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { labelText } from '𑁦/journey/label'
 import { createRun } from '𑁦/journey/run'
-import { seekSimulation } from '𑁦/journey/seek'
+import { createSnapshotCache, seekSimulation } from '𑁦/journey/seek'
+import { CONFIG } from '𑁦/config/config'
 import { JOURNEYS } from './catalog'
 import { loadJourney } from './load'
 
@@ -78,6 +79,25 @@ function breachesOf (m, prev) {
   return out
 }
 
+/** What a run shows at `t`, as text: every uniform, the marks, the structured label and its text. */
+function shown (run, t) {
+  const marks = JSON.stringify(run.marks(t))
+  return JSON.stringify([ run.uniforms(), marks, run.label(t), labelText(run.label(t)) ])
+}
+
+/** A fixed shuffle, so a failure is the same failure next time. */
+function shuffled (list) {
+  const out = [ ...list ]
+  let seed  = 12345
+  for (let i = out.length - 1; i > 0; i--) {
+    seed = seed * 1103515245 + 12345 >>> 0
+
+    const j = seed % (i + 1);
+    [ out[i], out[j] ] = [ out[j], out[i] ]
+  }
+  return out
+}
+
 /** Walk a journey to past its ending; the contract breaches seen, by kind. */
 function walk (definition) {
   const run      = createRun(definition)
@@ -132,6 +152,49 @@ for (const [ meta, definition ] of DEFINITIONS)
         expect(JSON.stringify(b.uniforms())).toBe(JSON.stringify(a.uniforms()))
         expect(labelText(b.label(t))).toBe(labelText(a.label(t)))
         expect(JSON.stringify(b.marks(t))).toBe(JSON.stringify(a.marks(t)))
+      }
+    })
+
+    // The snapshots a seek leaves on its schedule are states of that schedule
+    // and nothing else: reaching an instant from them is the walk from zero.
+    test('a seek through snapshots is a seek from zero, in any order, across the ending', () => {
+      const { ended } = walk(definition)
+      const dt        = 1 / 60
+      const instants  = [
+        0, 0.004, 7.3, 29.99, 30, 30.0166, 45, 59.99, 60, 61.25, 90, 119.5, 120.25, 181,
+        ended - 1, ended, ended + 5.5, ended + 30, ended + 70,
+      ].map(t => Math.max(0, t))
+
+      const zero = new Map(instants.map(t => {
+        const run = createRun(definition)
+        seekSimulation(run, t, dt)
+        return [ t, shown(run, t) ]
+      }))
+
+      const orders = [ instants, [ ...instants ].reverse(), shuffled(instants), shuffled(instants).reverse() ]
+      const cache  = createSnapshotCache()
+      for (const order of orders)
+        for (const t of order) {
+          const run = createRun(definition)
+          seekSimulation(run, t, dt, cache)
+          expect(shown(run, t)).toBe(zero.get(t))
+        }
+      expect(cache.at.size).toBeGreaterThan(0)
+
+      // And a cache too small to keep them all: thinned, still the same.
+      const kept                    = CONFIG.transport.maxSnapshots
+      CONFIG.transport.maxSnapshots = 2
+      try {
+        const thin = createSnapshotCache()
+        for (const t of shuffled(instants)) {
+          const run = createRun(definition)
+          seekSimulation(run, t, dt, thin)
+          expect(shown(run, t)).toBe(zero.get(t))
+        }
+        expect(thin.at.size).toBeLessThanOrEqual(2)
+      }
+      finally {
+        CONFIG.transport.maxSnapshots = kept
       }
     })
 

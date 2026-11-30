@@ -28,14 +28,13 @@ import { stagesGlsl } from './glsl/stages'
 import { lanternsGlsl } from './glsl/lanterns'
 import { riftGlsl } from './glsl/rift'
 import { dispatchGlsl } from './glsl/dispatch'
-import { es300 } from '𑁦/glsl/dialect'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
-
-const COMMON = foundationGlsl + riftGlsl + stagesGlsl + lanternsGlsl + dispatchGlsl
 
 // Shading, camera and the folded-in post chain. Split from COMMON only so the
 // preview below can pull in the noise helpers without any of the raymarch.
-const SCENE = `
+const SCENE = chunk('hollow-orchard/scene', `
   // Spore motes. Screen-space and additive — cheaper than geometry and it reads
   // better, because real spores are out of focus at every distance.
   vec3 spores(vec2 uv, float t) {
@@ -330,6 +329,17 @@ const SCENE = `
 
     gl_FragColor = vec4(col, 1.0);
   }
-`
+`)
 
-export const hollowOrchardFrag = es300(COMMON + SCENE)
+export const hollowOrchardFrag = program({
+  dialect: '300',
+  stage:   'fragment',
+  chunks:  [
+    chunk('hollow-orchard/foundation', foundationGlsl),
+    chunk('hollow-orchard/rift', riftGlsl),
+    chunk('hollow-orchard/stages', stagesGlsl),
+    chunk('hollow-orchard/lanterns', lanternsGlsl),
+    chunk('hollow-orchard/dispatch', dispatchGlsl),
+    SCENE,
+  ],
+})

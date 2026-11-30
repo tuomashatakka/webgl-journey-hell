@@ -1,5 +1,8 @@
-import { brdfChunk, deltaChunk, lightingChunk, noiseChunk, shadowChunk, skyLookupChunk } from './chunks'
+import { brdfChunk, lightingChunk, noiseChunk, shadowChunk, skyLookupChunk } from './chunks'
 import { fieldsChunk } from '../fields'
+import { MATERIAL_GLSL, SAMPLE_TRIPLANAR } from '𑁦/delta/glsl'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 // ---------------------------------------------------------------------------
 // the swept road
@@ -9,7 +12,7 @@ import { fieldsChunk } from '../fields'
  * Reading the bank table. R32F texels, 1024 wide, wrapped rows; linear between
  * samples — identical to route.ts's bankTableAt, which is the point.
  */
-export const bankChunk = /* glsl */`
+export const bankChunk = chunk('scenic/bankChunk', /* glsl */`
 uniform sampler2D uBankLut;
 uniform ivec2 uBankInfo;   // (sample count, unused)
 uniform float uBankStep;
@@ -25,19 +28,23 @@ float bankAt (float s) {
   float b = texelFetch(uBankLut, ivec2(j % 1024, j / 1024), 0).r;
   return mix(a, b, t) * uBankGain;
 }
-`
+`)
 
-export const sweepVert = /* glsl */`#version 300 es
-precision highp float;
-layout(location = 0) in vec4 aSpine;   // spine xyz, s
+export const sweepVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/sweepVert:0', /* glsl */`layout(location = 0) in vec4 aSpine;   // spine xyz, s
 layout(location = 1) in vec4 aRight;   // level right xyz, r
 layout(location = 2) in vec4 aUp;      // level up xyz, u
 layout(location = 3) in vec4 aAux;     // normal2d (r,u), edge param, section
 uniform mat4 uViewProj;
 uniform vec3 uOffset;   // whole-mesh translation: the fish rising out of the sea
 uniform vec4 uPulse;    // peristalsis: amplitude, time, mouth s, flesh end (0 amplitude for anything but the throat)
-${bankChunk}
-out vec3 vWorld;
+`),
+    bankChunk,
+    chunk('scenic/sweepVert:1', /* glsl */`out vec3 vWorld;
 out vec3 vNormal;
 out vec4 vAux;    // s, r, u, edge
 out float vSection;
@@ -63,18 +70,28 @@ void main () {
   vSection = aAux.w;
   gl_Position = uViewProj * vec4(world, 1.0);
 }
-`
+`),
+  ],
+})
 
 /** Depth only, for the shadow pass. Any vertex shader, no colour. */
-export const depthFrag = /* glsl */`#version 300 es
-precision highp float;
-void main () {}
-`
+export const depthFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/depthFrag', /* glsl */`void main () {}
+`),
+  ],
+})
 
 /** The standard interleaved layout (lib/mesh), un-instanced: terrain, the sea. */
-export const meshVert = /* glsl */`#version 300 es
-precision highp float;
-layout(location = 0) in vec3 aPos;
+export const meshVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/meshVert', /* glsl */`layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec2 aUv;
 layout(location = 3) in vec4 aShard;   // x: signed distance to the tube's wall, negative inside
@@ -90,7 +107,9 @@ void main () {
   vCarve = aShard.x;
   gl_Position = uViewProj * vec4(aPos, 1.0);
 }
-`
+`),
+  ],
+})
 
 /**
  * The land: grass in field patches, soil on the worn ground, rock on anything
@@ -98,22 +117,27 @@ void main () {
  * than to zero — the natatorium moiré lesson — and every term is a function of
  * world position, so two chunks never disagree at a seam.
  */
-export const terrainFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec3 vWorld;
+export const terrainFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/terrainFrag:0', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in vec2 vUv;
 in float vCarve;
 uniform vec4 uRide;
 out vec4 fragColor;
-${brdfChunk}
-${noiseChunk}
-${skyLookupChunk}
-${shadowChunk}
-${lightingChunk}
-${deltaChunk}
-${fieldsChunk}
-void main () {
+`),
+    brdfChunk,
+    noiseChunk,
+    skyLookupChunk,
+    shadowChunk,
+    lightingChunk,
+    MATERIAL_GLSL,
+    SAMPLE_TRIPLANAR,
+    fieldsChunk,
+    chunk('scenic/terrainFrag:1', /* glsl */`void main () {
   // The heightfield cannot tunnel: inside the tube it is simply not there.
   if (vCarve < 0.0) discard;
   vec3 p = vWorld;
@@ -305,16 +329,21 @@ void main () {
   col = applyFog(col, p);
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})
 
 /**
  * The sea's vertices: four Gerstner waves (GPU Gems ch. 1), amplitude faded to
  * nothing at the edge of the fine patch so it meets the flat far quad without
  * a step. uWaveScale is 0 for the far quad. The whole surface rises by lap.
  */
-export const seaVert = /* glsl */`#version 300 es
-precision highp float;
-layout(location = 0) in vec3 aPos;
+export const seaVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/seaVert', /* glsl */`layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec2 aUv;
 uniform mat4  uViewProj;
@@ -390,27 +419,33 @@ void main () {
   vUv = aUv;
   gl_Position = uViewProj * vec4(P, 1.0);
 }
-`
+`),
+  ],
+})
 
 /**
  * The sea's surface: the Gerstner normal from the vertex shader, a little
  * noise for the glitter, water Fresnel over a lit body colour, foam where the
  * crests pinch.
  */
-export const seaFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec3 vWorld;
+export const seaFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/seaFrag:0', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in vec2 vUv;
 in float vFoam;
 in float vPit;
 out vec4 fragColor;
-${brdfChunk}
-${noiseChunk}
-${skyLookupChunk}
-${shadowChunk}
-${lightingChunk}
-void main () {
+`),
+    brdfChunk,
+    noiseChunk,
+    skyLookupChunk,
+    shadowChunk,
+    lightingChunk,
+    chunk('scenic/seaFrag:1', /* glsl */`void main () {
   if (vPit > 0.5) discard;
   vec3 p = vWorld;
   float dist = length(p - uCamPos);
@@ -449,16 +484,21 @@ void main () {
   col = applyFog(col, p);
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})
 
 /**
  * Props: one unit mesh per kind, instanced. iXform is (pos.xyz, yaw), iParams
  * (scale, seed, sway, spare). A rotor spins about its local z when uSpin is set;
  * a canopy sways with its own seed. Material is per set, a uniform.
  */
-export const propVert = /* glsl */`#version 300 es
-precision highp float;
-layout(location = 0) in vec3 aPos;
+export const propVert = program({
+  dialect:   '300',
+  stage:     'vertex',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/propVert', /* glsl */`layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec2 aUv;
 layout(location = 4) in vec4 iXform;
@@ -498,10 +538,12 @@ void main () {
   vSeed = iParams.y;
   gl_Position = uViewProj * vec4(w, 1.0);
 }
-`
+`),
+  ],
+})
 
 /** Leaf mask for the crossed canopy quads: an ellipse eaten by noise. */
-const leafChunk = /* glsl */`
+const leafChunk = chunk('scenic/leafChunk', /* glsl */`
 // Holes torn in a crown lobe's skin, on its spherical uv: the lobe reads as
 // clumps of leaves with sky between them, not as a smooth green ball. Negative
 // is a hole.
@@ -510,26 +552,31 @@ float leafMask (vec2 uv, float seed) {
   holes += (fbm(uv * vec2(19.0, 12.0) + seed * 7.0) - 0.5) * 0.25;
   return holes;
 }
-`
+`)
 
 /** Prop materials by uMaterial, shared by every set. */
-export const propFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec3 vWorld;
+export const propFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/propFrag:0', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in vec2 vUv;
 in float vSeed;
 in vec3 vCentre;
 uniform int uMaterial;
 out vec4 fragColor;
-${brdfChunk}
-${noiseChunk}
-${skyLookupChunk}
-${shadowChunk}
-${lightingChunk}
-${leafChunk}
-${deltaChunk}
-void main () {
+`),
+    brdfChunk,
+    noiseChunk,
+    skyLookupChunk,
+    shadowChunk,
+    lightingChunk,
+    leafChunk,
+    MATERIAL_GLSL,
+    SAMPLE_TRIPLANAR,
+    chunk('scenic/propFrag:1', /* glsl */`void main () {
   vec3 p = vWorld;
   vec3 n = normalize(vNormal);
   if (dot(n, uCamPos - p) < 0.0) n = -n;
@@ -595,18 +642,26 @@ void main () {
   col = applyFog(col, p);
   fragColor = vec4(col, 1.0);
 }
-`
+`),
+  ],
+})
 
 /** Prop depth for the shadow pass: only the canopy needs its mask. */
-export const propDepthFrag = /* glsl */`#version 300 es
-precision highp float;
-in vec2 vUv;
+export const propDepthFrag = program({
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  chunks:    [
+    chunk('scenic/propDepthFrag:0', /* glsl */`in vec2 vUv;
 in float vSeed;
 uniform int uMaterial;
 uniform float uLapF;
-${noiseChunk}
-${leafChunk}
-void main () {
+`),
+    noiseChunk,
+    leafChunk,
+    chunk('scenic/propDepthFrag:1', /* glsl */`void main () {
   if (uMaterial == 5 && leafMask(vUv, vSeed) < clamp((uLapF - 1.7) * 1.6, 0.0, 1.0) * 0.42) discard;
 }
-`
+`),
+  ],
+})

@@ -1,26 +1,16 @@
-import { MATERIAL_GLSL, SKY_GLSL, SURFACE_GLSL } from '𑁦/delta/glsl'
 import { SEAM_HALF } from '../kinematics'
-import { SATURATE } from '𑁦/glsl/color'
-import { HASH11, HASH12 } from '𑁦/glsl/hash'
-import { ROT, SD_BOX } from '𑁦/glsl/sdf'
-import { LOD } from '𑁦/glsl/lod'
-import { STAIRWELL_UNIFORMS } from '../uniforms'
 
 
-export const foundationGlsl = `#version 300 es
-precision highp float;
-precision highp int;
-${MATERIAL_GLSL}
-${SURFACE_GLSL}
-${SKY_GLSL}
-
+/** What the host sets every frame, and the sky and act state the shader reads. */
+export const inputsGlsl = `
 uniform vec2 iResolution;
 uniform float iTime;
 uniform vec2 uPointer;
 uniform float uHeavy;
-${LOD}
-${STAIRWELL_UNIFORMS.glsl}
+`
 
+/** Everything that is not a distance: the sky inputs, the march constants, the material ids and the per-pixel state. */
+export const stateGlsl = `
 uniform sampler2D uSkyA;      // this act's sky
 uniform sampler2D uSkyB;      // the next act's sky
 uniform sampler2D uSkyC;      // the sky framed in the next act's far bore
@@ -66,13 +56,10 @@ float gJL;       // rail height at the far seam, this act's coordinates
 float gJLB;      // and at the seam after that
 float gCamZ;
 float gTime;
+`
 
-${SATURATE}
-${HASH11}
-${HASH12}
-${ROT}
-
-${SD_BOX}
+/** The primitives only the stairwell has, over the shared box and rotation. */
+export const helpersGlsl = `
 float sdCylinderX (vec3 p, float h, float r) {
   vec2 q = vec2(length(p.yz) - r, abs(p.x) - h);
   return min(max(q.x, q.y), 0.0) + length(max(q, 0.0));
@@ -90,5 +77,4 @@ float benchedGround (float x, float stepW, float stepH, float slope) {
 
 // The scenery's clock stops as the residue takes hold: nothing is left to run it.
 float animTime () { return gTime * (1.0 - uPurgatory * 0.95); }
-
 `

@@ -152,6 +152,11 @@ interface NatatoriumState {
   name:  string;
 }
 
+/** The distance walked: everything else is a function of it. */
+export interface NatatoriumSnapshot {
+  dist: number;
+}
+
 /** Shortest signed representation of an angle difference, in (-pi, pi]. */
 function wrapPi (a: number): number {
   return a - Math.PI * 2 * Math.round(a / (Math.PI * 2))
@@ -369,7 +374,7 @@ function assertRouteSane (): string[] {
  * loop and reads uniforms() immediately after, so the shader always renders the
  * state this frame's integration produced.
  */
-export function createNatatoriumSimulation (): JourneySimulation {
+export function createNatatoriumSimulation (): JourneySimulation<NatatoriumSnapshot> {
   let dist  = 0
   let state = getNatatoriumState(0)
 
@@ -441,6 +446,15 @@ export function createNatatoriumSimulation (): JourneySimulation {
       uWave[3] = state.section.type
 
       return out
+    },
+
+    snapshot () {
+      return { dist }
+    },
+
+    restore (saved) {
+      dist  = saved.dist
+      state = getNatatoriumState(dist)
     },
 
     /** Distance walked, laps unwrapped: the timeline folds it. */

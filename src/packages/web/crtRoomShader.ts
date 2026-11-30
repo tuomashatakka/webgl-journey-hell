@@ -9,6 +9,7 @@
 // placed by projecting the same rectangle with the same camera.
 
 import { HASH12 } from '𑁦/glsl/hash'
+import { SD_BOX, SD_ROUND_BOX } from '𑁦/glsl/sdf'
 
 
 export const ROOM_FRAG = /* glsl */`
@@ -42,15 +43,7 @@ uniform vec3  uGlow;         // the picture's average colour: the light it casts
 
 ${HASH12}
 
-float sdBox (vec3 p, vec3 b) {
-  vec3 q = abs(p) - b;
-  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
-}
-
-float sdRoundBox (vec3 p, vec3 b, float r) {
-  return sdBox(p, b - r) - r;
-}
-
+${SD_BOX}${SD_ROUND_BOX}
 vec2 opU (vec2 a, vec2 b) {
   return a.x < b.x ? a : b;
 }
