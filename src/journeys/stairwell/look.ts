@@ -16,15 +16,20 @@ import type { FrameUniforms } from '𑁦/gl/uniforms'
 import type { EffectSpec } from '𑁦/journey/render'
 import { smoothstep } from '𑁦/math/scalar'
 import { exposureAt } from './acts'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 
 /** Lens, chromatic fringe and interference, on the HDR scene. */
 export const stairwellTear: EffectSpec = {
   name:     'stairwell tear',
   stage:    'scene',
-  fragment: /* glsl */`#version 300 es
-precision highp float;
-in vec2 vUv;
+  fragment: program({
+    dialect:   '300',
+    stage:     'fragment',
+    precision: 'highp',
+    chunks:    [
+      chunk('stairwell/stairwell tear:0', /* glsl */`in vec2 vUv;
 uniform sampler2D uScene;
 uniform vec2 iResolution;
 uniform float iTime;
@@ -34,9 +39,10 @@ uniform float uPurgatory;
 uniform float uFinale;
 out vec4 fragColor;
 
-${HASH12}
-${INTERFERENCE}
-
+`),
+      HASH12,
+      INTERFERENCE,
+      chunk('stairwell/stairwell tear:1', /* glsl */`
 void main () {
   float t = mod(iTime, 3600.0);
   vec2 center = vUv - 0.5;
@@ -68,7 +74,9 @@ void main () {
   color += interferenceFlash(warped.y, t, damage);
   fragColor = vec4(color, 1.0);
 }
-`,
+`),
+    ],
+  }),
 }
 
 /**

@@ -6,6 +6,8 @@ import { vector } from '𑁦/gl/uniforms'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import type { EffectSpec } from '𑁦/journey/render'
 import { LOOK_REINHARD_WHITE } from '𑁦/glsl/post'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 
 /**
@@ -18,9 +20,12 @@ import { LOOK_REINHARD_WHITE } from '𑁦/glsl/post'
 export const switchbackLift: EffectSpec = {
   name:     'switchback lift',
   stage:    'display',
-  fragment: `#version 300 es
-precision highp float;
-in vec2 vUv;
+  fragment: program({
+    dialect:   '300',
+    stage:     'fragment',
+    precision: 'highp',
+    chunks:    [
+      chunk('switchback/switchback lift', /* glsl */`in vec2 vUv;
 uniform sampler2D uScene;
 uniform vec2 iResolution;
 out vec4 fragColor;
@@ -30,7 +35,9 @@ void main () {
   col = mix(col, sqrt(col) * 0.90, 0.15 * (1.0 - smoothstep(0.0, 1.6, dot(uv, uv))));
   fragColor = vec4(col, 1.0);
 }
-`,
+`),
+    ],
+  }),
 }
 
 /**

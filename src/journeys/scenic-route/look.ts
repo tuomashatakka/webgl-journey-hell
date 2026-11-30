@@ -27,6 +27,8 @@ import type { EffectSpec } from '𑁦/journey/render'
 import { getRoute } from './course'
 import { buildFalls } from './maw'
 import { aimView, createView } from './scene/camera'
+import { chunk } from '𑁦/glsl/chunk'
+import { program } from '𑁦/glsl/program'
 
 
 /** Linear exposure at 0 EV. */
@@ -41,9 +43,12 @@ let fallsCentre: { x: number; y: number; z: number } | null = null
 export const scenicDashboard: EffectSpec = {
   name:     'scenic dashboard',
   stage:    'display',
-  fragment: /* glsl */`#version 300 es
-precision highp float;
-in vec2 vUv;
+  fragment: program({
+    dialect:   '300',
+    stage:     'fragment',
+    precision: 'highp',
+    chunks:    [
+      chunk('scenic-route/scenic dashboard', /* glsl */`in vec2 vUv;
 uniform sampler2D uScene;
 uniform sampler2D uSceneDepth;
 out vec4 fragColor;
@@ -53,7 +58,9 @@ void main () {
     col = pow(max(col, 0.0), vec3(2.2));
   fragColor = vec4(col, 1.0);
 }
-`,
+`),
+    ],
+  }),
 }
 
 /** Drops, speed blur, sun shafts and flare, red shafts, rain and storm, on the HDR scene. */
@@ -61,9 +68,12 @@ export const scenicLens: EffectSpec = {
   name:     'scenic lens',
   stage:    'scene',
   uniforms: lensUniforms,
-  fragment: /* glsl */`#version 300 es
-precision highp float;
-in vec2 vUv;
+  fragment: program({
+    dialect:   '300',
+    stage:     'fragment',
+    precision: 'highp',
+    chunks:    [
+      chunk('scenic-route/scenic lens', /* glsl */`in vec2 vUv;
 uniform sampler2D uScene;
 uniform sampler2D uSceneDepth;
 uniform vec2  iResolution;
@@ -226,7 +236,9 @@ void main () {
   }
   fragColor = vec4(col, 1.0);
 }
-`,
+`),
+    ],
+  }),
 }
 
 /** The picture's grade: the sky's exposure, the road's teal and warmth. */
