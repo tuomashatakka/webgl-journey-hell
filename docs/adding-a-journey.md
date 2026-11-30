@@ -86,6 +86,8 @@ The rest of the definition:
   reads is tagged `audio` and left out of the declarations.
 * `createAudio()` — a soundtrack: extend `JourneyAudio` (`src/packages/audio`), build the
   graph in `build()`, and modulate it from the frame's uniforms in `update()`.
+  The gate (`src/journeys/audio.test.mjs`) records its graph under a fixed script; a new
+  soundtrack needs its log once: `AUDIO_GATE_UPDATE=1 bun test src/journeys/audio.test.mjs`.
 * Shared GLSL comes from `src/packages/glsl` (`${HASH21}`, `${valueNoise2('hash21')}`,
   `${SD_BOX}`, `${ACES}`…); shared scalar maths from `src/packages/math`. The HUD label and the
   heading are built from the timeline (`𑁦/journey/label`, `SectionLabel`).
