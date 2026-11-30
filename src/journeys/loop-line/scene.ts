@@ -5,7 +5,7 @@
 // every sleeper and window and server — and never rebuilt. A frame is a
 // handful of uniforms and the draws for whatever is within the fog:
 //
-//   the bays in reach, one draw per material and per prop
+//   the bays in reach, nearest first, one draw per material and per prop
 //   family → the headwalls, their portals cut per pixel → the sky (one quad at
 //   the far plane, behind the depth test) → the flood → the cab → MSAA resolve
 //   → five-level bloom → composite into the pipeline's scene target.
@@ -122,6 +122,15 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
   const eye: [ number, number, number ]    = [ 0, 0, 0 ]
   const target: [ number, number, number ] = [ 0, 0, 1 ]
   const upv: [ number, number, number ]    = [ 0, 1, 0 ]
+
+  // Which bays are in reach this frame, their order, and their distances: one
+  // array each, written every frame, with the walls' and the flood's bays
+  // resolved to their slot once.
+  const seen      = new Uint8Array(bays.length)
+  const order     = new Int32Array(bays.length)
+  const keyDist   = new Float64Array(bays.length)
+  const wallSlot  = walls.map(w => bays.indexOf(w.bay))
+  const annexSlot = bays.indexOf(annex)
 
   const { setBay, setSurface } = createBayUniforms()
   const shared                 = { viewProj, camMed, scatPos, scatCol, encode: 0 }
@@ -249,17 +258,24 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       gl.cullFace(gl.BACK)
       bind(surfProg!, frame)
 
-      const visible = new Set<BayRender>()
-      for (const br of bays) {
+      // The bays in reach, nearest first: the depth test then rejects what lies
+      // behind what is already drawn, and the arrays are the scratch the frame
+      // reuses (no allocation per frame).
+      for (let i = 0; i < bays.length; i++) {
+        const br   = bays[i]
         const dx   = br.cx - eye[0],
           dy       = br.cy - eye[1],
           dz       = br.cz - eye[2]
         const dist = Math.hypot(dx, dy, dz)
-        if (dist - br.radius > CULL_DIST)
-          continue
-        if (dist > br.radius && (dx * fx + dy * fy + dz * fz) / dist < -0.5)
-          continue
-        visible.add(br)
+        const inReach = !(dist - br.radius > CULL_DIST) &&
+          !(dist > br.radius && (dx * fx + dy * fy + dz * fz) / dist < -0.5)
+        seen[i] = inReach ? 1 : 0
+        order[i] = i
+        keyDist[i] = inReach ? dist : Infinity
+      }
+      order.sort((a, b) => keyDist[a] < keyDist[b] ? -1 : keyDist[a] > keyDist[b] ? 1 : 0)
+      for (let k = 0; k < bays.length && seen[order[k]]; k++) {
+        const br = bays[order[k]]
         for (const d of br.draws) {
           setBay(surfProg!, br, camPos, look, decay, time, d.shell)
           setSurface(surfProg!, d)
@@ -271,8 +287,9 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       // through alpha-to-coverage.
       bind(wallProg!, frame)
       gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
-      for (const wr of walls) {
-        if (!visible.has(wr.bay))
+      for (let w = 0; w < walls.length; w++) {
+        const wr = walls[w]
+        if (!seen[wallSlot[w]])
           continue
         setBay(wallProg!, wr.bay, camPos, look, decay, time, false)
         setSurface(wallProg!, { mesh: wr.mesh, surface: SURF[wr.wall.surface], count: 1, mapping: 0, shell: false })
@@ -297,7 +314,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext): SceneRenderer 
       gl.cullFace(gl.BACK)
 
       // The flood.
-      if (visible.has(annex)) {
+      if (seen[annexSlot]) {
         bind(waterProg!, frame)
         // The water's vertices carry their own arc length in uv.x, like a
         // shell's: fogged by where each part of the flood is, not by s = 0.

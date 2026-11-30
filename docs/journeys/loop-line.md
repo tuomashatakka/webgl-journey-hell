@@ -226,7 +226,7 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
   corner until the lamps die. Every probe frame that does not see the city
   (through the annex's far mouth, or over the cut's coping) is
   byte-identical.
-* Draw order: the bays in reach, the headwalls, then the sky as one quad at the
+* Draw order: the bays in reach nearest first (opaque, so the depth test decides; the order changes cost, not pixels), the headwalls, then the sky as one quad at the
   far plane (`z = 1`, `depth LEQUAL`, no depth write), so it fills only what no
   opaque geometry covered; then the flood (blended), then the cab. The sky used
   to be drawn first with the depth test off; the frame is byte-identical, and the
