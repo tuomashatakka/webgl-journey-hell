@@ -163,8 +163,8 @@ describe('scenic route — the ride', () => {
     while (times.length < 3 && t < 900) {
       t += dt
       sim.step(dt, t)
-      if (sim.state.lap !== lap) {
-        lap = sim.state.lap
+      if (sim.state().lap !== lap) {
+        lap = sim.state().lap
         times.push(t)
       }
     }
@@ -186,18 +186,18 @@ describe('scenic route — the ride', () => {
     let prev   = null
     let worstH = 0
     let worstY = 0
-    while (sim.state.lap < 2 && t < 900) {
+    while (sim.state().lap < 2 && t < 900) {
       t += dt
       sim.step(dt, t)
 
       const u = sim.uniforms().uFloat
-      if (prev && sim.state.lap >= 1) {
+      if (prev && sim.state().lap >= 1) {
         worstH = Math.max(worstH, Math.abs(u[1] - prev[1]))
         worstY = Math.max(worstY, Math.abs(u[2] - prev[2]))
       }
       prev = u
     }
-    expect(sim.state.lap).toBe(2)
+    expect(sim.state().lap).toBe(2)
     expect(worstH).toBeLessThan(0.06)
     expect(worstY).toBeLessThan(0.01)
   })
@@ -210,11 +210,11 @@ describe('scenic route — the ride', () => {
     let t      = 0
     let last   = -1
     let inFall = false
-    while (sim.state.lap === 0 && sim.state.s < cave.s1 - 40) {
+    while (sim.state().lap === 0 && sim.state().s < cave.s1 - 40) {
       t += dt
       sim.step(dt, t)
 
-      const st = sim.state
+      const st = sim.state()
       if (st.s > fall.s0 + 5 && st.s < fall.s1 - 5) {
         if (inFall)
           expect(st.v).toBeGreaterThan(last)
@@ -225,7 +225,7 @@ describe('scenic route — the ride', () => {
         inFall = false
     }
     // Within 8 % of the current at the end of the undertow.
-    expect(Math.abs(sim.state.v - SECTIONS[6].vTarget) / SECTIONS[6].vTarget).toBeLessThan(0.2)
+    expect(Math.abs(sim.state().v - SECTIONS[6].vTarget) / SECTIONS[6].vTarget).toBeLessThan(0.2)
   })
 
   test('is a pure function of its inputs', () => {

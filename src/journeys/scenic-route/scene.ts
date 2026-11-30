@@ -32,7 +32,6 @@
 
 import { createMaterialArrays } from '𑁦/delta/gl'
 import type { DebugParams } from '𑁦/web/debugParams'
-import { vector } from '𑁦/gl/uniforms'
 import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
 import { createFullscreenQuad } from '𑁦/gl/quad'
 import type { GlProgram } from '𑁦/gl/program'
@@ -40,6 +39,7 @@ import { lookAt, multiply } from '𑁦/math/mat4'
 import { aimCamera, createCamera } from '𑁦/math/camera'
 import type { Mat4 } from '𑁦/math/mat4'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
+import type { ScenicView } from './kinematics'
 import { BANK_STEP, bankGainAt, getRoute } from './course'
 import { SEA_PATCH } from './geometry'
 import { FLESH_END, ROCK_START, jawAngleAt } from './maw'
@@ -88,7 +88,7 @@ function ortho (out: Mat4, half: number, near: number, far: number): Mat4 {
   return out
 }
 
-export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: DebugParams): SceneRenderer | null {
+export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: DebugParams): SceneRenderer<ScenicView> | null {
   const programs = createPrograms(gl)
   if (!programs)
     return null
@@ -179,39 +179,28 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
     ready:    () => materials.ready,
     progress: () => materials.ready ? 1 : 0,
 
-    draw ({ time, pointer, heavy, custom, quality, pinned }: FrameUniforms, out: SceneTarget) {
+    draw ({ time, pointer, heavy, state, quality, pinned }: FrameUniforms<ScenicView>, out: SceneTarget) {
       if (shadowSize !== quality.shadowMap) {
         shadowSize = quality.shadowMap
         sizeShadowMap(gl, shadowTex, shadowSize)
       }
 
-      const camPos = vector(custom, 'uCamPos', [ 0, 0, 0 ])
-      const camFwd = vector(custom, 'uCamFwd', [ 0, 0, 1 ])
-      const camUp  = vector(custom, 'uCamUp', [ 0, 1, 0 ])
-      const ride   = vector(custom, 'uRide', [ 0, 0, 0, 0 ])
-      lapF         = ride[1]
+      const { camPos, camFwd, ride, sun, env, fogCol, car, loop, carUp, fall } = state
+      const flt                                                                = state.float
+      lapF                                                                     = state.lapF
 
-      const sun    = vector(custom, 'uSun', [ 0, 0.2, 1, 0.2 ])
-      const env    = vector(custom, 'uEnv', [ 0, 1, 0.001, -1e4 ])
-      const fogCol = vector(custom, 'uFogCol', [ 0.6, 0.65, 0.7, 0 ])
-      const flt    = vector(custom, 'uFloat', [ 0, 0, 0, 3.4 ])
-      const car    = vector(custom, 'uCar', [ 0, 1, 0, 0 ])
-      const loop   = vector(custom, 'uLoop', [ 0, 0, 0, 0 ])
-      // (fall weight, fish risen, jaws open, shake); without a sim the fish is up and open.
-      const fall    = vector(custom, 'uFall', [ 0, 1, 1, 0 ])
-      const isHeavy = heavy > 0.5
-      carPos   = vector(custom, 'uCarPos', camPos)
-      carFwd   = vector(custom, 'uCarFwd', camFwd)
-      carRight = vector(custom, 'uCarRight', [ 1, 0, 0 ])
+      // (fall weight, fish risen, jaws open, shake)
+      const isHeavy                                                            = heavy > 0.5
+      carPos                                                                   = state.carPos
+      carFwd                                                                   = state.carFwd
+      carRight                                                                 = state.carRight
+      lights                                                                   = car[3]
 
-      const carUp = vector(custom, 'uCarUp', [ 0, 1, 0 ])
-      lights   = car[3]
-
-      const { viewProj, invViewProj, forward } = aimView(rider, custom, pointer, out.width / Math.max(1, out.height))
+      const { viewProj, invViewProj, forward } = aimView(rider, state, pointer, out.width / Math.max(1, out.height))
       const [ fx, fy, fz ]                     = forward
 
-      const bankGain = bankGainAt(ride[1])
-      const bendGain = bendGainAt(ride[1])
+      const bankGain = bankGainAt(lapF)
+      const bendGain = bendGainAt(lapF)
       // Shut until the car is off the edge, then open by lap; the whole head
       // sits under the sea until the car comes along the headland. It is not
       // patient about it: once risen it snaps at the air while it waits, the
@@ -220,13 +209,13 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
       const snap     = Math.pow(Math.max(0, Math.sin(time * 2.6)), 6) * 0.32 * waiting
       const tremor   = Math.sin(time * 11.3) * 0.012 + Math.sin(time * 2.1) * 0.025
       const lunge    = 0.16 * fall[2] * fall[2]
-      const jawAngle = jawAngleAt(ride[1]) * fall[2] - JAW_SHUT * (1 - fall[2]) + snap + tremor + lunge
+      const jawAngle = jawAngleAt(lapF) * fall[2] - JAW_SHUT * (1 - fall[2]) + snap + tremor + lunge
       // Through the fall the head heaves up out of the sea to meet the car and
       // settles back as the car reaches it, so the throat is where the arc
       // lands when it matters: zero at both ends of the fall, metres between.
       const surge    = 9 * Math.sin(Math.PI * fall[2]) * (1 - fall[2])
       const headDrop = -HEAD_DROP * (1 - fall[1]) + surge
-      const seaRise  = Math.min(ride[1], 3) * 0.45
+      const seaRise  = Math.min(lapF, 3) * 0.45
       const shadowOn = env[1] > 0.05 && sun[1] > 0.005 ? 1 : 0
 
       gl.disable(gl.BLEND)
