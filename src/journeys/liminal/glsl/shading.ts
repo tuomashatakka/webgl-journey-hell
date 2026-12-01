@@ -404,11 +404,13 @@ export const shadingGlsl = `    // Standard Normal Calculation
             // How much of the tiled halls is in this hit.
             float hw = (s_p == 666.0) ? 0.0 : hallWeight(p.z);
 
+            // (down the cave's chute the occlusion does not see the camera's carve, which is no surface)
+            float aoMap = (s_p != 666.0 && caveTight(mod(p.z, 500.0)) > 0.001) ? 2.0 : 0.0;
         #ifdef LITE
-            float aoHit = max(calcAO(p, n, 0.0), 0.35);
+            float aoHit = max(calcAO(p, n, aoMap), 0.35);
             #define HIT_AO aoHit
         #else
-            #define HIT_AO max(calcAO(p, n, 0.0), 0.35)
+            #define HIT_AO max(calcAO(p, n, aoMap), 0.35)
         #endif
 
             if (s_p == 666.0) {
