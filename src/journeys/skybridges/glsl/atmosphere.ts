@@ -101,22 +101,121 @@ export const atmosphereGlsl = /* glsl */`
     return vec4(col, cov * smoothstep(0.015, 0.14, d.y) * (0.9 - gNight * 0.5));
   }
 
-  /** The cloud sea: cloud tops 120 m below the deck, met by the ray, lit from the sun's side. */
+  // --- the cloud sea -----------------------------------------------------------
+  // Cumulus tops: mounds a few hundred metres across, puffed into billows and
+  // turrets, the highest at SEA_Y and the troughs SEA_DEPTH under it. The view
+  // marches it as a heightfield (cloudSeaView, once per pixel in main); a
+  // reflection meets the plane of the tops and shades the field there.
+  const float SEA_DEPTH = 34.0;
+
+  /** Height of the tops at true-world p (metres), 0 trough to 1 top; det fades the small octaves out with range. */
+  float seaH(vec2 p, float det) {
+    vec2 q = p * 0.0024 + vec2(gTm * 0.0058, gTm * 0.0024);
+    float m = vnoise(q) * 0.62 + vnoise(q * 2.3 + vec2(5.2, 1.3)) * 0.38;
+    // abs() of a noise: rounded heads with a crease between them, the way a
+    // cumulus field bulges; squared out so the heads are broad and the creases tight.
+    float b = 1.0 - abs(vnoise(q * 5.1 + vec2(1.7, 8.3)) * 2.0 - 1.0);
+    b = 1.0 - b * b;
+    float c = 1.0 - abs(vnoise(q * 13.0 + vec2(9.1, 2.6)) * 2.0 - 1.0);
+    c = 1.0 - c * c;
+    return smoothstep(0.12, 0.92, m) * mix(0.82, 0.6, det) + det * (b * 0.27 + c * 0.13);
+  }
+
+  /** The cauliflower on the heads, metres: too fine to move the march, only the normal. */
+  float seaFine(vec2 p) {
+    vec2 q = p * 0.034 + vec2(gTm * 0.08, gTm * 0.03);
+    float a = 1.0 - abs(vnoise(q) * 2.0 - 1.0);
+    float b = 1.0 - abs(vnoise(q * 2.7 + vec2(3.3, 7.1)) * 2.0 - 1.0);
+    return 2.6 * (1.0 - a * a) + 0.9 * (1.0 - b * b);
+  }
+
+  /** World height of the tops at p. */
+  float seaY(vec2 p, float det) { return SEA_Y - SEA_DEPTH * (1.0 - seaH(p, det)); }
+
+  /**
+   * The light on the tops at pw, met at range t along d: the sun on its side
+   * of each head (wrapped, cloud scatters round its own shoulder), the heads
+   * upsun in the way of it, the sky in the creases, silver on the edges
+   * against the sun, the haze over the range.
+   */
+  vec3 seaShade(vec3 d, vec2 pw, float t, float h, vec3 n, float shadow) {
+    float far = smoothstep(1500.0, 7000.0, t);
+    n = normalize(mix(n, vec3(0.0, 1.0, 0.0), far));
+    shadow = mix(shadow, 0.8, far);
+    // A low sun still lights the sides of the heads that face it: only the
+    // tops go dim with it, so the relief is strongest at dawn and dusk.
+    float sunUp = smoothstep(-0.04, 0.08, gSunW.y);
+    float ndl = clamp(dot(n, gSunW) * 0.85 + 0.15, 0.0, 1.0);
+    float ao = 0.3 + 0.7 * h;
+    vec3 sky = mix(gHorizon, gZenith, 0.25 + 0.45 * n.y);
+    vec3 col = 0.92 * 0.75 * sky * ao * (0.55 + 0.45 * n.y);
+    col += 0.92 * gSunCol * 0.1 * sunUp * ndl * shadow * (0.75 + 0.25 * h);
+    // Against the sun the thin edges of the heads light up from behind.
+    float cs = max(dot(d, gSunW), 0.0);
+    float cs2 = cs * cs;
+    float rim = clamp(1.0 - n.y, 0.0, 1.0);
+    col += gSunCol * 0.05 * cs2 * cs2 * cs2 * (0.3 + rim) * shadow * sunUp;
+    // At night the city burns through where the deck is thinnest.
+    col += vec3(1.0, 0.45, 0.16) * 0.12 * gNight * (1.0 - h) * (1.0 - h);
+    col = seaShock(pw, col, ndl * shadow);
+    return mix(col, gHorizon, 1.0 - exp(-t * (gHaze * 0.25 + 0.00004)));
+  }
+
+  /** The cloud sea for a reflection: the plane of the tops, the field's relief shaded there, nothing marched. */
   vec3 cloudSea(vec3 d, float camY) {
     float t = (camY - SEA_Y) / max(-d.y, 0.0006);
     vec2 pw = gCamW + d.xz * t;
-    vec2 q = pw * 0.0042 + vec2(gTm * 0.010, gTm * 0.004);
-    float far = smoothstep(1500.0, 7000.0, t);
-    float body = mix(fbm(q) + (vnoise(q * 4.7 + 3.1) - 0.5) * 0.2, 0.5, far);
+    float h = seaH(pw, 1.0 - smoothstep(300.0, 2500.0, t));
+    return seaShade(d, pw, t, h, vec3(0.0, 1.0, 0.0), 0.6 + 0.4 * h);
+  }
+
+  #ifdef LITE
+  #define SEA_STEPS 7
+  #else
+  #define SEA_STEPS 12
+  #endif
+
+  /**
+   * The cloud sea along the view (true-world d from eye height camY): the
+   * ray marched through the slab of the tops in even steps, the crossing
+   * refined, a normal from the field and two taps towards the sun for the
+   * heads that shade it. Built once per pixel; sky() reuses it.
+   */
+  vec3 cloudSeaView(vec3 d, float camY) {
+    float dy = max(-d.y, 0.0006);
+    float t0 = (camY - SEA_Y) / dy;
+    float t1 = min((camY - SEA_Y + SEA_DEPTH) / dy, t0 + 900.0);
+    float det = 1.0 - smoothstep(300.0, 2500.0, t0);
+    float dt = (t1 - t0) / float(SEA_STEPS);
+    float ta = t0, ga = camY - dy * t0 - seaY(gCamW + d.xz * t0, det);
+    float tb = t1, gb = -1.0;
+    for (int i = 1; i <= SEA_STEPS; i++) {
+      float tt = t0 + dt * float(i);
+      float g = camY - dy * tt - seaY(gCamW + d.xz * tt, det);
+      if (g < 0.0) { tb = tt; gb = g; break; }
+      ta = tt; ga = g;
+    }
+    // One secant step between the last sample above the tops and the first below.
+    float t = gb < 0.0 ? ta + (tb - ta) * ga / max(ga - gb, 1e-4) : t1;
+    vec2 pw = gCamW + d.xz * t;
+    float h = seaH(pw, det);
+    float e = max(2.0, t * 0.004);
+    float hx = seaH(pw + vec2(e, 0.0), det);
+    float hz = seaH(pw + vec2(0.0, e), det);
+    float fw = 1.0 - smoothstep(120.0, 700.0, t);
+    float f0 = fw > 0.0 ? seaFine(pw) : 0.0;
+    float fx = fw > 0.0 ? seaFine(pw + vec2(0.7, 0.0)) - f0 : 0.0;
+    float fz = fw > 0.0 ? seaFine(pw + vec2(0.0, 0.7)) - f0 : 0.0;
+    vec3 n = normalize(vec3(-(hx - h) * SEA_DEPTH / e - fx * fw / 0.7, 1.0, -(hz - h) * SEA_DEPTH / e - fz * fw / 0.7));
+    // The heads between here and the sun: the sun's ray climbs tan(elevation)
+    // per metre, and a head that stands above it there shades this one.
     vec2 sxz = gSunW.xz / max(length(gSunW.xz), 1e-3);
-    float lit = mix(clamp(0.55 + (body - fbm(q + sxz * 0.12)) * 3.2, 0.0, 1.0), 0.6, far);
-    float hollow = smoothstep(0.25, 0.75, body);
-    vec3 amb = mix(gHorizon, gZenith, 0.35);
-    float sunUp = clamp(gSunW.y * 2.5 + 0.15, 0.0, 1.0);
-    vec3 col = 0.92 * (amb * (0.55 + 0.45 * hollow) + gSunCol * 0.1 * sunUp * (0.25 + 0.75 * lit) * (0.6 + 0.4 * hollow));
-    col += vec3(1.0, 0.45, 0.16) * 0.10 * gNight * smoothstep(0.55, 0.28, body);
-    col = seaShock(pw, col, lit);
-    return mix(col, gHorizon, 1.0 - exp(-t * (gHaze * 0.25 + 0.00004)));
+    float rise = gSunW.y / max(length(gSunW.xz), 0.05);
+    float y = SEA_Y - SEA_DEPTH * (1.0 - h);
+    float o1 = seaY(pw + sxz * 22.0, det) - (y + 22.0 * rise);
+    float o2 = seaY(pw + sxz * 70.0, det) - (y + 70.0 * rise);
+    float shadow = 1.0 - 0.85 * smoothstep(-2.0, 8.0, max(o1, o2));
+    return seaShade(d, pw, t, h, n, shadow);
   }
 
   /** Glass towers standing in the cloud sea all the way round the horizon. */
@@ -183,8 +282,10 @@ export const atmosphereGlsl = /* glsl */`
     vec4 cl = cloudLayer(d, camY);
     col = mix(col, cl.rgb, cl.a);
     col = skyline(d, col);
+    #ifdef PROBE_NO_VIEW
     if (d.y < 0.0) col = mix(col, cloudSea(d, camY), smoothstep(0.0, -0.004, d.y));
-    #ifndef PROBE_NO_VIEW
+    #else
+    if (d.y < 0.0) col = mix(col, direct > 0.5 ? gViewSea : cloudSea(d, camY), smoothstep(0.0, -0.004, d.y));
     if (direct > 0.5) {
       col = mix(col, gViewCloud.rgb, gViewCloud.a);
       return mix(col, gViewWall.rgb, gViewWall.a);
