@@ -1,12 +1,12 @@
 // The natatorium's finishing, as the shared film takes it (docs/pipeline.md):
 // what its shader used to do in the last forty lines.
 
-import { vector } from '𑁦/gl/uniforms'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import type { EffectSpec } from '𑁦/journey/render'
 import { LOOK_REINHARD_WHITE } from '𑁦/glsl/post'
 import { chunk } from '𑁦/glsl/chunk'
 import { program } from '𑁦/glsl/program'
+import type { NatatoriumView } from './kinematics'
 
 
 /**
@@ -41,8 +41,7 @@ void main () {
  * little saturation for the mosaic and the water, and the gamma and grain it
  * ended on. The vignette tightens as the head goes under (above is 0).
  */
-export function natatoriumLook (frame: FrameUniforms) {
-  const above = vector(frame.custom, 'uLook', [ 0, 0, 1, 0 ])[2]
+export function natatoriumLook ({ state: { above }}: FrameUniforms<NatatoriumView>) {
   return {
     exposure:   1.14,
     tone:       'reinhard' as const,

@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createJourneyEngine, LOADING_BOOT } from '𑁦/journey/engine'
 import type { EngineHost, EngineOptions, JourneyEngine, JourneyLoading, SectionAnnouncement, TransportView } from '𑁦/journey/engine'
 import type { JourneyDefinition } from '𑁦/journey/definition'
-import type { JourneyAudioEngine } from '𑁦/journey/types'
+import type { JourneyAudioEngine, JourneyMarks } from '𑁦/journey/types'
 import type { TransportAction } from '𑁦/journey/transport'
 import type { DebugParams, JourneyDebugState } from '𑁦/web/debugParams'
 import { useSettings } from '✦/components/SettingsProvider'
@@ -92,8 +92,8 @@ export interface JourneyRuntime {
  * word of its ending, and the sound carried over from the programme before.
  */
 export interface RuntimeOptions extends EngineOptions {
-  seam?:     () => number;
-  onSignal?: (age: number) => void;
+  seam?:    () => number;
+  onMarks?: (marks: JourneyMarks) => void;
 
   /** Start with the sound on, as the viewer last had it (taken once, at mount). */
   unmuted?: boolean;
@@ -186,8 +186,8 @@ export function useJourneyRuntime (definition: JourneyDefinition, options: Runti
         pausedRef.current = next
         setPaused(next)
       },
-      onSignal: age => optionsRef.current.onSignal?.(age),
-      seam:     () => optionsRef.current.seam?.() ?? 0,
+      onMarks: marks => optionsRef.current.onMarks?.(marks),
+      seam:    () => optionsRef.current.seam?.() ?? 0,
     }
     engineRef.current = createJourneyEngine(definition, host, { start: options.start })
   }

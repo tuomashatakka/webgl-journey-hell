@@ -5,13 +5,13 @@
 // journey's own, and what the film cannot express, so they are display effects.
 
 import { clamp } from '𑁦/math/scalar'
-import { vector } from '𑁦/gl/uniforms'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import type { Look } from '𑁦/gl/look'
 import type { EffectSpec } from '𑁦/journey/render'
 import { HASH11 } from '𑁦/glsl/hash'
 import { chunk } from '𑁦/glsl/chunk'
 import { program } from '𑁦/glsl/program'
+import type { FoundryView } from './kinematics'
 
 
 /**
@@ -20,10 +20,10 @@ import { program } from '𑁦/glsl/program'
  * lens-warped coordinate the scene was drawn at, so it repeats the lens and the
  * torn scanlines (camera.ts), and it runs on the picture after the film.
  */
-const lensSplit: EffectSpec = {
+const lensSplit: EffectSpec<FoundryView> = {
   name:     'foundry lens split',
   stage:    'display',
-  enabled:  frame => decayVis(vector(frame.custom, 'uWalk', [ 0, 0, 0, 0 ])) > 0.02,
+  enabled:  frame => decayVis(frame.state) > 0.02,
   fragment: program({
     dialect:   '300',
     stage:     'fragment',
@@ -88,11 +88,11 @@ void main () {
   }),
 }
 
-export const foundryEffects: readonly EffectSpec[] = [ lensSplit, scanlines ]
+export const foundryEffects: readonly EffectSpec<FoundryView>[] = [ lensSplit, scanlines ]
 
-/** uWalk = (cyclicZ, smoothLoop, decay, headRoll); the eye's decay, as foundation.ts decayVis(). */
-function decayVis (walk: readonly number[]): number {
-  return clamp(Math.max(walk[2] * 3.2, (walk[1] - 0.6) * 0.36), 0, 0.85)
+/** The eye's decay, as foundation.ts decayVis(). */
+function decayVis ({ decay, smoothLoop }: FoundryView): number {
+  return clamp(Math.max(decay * 3.2, (smoothLoop - 0.6) * 0.36), 0, 0.85)
 }
 
 /**
@@ -100,15 +100,11 @@ function decayVis (walk: readonly number[]): number {
  * grades as gains, the gamma, the vignette and the grain. Each is a function of
  * the frame's uniforms, so the look follows the lap, the decay and the fall.
  */
-export function foundryLook (frame: FrameUniforms): Partial<Look> {
-  const walk = vector(frame.custom, 'uWalk', [ 0, 0, 0, 0 ])
-  const cage = vector(frame.custom, 'uCage', [ 0, 0, 0, 0 ])
-  const fall = vector(frame.custom, 'uFall', [ 0, 0, 0, 0 ])
-
-  const dec  = decayVis(walk)
-  const wrap = (walk[1] >= 0.5 ? 1 : 0) * Math.exp(-walk[0] * 0.45)
-  const ob   = fall[3] > 0.5 ? 1 : 0
-  const deep = clamp(fall[0] / 900, 0, 1)
+export function foundryLook ({ state }: FrameUniforms<FoundryView>): Partial<Look> {
+  const dec  = decayVis(state)
+  const wrap = (state.smoothLoop >= 0.5 ? 1 : 0) * Math.exp(-state.z * 0.45)
+  const ob   = state.doomed ? 1 : 0
+  const deep = clamp(state.fallen / 900, 0, 1)
 
   // The decay rots the grade toward oxblood: multiply the red up and the green and blue down.
   const rot = dec > 0.02 ? [ 1 + 0.099 * dec, 1 - 0.143 * dec, 1 - 0.187 * dec ] : [ 1, 1, 1 ]
@@ -127,7 +123,7 @@ export function foundryLook (frame: FrameUniforms): Partial<Look> {
     gamma:               [ 2.2, 2.2, 2.2 ] as const,
     vignette:            0.65 + 0.12 * dec,
     vignetteAfterEncode: true,
-    grain:               0.025 + 0.05 * dec + 0.12 * wrap + 0.04 * clamp(Math.abs(cage[2]) / 40, 0, 1) +
-      ob * 0.1 * clamp(fall[0] / 600, 0, 1),
+    grain:               0.025 + 0.05 * dec + 0.12 * wrap + 0.04 * clamp(Math.abs(state.cageA) / 40, 0, 1) +
+      ob * 0.1 * clamp(state.fallen / 600, 0, 1),
   }
 }

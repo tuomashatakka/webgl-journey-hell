@@ -28,6 +28,7 @@ const scenicRoute = defineJourney({
   createSimulation: createScenicRouteSimulation,
   timeline:         SCENIC_TIMELINE,
   continuity,
+  cues:             { entry: { lap: 2 }, exit: 'signal', seam: { colour: [ 0.04, 0.035, 0.04 ], fog: 0.7, shape: 'doorway' }},
 })
 
 export default scenicRoute

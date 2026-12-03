@@ -22,19 +22,19 @@ import type { DebugParams } from '𑁦/web/debugParams'
  * `out vec4`. Stage 'scene' runs on the HDR scene before the film; 'display'
  * on the film's 8-bit result, after it.
  */
-export interface EffectSpec {
+export interface EffectSpec<V = unknown> {
   name:     string;
   stage:    'scene' | 'display';
   fragment: string;
 
   /** Skip the pass on frames where this says no. */
-  enabled?: (frame: FrameUniforms) => boolean;
+  enabled?: (frame: FrameUniforms<V>) => boolean;
 
   /** Uniforms of this pass alone, over the frame's own: what only the journey's camera knows. */
-  uniforms?: (frame: FrameUniforms, width: number, height: number) => CustomUniforms;
+  uniforms?: (frame: FrameUniforms<V>, width: number, height: number) => CustomUniforms;
 }
 
-export interface RenderSpec {
+export interface RenderSpec<V = unknown> {
 
   /** Sources of the same program, heaviest first; `create` gets the first that links. */
   builds?: readonly string[];
@@ -55,13 +55,13 @@ export interface RenderSpec {
   depth?: boolean;
 
   /** Builds the renderer; `debug` is the query's debug parameters, handed in by the engine or the harness. */
-  create(gl: WebGL2RenderingContext, debug: DebugParams, build?: string, tag?: string): SceneRenderer | null;
-  effects?: readonly EffectSpec[];
-  look?:    LookSource;
+  create(gl: WebGL2RenderingContext, debug: DebugParams, build?: string, tag?: string): SceneRenderer<V> | null;
+  effects?: readonly EffectSpec<V>[];
+  look?:    LookSource<V>;
 }
 
 /** What a journey says besides how to draw its frame. */
-export interface RenderOptions {
+export interface RenderOptions<V = unknown> {
 
   /** Sources of one program, heaviest first, and where in them a phone starts (`RenderSpec`); `create` is handed the one to build. */
   builds?:     readonly string[];
@@ -69,11 +69,11 @@ export interface RenderOptions {
   hdr?:        boolean;
   msaa?:       boolean;
   depth?:      boolean;
-  effects?:    readonly EffectSpec[];
-  look?:       LookSource;
+  effects?:    readonly EffectSpec<V>[];
+  look?:       LookSource<V>;
 }
 
-export interface RaymarchOptions extends RenderOptions {
+export interface RaymarchOptions<V = unknown> extends RenderOptions<V> {
 
   /** Optional equirectangular environment map URL (sampled as `uEnv`). */
   envMapUrl?: string;
@@ -96,7 +96,7 @@ export interface RaymarchOptions extends RenderOptions {
  * shader is GLSL ES 1.00 or 3.00 (the quad's vertex stage follows its first
  * line) and reads what 𑁦/gl/shaderQuad lists.
  */
-export function raymarch (fragment: string, options: RaymarchOptions = {}): RenderSpec {
+export function raymarch<V = unknown> (fragment: string, options: RaymarchOptions<V> = {}): RenderSpec<V> {
   const { envMapUrl, lite, mobileFrom, probe, variants, ...rest } = options
   return {
     ...rest,
@@ -111,6 +111,6 @@ export function raymarch (fragment: string, options: RaymarchOptions = {}): Rend
 }
 
 /** A hand-built renderer: passes of its own, or rasterized geometry, with a depth buffer unless it says not. */
-export function scene (create: RenderSpec['create'], options: RenderOptions = {}): RenderSpec {
+export function scene<V = unknown> (create: RenderSpec<V>['create'], options: RenderOptions<V> = {}): RenderSpec<V> {
   return { depth: true, ...options, create }
 }

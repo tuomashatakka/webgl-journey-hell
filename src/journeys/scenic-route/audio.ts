@@ -21,7 +21,7 @@
 
 import { JourneyAudio } from '𑁦/audio/engine'
 import { bufferSource, gainAt, lfo, osc, whiteNoise } from '𑁦/audio/nodes'
-import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { ScenicView } from './kinematics'
 
 
 const RAMP = 0.08
@@ -33,7 +33,7 @@ interface Voice {
 
 type Partial = readonly [OscillatorType, number, number]
 
-export class ScenicRouteAudio extends JourneyAudio {
+export class ScenicRouteAudio extends JourneyAudio<ScenicView> {
   private engineOsc: OscillatorNode[] = []
   private engine:    Voice | null = null
   private tyres:     Voice | null = null
@@ -128,27 +128,21 @@ export class ScenicRouteAudio extends JourneyAudio {
     this.echo = echo
   }
 
-  update (time: number, state?: CustomUniforms): void {
+  update (time: number, state: ScenicView): void {
     const ctx = this.ctx
-    if (!ctx || this.isMuted || !state)
+    if (!ctx || this.isMuted)
       return
 
-    const ride   = (state.uRide as number[] | undefined) ?? [ 0, 0, 0, 0 ]
-    const car    = (state.uCar as number[] | undefined) ?? [ 0.1, 1, 0, 0 ]
-    const env    = (state.uEnv as number[] | undefined) ?? [ 0, 1, 0, 0 ]
-    const fog    = (state.uFogCol as number[] | undefined) ?? [ 0, 0, 0, 0 ]
-    const signal = (state.uSignal as number[] | undefined) ?? [ 0, 0 ]
-    const v      = ride[0]
-    const lapF   = ride[1]
-    const rpm    = car[0] * 7800
-    const sky    = env[1]
-    const surf   = fog[3]
-    const wFall  = weightAt(surf, 2)
-    const wGut   = weightAt(surf, 3)
-    const wCave  = weightAt(surf, 4)
-    const onRoad = Math.max(0, 1 - wFall - wGut - wCave)
+    const { v, lapF } = state
+    const rpm         = state.car[0] * 7800
+    const sky         = state.env[1]
+    const surf        = state.fogCol[3]
+    const wFall       = weightAt(surf, 2)
+    const wGut        = weightAt(surf, 3)
+    const wCave       = weightAt(surf, 4)
+    const onRoad      = Math.max(0, 1 - wFall - wGut - wCave)
     // The picture dies over a few seconds of signal loss; so does the car.
-    const alive  = Math.max(0, 1 - signal[0] / 6)
+    const alive  = Math.max(0, 1 - state.signalAge / 6)
 
     // Engine: firing frequency of a four, lowpass opening with revs.
     const f0     = Math.max(rpm, 500) / 60 * 2
@@ -178,7 +172,7 @@ export class ScenicRouteAudio extends JourneyAudio {
     const tuned = Math.max(0, 1 - lapF * 0.3) * alive
     this.glide(this.radio?.gain.gain, 0.045 * sky * tuned, RAMP)
 
-    const hiss = 0.012 + lapF * 0.01 + (1 - alive) * 0.06 + (signal[0] > 0 ? 0.03 : 0)
+    const hiss = 0.012 + lapF * 0.01 + (1 - alive) * 0.06 + (state.signalAge > 0 ? 0.03 : 0)
     this.glide(this.staticV?.gain.gain, hiss * Math.max(sky, 0.3), RAMP)
 
     // Gullet and cave.

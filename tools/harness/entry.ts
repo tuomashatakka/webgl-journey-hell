@@ -118,7 +118,7 @@ function checkPreviews (): void {
       errors.push(`preview ${j.slug} failed to compile`)
       continue
     }
-    quad.draw({ time: 1.5, pointer: { x: 0, y: 0 }, heavy: 1, lod: 1, quality: qualityForTier(2), pinned: true }, {
+    quad.draw({ time: 1.5, state: undefined, pointer: { x: 0, y: 0 }, heavy: 1, lod: 1, quality: qualityForTier(2), pinned: true }, {
       width:   64,
       height:  64,
       hdr:     false,
@@ -246,11 +246,11 @@ async function main (): Promise<void> {
   const custom = withOverrides(frame.custom)
   await whenReady(renderer)
 
-  const draw = (time: number, uniforms: typeof custom) => {
-    renderer.draw({ ...inputs, time, custom: uniforms }, { scene: { w: canvas.width, h: canvas.height }, crt: null, raw: evals })
+  const draw = (time: number, uniforms: typeof custom, state: unknown) => {
+    renderer.draw({ ...inputs, time, custom: uniforms, state }, { scene: { w: canvas.width, h: canvas.height }, crt: null, raw: evals })
     gl.finish()
   }
-  draw(t, custom)
+  draw(t, custom, frame.state)
   publish(t, labelText(frame.label), custom)
 
   // Replayed like any ?t=, which makes it the frame that URL shows: from the
@@ -262,7 +262,7 @@ async function main (): Promise<void> {
 
     const at       = buildFrame(fresh, time, inputs)
     const uniforms = withOverrides(at.custom)
-    draw(time, uniforms)
+    draw(time, uniforms, at.state)
     return { label: labelText(at.label), uniforms }
   }
 
@@ -276,7 +276,7 @@ async function main (): Promise<void> {
       publish(time, label, uniforms)
     },
     onset: limit => signalOnset(journey, d.dt, limit),
-    again: () => draw(t, custom),
+    again: () => draw(t, custom, frame.state),
   })
 
   function publish (time: number, label: string, uniforms: typeof custom): void {

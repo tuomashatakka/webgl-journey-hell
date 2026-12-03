@@ -30,6 +30,7 @@ const foundry = defineJourney({
   createSimulation: createFoundrySimulation,
   timeline:         FOUNDRY_TIMELINE,
   continuity,
+  cues:             { entry: { lap: 2 }, exit: 'signal', seam: { colour: [ 0.12, 0.03, 0.02 ], fog: 0.7, shape: 'void' }},
 })
 
 export default foundry

@@ -43,7 +43,7 @@
 
 import { CONFIG } from '𑁦/config/config'
 import type { EndingClock } from '𑁦/journey/ending'
-import type { JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, Writable } from '𑁦/journey/types'
 import type { TimelineSpec } from '𑁦/journey/timeline'
 import { copy3, set2, set4, uniformBlock, vec2, vec3, vec4 } from '𑁦/glsl/uniforms'
 import type { Uniforms } from '𑁦/glsl/uniforms'
@@ -127,6 +127,37 @@ const SCALARS = [
 
 const ARRAYS = [ 'carPos', 'carFwd', 'carUp', 'carRight', 'camPos', 'camFwd', 'camUp' ] as const
 
+/**
+ * What the scene, the lens, the look and the soundtrack read of the ride. The
+ * vectors are the very arrays `uniforms` filled, so they are valid after it,
+ * with the layouts SCENIC_UNIFORMS documents (the scene hands most of them to
+ * its programs as they are); the scalars are the ride's own: distance round the
+ * lap (`s`), speed (`v`), laps done (`lap`, `lapF` eased across the decay), and
+ * how long the signal has been gone.
+ */
+export interface ScenicView {
+  readonly camPos:    number[];
+  readonly camFwd:    number[];
+  readonly camUp:     number[];
+  readonly carPos:    number[];
+  readonly carFwd:    number[];
+  readonly carUp:     number[];
+  readonly carRight:  number[];
+  readonly ride:      number[];
+  readonly loop:      number[];
+  readonly car:       number[];
+  readonly sun:       number[];
+  readonly env:       number[];
+  readonly fogCol:    number[];
+  readonly float:     number[];
+  readonly fall:      number[];
+  readonly s:         number;
+  readonly v:         number;
+  readonly lap:       number;
+  readonly lapF:      number;
+  readonly signalAge: number;
+}
+
 /** What the ride carries between steps: its integrals and springs, the gearbox, the pose the last step left, and the look it blended. */
 export interface ScenicSnapshot {
   scalars: Record<(typeof SCALARS)[number], number>;
@@ -134,7 +165,7 @@ export interface ScenicSnapshot {
   look:    LookParams;
 }
 
-export class ScenicRide extends CurveRide implements JourneySimulation<ScenicSnapshot> {
+export class ScenicRide extends CurveRide implements JourneySimulation<ScenicSnapshot, ScenicView> {
   private readonly route: Route
 
   private v = 6
@@ -186,6 +217,29 @@ export class ScenicRide extends CurveRide implements JourneySimulation<ScenicSna
   private floatYaw = 0
 
   private readonly out: Uniforms<typeof SCENIC_UNIFORMS> = SCENIC_UNIFORMS.create()
+
+  private readonly view: Writable<ScenicView> = {
+    camPos:    this.out.uCamPos,
+    camFwd:    this.out.uCamFwd,
+    camUp:     this.out.uCamUp,
+    carPos:    this.out.uCarPos,
+    carFwd:    this.out.uCarFwd,
+    carUp:     this.out.uCarUp,
+    carRight:  this.out.uCarRight,
+    ride:      this.out.uRide,
+    loop:      this.out.uLoop,
+    car:       this.out.uCar,
+    sun:       this.out.uSun,
+    env:       this.out.uEnv,
+    fogCol:    this.out.uFogCol,
+    float:     this.out.uFloat,
+    fall:      this.out.uFall,
+    s:         0,
+    v:         0,
+    lap:       0,
+    lapF:      0,
+    signalAge: 0,
+  }
 
   /** The run's ending clock: the signal's age, for the soundtrack's uSignal. */
   constructor (private readonly ending?: EndingClock) {
@@ -479,20 +533,14 @@ export class ScenicRide extends CurveRide implements JourneySimulation<ScenicSna
     return this.lap * this.route.length + this.s
   }
 
-  // --- read-only state for the tests ----------------------------------------
-  get state () {
-    return {
-      s:         this.s,
-      v:         this.v,
-      lap:       this.lap,
-      lapF:      this.lapF,
-      bank:      this.bank,
-      grade:     this.grade,
-      gear:      this.gear,
-      rpm:       this.rpmDisp,
-      floatW:    this.floatW,
-      signalAge: this.ending?.age ?? 0,
-    }
+  state (): ScenicView {
+    const view     = this.view
+    view.s         = this.s
+    view.v         = this.v
+    view.lap       = this.lap
+    view.lapF      = this.lapF
+    view.signalAge = this.ending?.age ?? 0
+    return view
   }
 }
 
@@ -513,6 +561,6 @@ function rotate (
   out[2]   = vz * c + cz * sn + kz * d * (1 - c)
 }
 
-export function createScenicRouteSimulation (ending: EndingClock): JourneySimulation<ScenicSnapshot> {
+export function createScenicRouteSimulation (ending: EndingClock): JourneySimulation<ScenicSnapshot, ScenicView> {
   return new ScenicRide(ending)
 }

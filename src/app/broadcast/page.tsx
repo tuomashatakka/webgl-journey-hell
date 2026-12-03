@@ -12,7 +12,7 @@ import { journeyMeta } from '✦/journeys/catalog'
 export default function BroadcastPage () {
   // The broadcast reads the query (useSearchParams), which the prerender cannot;
   // until then the page is the loading bar of the programme it opens on.
-  const meta = journeyMeta(CONFIG.broadcast.programmes[0].slug)!
+  const meta = journeyMeta(CONFIG.broadcast.programmes[0])!
   return <Suspense fallback={ <JourneyPending meta={ meta } /> }>
     <Broadcast />
   </Suspense>

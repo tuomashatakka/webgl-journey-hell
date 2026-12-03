@@ -16,7 +16,6 @@
 
 import { JourneyAudio } from '𑁦/audio/engine'
 import { bandpass, blip, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
-import type { CustomUniforms } from '𑁦/gl/uniforms'
 import {
   STAGE_CATHEDRAL,
   STAGE_COMPOST,
@@ -26,8 +25,8 @@ import {
   STAGE_MYCELIAL,
   STAGE_NURSERY,
   STAGE_ROOTS
-
 } from './kinematics'
+import type { HollowOrchardView } from './kinematics'
 
 
 /** Smoothing constant for the per-frame parameter ramps, in seconds. */
@@ -39,7 +38,7 @@ const EPS = 0.01
 /** The same threshold for gains, which are compared at 200x their scale. */
 const GAIN_EPS = EPS / 200
 
-export class HollowOrchardAudioEngine extends JourneyAudio {
+export class HollowOrchardAudioEngine extends JourneyAudio<HollowOrchardView> {
   private droneLow: OscillatorNode | null = null
 
 
@@ -292,24 +291,12 @@ export class HollowOrchardAudioEngine extends JourneyAudio {
 
   /**
    * Called once per rendered frame by the journey shell with the simulation's
-   * uniform map. Everything here is a `setTargetAtTime` glide guarded by an
+   * view of the frame. Everything here is a `setTargetAtTime` glide guarded by an
    * epsilon, so a 60 Hz call rate costs almost nothing.
    */
-  public update (_time: number, state?: CustomUniforms): void {
-    if (!this.ctx || this.isMuted || !state)
+  public update (_time: number, { stageA: stage, descent, rot, breath }: HollowOrchardView): void {
+    if (!this.ctx || this.isMuted)
       return
-
-    const stageArr = state.uStage as number[] | undefined
-    const walkArr  = state.uWalk as number[] | undefined
-    const pulseArr = state.uPulse as number[] | undefined
-    if (!stageArr || !walkArr || !pulseArr)
-      return
-
-    const stage   = stageArr[0]
-    const descent = walkArr[2]
-    const rot     = walkArr[3]
-    const breath  = pulseArr[0]
-    const now     = this.ctx.currentTime
 
     if (stage !== this.lastStage) {
       this.lastStage = stage

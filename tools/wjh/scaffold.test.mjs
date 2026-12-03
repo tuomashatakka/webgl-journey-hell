@@ -36,7 +36,7 @@ function copyOf () {
 describe('the scaffold templates', () => {
   test('the simulation snapshots and restores, and the shader is a program', () => {
     const files = journeyFiles(namesOf(SLUG, 'WJH TEST'))
-    expect(files['kinematics.ts']).toContain('JourneySimulation<WalkState>')
+    expect(files['kinematics.ts']).toContain('JourneySimulation<WalkState, WalkView>')
     expect(files['kinematics.ts']).toContain('snapshot: () =>')
     expect(files['kinematics.ts']).toContain('restore (saved)')
     expect(files['shader.ts']).toContain('program({')

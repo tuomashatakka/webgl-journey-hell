@@ -24,6 +24,7 @@ const liminal = defineJourney({
   createSimulation: createLiminalSimulation,
   timeline:         LIMINAL_TIMELINE,
   continuity,
+  cues:             { entry: { lap: 2 }, exit: 'signal', seam: { colour: [ 0.02, 0.03, 0.04 ], fog: 0.7, shape: 'void' }},
 })
 
 export default liminal

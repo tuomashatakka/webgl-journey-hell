@@ -111,6 +111,7 @@ const ${n.camel} = defineJourney({
   createSimulation: create${n.pascal}Simulation,
   timeline:         ${n.upper}_TIMELINE,
   continuity:       { uSection: 'step', uProgress: 'step' }, // indices and a wrap at the lap boundary: discrete by design
+  cues:             { entry: { lap: 1 }, exit: 'signal', seam: { colour: [ 0.02, 0.03, 0.05 ], fog: 0.6, shape: 'void' }}, // the late broadcast: tuned in at lap 1, offered when the signal goes, torn away to the sky's dark
 })
 
 export default ${n.camel}
@@ -161,7 +162,7 @@ function kinematicsTs (n: Names): string {
 import type { Uniforms } from '𑁦/glsl/uniforms'
 import { createTrack } from '𑁦/journey/timeline'
 import type { Place } from '𑁦/journey/timeline'
-import type { JourneySimulation } from '𑁦/journey/types'
+import type { JourneySimulation, Writable } from '𑁦/journey/types'
 import { ${n.upper}_SPEED, ${n.upper}_TIMELINE } from './timeline'
 import { ${n.upper}_UNIFORMS } from './uniforms'
 
@@ -170,10 +171,16 @@ interface WalkState {
   distance: number;
 }
 
-export function create${n.pascal}Simulation (): JourneySimulation<WalkState> {
+/** What the look and a soundtrack read of the walk (\`JourneySimulation.state\`): typed, filled in place. */
+export interface WalkView {
+  readonly distance: number;
+}
+
+export function create${n.pascal}Simulation (): JourneySimulation<WalkState, WalkView> {
   const track = createTrack(${n.upper}_TIMELINE)
   const place: Place = { lap: 0, section: 0, progress: 0, within: 0, ending: false }
   const out = ${n.upper}_UNIFORMS.create()
+  const view: Writable<WalkView> = { distance: 0 }
   let distance = 0
 
   return {
@@ -189,6 +196,11 @@ export function create${n.pascal}Simulation (): JourneySimulation<WalkState> {
       out.uProgress = place.progress
       out.uSection  = place.section
       return out
+    },
+
+    state () {
+      view.distance = distance
+      return view
     },
 
     snapshot: () => ({ distance }),

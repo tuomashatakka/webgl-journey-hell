@@ -1,10 +1,9 @@
 // What each act stands under, and how bright the picture is let to be there:
 // the renderer lights the scene from it, the look exposes the film by it.
 
-import { scalar } from '𑁦/gl/uniforms'
-import type { FrameUniforms } from '𑁦/gl/uniforms'
 import { smoothstep } from '𑁦/math/scalar'
 import { PURGATORY_LENGTH, SEAM_HALF, STAIRWELL_SECTIONS } from './kinematics'
+import type { StairwellView } from './kinematics'
 
 
 /** Index 6 is purgatory. */
@@ -29,14 +28,14 @@ export interface ActLight {
 }
 
 /** The act the frame is in, the one behind it, the one ahead and the one framed in the far bore. */
-export function actsAt (custom: FrameUniforms['custom']) {
-  const a = ACTS[Math.round(scalar(custom, 'uSection'))] ?? ACTS[0]
-  const b = ACTS[Math.round(scalar(custom, 'uNextSection'))] ?? a
+export function actsAt (view: StairwellView) {
+  const a = ACTS[Math.round(view.section)] ?? ACTS[0]
+  const b = ACTS[Math.round(view.nextSection)] ?? a
   return {
     a,
     b,
-    c: ACTS[Math.round(scalar(custom, 'uFarSection'))] ?? b,
-    p: ACTS[Math.round(scalar(custom, 'uPrevSection'))] ?? a,
+    c: ACTS[Math.round(view.farSection)] ?? b,
+    p: ACTS[Math.round(view.prevSection)] ?? a,
   }
 }
 
@@ -45,10 +44,10 @@ export function actsAt (custom: FrameUniforms['custom']) {
  * slope is: half-and-half at the middle of the tunnel, from either side, so the
  * switch of act changes nothing.
  */
-export function exposureAt (custom: FrameUniforms['custom']) {
-  const { a, b, p } = actsAt(custom)
-  const len         = LENGTHS[Math.round(scalar(custom, 'uSection'))] ?? 70
-  const z           = scalar(custom, 'uSectionProgress') * len
+export function exposureAt (view: StairwellView) {
+  const { a, b, p } = actsAt(view)
+  const len         = LENGTHS[Math.round(view.section)] ?? 70
+  const z           = view.sectionProgress * len
   return (p.exposure + (a.exposure - p.exposure) * smoothstep(-SEAM, SEAM, z)) *
     (1 - smoothstep(len - SEAM, len + SEAM, z)) + b.exposure * smoothstep(len - SEAM, len + SEAM, z)
 }

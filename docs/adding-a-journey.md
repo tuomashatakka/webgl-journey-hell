@@ -62,6 +62,7 @@ export default defineJourney({
   render:           raymarch(frag),                // or scene(createRenderer)
   createSimulation: createMySimulation,             // optional
   createAudio:      createMyAudio,                  // optional: renders the mute button
+  cues:             { entry: { lap: 1 }, exit: 'signal', seam: { colour: [ 0.02, 0.03, 0.05 ], fog: 0.6, shape: 'void' }},  // the late broadcast
   continuity:       { uSection: 'step' },           // optional: channels that are discrete by design (their reason beside each)
 })
 ```
@@ -104,12 +105,22 @@ The rest of the definition:
   speed-scaled delta. Use it whenever speed varies by section, because then
   position is an *integral* and has no closed form. It reports `position()`
   (distance along the route since the start, laps unwrapped, in the timeline's
-  unit), `uniforms()` (filled in place, straight to the renderer), and
-  optionally `detail()` (a live readout such as the speed, never part of the
+  unit), `uniforms()` (filled in place, straight to the shader), `state()` (a
+  typed, read-only view of what the TypeScript consumers need, filled in place
+  and read after `uniforms()`: the look, the effects, a hand-built scene and the
+  soundtrack; `JourneySimulation<Snapshot, View>`, `Writable<View>` for the object
+  the simulation fills), and optionally `detail()` (a live readout such as the speed, never part of the
   heading), `event()` (what the heading says in place of the section's name,
   `'THE CABLE PARTS'`, or `{ title, number }` to change the number too) and
   `ended()` for an `event` ending. A journey with no simulation, whose route is
   a pure function of time, sets `clock` (position per second) instead.
+* Nothing in TypeScript reads the uniform map by name. A look is `(frame: FrameUniforms<MyView>)`,
+  an effect `EffectSpec<MyView>`, a scene `SceneRenderer<MyView>`, and `frame.state` is the view;
+  `defineJourney` checks that they and the simulation and the soundtrack agree on it, so a
+  misspelt field is a tsc error.
+* `cues` — how the late broadcast meets and leaves the journey (`docs/runtime.md`): `entry: { lap }`,
+  where it is tuned in; `exit: 'signal' | { section }`, when the way on is offered; `seam: { colour, fog,
+  shape }`, the wash it tears away in (`'void' | 'doorway' | 'horizon' | 'water'`). Required.
 * `uniforms.ts` — the uniforms the simulation emits, as `uniformBlock({ uCam:
   vec4(), uSecA: vec4(3), uSeam: audio(float()) })` (`𑁦/glsl/uniforms`).
   `BLOCK.glsl` is interpolated into the shader's declarations, `BLOCK.create()`
@@ -118,7 +129,8 @@ The rest of the definition:
   drift. The schema's key order is the emit order. A key only the soundtrack
   reads is tagged `audio` and left out of the declarations.
 * `createAudio()` — a soundtrack: extend `JourneyAudio` (`src/packages/audio`), build the
-  graph in `build()`, and modulate it from the frame's uniforms in `update()`.
+  graph in `build()`, and modulate it from the simulation's view in `update(time, view)`
+  (`extends JourneyAudio<MyView>`).
   The gate (`src/journeys/audio.test.mjs`) records its graph under a fixed script; a new
   soundtrack needs its log once: `AUDIO_GATE_UPDATE=1 bun test src/journeys/audio.test.mjs`.
 * Shared GLSL comes from `src/packages/glsl` (`${HASH21}`, `${valueNoise2('hash21')}`,

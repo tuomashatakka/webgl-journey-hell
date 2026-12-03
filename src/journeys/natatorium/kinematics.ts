@@ -152,6 +152,9 @@ interface NatatoriumState {
   name:  string;
 }
 
+/** What the look and the soundtrack read: how far above the water the head is, how deep it is at the feet, and what the room is. */
+export type NatatoriumView = Readonly<Pick<NatatoriumState, 'above' | 'depth' | 'section'>>
+
 /** The distance walked: everything else is a function of it. */
 export interface NatatoriumSnapshot {
   dist: number;
@@ -374,7 +377,7 @@ function assertRouteSane (): string[] {
  * loop and reads uniforms() immediately after, so the shader always renders the
  * state this frame's integration produced.
  */
-export function createNatatoriumSimulation (): JourneySimulation<NatatoriumSnapshot> {
+export function createNatatoriumSimulation (): JourneySimulation<NatatoriumSnapshot, NatatoriumView> {
   let dist  = 0
   let state = getNatatoriumState(0)
 
@@ -446,6 +449,10 @@ export function createNatatoriumSimulation (): JourneySimulation<NatatoriumSnaps
       uWave[3] = state.section.type
 
       return out
+    },
+
+    state () {
+      return state
     },
 
     snapshot () {

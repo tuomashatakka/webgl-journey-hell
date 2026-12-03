@@ -1,7 +1,6 @@
-import { vector } from '𑁦/gl/uniforms'
-import type { CustomUniforms } from '𑁦/gl/uniforms'
 import { aimCamera, createCamera } from '𑁦/math/camera'
 import type { Camera } from '𑁦/math/camera'
+import type { ScenicView } from '../kinematics'
 
 
 const FOV_BASE = 62 * Math.PI / 180
@@ -33,13 +32,7 @@ export function createView (): View {
  * where the car is. The renderer and the lens (look.ts, which needs where the
  * sun is on screen) both aim the same view.
  */
-export function aimView (v: View, custom: CustomUniforms | undefined, pointer: { x: number; y: number } | undefined, aspect: number): View {
-  const camPos = vector(custom, 'uCamPos', [ 0, 0, 0 ])
-  const camFwd = vector(custom, 'uCamFwd', [ 0, 0, 1 ])
-  const camUp  = vector(custom, 'uCamUp', [ 0, 1, 0 ])
-  const ride   = vector(custom, 'uRide', [ 0, 0, 0, 0 ])
-  const fall   = vector(custom, 'uFall', [ 0, 1, 1, 0 ])
-
+export function aimView (v: View, { camPos, camFwd, camUp, ride, fall }: ScenicView, pointer: { x: number; y: number } | undefined, aspect: number): View {
   // Pointer look: yaw about the camera's up, pitch toward it.
   const px  = pointer?.x ?? 0
   const py  = pointer?.y ?? 0

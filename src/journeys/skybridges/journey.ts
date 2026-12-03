@@ -23,6 +23,7 @@ const skybridges = defineJourney({
   }),
   timeline: SKYBRIDGES_TIMELINE,
   clock:    SKYBRIDGES_SPEED,
+  cues:     { entry: { lap: 1 }, exit: 'signal', seam: { colour: [ 1, 0.97, 0.92 ], fog: 0.8, shape: 'void' }},
 })
 
 export default skybridges

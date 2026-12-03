@@ -32,6 +32,7 @@ const switchback = defineJourney({
   createSimulation: createSwitchbackSimulation,
   timeline:         SWITCHBACK_TIMELINE,
   continuity,
+  cues:             { entry: { lap: 0 }, exit: 'signal', seam: { colour: [ 0.02, 0.02, 0.03 ], fog: 0.6, shape: 'void' }},
 })
 
 export default switchback

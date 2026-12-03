@@ -20,11 +20,11 @@
 // (it came out of ACES straight into the 8-bit buffer, which is why it is as
 // dark as it is), so a last display effect takes the encode back off it.
 
-import { vector } from '𑁦/gl/uniforms'
 import { clamp } from '𑁦/math/scalar'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import type { EffectSpec } from '𑁦/journey/render'
 import { getRoute } from './course'
+import type { ScenicView } from './kinematics'
 import { buildFalls } from './maw'
 import { aimView, createView } from './scene/camera'
 import { chunk } from '𑁦/glsl/chunk'
@@ -64,7 +64,7 @@ void main () {
 }
 
 /** Drops, speed blur, sun shafts and flare, red shafts, rain and storm, on the HDR scene. */
-export const scenicLens: EffectSpec = {
+export const scenicLens: EffectSpec<ScenicView> = {
   name:     'scenic lens',
   stage:    'scene',
   uniforms: lensUniforms,
@@ -242,10 +242,9 @@ void main () {
 }
 
 /** The picture's grade: the sky's exposure, the road's teal and warmth. */
-export function scenicLook (frame: FrameUniforms) {
-  const env = vector(frame.custom, 'uEnv', [ 0, 1, 0.001, -1e4 ])
+export function scenicLook ({ state }: FrameUniforms<ScenicView>) {
   return {
-    exposure:   EXPOSURE_BASE * Math.pow(2, env[0]),
+    exposure:   EXPOSURE_BASE * Math.pow(2, state.env[0]),
     tone:       'aces' as const,
     contrast:   0.22,
     saturation: 1.08,
@@ -259,13 +258,10 @@ export function scenicLook (frame: FrameUniforms) {
 }
 
 /** The lens's inputs: where the sun is on the screen, and how wet, how fast, how late in the lap. */
-function lensUniforms (frame: FrameUniforms, width: number, height: number) {
-  const { custom, pointer } = frame
-  const camPos              = vector(custom, 'uCamPos', [ 0, 0, 0 ])
-  const ride                = vector(custom, 'uRide', [ 0, 0, 0, 0 ])
-  const sun                 = vector(custom, 'uSun', [ 0, 0.2, 1, 0.2 ])
-  const env                 = vector(custom, 'uEnv', [ 0, 1, 0.001, -1e4 ])
-  const { viewProj }        = aimView(view, custom, pointer, width / Math.max(1, height))
+function lensUniforms (frame: FrameUniforms<ScenicView>, width: number, height: number) {
+  const { state, pointer }         = frame
+  const { camPos, ride, sun, env } = state
+  const { viewProj }               = aimView(view, state, pointer, width / Math.max(1, height))
   fallsCentre ??= buildFalls(getRoute()).centre
 
   // Where the sun is on the screen, for the shafts and the flare: zero
@@ -285,7 +281,7 @@ function lensUniforms (frame: FrameUniforms, width: number, height: number) {
   // Weather by lap: rain from the second, a storm on the third, outdoors only
   // (the spray is wet everywhere). The road's red, as shafts in the air:
   // nothing on the first lap, then more every lap.
-  const lap = ride[1]
+  const lap = state.lapF
   return {
     uSun:       sunW > 0 ? [ sunCx / sunW * 0.5 + 0.5, sunCy / sunW * 0.5 + 0.5, sunVis ] : [ 0, 0, 0 ],
     // The speed blur bites only past what the road ever reaches.

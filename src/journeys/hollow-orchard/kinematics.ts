@@ -388,6 +388,9 @@ interface OrchardState {
   event?: SectionEvent;
 }
 
+/** What the look and the soundtrack read of the orchard: the stage, how far down, how sick, how it breathes. */
+export type HollowOrchardView = Readonly<Pick<OrchardState, 'stageA' | 'descent' | 'rot' | 'breath'>>
+
 interface LoopPlace {
   stageA:   number;
   stageB:   number;
@@ -558,7 +561,7 @@ function eventOf (stopped: boolean, blend: number, stageB: number, b: OrchardSta
  * loop and reads uniforms() immediately after, so the shader always renders the
  * state this frame's integration produced.
  */
-export function createHollowOrchardSimulation (): JourneySimulation<HollowOrchardSnapshot> {
+export function createHollowOrchardSimulation (): JourneySimulation<HollowOrchardSnapshot, HollowOrchardView> {
   let z     = 0
   let state = getOrchardState(0)
 
@@ -628,6 +631,10 @@ export function createHollowOrchardSimulation (): JourneySimulation<HollowOrchar
       set3(out.uTint, state.tint[0], state.tint[1], state.tint[2])
       set3(out.uLantern, state.lantern[0], state.lantern[1], state.lantern[2])
       return out
+    },
+
+    state () {
+      return state
     },
 
     snapshot () {

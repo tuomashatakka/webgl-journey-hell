@@ -11,11 +11,11 @@
 
 import { HASH12 } from '𑁦/glsl/hash'
 import { INTERFERENCE } from '𑁦/glsl/interference'
-import { scalar } from '𑁦/gl/uniforms'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import type { EffectSpec } from '𑁦/journey/render'
 import { smoothstep } from '𑁦/math/scalar'
 import { exposureAt } from './acts'
+import type { StairwellView } from './kinematics'
 import { chunk } from '𑁦/glsl/chunk'
 import { program } from '𑁦/glsl/program'
 
@@ -86,12 +86,12 @@ void main () {
  * of the finale the picture is dimmed a fifth (a gain in linear light, so it
  * is the dimming the gamma then gives).
  */
-export function stairwellLook (frame: FrameUniforms) {
-  const purgatory = scalar(frame.custom, 'uPurgatory')
-  const dim       = 1 - smoothstep(0.82, 1, scalar(frame.custom, 'uFinale')) * 0.22
-  const gain      = Math.pow(dim * (1 + purgatory * 0.028), 2.2)
+export function stairwellLook ({ state }: FrameUniforms<StairwellView>) {
+  const { purgatory } = state
+  const dim           = 1 - smoothstep(0.82, 1, state.finale) * 0.22
+  const gain          = Math.pow(dim * (1 + purgatory * 0.028), 2.2)
   return {
-    exposure:      exposureAt(frame.custom),
+    exposure:      exposureAt(state),
     tone:          'aces' as const,
     saturation:    1.12 * (1 - purgatory * 0.7),
     contrast:      0.25,

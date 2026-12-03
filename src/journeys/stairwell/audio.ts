@@ -1,11 +1,10 @@
 import type { JourneyAudioEngine } from '𑁦/journey/types'
 import { JourneyAudio } from '𑁦/audio/engine'
 import { bandpass, brownNoise, bufferSource, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
-import { scalar } from '𑁦/gl/uniforms'
-import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { StairwellView } from './kinematics'
 
 
-class StairwellAudioEngine extends JourneyAudio {
+class StairwellAudioEngine extends JourneyAudio<StairwellView> {
   private wind:    GainNode | null = null
   private machine: GainNode | null = null
   private impact:  GainNode | null = null
@@ -74,15 +73,10 @@ class StairwellAudioEngine extends JourneyAudio {
     this.every(() => 1400 + Math.random() * 3200, strike)
   }
 
-  update (_time: number, state?: CustomUniforms): void {
+  update (_time: number, { section, rupture, finale, purgatory, seam }: StairwellView): void {
     if (!this.ctx || this.isMuted)
       return
 
-    const section   = scalar(state, 'uSection')
-    const rupture   = scalar(state, 'uRupture')
-    const finale    = scalar(state, 'uFinale')
-    const purgatory = scalar(state, 'uPurgatory')
-    const seam      = scalar(state, 'uSeam')
     const targets   = audioTargets(section, rupture, finale, purgatory)
 
     // Through the wall at each seam the weather drops away and the machines
@@ -141,7 +135,7 @@ function audioTargets (section: number, rupture: number, finale: number, purgato
   return { finale, machine, wind }
 }
 
-export function createStairwellAudio (): JourneyAudioEngine {
+export function createStairwellAudio (): JourneyAudioEngine<StairwellView> {
   return new StairwellAudioEngine()
 }
 

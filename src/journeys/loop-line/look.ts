@@ -9,10 +9,10 @@
 
 import { HASH12 } from '𑁦/glsl/hash'
 import { clamp } from '𑁦/math/scalar'
-import { vector } from '𑁦/gl/uniforms'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import type { EffectSpec } from '𑁦/journey/render'
 import { exposureAt } from './scene/lighting'
+import type { LoopLineView } from './kinematics'
 import { getCircuits } from './stations'
 import { chunk } from '𑁦/glsl/chunk'
 import { program } from '𑁦/glsl/program'
@@ -77,22 +77,18 @@ void main () {
 }
 
 /** The picture's grade: the line's exposure by where it is, its vignette by speed, its colour by rot. */
-export function loopLineLook (frame: FrameUniforms) {
-  const ride  = vector(frame.custom, 'uRide', [ 0, 0, 0, 0 ])
-  const decay = vector(frame.custom, 'uDecay', [ 0, 0, 0, 0 ])
-  const loop  = vector(frame.custom, 'uLoop', [ 0, 0, 0, 0 ])
-
+export function loopLineLook ({ state }: FrameUniforms<LoopLineView>) {
   const circuits = getCircuits()
-  const spans    = ride[3] > 0.5 ? circuits.altBays : circuits.mainBays
-  const length   = (ride[3] > 0.5 ? circuits.alt : circuits.main).length
+  const spans    = state.onAlt ? circuits.altBays : circuits.mainBays
+  const length   = (state.onAlt ? circuits.alt : circuits.main).length
   return {
-    exposure:   exposureAt(spans, loop[0], length),
+    exposure:   exposureAt(spans, state.s, length),
     tone:       'aces' as const,
     // Rot reaches the grade last.
-    saturation: 1 - decay[2] * 0.55,
+    saturation: 1 - state.rot * 0.55,
     gamma:      [ 2.2, 2.2, 2.2 ] as const,
-    vignette:   0.42 + clamp(ride[0] / 26, 0, 1) * 0.2,
-    bloom:      { threshold: 1, strength: 0.075 + decay[2] * 0.05, radius: 1 },
+    vignette:   0.42 + clamp(state.speed / 26, 0, 1) * 0.2,
+    bloom:      { threshold: 1, strength: 0.075 + state.rot * 0.05, radius: 1 },
     grain:      0.02,
   }
 }

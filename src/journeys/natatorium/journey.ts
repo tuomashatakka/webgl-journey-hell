@@ -31,6 +31,7 @@ const natatorium = defineJourney({
   createSimulation: createNatatoriumSimulation,
   timeline:         NATATORIUM_TIMELINE,
   continuity,
+  cues:             { entry: { lap: 3 }, exit: 'signal', seam: { colour: [ 0.02, 0.15, 0.17 ], fog: 0.85, shape: 'water' }},
 })
 
 export default natatorium

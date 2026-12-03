@@ -13,4 +13,5 @@ export default defineJourney({
   createAudio: createStillwaterAudio,
   timeline:    STILLWATER_TIMELINE,
   clock:       1,
+  cues:        { entry: { lap: 2 }, exit: 'signal', seam: { colour: [ 0.5, 0.62, 0.66 ], fog: 0.9, shape: 'water' }},
 })

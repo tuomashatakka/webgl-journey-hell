@@ -355,7 +355,7 @@ async function record (definition) {
 
       const built = buildFrame(run, t, INPUTS)
       emit(`update t=${t.toFixed(4)} u=${digest(built.custom)}`)
-      audio.update?.(t, built.custom)
+      audio.update?.(t, built.state)
     }
     advance(SECONDS * 1000)
     return rec.lines.join('\n') + '\n'
