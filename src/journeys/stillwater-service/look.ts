@@ -8,13 +8,13 @@
 //   lens      (scene)    on the HDR picture, before exposure: the shutter's
 //                        motion blur, the lens that bends and fringes (the warp
 //                        much more), the warp's ghost.
-//   sensor    (display)  on the film's picture: the corners closing in, then
-//                        noise in the picture, heavier in the shadows.
+//   sensor    (display)  on the film's picture: noise in the picture, heavier
+//                        in the shadows.
 //
-// The corners close in on the display side because the old composite did it just
-// before the encode, and a multiplier before `pow(x, 1/2.2)` is the same
-// multiplier raised to 1/2.2 after it: the film's vignette (round, by height)
-// would be a different shape from the one this was tuned with.
+// The corners are the film's vignette, after the encode, in fractions of the
+// frame: the old multiplier `1 - smoothstep(0.12, 0.6, r^2) * s` raised to
+// 1/2.2 after the encode is, to within half a percent of the light, the film's
+// `1 - smoothstep(0.39, 0.8, r) * (1 - (1 - s)^(1/2.2))`.
 
 import type { EffectSpec } from '𑁦/journey/render'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
@@ -110,7 +110,7 @@ void main () {
   }),
 }
 
-/** The corners closing in and the sensor's noise, on the finished picture. */
+/** The sensor's noise, on the finished picture. */
 export const stillwaterSensor: EffectSpec = {
   name:     'stillwater sensor',
   stage:    'display',
@@ -122,16 +122,11 @@ export const stillwaterSensor: EffectSpec = {
     chunks:    [
       chunk('stillwater-service/stillwater sensor', /* glsl */`in vec2 vUv;
 uniform sampler2D uScene;
-uniform float uWarp;
 uniform float uClock;
 out vec4 fragColor;
 
 void main () {
-  vec2 c = vUv - 0.5;
-  float r2 = dot(c, c);
-  // The corners, as a multiplier on the light: the same one before the encode.
-  float dark = 1.0 - smoothstep(0.12, 0.6, r2) * (0.36 + 0.25 * uWarp);
-  vec3 shown = texture(uScene, vUv).rgb * pow(max(dark, 0.0), 1.0 / 2.2);
+  vec3 shown = texture(uScene, vUv).rgb;
   // The sensor: noise in the picture, not on it, heavier in the shadows, a
   // little colour in it.
   vec2 cell = gl_FragCoord.xy + fract(uClock * 7.31) * 113.0;
@@ -149,7 +144,7 @@ void main () {
 
 /** The grade the print gives: colour drained, blacks milky, a cold cast. */
 export function stillwaterLook (frame: FrameUniforms) {
-  const { now } = rideAt(frame)
+  const { now, cue } = rideAt(frame)
   return {
     exposure:   exposureAt(now.pose),
     tone:       'aces' as const,
@@ -158,6 +153,13 @@ export function stillwaterLook (frame: FrameUniforms) {
     gain:       [ 0.92 * 0.94, 0.99 * 0.94, 0.94 ] as const,
     gamma:      [ 2.2, 2.2, 2.2 ] as const,
     bloom:      { threshold: 1.4, strength: 0.42, radius: 1 },
+
+    // The corners close in, harder in the warp, on the picture as shown.
+    vignette:            1 - Math.pow(1 - (0.36 + 0.25 * cue.warp), 1 / 2.2),
+    vignetteAfterEncode: true,
+    vignetteInner:       0.39,
+    vignetteOuter:       0.8,
+    vignetteFrame:       true,
   }
 }
 
@@ -190,6 +192,5 @@ function lensUniforms (frame: FrameUniforms, width: number, height: number) {
 
 /** What the sensor sees of the warp, for the display pass. */
 function sensorUniforms (frame: FrameUniforms) {
-  const { cue, clock } = rideAt(frame)
-  return { uWarp: cue.warp, uClock: clock }
+  return { uClock: rideAt(frame).clock }
 }

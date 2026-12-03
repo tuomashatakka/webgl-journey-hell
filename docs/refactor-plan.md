@@ -265,6 +265,8 @@ All in existing packages: `createProgramSet(gl, specs)` in `𑁦/gl/program` (al
 
 **S5, decision a: luma (done, changes pixels).** Rec. 709 everywhere in the journeys' shaders and effects. The four Rec. 601 sites left were scenic-route's glow threshold (a bright pass; the 0.82 knee moves by under a percent), liminal's engraving desaturate, stairwell's purgatory drain, and foundry's weightless desaturate. Probe: scenic-route t=24 dark 0.298 to 0.297; liminal t=48 mean 62.5 to 62.6, t=120 dark 0.063 to 0.064; stairwell mean at t=104/112/120 49.5 to 49.6, 115.5 to 115.3, 85.7 to 85.6; foundry identical. Left: `𑁦/gl/outputPass` has three 601 dots in the CRT display chain (another run's file).
 
+**S5, decision c: vignette (done, changes pixels slightly).** Every journey's corners are the film's vignette now. Stillwater's sensor effect carried its own (`smoothstep(0.12, 0.6, r^2)` as a multiplier raised to 1/2.2); it is the film's, after the encode and in frame fractions, inner 0.39, outer 0.8, strength `1 - (1 - s)^(1/2.2)` (fit: weight error 0.023 at worst times a strength of about 0.17; film frames differ by at most 3 of 255 outside the sensor noise's own variation). Probe means move by 0.1. Kept, and why: switchback's `smoothstep(0, 1.6, dot(uv, uv))` is a centre-weighted desaturation, not a vignette; skybridges' 'falloff' is the run's decay in time, not a spatial one; foundry's after-encode vignette was already the look's `vignetteAfterEncode`.
+
 | stage | what | gate |
 | --- | --- | --- |
 | S1 | `𑁦/glsl` constants become chunks; define emitter; `normalTetra`/`occlusion` at the five proven sites; uniform schema with an indent option | raw md5 of every program unchanged |

@@ -231,10 +231,12 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   1.4, strength 0.42 over the pipeline's chain), the exposure, ACES, the print
   (colour drained 28 % toward a cold blue-grey by saturation 0.72, a gain of
   0.92/0.99/1.0 times 0.94 and a lift of 0.01/0.014/0.016, blacks lifted a
-  little), the display encode. A display effect, the sensor, closes the corners
-  in (as a multiplier raised to 1/2.2, which is the same as before the encode,
-  and keeps the shape this was tuned with: the film's own vignette is round) and
-  adds noise in display space, 1.2 % in the highlights to 4.7 % in the shadows,
+  little), the display encode, and the corners closing in: the film's vignette,
+  after the encode and measured in fractions of the frame (inner 0.39, outer
+  0.8), with strength 1 - (1 - s)^(1/2.2) for s = 0.36 + 0.25 of the warp, which
+  is the old multiplier `1 - smoothstep(0.12, 0.6, r^2) * s` raised to 1/2.2 to
+  within half a percent of the light. A display effect, the sensor, adds noise
+  in display space, 1.2 % in the highlights to 4.7 % in the shadows,
   with a little colour in it; the shared CRT pass and signal loss follow.
   The bloom replaced a five-level box pyramid with a knee of 1.1 to 2.75; the
   film's is a 13-tap soft-knee pyramid, so its threshold and strength were set

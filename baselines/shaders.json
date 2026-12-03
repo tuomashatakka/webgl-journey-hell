@@ -440,9 +440,9 @@
     "bytes": 2356
   },
   "src/journeys/stillwater-service/look.ts#stillwaterSensor.fragment": {
-    "raw": "781e9e59a4e327cb",
-    "norm": "d7fef2b2907a0ab2",
-    "bytes": 1094
+    "raw": "690c6966adeb1551",
+    "norm": "c7add7e4643d14a4",
+    "bytes": 842
   },
   "src/journeys/stillwater-service/preview.ts#stillwaterPreview": {
     "raw": "9de98b6fd64ddb67",
