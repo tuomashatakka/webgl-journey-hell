@@ -30,6 +30,9 @@ import type { SceneTarget } from './scene'
 import type { FrameUniforms } from './uniforms'
 
 
+/** The texture unit the seeds are bound on: the last of the sixteen every device has, out of the way of a journey's own. */
+const SEED_UNIT = 15
+
 /** A measuring tool's tap: the mean scene evaluations per coarse texel, for each coarse pass drawn. Only the harness sets it. */
 export const premarchTap: Tap = {}
 
@@ -138,10 +141,10 @@ export function createPremarch (gl: WebGL2RenderingContext, source: string, tag:
         count(to, gw, gh)
 
       full.use()
-      gl.activeTexture(gl.TEXTURE1)
+      gl.activeTexture(gl.TEXTURE0 + SEED_UNIT)
       gl.bindTexture(gl.TEXTURE_2D, to.tex)
       gl.activeTexture(gl.TEXTURE0)
-      full.uniform1i('uSeed', 1)
+      full.uniform1i('uSeed', SEED_UNIT)
       full.uniform2f('uSeedGrid', gw, gh)
       full.uniform4f('uSeedCell', cell, safety, step, 0)
       return full

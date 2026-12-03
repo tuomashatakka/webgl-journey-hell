@@ -81,6 +81,13 @@ export interface RenderOptions<V = unknown> {
   depth?:      boolean;
   effects?:    readonly EffectSpec<V>[];
   look?:       LookSource<V>;
+
+  /**
+   * A frame may start each primary ray from a coarse pass's seeds (𑁦/gl/premarch):
+   * the shader has the hooks of 𑁦/glsl/premarch and `seed` on its primary march.
+   * A `raymarch` is given it by the quad; a hand-built renderer calls `createPremarch`.
+   */
+  premarch?: boolean;
 }
 
 export interface RaymarchOptions<V = unknown> extends RenderOptions<V> {
@@ -104,13 +111,6 @@ export interface RaymarchOptions<V = unknown> extends RenderOptions<V> {
    */
   checkerboard?: boolean;
 
-  /**
-   * A frame may start each primary ray from a coarse pass's seeds (𑁦/gl/premarch):
-   * the shader has the hooks of 𑁦/glsl/premarch and `seed` on its primary march.
-   * Not with `variants`.
-   */
-  premarch?: boolean;
-
   /** The shader as several programs, one drawn per frame (𑁦/gl/shaderQuad): `fragment` and each build are the source they are made from. */
   variants?: QuadVariants;
 }
@@ -131,7 +131,7 @@ export function raymarch<V = unknown> (fragment: string, options: RaymarchOption
     checkerboard,
     premarch,
     create:     (gl, _debug, build = fragment, tag) => variants
-      ? createShaderQuad(gl, variants.source(build, variants.first), { envUrl: envMapUrl, tag, variants: { build, ...variants }})
+      ? createShaderQuad(gl, variants.source(build, variants.first), { envUrl: envMapUrl, tag, premarch, variants: { build, ...variants }})
       : createShaderQuad(gl, build, { envUrl: envMapUrl, tag, checkerboard, premarch }),
   }
 }

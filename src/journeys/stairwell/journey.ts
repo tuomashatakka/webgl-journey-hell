@@ -30,6 +30,7 @@ const render: RenderSpec<StairwellView> = {
   depth:      false,
   builds:     STAIRWELL_BUILDS,
   mobileFrom: 1,
+  premarch:   true,
   create:     (gl, debug, build, tag) => createStairwellRenderer(gl, debug, build, tag),
   effects:    [ stairwellTear ],
   look:       stairwellLook,

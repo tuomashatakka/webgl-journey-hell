@@ -17,6 +17,7 @@
 
 import { createCheckerboard } from './checkerboard'
 import { createPremarch } from './premarch'
+import type { Premarch } from './premarch'
 import { createGlProgram, startGlProgram, takeGlFailure } from './program'
 import type { GlProgram, GlProgramJob } from './program'
 import { QUAD_VS_100, QUAD_VS_300, createFullscreenQuad } from './quad'
@@ -71,7 +72,8 @@ export interface ShaderQuadOptions {
   /**
    * The shader has the hooks of 𑁦/glsl/premarch, and a frame that asks for it
    * (`FrameUniforms.premarch`) draws from a coarse pass's seeds (𑁦/gl/premarch).
-   * Not with `variants`.
+   * With `variants`, a pre-march for each variant drawn (four kept, as the
+   * programs are); a frame whose variant has not linked is drawn whole.
    */
   premarch?: boolean;
 }
@@ -171,7 +173,26 @@ export function createShaderQuad (gl: WebGL2RenderingContext, fragmentSource: st
   const quad    = createFullscreenQuad(gl)
   const env     = options.envUrl ? loadImageTexture(gl, options.envUrl) : null
   const checker = options.checkerboard && !options.variants ? createCheckerboard(gl, fragmentSource, tag) : null
-  const marcher = options.premarch && !options.variants ? createPremarch(gl, fragmentSource, tag) : null
+
+  // The pre-march of the program a frame draws, built when a frame first asks for it.
+  const marchers  = new Map<string, Premarch>()
+  const marcherOf = (frame: FrameUniforms): Premarch | null => {
+    if (!options.premarch)
+      return null
+
+    const key   = options.variants ? options.variants.pick(frame).now : ''
+    const known = marchers.get(key)
+    const made  = known ?? createPremarch(gl, options.variants ? options.variants.source(options.variants.build, key) : fragmentSource, `${tag} ${key}`.trim())
+    marchers.delete(key)
+    marchers.set(key, made)
+    for (const [ k, old ] of marchers) {
+      if (marchers.size <= KEPT_VARIANTS)
+        break
+      old.dispose()
+      marchers.delete(k)
+    }
+    return made
+  }
 
   return {
     draw (frame, target) {
@@ -188,7 +209,7 @@ export function createShaderQuad (gl: WebGL2RenderingContext, fragmentSource: st
       if (checker?.draw(frame, target, inputs))
         return
 
-      const seeded = frame.premarch ? marcher?.seed(frame, target, inputs) : null
+      const seeded = frame.premarch ? marcherOf(frame)?.seed(frame, target, inputs) : null
 
       target.bind()
 
@@ -204,7 +225,7 @@ export function createShaderQuad (gl: WebGL2RenderingContext, fragmentSource: st
     dispose () {
       quad.dispose()
       checker?.dispose()
-      marcher?.dispose()
+      marchers.forEach(m => m.dispose())
       programs.dispose()
       env?.dispose()
     },

@@ -14,6 +14,8 @@
 import type { SceneRenderer } from '𑁦/gl/scene'
 import { QUAD_VS_300, createFullscreenQuad } from '𑁦/gl/quad'
 import { createGlProgram } from '𑁦/gl/program'
+import type { GlProgram } from '𑁦/gl/program'
+import { createPremarch } from '𑁦/gl/premarch'
 import { createMaterialArrays, createSkyTexture } from '𑁦/delta/gl'
 import type { SkyTexture } from '𑁦/delta/gl'
 import type { DebugParams } from '𑁦/web/debugParams'
@@ -55,16 +57,17 @@ export function createStairwellRenderer (g2: WebGL2RenderingContext, debug: Debu
 
   // One act's sky, sun and light as uSky<k>, uSun<k> and uSkyInfo<k>, its map
   // on texture unit `unit`.
-  const bindAct = (k: string, act: ActLight, unit: number) => {
+  const bindAct = (prog: GlProgram, k: string, act: ActLight, unit: number) => {
     const sky = skies.get(act.sky)!
     const sun = lightFrom(sunDirection(skyAsset(act.sky), act.yaw))
     sky.bind(g2, unit)
-    scene.uniform1i(`uSky${k}`, unit)
-    scene.uniform3f(`uSun${k}`, sun[0], sun[1], sun[2])
-    scene.uniform4f(`uSkyInfo${k}`, sky.exposure, act.yaw, act.sun, 0)
+    prog.uniform1i(`uSky${k}`, unit)
+    prog.uniform3f(`uSun${k}`, sun[0], sun[1], sun[2])
+    prog.uniform4f(`uSkyInfo${k}`, sky.exposure, act.yaw, act.sun, 0)
   }
 
-  const quad = createFullscreenQuad(g2)
+  const quad    = createFullscreenQuad(g2)
+  const marcher = createPremarch(g2, build, tag)
 
   return {
     ready () {
@@ -79,22 +82,32 @@ export function createStairwellRenderer (g2: WebGL2RenderingContext, debug: Debu
     draw (frame, out) {
       const { a, b, c } = actsAt(frame.state)
 
+      // What a pass of the program reads besides the frame: the scan materials, and this act's
+      // sky, the next, and the one framed in the next one's far bore.
+      const inputs = (prog: GlProgram) => {
+        materials.bindSamplers(g2, 0, prog)
+        bindAct(prog, 'A', a, 3)
+        bindAct(prog, 'B', b, 4)
+        bindAct(prog, 'C', c, 5)
+        prog.uniform1f('uEncode', out.encoded ? 1 : 0)
+      }
+
       g2.disable(g2.BLEND)
       g2.disable(g2.DEPTH_TEST)
+
+      const seeded = frame.premarch ? marcher.seed(frame, out, inputs) : null
+      const prog   = seeded ?? scene
+
       out.bind()
-      scene.use()
-      scene.frame(frame, out.width, out.height)
-      materials.bindSamplers(g2, 0, scene)
-      // This act, the next, and the one framed in the next one's far bore.
-      bindAct('A', a, 3)
-      bindAct('B', b, 4)
-      bindAct('C', c, 5)
-      scene.uniform1f('uEncode', out.encoded ? 1 : 0)
+      prog.use()
+      prog.frame(frame, out.width, out.height)
+      inputs(prog)
       quad.draw()
     },
 
     dispose () {
       quad.dispose()
+      marcher.dispose()
       materials.dispose(g2)
       skies.forEach(s => s.dispose(g2))
       scene.dispose()

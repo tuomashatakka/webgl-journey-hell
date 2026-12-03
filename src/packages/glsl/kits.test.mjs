@@ -65,6 +65,29 @@ describe('the march kit', () => {
   })
 })
 
+describe('the pre-march seed', () => {
+  const site = { map: 'mapScene', t0: '0.05', steps: 'MARCH_STEPS', eps: '0.0025 * (1.0 + t * 0.012)', hit: 'hit = true;', step: 'd * 0.95', tMax: '70.0' }
+
+  test('a march without a seed is the loop it was', () => {
+    expect(march(site)).not.toContain('WJH_')
+  })
+
+  test('the full build starts at the seed, and the coarse build has its own loop, which writes where it stopped', () => {
+    const text = squash(march({ ...site, seed: {} }))
+    expect(text.startsWith('float t = WJH_T0(0.05); #ifdef WJH_PREMARCH')).toBe(true)
+    expect(text).toContain('float wjhCone = 0.5 * length(vec2(length(dFdx(rd)), length(dFdy(rd))));')
+    expect(text).toContain('if (wjhD * (1.0 - uSeedCell.z * (1.0 + wjhCone)) < uSeedCell.y * (wjhCone * t + 0.0025 * (1.0 + t * 0.012))) break;')
+    expect(text).toContain('t += uSeedCell.z * wjhD;')
+    expect(text).toContain('gl_FragColor = vec4(min(t, 70.0), 0.0, 0.0, 1.0); return; #endif for (int i = 0; i < MARCH_STEPS; i++) {')
+  })
+
+  test('a field that outgrows a distance shrinks the clear ball, and a vec2 field is read at its distance', () => {
+    const text = squash(march({ ...site, seed: { lipschitz: '2.1' }, field: { name: 'res', type: 'vec2', dist: 'res.x' }, mapArgs: ', 0.0' }))
+    expect(text).toContain('vec2 res = mapScene(ro + rd * t, 0.0);')
+    expect(text).toContain('float wjhD = res.x / 2.1;')
+  })
+})
+
 describe('the camera kit', () => {
   const opts = { yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: '1.05' }
 
@@ -101,6 +124,10 @@ describe('the evals kit', () => {
     expect(text.startsWith('#version 300 es\n#define WJH_EVALS\n')).toBe(true)
     expect(text).toContain('void wjhMain()')
     expect(text).toContain('fragColor = vec4(floor(gEvals / 256.0) / 255.0, mod(gEvals, 256.0) / 255.0, 0.0, 1.0);')
+  })
+
+  test('the pre-march\'s coarse pass keeps its seed in R and counts in float, in G', () => {
+    expect(withEvals(source)).toContain('#ifdef WJH_PREMARCH\n  fragColor = vec4(fragColor.x, gEvals, 0.0, 1.0);\n#else')
   })
 
   test('a source with no main is left alone', () => {
