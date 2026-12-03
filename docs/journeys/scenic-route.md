@@ -634,6 +634,14 @@ rules moved.
   keyed on a bloom that the 0.82 bright pass kept under 0.2, and the streak needed
   0.25. It went with the port.) Lap 1's sun at 12° sits just above the windscreen, so the shafts
   belong to lap 2's sunset.
+  The streak (shafts, flare and halo, 24 glow samples of four taps each) runs only while the sun is
+  on the picture or less than `SUN_FADE` (0.35 of a frame) past its edge, the shader's own fade:
+  past that the sun is handed to the shader as no sun (`lensUniforms`), and its branch on `uSun.z`
+  skips the streak. Shader text unchanged (`shader-digest` identical). Pixel-identical: the probe's
+  16 rows, and film frames 4–484 step 40 at 320×200 against origin/main, decode to the same RGBA.
+  Over the walk (1041 half-second samples, 0–520 s) the gate was open in 290 before and is open
+  in 211 now; the 79 skipped only now are 35.5–48, 74–74.5, 78–79, 211.5–222, 246–247, 250–250.5,
+  373.5–382.5, 406.5 and 410.5 s. Film frame 44 is one of them, and is still identical.
 - **Downtown.** The speckle on every tower was the instance seed, interpolated
   across the face: perspective interpolation of a constant is not exact, and
   every hash of it (glass or masonry, cell size, lights) flickered per pixel.
