@@ -98,6 +98,7 @@ export interface DebugParams {
 
   /** The compressed material path: on in a worker, on on the main thread, or off; null leaves CONFIG to say. */
   ktx2: 'worker' | 'main' | 'off' | null;
+
   /** The frame rate the governor holds, overriding the settings'. */
   budget: number | null;
 
