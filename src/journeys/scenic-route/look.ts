@@ -35,6 +35,13 @@ import { program } from '𑁦/glsl/program'
 /** Linear exposure at 0 EV. */
 const EXPOSURE_BASE = 0.9
 
+/**
+ * How far past the picture's edge the sun still streams in, as a fraction of the
+ * frame: the lens fades its shafts, flare and halo out over this margin (the
+ * `onScreen` term of the shader, which is exactly zero beyond it).
+ */
+const SUN_FADE = 0.35
+
 const view = createView()
 
 /** Where the waterfall's curtain is, once: the spray soaks the glass near it. */
@@ -166,7 +173,7 @@ void main () {
     // so a tower, a crown or the A-pillar in front of it shuts it all off.
     vec2 su = clamp(uSun.xy, 0.0, 1.0);
     float open = dot(glow(su), vec3(0.3333));
-    float onScreen = 1.0 - smoothstep(0.0, 0.35, max(max(-uSun.x, uSun.x - 1.0), max(-uSun.y, uSun.y - 1.0)));
+    float onScreen = 1.0 - smoothstep(0.0, ${SUN_FADE}, max(max(-uSun.x, uSun.x - 1.0), max(-uSun.y, uSun.y - 1.0)));
     float sunAmt = uSun.z * onScreen;
 
     // Shafts: the glow dragged toward the sun, so only what is bright and
@@ -274,6 +281,10 @@ function lensUniforms (frame: FrameUniforms<ScenicView>, width: number, height: 
   const sunCx  = viewProj[0] * sunX + viewProj[4] * sunY + viewProj[8] * sunZ + viewProj[12]
   const sunCy  = viewProj[1] * sunX + viewProj[5] * sunY + viewProj[9] * sunZ + viewProj[13]
   const sunVis = sunW > 0 ? env[1] * clamp((sun[1] + 0.03) / 0.08, 0, 1) : 0
+  const sunU   = sunCx / sunW * 0.5 + 0.5
+  const sunV   = sunCy / sunW * 0.5 + 0.5
+  const sunOff = sunW > 0 ? Math.max(-sunU, sunU - 1, -sunV, sunV - 1) : Infinity
+  const sunOn  = sunW > 0 && sunOff < SUN_FADE
 
   // Spray off the waterfall: the windscreen is soaked from a little before
   // the curtain to well after it.
@@ -284,7 +295,10 @@ function lensUniforms (frame: FrameUniforms<ScenicView>, width: number, height: 
   // nothing on the first lap, then more every lap.
   const lap = state.lapF
   return {
-    uSun:       sunW > 0 ? [ sunCx / sunW * 0.5 + 0.5, sunCy / sunW * 0.5 + 0.5, sunVis ] : [ 0, 0, 0 ],
+    // Past the fade the sun contributes nothing, so it is handed over as no sun:
+    // the shader's branch on `uSun.z` skips the streak (24 glow samples of four
+    // taps each, a pixel at a time) and the picture is the same.
+    uSun:       sunOn ? [ sunU, sunV, sunVis ] : [ 0, 0, 0 ],
     // The speed blur bites only past what the road ever reaches.
     uSpeedBlur: clamp((ride[0] - 36) / 24, 0, 1),
     uRain:      clamp((lap - 0.75) * 2, 0, 1) * env[1],
