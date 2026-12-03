@@ -7,7 +7,7 @@
 // The pass reads the clock, not the scene: the route is a pure function of
 // iTime (glsl/route.ts), so the blast's direction and the runner's heading are
 // recomputed here, the way blast.ts and camera.ts compute them. The index's
-// preview draws its own (INDEX_FINISH) and is never given this pass.
+// preview (preview.ts) draws its own picture and is never given this pass.
 
 import type { EffectSpec } from '𑁦/journey/render'
 import { ROUTE_GLSL } from './glsl/route'

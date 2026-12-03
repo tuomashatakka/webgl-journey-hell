@@ -364,8 +364,8 @@ the end of every phase — an external sync process mutates this tree.
    dynamics, the culvert and the seam.
 6. **Cockpit** — meshes, dials, gearbox, warning lamps.
 7. **Hell** — every `lapF` rule in the table, `lossLaps.scenicRoute`, audio.
-8. **Ship** — verification suite below, poster (`tools/shoot-posters.mjs`),
-   README + registry docs.
+8. **Ship** — verification suite below, poster (`bun run wjh posters`),
+   README + catalog docs.
 
 ## Deterministic verification
 

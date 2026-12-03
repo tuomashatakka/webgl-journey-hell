@@ -127,7 +127,14 @@
     "src/journeys/skybridges/shader.ts#skybridgesProbe[-view]": [
       "c"
     ],
-    "src/journeys/stairwell/shaders.ts#fsScene": [
+    "src/journeys/stairwell/shaders.ts#STAIRWELL_BUILDS[0]": [
+      "1.0 - vdh",
+      "1.0 - ndv",
+      "g",
+      "g",
+      "g"
+    ],
+    "src/journeys/stairwell/shaders.ts#STAIRWELL_BUILDS[1]": [
       "1.0 - vdh",
       "1.0 - ndv",
       "g",

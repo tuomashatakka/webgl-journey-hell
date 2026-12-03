@@ -381,7 +381,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
         float fogTension = 0.0;
         float voidGlow = 0.0;
 
-        ${march({ map: 'map', mapArgs: ', 0.0', t0: '0.0', steps: 'MAX_STEPS', cap: 'uHeavy < 0.5 && i >= 50', lod: 'lodShare(float(MAX_STEPS), 0.85)', p: 'p', field: { name: 'res', type: 'vec2', dist: 'res.x' }, onStep: PRIMARY_GATHER, eps: 'SURF_DIST', hit: 'matID = res.y;', farFirst: true, step: 'res.x', tMax: 'MAX_DIST', indent: 8, tab: 4 })}
+        ${march({ map: 'map', mapArgs: ', 0.0', t0: '0.0', steps: 'MAX_STEPS', cap: 'uHeavy < 0.5 && i >= 50', lod: 'lodShare(float(MAX_STEPS), 0.85)', p: 'p', field: { name: 'res', type: 'vec2', dist: 'res.x' }, onStep: PRIMARY_GATHER, eps: 'max(SURF_DIST, CONE_EPS * t)', hit: 'matID = res.y;', farFirst: true, step: 'res.x', tMax: 'MAX_DIST', indent: 8, tab: 4 })}
 
         vec3 col = vec3(0.0);
         vec3 fogColor = getBiomeColor(ro.z + 30.0);

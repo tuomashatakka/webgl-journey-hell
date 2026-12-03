@@ -1,7 +1,7 @@
 'use client'
 
 // Glitching type over a journey: the opening title card, and the section
-// headings, which share its look. See lib/glitchTitle for the renderer.
+// headings, which share its look. See 𑁦/web/glitchTitle for the renderer.
 //
 // Each runs on its own requestAnimationFrame rather than the shared frame loop:
 // it has nothing to do with the journey's clock (neither the speed setting nor

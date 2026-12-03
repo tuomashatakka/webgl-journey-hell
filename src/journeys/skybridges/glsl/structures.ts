@@ -455,6 +455,9 @@ export const structuresGlsl = /* glsl */`
   }
 
   float mapTowers(vec3 p) {
+    // No tower's inner face is nearer the centre line than 13 m, so within 1.5 m of
+    // it no tower can beat the bound below: the answer is that bound, with no cells walked.
+    if (abs(p.x) <= 1.5) return abs(p.x) + 10.0;
     float side = p.x < 0.0 ? -1.0 : 1.0;
     float zc = p.z / 36.0;
     float k = floor(zc);

@@ -559,9 +559,9 @@ float mapD (vec3 p) { return mapScene(p).x; }
 
 ${normalTetra({ map: 'mapD', eps: '0.0022', params: '', indent: 0 })}
 
-${occlusion({ name: 'ambientOcclusion', map: 'mapD', taps: 4, first: '0.06', spacing: '0.22', falloff: '0.6', gain: '1.4', clamp: 'saturate', indent: 0 })}
+${occlusion({ name: 'ambientOcclusion', map: 'mapD', taps: 'AO_TAPS', first: '0.06', spacing: '0.22', falloff: '0.6', gain: '1.4', clamp: 'saturate', indent: 0 })}
 
 // iq's soft shadow: the closest the shadow ray came to anything, over distance.
-${softShadow({ map: 'mapD', params: 'vec3 ro, vec3 rd, float k', t0: '0.06', steps: 40, k: 'k', hmin: '0.06', hmax: '3.0', cap: 'uHeavy < 0.5 && i >= 20', after: 'res < 0.02 || t > 70.0', clamp: 'saturate', indent: 0 })}
+${softShadow({ map: 'mapD', params: 'vec3 ro, vec3 rd, float k', t0: '0.06', steps: 'SHADOW_STEPS', k: 'k', hmin: '0.06', hmax: '3.0', cap: 'uHeavy < 0.5 && i >= 20', after: 'res < 0.02 || t > 70.0', clamp: 'saturate', indent: 0 })}
 
 `

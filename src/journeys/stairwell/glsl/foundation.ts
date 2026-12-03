@@ -24,7 +24,6 @@ uniform float uEncode;
 
 out vec4 fragColor;
 
-#define MAX_STEPS 120
 #define FAR_CLIP 170.0
 #define HIT_EPSILON 0.012
 #define SEAM ${SEAM_HALF.toFixed(1)}

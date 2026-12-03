@@ -26,14 +26,14 @@
 // unity), so there is no s at which the acceleration jumps. There is therefore
 // also no closed form for "where am I at t = 90", which is what makes this a
 // simulation the shell has to *seek* with a fixed timestep rather than a curve
-// it can evaluate. See lib/debugParams.
+// it can evaluate. See 𑁦/web/debugParams.
 //
 // ---------------------------------------------------------------------------
 // The pose
 // ---------------------------------------------------------------------------
 //
 // The car's frame is the level frame at s rolled by the authored bank; that is
-// also exactly how the asphalt was swept (lib/sweep + the bank LUT in the vertex
+// also exactly how the asphalt was swept (𑁦/geometry/sweep + the bank LUT in the vertex
 // shader), so the car sits on the road by construction. The camera is then a
 // person in that car: their head rolls a fraction *against* the lateral load the
 // bank is not cancelling, their body sways with it on a damped spring, they

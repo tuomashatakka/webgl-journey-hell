@@ -36,6 +36,17 @@ two builds: the full one (120 primary steps, 5 AO taps, two 40-step reflection
 marches) and `LITE` for phones and wherever the full one will not compile (50
 steps, 3 AO taps, no reflection march).
 
+**the march's hit threshold is a cone.** the primary march hits at
+`max(SURF_DIST, CONE_EPS * t)`: 0.01 up to 6.7 m, then 0.0015 of the distance,
+as the other journeys' cones are (`core.ts`). a fixed 0.01 is more precision
+than a pixel has past about 10 m. this changes pixels: the mean scene
+evaluations per pixel fall 4 % at 240 s and 8 % at 440 s (grid 0-120 s: 3 to
+11 %, the lap-0 halls most); the abyss's look is unchanged in the contact sheets.
+a step gain of 1.1 in the first lap (the map's 0.55 is conservative where no
+warp is on) was tried and backed out: the labyrinth's field (sector 5, its own
+0.8) overshoots and the far rails break into gaps at 64 s, so the step stays
+`res.x`. the primary march takes the hit threshold; the map's 0.55 is unchanged.
+
 **the map builds a sector only where it is seen.** sectors cross-fade by
 smoothstep weights on the loop-local z (115..145, 200..220, 270..290,
 340..370); each sector's field is evaluated only inside the support of its

@@ -13,7 +13,7 @@
 export type CustomUniforms = Record<string, number | number[]>
 
 /**
- * How much a renderer may spend, decided by lib/quality. Renderers read what
+ * How much a renderer may spend, decided by 𑁦/quality. Renderers read what
  * they can use and ignore the rest: a raymarch keys its step budget off
  * `heavy`, a rasterizer its MSAA and bloom depth off `tier`.
  */
@@ -84,7 +84,7 @@ export interface FrameUniforms<V = unknown> {
   pinned: boolean;
 
   /**
-   * What the device can afford this frame (lib/quality). A frozen `?t=` frame
+   * What the device can afford this frame (𑁦/quality). A frozen `?t=` frame
    * uses tier 2 unless `?tier=` says otherwise, so it is the same on every machine.
    */
   quality: QualityHints;

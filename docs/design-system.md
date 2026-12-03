@@ -82,5 +82,6 @@ One file per concern, imported in cascade order by `layout.tsx`: `base` (page, c
 
 * `no-restricted-imports` and `no-restricted-syntax` in `eslint.config.mjs`: react, react-dom, next and `✦/*` out of `src/packages/**`; `useState`, `useEffect`, `useLayoutEffect`, `useReducer` out of `src/components/**` (`*Provider.tsx` excepted); `export *` everywhere; `Math.random`, `Date.now` and `performance.now` in simulation files (`kinematics*`, `physics*`, `route*`, `timeline*`).
 * `stylelint` (`bun run lint:css`): `color-no-hex` everywhere but `base.css`.
+* `tools/docs-paths.ts` (in `bun run check`): every repo path that `docs/`, `README.md`, `AGENTS.md` and `gotchas.md` name, and every `𑁦/<pkg>/<module>`, must exist.
 
 Still a convention: a CI step running `bun run check` and `probe --bare --json` against a committed baseline.

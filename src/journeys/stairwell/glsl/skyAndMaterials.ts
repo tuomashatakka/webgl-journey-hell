@@ -132,7 +132,7 @@ vec4 marchClouds (vec3 ro, vec3 rd, float maxD) {
   float live = max(1.0 - uPurgatory, 0.0);
   vec4 acc = vec4(0.0);
   float t = 2.0;
-  for (int i = 0; i < 56; i++) {
+  for (int i = 0; i < CLOUD_STEPS; i++) {
     if (uHeavy < 0.5 && i >= 28) break;
     if (t > maxD || acc.a > 0.97) break;
     vec3 p = ro + rd * t;

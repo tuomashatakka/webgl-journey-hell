@@ -1,7 +1,7 @@
 // The signal-loss caption, drawn to a 2D canvas so the CRT pass can swallow it.
 //
-// It is *not* DOM. A DOM overlay sits above the canvas, and lib/gl/crtPass works by
-// reading the canvas back buffer and drawing over it — so anything in DOM ends up
+// It is *not* DOM. A DOM overlay sits above the canvas, and the CRT (𑁦/gl/outputPass) bends
+// the finished picture — so anything in DOM ends up
 // flat and square on top of a curved, torn, fringed picture, which gives the whole
 // effect away in one frame. This is uploaded as a texture and composited inside
 // the pass, before the curvature, so the tube treats it as part of the broadcast.
@@ -12,7 +12,7 @@
 //
 // Nothing in here may call Math.random() or read a clock. Every mark is a
 // function of the SignalLoss it is handed, because `?t=` has to redraw the same
-// frame twice — see lib/signalLoss for why that constraint reaches this far.
+// frame twice — see 𑁦/journey/signalLoss for why that constraint reaches this far.
 
 import { CONFIG } from '𑁦/config/config'
 import { dbAt, signalHash } from './signalLoss'

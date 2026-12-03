@@ -403,15 +403,20 @@ Things to keep true:
   effect: the film's vignette is a smoothstep, and the two darken different
   amounts across the frame. The white-out and the crown's seam are mixes toward
   values the tone curve maps to white (aces(40) is 1) and to the seam's tint at
-  1.0. The index's channel draws no film and no longer has a build of its own
-  (its preview is `preview.ts`); the `INDEX_FINISH` branch in `glsl/camera.ts`
-  is no longer reached by any program.
+  1.0. The index's channel draws no film and has no build of its own
+  (its preview is `preview.ts`, which finishes its own picture).
 - Heavy effects (`uHeavy`) add the see-through continuation march; everything
   else is the same at every tier. Frost takes no see-through march (it
   blurs what is behind it with `frostBeyond`, towers only), which more than
   doubled the frost gallery's frame rate with heavy effects on.
-- Set pieces sit behind band tests; towers are two cells on one side per sample,
-  with the far flank bounded by its distance.
+- Set pieces sit behind band tests: each of the nine banded set-piece sub-maps returns a
+  bound before its body when the point is outside its z band (the bands cover
+  every part of the piece). The deck has no band, it is bounded by its box; the
+  towers have no band either. Towers are two cells on one side per sample, with
+  the far flank bounded by its distance, and within 1.5 m of the centre line no
+  tower can be nearer than |x| + 10, so `mapTowers` returns that bound outright
+  (exact: the towers' inner faces are at |x| >= 13). Evals are unchanged by it,
+  since they count calls to `map`; the film is byte-identical.
 - Falling panes are a domain repetition clamped to their cell, so a march never
   steps over a neighbour.
 - The mushroom cloud is skipped outside its bounding box; the blast costs nothing

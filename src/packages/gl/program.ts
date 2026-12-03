@@ -1,7 +1,7 @@
 // Compile, link, and a cached-uniform wrapper around the result.
 //
-// The one copy of this in the repo. There used to be four (shaderQuad,
-// glProgram, crtPass, and liminal's page), each logging under its own prefix
+// The one copy of this in the repo. There used to be four (the shader quad,
+// the CRT pass and liminal's page), each logging under its own prefix
 // and each diagnosing a null info log differently.
 //
 // Uniform and attribute locations are resolved lazily and cached — negative
