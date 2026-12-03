@@ -26,6 +26,9 @@
 //                    governor move it; a frozen frame is 1 unless this says
 //   ?checker=1       hold the checkerboard rung on (0 off) instead of letting the
 //                    governor engage it; only a live frame, never a frozen one
+//   ?budget=240      the frame rate the governor holds, instead of the setting's
+//                    (240 makes any machine over budget and the governor walk
+//                    the scale down; 1, under it and walk it up): to watch it move
 //
 // The fixed timestep is the load-bearing part. A journey that integrates
 // (natatorium advances `dist += speed * dt`, and speed depends on where you
@@ -48,6 +51,7 @@ export const NO_DEBUG: DebugParams = {
   tier:    null,
   lod:     null,
   checker: null,
+  budget:  null,
   diag:    false,
   graph:   null,
 }
@@ -85,6 +89,9 @@ export interface DebugParams {
   /** The checkerboard rung, held on or off (journeys that have it, live frames only). */
   checker: boolean | null;
 
+  /** The frame rate the governor holds, overriding the settings'. */
+  budget: number | null;
+
   /** The raw `graph` parameter (𑁦/devtools/filter reads it); null when absent. */
   graph: string | null;
 
@@ -110,6 +117,9 @@ export interface JourneyDebugState {
   /** The look input the shaders receive as uPointer, x right and y up. */
   pan:      [number, number];
   uniforms: Record<string, number | number[]>;
+
+  /** Live frames only: what the governor has decided, and what the device is taken for. */
+  governor?: { scale: number, lod: number, checker: boolean, tier: number, software: boolean };
 }
 
 function num (raw: string | null, min: number, max: number): number | null {
@@ -161,6 +171,7 @@ export function readDebugParams (search: string | URLSearchParams): DebugParams 
     tier:    tierOf(q.get('tier')),
     lod:     num(q.get('lod'), 0, 1),
     checker: q.has('checker') ? bool(q.get('checker'), false) : null,
+    budget:  num(q.get('budget'), 1, 1000),
     diag:    q.get('diag') === '1',
     graph:   q.get('graph'),
   }

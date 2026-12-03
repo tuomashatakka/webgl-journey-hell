@@ -36,12 +36,12 @@
 
 import { CONFIG } from '𑁦/config/config'
 import type { CrtDrawOptions } from '𑁦/gl/outputPass'
-import { createContext } from '𑁦/gl/context'
+import { createContext, isSoftwareContext } from '𑁦/gl/context'
 import { takeGlFailure } from '𑁦/gl/program'
 import type { CustomUniforms, QualityHints } from '𑁦/gl/uniforms'
 import { createGovernor } from '𑁦/quality/governor'
 import type { Governor } from '𑁦/quality/governor'
-import { detectDevice } from '𑁦/quality/device'
+import { detectDevice, markSoftware } from '𑁦/quality/device'
 import type { GraphicsSettings } from '𑁦/quality/settings'
 import { qualityForTier, scaleRange } from '𑁦/quality/tiers'
 import { publishDebugState } from '𑁦/web/debugParams'
@@ -194,8 +194,17 @@ interface Size {
   h: number;
 }
 
+/** The picture's size, and what the pipeline's targets are allocated at (it is a rectangle of them). */
+interface Fit extends Size {
+  alloc: Size;
+}
+
 const stage = (progress: number, status: string): JourneyLoading =>
   ({ progress, status, done: false, failed: false })
+
+/** The governor for this device and renderer; `?budget=` overrides the frame rate it holds. */
+const governorFor = (definition: JourneyDefinition, host: EngineHost): Governor =>
+  createGovernor({ ...scaleRange(detectDevice()), targetFps: host.debug().budget ?? (host.settings().maxFrameRate || 60), checkerboard: definition.render.checkerboard })
 
 /** The canvas's backing store is the display: its CSS box times the device's pixel ratio, capped. Under `?w=&h=` it is exactly that. */
 function displaySize (debug: DebugParams, canvas: HTMLCanvasElement): Size {
@@ -272,8 +281,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   let started                       = false
   let debugUniforms: CustomUniforms = {}
   let label                         = ''
-  let size                          = { w: 0, h: 0 }
-  let alloc                         = { w: 0, h: 0 }
+  let size: Fit                     = { w: 0, h: 0, alloc: { w: 0, h: 0 }}
   let display                       = { w: 0, h: 0 }
   let resizeDue                     = true
 
@@ -289,8 +297,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   // `?tier=` renders as another device; a frozen frame is tier 2 unless told,
   // so the same URL is the same pixels on a phone and on a desktop.
   const qualityOf          = (d: DebugParams): QualityHints => qualityForTier(d.tier ?? (d.t === null ? detectDevice().tier : 2))
-  const range              = scaleRange(detectDevice())
-  const governor: Governor = createGovernor({ ...range, targetFps: host.settings().maxFrameRate || 60, checkerboard: definition.render.checkerboard })
+  let governor: Governor   = governorFor(definition, host)
 
   // --- transport -------------------------------------------------------------
   const transport: JourneyTransport = createJourneyTransport({
@@ -350,7 +357,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   // allocated at the largest it can be (`alloc`), which moves with the display.
   const fitScene = () => {
     if (canvas)
-      size = sceneSize(host.debug(), host.settings(), governor.scale, canvas, display)
+      size = { ...sceneSize(host.debug(), host.settings(), governor.scale, canvas, display), alloc: sceneSize(host.debug(), host.settings(), governor.max, canvas, display) }
   }
 
   const resize = () => {
@@ -362,7 +369,6 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       canvas.width  = display.w
       canvas.height = display.h
     }
-    alloc = sceneSize(host.debug(), host.settings(), range.max, canvas, display)
     fitScene()
   }
 
@@ -441,6 +447,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     speed:    host.settings().speed,
     pan:      [ host.pan.pointer().x, host.pan.pointer().y ],
     uniforms: debugUniforms,
+    governor: { scale: governor.scale, lod: governor.lod, checker: governor.checker, tier: detectDevice().tier, software: detectDevice().software },
   })
 
   // --- GL setup / teardown ----------------------------------------------------
@@ -460,6 +467,13 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       console.error('webgl2 not supported')
       fail('NO SIGNAL · WEBGL2 UNAVAILABLE')
       return null
+    }
+
+    // A browser that would make the context only as software GL is a tier 0
+    // device, whatever its GPU's name said: from the lite builds up.
+    if (isSoftwareContext(gl) && !detectDevice().software) {
+      markSoftware()
+      governor = governorFor(definition, host)
     }
 
     resize()
@@ -560,7 +574,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       host.pan.hold(d.pointer[0], d.pointer[1])
 
     const frame = buildFrame(run, t, { pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, quality: qualityOf(d), checkerboard: false, pinned: true })
-    r.draw(frame, { scene: size, max: alloc, crt: crtOptions(t, 0, 0, frame.signal, true) })
+    r.draw(frame, { scene: size, max: size.alloc, crt: crtOptions(t, 0, 0, frame.signal, true) })
     frames.notify(t, true, frame)
 
     debugUniforms = frame.custom
@@ -653,7 +667,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     if (ts.mode === 'play' && !paused)
       host.audio()?.update?.(iTime, frame.state)
 
-    r.draw(frame, { scene: size, max: alloc, crt: crtOptions(iTime, ts.scrub, ts.scrubMix, frame.signal, false) })
+    r.draw(frame, { scene: size, max: size.alloc, crt: crtOptions(iTime, ts.scrub, ts.scrubMix, frame.signal, false) })
     frames.notify(iTime, false, frame)
     Object.assign(drawn, { x: pan.x, y: pan.y, time: iTime, w: size.w, h: size.h, cw: target.width, ch: target.height, held: paused, settings: s })
     if (!load.done)
@@ -684,7 +698,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
     inputsChanged () {
       resizeDue = true
-      governor.setTarget(host.settings().maxFrameRate || 60)
+      governor.setTarget(host.debug().budget ?? (host.settings().maxFrameRate || 60))
     },
 
     get paused () {

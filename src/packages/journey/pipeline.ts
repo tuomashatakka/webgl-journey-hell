@@ -41,6 +41,23 @@ import { firstThatLinks, probeBuilds } from './builds'
 import type { EffectSpec, RenderSpec } from './render'
 
 
+/**
+ * What an effect's `texture(uScene, uv)` becomes: `uv` is over the picture, and
+ * the picture is the corner of the texture (`uSceneView`, 𑁦/gl/viewRect). An effect
+ * samples the scene and its depth and nothing else, both of them through
+ * this, so a journey writes its passes as though the texture were the frame.
+ */
+const EFFECT_PRELUDE = `
+precision highp float;
+precision highp sampler2D;
+uniform vec4 uSceneView;
+${VIEW_UV}
+vec4 wjhSample (sampler2D s, vec2 uv) {
+  return texture(s, viewUv(uv, uSceneView));
+}
+#define texture(s, uv) wjhSample(s, uv)
+`
+
 interface PipelineSize {
   w: number;
   h: number;
@@ -108,23 +125,6 @@ function buildRenderer (gl: WebGL2RenderingContext, spec: RenderSpec, debug: Deb
     return spec.create(gl, debug)
   return firstThatLinks(gl, spec.builds, (source, tag) => spec.create(gl, debug, source, tag), spec.mobileFrom ?? 0, debug)
 }
-
-/**
- * What an effect's `texture(uScene, uv)` becomes: `uv` is over the picture, and
- * the picture is the corner of the texture (`uSceneView`, 𑁦/gl/viewRect). An effect
- * samples the scene and its depth and nothing else, both of them through
- * this, so a journey writes its passes as though the texture were the frame.
- */
-const EFFECT_PRELUDE = `
-precision highp float;
-precision highp sampler2D;
-uniform vec4 uSceneView;
-${VIEW_UV}
-vec4 wjhSample (sampler2D s, vec2 uv) {
-  return texture(s, viewUv(uv, uSceneView));
-}
-#define texture(s, uv) wjhSample(s, uv)
-`
 
 /** `source` (ES 3.00) with `EFFECT_PRELUDE` after its `#version` line. */
 function withPrelude (source: string): string {

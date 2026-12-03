@@ -74,6 +74,7 @@ interface HeldPage {
   frame: NonNullable<Window['__harnessFrame']>;
   seek:  NonNullable<Window['__harnessSeek']>;
   onset: NonNullable<Window['__harnessOnset']>;
+  scale: NonNullable<Window['__harnessScale']>;
   again: () => void;
 }
 
@@ -141,13 +142,13 @@ function checkPreviews (): void {
       continue
     }
     quad.draw({ time: 1.5, state: undefined, pointer: { x: 0, y: 0 }, heavy: 1, lod: 1, quality: qualityForTier(2), checkerboard: false, pinned: true }, {
-      width:   64,
-      height:  64,
+      width:       64,
+      height:      64,
       allocWidth:  64,
       allocHeight: 64,
-      hdr:     false,
-      encoded: false,
-      bind:    () => {
+      hdr:         false,
+      encoded:     false,
+      bind:        () => {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null)
         gl.viewport(0, 0, 64, 64)
       },
@@ -200,10 +201,11 @@ function countEvals (gl: WebGL2RenderingContext): void {
  * and the page idles at the display's rate whatever the shader costs, so this
  * is what makes counting ticks a measurement (journey.mjs fps).
  */
-function holdPage ({ frame, seek, onset, again }: HeldPage): void {
+function holdPage ({ frame, seek, onset, scale, again }: HeldPage): void {
   window.__harnessFrame = frame
   window.__harnessSeek  = seek
   window.__harnessOnset = onset
+  window.__harnessScale = scale
 
   if (new URLSearchParams(location.search).get('loop') !== '1')
     return
@@ -292,7 +294,6 @@ async function main (): Promise<void> {
     return { label: labelText(at.label), uniforms }
   }
 
-  window.__harnessScale   = (time, scales) => measureScale({ journey, gl, canvas, inputs, debug: d }, time, scales)
   window.__harnessChecker = (from, step, frames) => measureChecker({ journey, renderer, gl, canvas, inputs, dt: d.dt }, from, step, frames)
 
   holdPage({
@@ -305,6 +306,7 @@ async function main (): Promise<void> {
       publish(time, label, uniforms)
     },
     onset: limit => signalOnset(journey, d.dt, limit),
+    scale: (time, scales) => measureScale({ journey, gl, canvas, inputs, debug: d }, time, scales),
     again: () => draw(t, custom, frame.state),
   })
 

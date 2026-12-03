@@ -273,10 +273,31 @@ export const CONFIG = {
 
   governor: {
 
-    /** Frames per measurement window. */
-    windowFrames: 24,
+    /**
+     * A measurement window is a stretch of time, not a count of frames: it
+     * closes after this many seconds of real frames, whatever the rate.
+     */
+    windowSeconds: 0.5,
 
-    /** Scale steps are quantised so a reallocation is never for a rounding error. */
+    /**
+     * When the window so far is over budget by more than `farOver`, it closes
+     * after this long instead (with at least `minFrames` in it), and the step
+     * down may be as hard as `farStepMin` of the scale. Near the budget the
+     * step is at most `stepMin` of it, after a whole window.
+     */
+    fastSeconds: 0.25,
+    farOver:     1.5,
+    minFrames:   4,
+    stepMin:     0.72,
+    farStepMin:  0.55,
+
+    /** Frames kept for a window: one that fills (a very high rate) closes at this many. */
+    maxFrames: 128,
+
+    /** Frames after a move that are not counted: they are still paying the old price. */
+    settleFrames: 2,
+
+    /** Scale steps are quantised so the picture is never resized for a rounding error. */
     scaleQuantum: 0.05,
 
     /** Over budget by more than this fraction → step down. */
@@ -301,7 +322,7 @@ export const CONFIG = {
   quality: {
 
     /** What the prerender assumes, where there is no device to ask. */
-    serverProfile: { mobile: false, dpr: 1, tier: 2, lite: false, gpu: '' },
+    serverProfile: { mobile: false, dpr: 1, tier: 2, lite: false, gpu: '', software: false },
 
     /**
      * Renderer-string patterns (case-insensitive regular expressions) that cap
@@ -350,16 +371,20 @@ export const CONFIG = {
      * Render-scale bounds for the adaptive governor, in multiples of CSS pixels:
      * `maxOfDpr` is a fraction of the (capped) dpr, `maxCap` an absolute ceiling.
      *
-     * A desktop starts at one backing pixel per CSS pixel and may climb to 1.5x. A
+     * A desktop starts at `startOfMax` of its ceiling, below it, and probes up
+     * (a start that is the ceiling would never find out whether it was too
+     * much until frames ran over; one below it costs a few seconds of a softer
+     * picture on a GPU that can do more). `start` is where a phone starts
+     * (the lower of it and `startOfMax` of the ceiling is used). A
      * phone starts well under its CSS resolution (a 390-wide screen at 0.6x is
      * still 234 columns of a picture that is soft by design) and is never asked
      * for more than its CSS pixels.
      */
     scale: {
-      phoneLow:   { min: 0.3, maxOfDpr: 0.6, maxCap: 1, start: 0.55 },
-      phone:      { min: 0.35, maxOfDpr: 0.7, maxCap: 1, start: 0.7 },
-      desktopMid: { min: 0.4, maxOfDpr: 0.6, maxCap: Infinity, start: 0.85 },
-      desktop:    { min: 0.5, maxOfDpr: 0.75, maxCap: Infinity, start: 1 },
+      phoneLow:   { min: 0.3, maxOfDpr: 0.6, maxCap: 1, start: 0.55, startOfMax: 1 },
+      phone:      { min: 0.35, maxOfDpr: 0.7, maxCap: 1, start: 0.7, startOfMax: 1 },
+      desktopMid: { min: 0.4, maxOfDpr: 0.6, maxCap: Infinity, start: 0.85, startOfMax: 0.8 },
+      desktop:    { min: 0.5, maxOfDpr: 0.75, maxCap: Infinity, start: 1, startOfMax: 0.8 },
     },
   },
 

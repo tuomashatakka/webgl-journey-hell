@@ -290,7 +290,7 @@ export function createFilmPass (gl: WebGL2RenderingContext, format: ColorFormat)
       film.uniform1i('uScene', 0)
       film.uniform1i('uBloom', 1)
 
-      const sceneView = viewRect(input.width, input.height, input.allocWidth, input.allocHeight)
+      const sceneView  = viewRect(input.width, input.height, input.allocWidth, input.allocHeight)
       const [ bw, bh ] = bloomed ? levelSize(input, 0) : [ input.width, input.height ]
       film.uniform4f('uSceneView', ...sceneView)
       film.uniform4f('uBloomView', ...bloomed ? viewRect(bw, bh, chain[0].width, chain[0].height) : sceneView)

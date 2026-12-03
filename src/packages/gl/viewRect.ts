@@ -12,9 +12,6 @@
 // frame is) has the scale exactly 1 and the limits a half texel in: the lookup
 // is then bit for bit what CLAMP_TO_EDGE made of it.
 
-/** `uView`: the scale of the picture's uv into the texture's (xy) and half a texel in the texture's uv (zw). */
-export type ViewRect = [number, number, number, number]
-
 /**
  * GLSL: the texture uv of picture uv `uv` under `r` (a `uView`), held to the
  * centres of the picture's own edge texels, where a clamped sampler would
@@ -25,6 +22,9 @@ vec2 viewUv (vec2 uv, vec4 r) {
   return clamp(uv * r.xy, r.zw, r.xy - r.zw);
 }
 `
+
+/** `uView`: the scale of the picture's uv into the texture's (xy) and half a texel in the texture's uv (zw). */
+export type ViewRect = [number, number, number, number]
 
 /** The `uView` of a `w` × `h` picture in the corner of an `aw` × `ah` texture. */
 export function viewRect (w: number, h: number, aw: number, ah: number): ViewRect {

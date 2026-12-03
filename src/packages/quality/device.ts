@@ -32,6 +32,9 @@ export interface DeviceProfile {
 
   /** The GPU's renderer string, '' where the browser will not say. */
   gpu: string;
+
+  /** A software rasterizer: by its name, or because the browser would not make a context without the performance caveat (𑁦/gl/context). Everything is expensive. */
+  software: boolean;
 }
 
 export function detectDevice (): DeviceProfile {
@@ -46,8 +49,17 @@ export function detectDevice (): DeviceProfile {
   const gpu    = classifyGpu(readGpuName())
   const tier   = Math.min(tierOf(mobile, nav), gpu.tier ?? 2) as 0 | 1 | 2
 
-  cached = { mobile, dpr: window.devicePixelRatio || 1, tier, lite: mobile || gpu.tier === 0, gpu: gpu.name }
+  cached = { mobile, dpr: window.devicePixelRatio || 1, tier, lite: mobile || gpu.tier === 0, gpu: gpu.name, software: gpu.software }
   return cached
+}
+
+/**
+ * The browser made the journey's context only without its performance caveat:
+ * the GPU is software, whatever its name said. From here the device is tier 0
+ * and starts at the lite builds.
+ */
+export function markSoftware (): void {
+  cached = { ...detectDevice(), tier: 0, lite: true, software: true }
 }
 
 function isMobile (nav: Navigator, ua: string): boolean {

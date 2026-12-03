@@ -21,7 +21,7 @@ import { renderFor, seededRun, withOverrides } from './shared'
 /** The GL entry points that put storage on the GPU. */
 const ALLOCATORS = [ 'createTexture', 'createRenderbuffer', 'createFramebuffer', 'texImage2D', 'texStorage2D', 'renderbufferStorage', 'renderbufferStorageMultisample' ] as const
 
-export interface ScaleStep {
+interface ScaleStep {
   scale:  number;
   width:  number;
   height: number;
@@ -53,6 +53,11 @@ export interface ScaleSetup {
   debug:   DebugParams;
 }
 
+interface Spy {
+  counts: Record<string, number>;
+  stop:   () => void;
+}
+
 function base64 (px: Uint8Array): string {
   let text = ''
   for (let i = 0; i < px.length; i += 0x8000)
@@ -67,7 +72,7 @@ async function ready (p: Pipeline): Promise<void> {
 }
 
 /** Count every allocating call made through `gl` until `stop` is called. */
-function spy (gl: WebGL2RenderingContext): { counts: Record<string, number>, stop: () => void } {
+function spy (gl: WebGL2RenderingContext): Spy {
   const counts: Record<string, number> = {}
   const target                         = gl as unknown as Record<string, (...args: unknown[]) => unknown>
   const originals                      = ALLOCATORS.map(name => [ name, target[name] ] as const)
@@ -78,7 +83,10 @@ function spy (gl: WebGL2RenderingContext): { counts: Record<string, number>, sto
         counts[name] = (counts[name] ?? 0) + 1
       return original.apply(gl, args)
     }
-  return { counts, stop: () => originals.forEach(([ name, original ]) => (target[name] = original)) }
+  return { counts,
+    stop: () => originals.forEach(([ name, original ]) => {
+      target[name] = original
+    }) }
 }
 
 export async function measureScale (setup: ScaleSetup, time: number, scales: number[]): Promise<ScaleReport> {
@@ -119,8 +127,8 @@ export async function measureScale (setup: ScaleSetup, time: number, scales: num
     reference.draw(draw, { scene: size, crt: null })
 
     const refPx = read()
-    let abs     = 0
-    let worst   = 0
+    let abs   = 0
+    let worst = 0
     for (let i = 0; i < keptPx.length; i++)
       if (i % 4 !== 3) {
         const d = Math.abs(keptPx[i] - refPx[i])

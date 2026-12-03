@@ -199,7 +199,13 @@ export function createCheckerboard (gl: WebGL2RenderingContext, source: string, 
     buffers = null
   }
 
-  const fit = (w: number, h: number): Buffers => {
+  /** The buffers for a frame `rw` × `rh` in a target allocated at `w` × `h`; a history of another rectangle is not one. */
+  const fit = (w: number, h: number, rw: number, rh: number): Buffers => {
+    if (rectW !== rw || rectH !== rh) {
+      rectW   = rw
+      rectH   = rh
+      history = false
+    }
     if (buffers && buffers.w === w && buffers.h === h)
       return buffers
 
@@ -270,12 +276,7 @@ export function createCheckerboard (gl: WebGL2RenderingContext, source: string, 
 
       const { width: w, height: h } = target
 
-      const buf  = fit(target.allocWidth, target.allocHeight)
-      if (rectW !== w || rectH !== h) {
-        rectW   = w
-        rectH   = h
-        history = false
-      }
+      const buf  = fit(target.allocWidth, target.allocHeight, w, h)
       const prev = now
       now        = 1 - now
       parity     = 1 - parity

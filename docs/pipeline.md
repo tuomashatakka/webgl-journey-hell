@@ -13,7 +13,7 @@ renderer.draw(frame, sceneTarget)   the journey's picture, in the corner of the 
 
 ## One context
 
-Every journey gets a WebGL 2 context (`𑁦/gl/context`: `alpha: false`, `antialias: false`, `depth: false`, `powerPreference` from `CONFIG.gl`). WebGL 2 compiles GLSL ES 1.00 and 3.00 both, so a shader may stay 1.00 until there is a reason to move it. `𑁦/glsl/dialect` has `es300(source)`, the mechanical conversion: `#version 300 es` first, `gl_FragColor` renamed to an `out vec4 fragColor`, `texture2D`/`textureCube` to `texture`, `varying` to `in`/`out` (by whether the source writes `gl_Position`), `attribute` to `in`, and the `GL_OES_standard_derivatives` family of `#extension` lines dropped. The full-screen quad picks its vertex stage from the fragment's first line.
+Every journey gets a WebGL 2 context (`𑁦/gl/context`: `alpha: false`, `antialias: false`, `depth: false`, `powerPreference` from `CONFIG.gl`; made first with `failIfMajorPerformanceCaveat`, and without it where that fails, which marks the context as software GL). WebGL 2 compiles GLSL ES 1.00 and 3.00 both, so a shader may stay 1.00 until there is a reason to move it. `𑁦/glsl/dialect` has `es300(source)`, the mechanical conversion: `#version 300 es` first, `gl_FragColor` renamed to an `out vec4 fragColor`, `texture2D`/`textureCube` to `texture`, `varying` to `in`/`out` (by whether the source writes `gl_Position`), `attribute` to `in`, and the `GL_OES_standard_derivatives` family of `#extension` lines dropped. The full-screen quad picks its vertex stage from the fragment's first line.
 
 ## Assembling a program
 
