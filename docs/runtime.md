@@ -26,7 +26,7 @@ The journeys are fragment-bound raymarches and HDR rasterizers, and a phone's GP
 is a tenth of a desktop's driving a screen with as many pixels, so the render
 scale is not a constant (`src/packages/quality`):
 
-* **AUTO resolution** (the default) hands the scene target's scale to a governor (the canvas stays at display size, and the output pass upscales it with a sharp filter: `docs/pipeline.md`).
+* **AUTO resolution** (the default) hands the picture's scale to a governor (the canvas stays at display size, and the output pass upscales it with a sharp filter: `docs/pipeline.md`; the targets are allocated once, so a move costs nothing).
   It measures windows of real frame times, steps the scale down by √(budget /
   frame time) when a window runs over (fragment cost is proportional to pixel
   count), and probes back up 10% at a time once frames have held the budget for a

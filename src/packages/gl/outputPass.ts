@@ -20,12 +20,16 @@
 import { CONFIG } from '𑁦/config/config'
 import { createGlProgram } from './program'
 import { QUAD_UV_VS_300, createFullscreenQuad } from './quad'
+import { VIEW_UV, viewRect } from './viewRect'
 
 
 const OUTPUT_FS = `#version 300 es
   precision highp float;
 
   uniform sampler2D uTex;
+
+  /** The picture's rectangle in its texture (𑁦/gl/viewRect). */
+  uniform vec4  uView;
 
   /** The picture's size in texels, and the canvas's in pixels. */
   uniform vec2  uSize;
@@ -67,6 +71,13 @@ const OUTPUT_FS = `#version 300 es
   in vec2 vUv;
   out vec4 fragColor;
 
+  ${VIEW_UV}
+
+  /** The picture at uv (0..1 over the picture, not the texture), held to its own edge. */
+  vec3 tap (vec2 uv) {
+    return texture(uTex, viewUv(uv, uView)).rgb;
+  }
+
   float hash (vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
   }
@@ -105,21 +116,21 @@ const OUTPUT_FS = `#version 300 es
     float k2 = w12.x * w12.y;
     float k3 = w3.x * w12.y;
     float k4 = w12.x * w3.y;
-    vec3 r = texture(uTex, vec2(t12.x, t0.y)).rgb * k0
-      + texture(uTex, vec2(t0.x, t12.y)).rgb * k1
-      + texture(uTex, vec2(t12.x, t12.y)).rgb * k2
-      + texture(uTex, vec2(t3.x, t12.y)).rgb * k3
-      + texture(uTex, vec2(t12.x, t3.y)).rgb * k4;
+    vec3 r = tap(vec2(t12.x, t0.y)) * k0
+      + tap(vec2(t0.x, t12.y)) * k1
+      + tap(vec2(t12.x, t12.y)) * k2
+      + tap(vec2(t3.x, t12.y)) * k3
+      + tap(vec2(t12.x, t3.y)) * k4;
     return max(r / (k0 + k1 + k2 + k3 + k4), 0.0);
   }
 
   /** What RCAS (FSR 1) adds to the centre tap e: the cross's sharpening, limited so it cannot ring. */
   vec3 rcasDelta (vec2 uv, vec3 e) {
     vec2 px = 1.0 / uSize;
-    vec3 b  = texture(uTex, uv + vec2(0.0, -px.y)).rgb;
-    vec3 d  = texture(uTex, uv + vec2(-px.x, 0.0)).rgb;
-    vec3 f  = texture(uTex, uv + vec2(px.x, 0.0)).rgb;
-    vec3 h  = texture(uTex, uv + vec2(0.0, px.y)).rgb;
+    vec3 b  = tap(uv + vec2(0.0, -px.y));
+    vec3 d  = tap(uv + vec2(-px.x, 0.0));
+    vec3 f  = tap(uv + vec2(px.x, 0.0));
+    vec3 h  = tap(uv + vec2(0.0, px.y));
     vec3 mn4 = min(min(b, d), min(f, h));
     vec3 mx4 = max(max(b, d), max(f, h));
     vec3 hitMin = min(mn4, e) / (4.0 * mx4 + 1e-5);
@@ -324,11 +335,13 @@ export interface CrtDrawOptions {
 }
 
 
-/** The picture the pass puts on the canvas. */
+/** The picture the pass puts on the canvas: the corner `width` × `height` of a texture allocated at `allocWidth` × `allocHeight`. */
 interface OutputInput {
-  tex:    WebGLTexture;
-  width:  number;
-  height: number;
+  tex:         WebGLTexture;
+  width:       number;
+  height:      number;
+  allocWidth:  number;
+  allocHeight: number;
 }
 
 export interface OutputPass {
@@ -420,6 +433,7 @@ export function createOutputPass (gl: WebGL2RenderingContext): OutputPass | null
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, input.tex)
       prog.uniform1i('uTex', 0)
+      prog.uniform4f('uView', ...viewRect(input.width, input.height, input.allocWidth, input.allocHeight))
       prog.uniform2f('uSize', input.width, input.height)
       prog.uniform2f('uRes', w, h)
       prog.uniform1i('uMode', o ? 2 : same ? 0 : 1)

@@ -273,6 +273,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   let debugUniforms: CustomUniforms = {}
   let label                         = ''
   let size                          = { w: 0, h: 0 }
+  let alloc                         = { w: 0, h: 0 }
   let display                       = { w: 0, h: 0 }
   let resizeDue                     = true
 
@@ -288,7 +289,8 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   // `?tier=` renders as another device; a frozen frame is tier 2 unless told,
   // so the same URL is the same pixels on a phone and on a desktop.
   const qualityOf          = (d: DebugParams): QualityHints => qualityForTier(d.tier ?? (d.t === null ? detectDevice().tier : 2))
-  const governor: Governor = createGovernor({ ...scaleRange(detectDevice()), targetFps: host.settings().maxFrameRate || 60, checkerboard: definition.render.checkerboard })
+  const range              = scaleRange(detectDevice())
+  const governor: Governor = createGovernor({ ...range, targetFps: host.settings().maxFrameRate || 60, checkerboard: definition.render.checkerboard })
 
   // --- transport -------------------------------------------------------------
   const transport: JourneyTransport = createJourneyTransport({
@@ -343,8 +345,9 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   // matched to that box (times the device pixel ratio, capped). A ResizeObserver
   // only marks it due and the next frame applies it, just before drawing:
   // resizing clears the canvas, and between a frame and its paint is the one
-  // moment a cleared canvas would be seen. The governor moves only the scene
-  // target's size, which the pipeline reallocates when it next draws.
+  // moment a cleared canvas would be seen. The governor moves only the
+  // rectangle of the scene target that a frame fills; the targets are
+  // allocated at the largest it can be (`alloc`), which moves with the display.
   const fitScene = () => {
     if (canvas)
       size = sceneSize(host.debug(), host.settings(), governor.scale, canvas, display)
@@ -359,6 +362,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       canvas.width  = display.w
       canvas.height = display.h
     }
+    alloc = sceneSize(host.debug(), host.settings(), range.max, canvas, display)
     fitScene()
   }
 
@@ -556,7 +560,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       host.pan.hold(d.pointer[0], d.pointer[1])
 
     const frame = buildFrame(run, t, { pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, quality: qualityOf(d), checkerboard: false, pinned: true })
-    r.draw(frame, { scene: size, crt: crtOptions(t, 0, 0, frame.signal, true) })
+    r.draw(frame, { scene: size, max: alloc, crt: crtOptions(t, 0, 0, frame.signal, true) })
     frames.notify(t, true, frame)
 
     debugUniforms = frame.custom
@@ -649,7 +653,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     if (ts.mode === 'play' && !paused)
       host.audio()?.update?.(iTime, frame.state)
 
-    r.draw(frame, { scene: size, crt: crtOptions(iTime, ts.scrub, ts.scrubMix, frame.signal, false) })
+    r.draw(frame, { scene: size, max: alloc, crt: crtOptions(iTime, ts.scrub, ts.scrubMix, frame.signal, false) })
     frames.notify(iTime, false, frame)
     Object.assign(drawn, { x: pan.x, y: pan.y, time: iTime, w: size.w, h: size.h, cw: target.width, ch: target.height, held: paused, settings: s })
     if (!load.done)

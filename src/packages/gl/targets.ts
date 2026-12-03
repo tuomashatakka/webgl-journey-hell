@@ -32,8 +32,8 @@ export interface RenderTarget {
   readonly width:    number;
   readonly height:   number;
 
-  /** Bind for drawing and set the viewport to cover it. */
-  bind(): void;
+  /** Bind for drawing and set the viewport to its corner `w` × `h` (all of it by default). */
+  bind(w?: number, h?: number): void;
   dispose(): void;
 }
 
@@ -51,10 +51,10 @@ export interface MsaaTarget {
   readonly samples: number;
   readonly width:   number;
   readonly height:  number;
-  bind(): void;
+  bind(w?: number, h?: number): void;
 
-  /** Resolve the colour into `target` by blit. */
-  resolveTo(target: RenderTarget): void;
+  /** Resolve the corner `w` × `h` (all of it by default) into the same corner of `target` by blit. */
+  resolveTo(target: RenderTarget, w?: number, h?: number): void;
   dispose(): void;
 }
 
@@ -145,9 +145,9 @@ export function createRenderTarget (
     depthTex,
     width,
     height,
-    bind () {
+    bind (w = width, h = height) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
-      gl.viewport(0, 0, width, height)
+      gl.viewport(0, 0, w, h)
     },
     dispose () {
       gl.deleteFramebuffer(fbo)
@@ -201,16 +201,16 @@ export function createMsaaTarget (
     samples,
     width,
     height,
-    bind () {
+    bind (w = width, h = height) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
-      gl.viewport(0, 0, width, height)
+      gl.viewport(0, 0, w, h)
     },
-    resolveTo (target) {
+    resolveTo (target, w = width, h = height) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo)
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target.fbo)
 
       const bits = target.depthTex ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT
-      gl.blitFramebuffer(0, 0, width, height, 0, 0, target.width, target.height, bits, gl.NEAREST)
+      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, bits, gl.NEAREST)
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null)
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null)
     },

@@ -16,8 +16,11 @@
 //   output                               to the canvas at display resolution:
 //                                        a copy, a sharp upscale, or the CRT
 //
-// The scene target's size is the governor's to move; the canvas is the display.
-// Nothing here or in a renderer reads the default framebuffer.
+// The targets are allocated once, at the largest size the display can ask for,
+// and a frame is drawn into the rectangle (0, 0, w, h) of them: the governor
+// moves w and h as often as it likes and nothing is reallocated (𑁦/gl/viewRect
+// is how every pass that samples the picture knows the rectangle). The canvas
+// is the display. Nothing here or in a renderer reads the default framebuffer.
 
 import { createFilmPass } from '𑁦/gl/filmPass'
 import type { FilmPass } from '𑁦/gl/filmPass'
@@ -31,6 +34,7 @@ import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
 import { createMsaaTarget, createRenderTarget, maxSamples, rgba8, sceneFormat } from '𑁦/gl/targets'
 import type { ColorFormat, MsaaTarget, RenderTarget } from '𑁦/gl/targets'
 import type { FrameUniforms } from '𑁦/gl/uniforms'
+import { VIEW_UV, viewRect } from '𑁦/gl/viewRect'
 import { CONFIG } from '𑁦/config/config'
 import type { DebugParams } from '𑁦/web/debugParams'
 import { firstThatLinks, probeBuilds } from './builds'
@@ -45,8 +49,15 @@ interface PipelineSize {
 /** What a frame is drawn at and finished with. */
 interface PipelineView {
 
-  /** The scene target's size. The canvas's own size is the display's. */
+  /** The picture's size: the rectangle of the targets this frame fills. The canvas's own size is the display's. */
   scene: PipelineSize;
+
+  /**
+   * What the targets are allocated at (the picture's size at the largest scale
+   * the display can ask for): they are reallocated when this moves, not when
+   * `scene` does. Defaults to `scene`, which reallocates with it.
+   */
+  max?: PipelineSize;
 
   /** The tube's treatment for this frame, or null for a plain copy or upscale. */
   crt: CrtDrawOptions | null;
@@ -76,6 +87,8 @@ interface Effect {
 }
 
 interface Targets {
+
+  /** The allocation. */
   w:     number;
   h:     number;
   msaa:  MsaaTarget | null;
@@ -96,10 +109,33 @@ function buildRenderer (gl: WebGL2RenderingContext, spec: RenderSpec, debug: Deb
   return firstThatLinks(gl, spec.builds, (source, tag) => spec.create(gl, debug, source, tag), spec.mobileFrom ?? 0, debug)
 }
 
+/**
+ * What an effect's `texture(uScene, uv)` becomes: `uv` is over the picture, and
+ * the picture is the corner of the texture (`uSceneView`, 𑁦/gl/viewRect). An effect
+ * samples the scene and its depth and nothing else, both of them through
+ * this, so a journey writes its passes as though the texture were the frame.
+ */
+const EFFECT_PRELUDE = `
+precision highp float;
+precision highp sampler2D;
+uniform vec4 uSceneView;
+${VIEW_UV}
+vec4 wjhSample (sampler2D s, vec2 uv) {
+  return texture(s, viewUv(uv, uSceneView));
+}
+#define texture(s, uv) wjhSample(s, uv)
+`
+
+/** `source` (ES 3.00) with `EFFECT_PRELUDE` after its `#version` line. */
+function withPrelude (source: string): string {
+  const at = (/^\s*#version[^\n]*\n/).exec(source)?.[0].length ?? 0
+  return source.slice(0, at) + EFFECT_PRELUDE + source.slice(at)
+}
+
 function buildEffects (gl: WebGL2RenderingContext, specs: readonly EffectSpec[]): Effect[] | null {
   const built: Effect[] = []
   for (const spec of specs) {
-    const prog = createGlProgram(gl, QUAD_UV_VS_300, spec.fragment, `effect ${spec.name}`)
+    const prog = createGlProgram(gl, QUAD_UV_VS_300, withPrelude(spec.fragment), `effect ${spec.name}`)
     if (!prog) {
       built.forEach(e => e.prog.dispose())
       return null
@@ -151,17 +187,26 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
   let targets: Targets | null = null
   let samples                 = 0
 
+  // The rectangle of the targets this frame fills.
+  const rect = { w: 0, h: 0 }
+
   const sceneTarget: SceneTarget = {
     get width () {
-      return targets!.w
+      return rect.w
     },
     get height () {
+      return rect.h
+    },
+    get allocWidth () {
+      return targets!.w
+    },
+    get allocHeight () {
       return targets!.h
     },
     hdr: format.hdr,
     encoded,
     bind () {
-      (targets!.msaa ?? targets!.scene).bind()
+      (targets!.msaa ?? targets!.scene).bind(rect.w, rect.h)
     },
   }
 
@@ -176,19 +221,19 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
     targets = null
   }
 
-  /** Allocate (again) when the size or the tier's sample count has moved. */
-  const ensure = (view: PipelineSize, wanted: number) => {
+  /** Allocate (again) when the display's size or the tier's sample count has moved, not for the picture's. */
+  const ensure = (alloc: PipelineSize, wanted: number) => {
     const want = spec.msaa ? Math.min(Math.max(0, wanted), maxSamples(gl, format)) : 0
-    if (targets && targets.w === view.w && targets.h === view.h && samples === want)
+    if (targets && targets.w === alloc.w && targets.h === alloc.h && samples === want)
       return
 
     release()
     samples = want
     targets = {
-      w:     view.w,
-      h:     view.h,
-      msaa:  want > 1 ? createMsaaTarget(gl, view.w, view.h, format, want, spec.depth !== false) : null,
-      scene: createRenderTarget(gl, view.w, view.h, format, { depthTexture: !!spec.depth }),
+      w:     alloc.w,
+      h:     alloc.h,
+      msaa:  want > 1 ? createMsaaTarget(gl, alloc.w, alloc.h, format, want, spec.depth !== false) : null,
+      scene: createRenderTarget(gl, alloc.w, alloc.h, format, { depthTexture: !!spec.depth }),
       ping:  [],
       film:  null,
       dping: [],
@@ -211,7 +256,7 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
         continue
 
       const out = pingOf(list, fmt, n++)
-      out.bind()
+      out.bind(rect.w, rect.h)
       prog.use()
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, tex)
@@ -220,7 +265,8 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
       gl.activeTexture(gl.TEXTURE0)
       prog.uniform1i('uScene', 0)
       prog.uniform1i('uSceneDepth', 1)
-      prog.frame(fx.uniforms ? { ...frame, custom: { ...frame.custom, ...fx.uniforms(frame, out.width, out.height) }} : frame, out.width, out.height)
+      prog.uniform4f('uSceneView', ...viewRect(rect.w, rect.h, out.width, out.height))
+      prog.frame(fx.uniforms ? { ...frame, custom: { ...frame.custom, ...fx.uniforms(frame, rect.w, rect.h) }} : frame, rect.w, rect.h)
       quad.draw()
       tex = out.tex
     }
@@ -238,19 +284,23 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
 
   return {
     draw (frame, view) {
-      ensure(view.scene, frame.quality.msaa)
+      rect.w = view.scene.w
+      rect.h = view.scene.h
+      ensure({ w: Math.max(view.max?.w ?? 0, rect.w), h: Math.max(view.max?.h ?? 0, rect.h) }, frame.quality.msaa)
 
       const t = targets!
 
       resetState()
       renderer.draw(frame, sceneTarget)
-      t.msaa?.resolveTo(t.scene)
+      t.msaa?.resolveTo(t.scene, rect.w, rect.h)
 
       gl.disable(gl.DEPTH_TEST)
       resetState()
 
+      const shown = (tex: WebGLTexture) => ({ tex, width: rect.w, height: rect.h, allocWidth: t.w, allocHeight: t.h })
+
       if (view.raw) {
-        output.draw({ tex: t.scene.tex, width: t.w, height: t.h }, view.crt)
+        output.draw(shown(t.scene.tex), view.crt)
         return
       }
 
@@ -260,9 +310,7 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
       if (!lookIsIdentity(look) || encoded) {
         t.film ??= createRenderTarget(gl, t.w, t.h, eight)
         film.draw({
-          tex,
-          width:  t.w,
-          height: t.h,
+          ...shown(tex),
           encoded,
           time:   frame.time,
           levels: Math.max(CONFIG.pipeline.minBloomLevels, frame.quality.bloomLevels),
@@ -271,7 +319,7 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
       }
 
       tex = runEffects(displayFx, tex, t.dping, eight, frame)
-      output.draw({ tex, width: t.w, height: t.h }, view.crt)
+      output.draw(shown(tex), view.crt)
     },
 
     setOverlay: source => output.setOverlay(source),

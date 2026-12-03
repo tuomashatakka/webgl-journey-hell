@@ -51,6 +51,10 @@ import { linkOnDemand, measureChecker } from './checker'
 
 import type { CheckerReport } from './checker'
 
+import { measureScale } from './scale'
+
+import type { ScaleReport } from './scale'
+
 import { definesOf, setDefines } from './defines'
 
 import { frameInputs, readRgba, renderFor, signalOnset, withOverrides } from './shared'
@@ -97,6 +101,13 @@ declare global {
      */
     __harnessChecker?: (from: number, step: number, frames: number) => CheckerReport;
 
+    /**
+     * `wjh scale`: the frame at `time` drawn through a pipeline whose targets are
+     * kept, at each of `scales`, counting what it allocates and comparing with one
+     * allocated at that size each time (tools/harness/scale.ts).
+     */
+    __harnessScale?: (time: number, scales: number[]) => Promise<ScaleReport>;
+
     /** Under ?evals=1: how many fragment programs came out counting scene evaluations (none: the journey has no tick). */
     __harnessEvals?: { counting: number };
   }
@@ -132,6 +143,8 @@ function checkPreviews (): void {
     quad.draw({ time: 1.5, state: undefined, pointer: { x: 0, y: 0 }, heavy: 1, lod: 1, quality: qualityForTier(2), checkerboard: false, pinned: true }, {
       width:   64,
       height:  64,
+      allocWidth:  64,
+      allocHeight: 64,
       hdr:     false,
       encoded: false,
       bind:    () => {
@@ -279,6 +292,7 @@ async function main (): Promise<void> {
     return { label: labelText(at.label), uniforms }
   }
 
+  window.__harnessScale   = (time, scales) => measureScale({ journey, gl, canvas, inputs, debug: d }, time, scales)
   window.__harnessChecker = (from, step, frames) => measureChecker({ journey, renderer, gl, canvas, inputs, dt: d.dt }, from, step, frames)
 
   holdPage({
