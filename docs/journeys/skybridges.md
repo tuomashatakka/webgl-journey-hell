@@ -410,7 +410,7 @@ Things to keep true:
   else is the same at every tier. Frost takes no see-through march (it
   blurs what is behind it with `frostBeyond`, towers only), which more than
   doubled the frost gallery's frame rate with heavy effects on.
-- Set pieces sit behind band tests: each of the ten set-piece sub-maps returns a
+- Set pieces sit behind band tests: each of the nine banded set-piece sub-maps returns a
   bound before its body when the point is outside its z band (the bands cover
   every part of the piece). The deck has no band, it is bounded by its box; the
   towers have no band either. Towers are two cells on one side per sample, with
