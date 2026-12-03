@@ -68,7 +68,7 @@
   {
     "t": 48,
     "label": "SECTOR 5: VOID LABYRINTH",
-    "mean": 62.5,
+    "mean": 62.6,
     "dark": 0.023,
     "blown": 0,
     "uniforms": {
@@ -168,7 +168,7 @@
     "t": 120,
     "label": "SECTOR 4: IRON HYDRAULICS",
     "mean": 30.7,
-    "dark": 0.063,
+    "dark": 0.064,
     "blown": 0,
     "uniforms": {
       "uPlayerZ": 769.8999999999113,

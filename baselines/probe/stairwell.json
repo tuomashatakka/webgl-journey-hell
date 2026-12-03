@@ -275,7 +275,7 @@
   {
     "t": 104,
     "label": "LOOP 1 · VI · THE SHEAR HORIZON",
-    "mean": 49.5,
+    "mean": 49.6,
     "dark": 0,
     "blown": 0.0037,
     "uniforms": {
@@ -296,7 +296,7 @@
   {
     "t": 112,
     "label": "LOOP 2 · I · THE SPILLWAY THRESHOLD",
-    "mean": 115.5,
+    "mean": 115.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -317,7 +317,7 @@
   {
     "t": 120,
     "label": "LOOP 2 · I · THE SPILLWAY THRESHOLD",
-    "mean": 85.7,
+    "mean": 85.6,
     "dark": 0,
     "blown": 0,
     "uniforms": {

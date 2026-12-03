@@ -101,7 +101,7 @@ vec3 glow (vec2 uv) {
   for (int i = 0; i < 4; i++) {
     vec2 d = vec2(i < 2 ? -1.0 : 1.0, (i & 1) == 0 ? -1.0 : 1.0);
     vec3 c = texture(uScene, uv + d * o).rgb;
-    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    float l = postLuma(c);
     sum += c * max(l - 0.82, 0.0) / max(l, 1e-4);
   }
   return sum * 0.25;
