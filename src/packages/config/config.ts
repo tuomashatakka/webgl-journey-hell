@@ -162,7 +162,7 @@ export const CONFIG = {
       /**
        * The lap at which the route has stopped going anywhere and the signal starts to
        * go with it. This journey has no ending to reach, so the count stands in for
-       * one. See lib/signalLoss.
+       * one. See 𑁦/journey/signalLoss.
        */
       loopLine: 5,
 
@@ -190,7 +190,7 @@ export const CONFIG = {
        * The lap at which the route has stopped going anywhere and the signal starts to
        * go with it. This journey has no ending to reach, so the count stands in for
        * one: by here its own decay has saturated and another lap says nothing new.
-       * See lib/signalLoss.
+       * See 𑁦/journey/signalLoss.
        */
       natatorium: 5,
     },

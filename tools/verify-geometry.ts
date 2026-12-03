@@ -4,13 +4,13 @@
 //
 // Everything else in this repo is verified by looking at it — that is what
 // tools/journey.mjs is for, and for a shader it is the right instrument, because
-// a wrong SDF looks wrong. lib/curve and lib/mesh are not like that. They are
+// a wrong SDF looks wrong. The curve and mesh modules are not like that. They are
 // pure maths with no picture of their own, they sit underneath the thing you can
 // see, and their failures are invisible until they are catastrophic: a spline
 // that misses its own control points still produces a perfectly plausible
 // screenshot of the wrong track.
 //
-// This file exists because that happened. The first cut of lib/curve multiplied
+// This file exists because that happened. The first cut of the curve module multiplied
 // centripetal knot spacing into a *uniform* Catmull-Rom basis, so the curve
 // interpolated nothing and tore at every segment join — and it passed a suite of
 // seven checks, because every one of them measured the curve THROUGH its own
@@ -252,7 +252,7 @@ ok('min radius over 50 m', minRadius > 50, `${minRadius.toFixed(0)} m`)
 
 console.log(fails ? `\n${fails} FAILURES` : '\nall green')
 
-// --- lib/sweep ------------------------------------------------------------------
+// --- sweep ------------------------------------------------------------------
 // The scenic route's road is a profile swept along its spine with the LEVEL
 // frame (right = forward x worldUp), rolled live by a bank LUT. A parallel
 // transport frame would pass every picture test and roll the road on its own

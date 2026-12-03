@@ -1,6 +1,6 @@
 // THE HOLLOW ORCHARD — twelve stages of a fungal descent, one raymarch.
 //
-// Single-pass via lib/gl/shaderQuad.ts, driven by createHollowOrchardSimulation in
+// Single-pass via 𑁦/gl/shaderQuad, driven by createHollowOrchardSimulation in
 // kinematics.ts. Written as GLSL ES 1.00 and converted to 3.00 by es300: constant
 // loop bounds only, no switch, no dynamic array indexing, no bitwise ops.
 //

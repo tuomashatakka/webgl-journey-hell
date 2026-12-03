@@ -51,7 +51,7 @@ const OUTPUT_FS = `#version 300 es
   /** The reception failing. x: 0..1 level, y: 1 when an overlay is bound. */
   uniform vec2 uSignal;
 
-  /** The signal-loss caption, drawn on the CPU (lib/signalOverlay). Unit 1. */
+  /** The signal-loss caption, drawn on the CPU (𑁦/journey/signalOverlay). Unit 1. */
   uniform sampler2D uOverlay;
 
   /** The part of the caption texture in use, from its origin: the texture is kept at the largest caption so far. */
@@ -315,7 +315,7 @@ export interface CrtDrawOptions {
   scrub:    number;
   scrubMix: number;
 
-  /** 0..1 how far the reception has failed. See lib/signalLoss. */
+  /** 0..1 how far the reception has failed. See 𑁦/journey/signalLoss. */
   signal: number;
 
   /** Display brightness and contrast, CSS filter semantics. Default 1, 1. */

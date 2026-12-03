@@ -30,7 +30,7 @@ export interface JourneyMeta {
 
   /**
    * A still of the running journey (assets/posters), shown wherever the live
-   * channel cannot run. Captured with `tools/shoot-posters.mjs`.
+   * channel cannot run. Captured with `bun run wjh posters`.
    */
   poster: string;
 

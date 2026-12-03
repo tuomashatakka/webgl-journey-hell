@@ -15,7 +15,7 @@
 // right/up about the tangent, and only then adds r·right + u·up. The mesh never
 // changes; the road rolls for the price of a uniform.
 //
-// Sixteen floats a vertex, four vec4 attributes (lib/mesh's `SWEEP_LAYOUT`):
+// Sixteen floats a vertex, four vec4 attributes (the `SWEEP_LAYOUT` below, read by 𑁦/gl/mesh):
 //
 //   a0  spine.xyz, s        a1  right.xyz, r
 //   a2  up.xyz,    u        a3  normal2d.ru, edge param, section id

@@ -1,6 +1,6 @@
 // THE SCENIC ROUTE — the renderer.
 //
-// A WebGL2 rasterizer behind geometryRenderer (lib/journey), following
+// A WebGL2 rasterizer behind its scene() renderer (𑁦/journey/render), following
 // loop-line's shape: everything built once at construction, a frame that is a
 // few dozen draws and a post chain, nothing uploaded per frame but uniforms.
 //

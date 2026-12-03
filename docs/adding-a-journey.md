@@ -152,7 +152,7 @@ Then register it:
    preview cannot be the journey's real renderer and has to fake the shot.
 3. Add a poster screenshot at `assets/posters/<slug>.jpg` and import it
    statically in `meta.ts`, wrapped in `staticUrl(...)` (posters are bundled
-   assets, there is no `public/` directory) — `node tools/shoot-posters.mjs`
+   assets, there is no `public/` directory) — `bun run wjh posters`
    captures one from the running route. The index shows it on the tube wherever
    WebGL is not to be had.
 

@@ -85,7 +85,7 @@ export const depthFrag = program({
   ],
 })
 
-/** The standard interleaved layout (lib/mesh), un-instanced: terrain, the sea. */
+/** The standard interleaved layout (𑁦/gl/mesh), un-instanced: terrain, the sea. */
 export const meshVert = program({
   dialect:   '300',
   stage:     'vertex',

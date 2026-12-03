@@ -34,7 +34,7 @@ What is already right and stays: the one-direction data flow, the framework-free
 
 ## The short version
 
-1. **The contracts are loosest where the journeys differ most.** Metadata lives in three places (`journey.ts`, `registry.ts`, `definitions.ts`) plus ten identical `page.tsx` files. Uniforms are untyped string maps in both directions, so renderers and audio cast them back (`loop-line/scene.ts:168-175`, `scenic-route/scene.ts:225-244`, six `audio.ts` files). `JourneyMarks` is not checked: three journeys report sections out of range and one never sets `terminal`. Labels are strings that `GlitchTitle` parses back with a regex. The ending policy is split between `CONFIG.signal` and journey code. There are four renderer factories, and the lite-build fallback chain is reachable from only one of them.
+1. **The contracts are loosest where the journeys differ most.** At the audit, metadata lived in three places (`journey.ts`, `registry.ts`, `definitions.ts`) plus ten identical `page.tsx` files. Uniforms are untyped string maps in both directions, so renderers and audio cast them back (`loop-line/scene.ts:168-175`, `scenic-route/scene.ts:225-244`, six `audio.ts` files). `JourneyMarks` is not checked: three journeys report sections out of range and one never sets `terminal`. Labels are strings that `GlitchTitle` parses back with a regex. The ending policy is split between `CONFIG.signal` and journey code. There are four renderer factories, and the lite-build fallback chain is reachable from only one of them.
 2. **Shader text is less duplicated than it looks, and the real cost is elsewhere.** Idiom duplication (same algorithm, renamed or re-tuned) is about 800 lines, ~5 % of GLSL code. The bigger costs: no dependency resolution, so ~1,725 lines of unused GLSL ship inside 29 programs; three different mechanisms for lite builds; constants mirrored by hand (`500.0` appears 33 times in liminal's GLSL while `kinematics.ts` defines it); two camera handedness conventions; and `sdCylY(p, h, r)` in natatorium against `sdCylY(p, r, h)` in foundry.
 3. **About 1,200 lines of TypeScript can go.** Section-table lookups ×9, `signalAge` counters ×8, marks builders ×10, audio timers ×9 (two dead), all-or-nothing program sets ×3 (one leaks), camera matrices ×4, bloom ×2 and composite binding ×3.
 4. **The raymarchers have one lever: resolution.** Below the governor's floor nothing else gives. Five of seven raymarchers have no light build, and switchback (152 KB of source) and hollow-orchard (a 12-way stage switch inlined 240 times) are compile risks on phones. Device tiering never looks at the GPU. Shader compile is synchronous. The CRT pass copies the back buffer every frame.
@@ -56,7 +56,7 @@ Defects found during the analysis. Most are small and independent; do them befor
 | 8 | `heavy` defaults to 0 in one place and 1 in three | `gl/program.ts:220`; stairwell, loop-line, scenic `?? 1` | one default in `FrameIn` (§3) | probe |
 | 9 | Foundry declares `uHeavy` and never reads it; `MAX_SUBSTEPS` 6 at 1/120 s covers 50 ms, so below 20 fps the physics drops time | `foundry/glsl/foundation.ts:13`, `foundry/physics.ts:13,187-193` | read it (steam, sparks); raise the cap or carry the remainder | probe; foundry tests |
 | 10 | Unwrapped clocks fed to sin hashes (the trap in `gotchas.md`) | `liminal/shaders.ts:132,137`; `switchback/glsl/main.ts:176`; `natatorium/shader.ts:382` | `mod(iTime, 3600.0)` as the stairwell's copy does | look at t = 3000 |
-| 11 | Possible NaN in the liminal preview: `pow(1.0 - r, 3.0)` with `r = length(uv)` past 1 in the corners | `registry.ts:46` | `pow(max(1.0 - r, 0.0), 3.0)` | `glsl previews` |
+| 11 | Possible NaN in the liminal preview: `pow(1.0 - r, 3.0)` with `r = length(uv)` past 1 in the corners | liminal `preview.ts` (was `registry.ts:46`) | done: `pow(max(1.0 - r, 0.0), 3.0)` | `glsl previews` |
 | 12 | Every bare harness run leaks its 8.4 MB bundle directory | `tools/harness/serve.mjs:54` | remove it in `close()` | — |
 | 13 | Tools step time with `t += step`, so 32 of 101 instants at `--step=0.1` replay one step more than a typed `?t=` | `tools/journey.mjs:299,314,352,424,509` | `+(from + i * step).toFixed(6)` | probe |
 | 14 | Dead uniform `uLoopProgress`, uploaded every frame and read by nothing | `stairwell/kinematics.ts:309` | delete | probe (JSON key set changes) |
@@ -77,7 +77,7 @@ Everything after this depends on proving "nothing moved", cheaply.
 
 **Status (2026-11-30):** the structural half is built. `𑁦/journey/timeline` (`TimelineSpec`, `Ending`, `Track.locate`), `𑁦/journey/ending` (`EndingClock`), `𑁦/journey/run` (a simulation and its timeline in motion), the structured `SectionLabel` the heading renders, `buildFrame` (one frame builder for the live frame, `?t=`, the transport, `tuneIn`, the continuity walk and the harness) and `𑁦/glsl/uniforms` (`uniformBlock`) are in, and all ten journeys declare a `timeline` and, where they have a simulation, a typed uniform block; the `fromLegacy` adapter is gone. Built since: the typed `state()` (`JourneySimulation<Snapshot, View>`, `frame.state`, `defineJourney<View>`; every look, effect, scene and soundtrack reads the view, and the string-keyed uniform readers are gone) and `cues` (`entry`, `exit`, `seam` on every definition, read by the broadcast). `Motion` is not built, on purpose: the integration it would own is one line (`pos += speed * min(dt, cap)`) in four journeys, each of which keeps a snapshot, a restore and a state derived from the position; moving it into the engine would rename that line and widen the simulation contract, not remove duplication, so `clock` (the one motion with no simulation) stays the only declared motion. Not built: `RendererSpec`/`FrameIn` of the manifest sketch (the renderer side as a typed `FrameIn`; the renderers take `FrameUniforms<View>`). Section lookups left in simulations are the geometry's own (the natatorium and switchback slot tables, `placeInLoop`, the stairwell and loop-line scene lookups), not marks.
 
-The goal: a journey is one manifest, and the engine derives everything structural from it. Marks, labels, the ending clock, the signal uniform and the frame object are built once, by the engine, the same way for the live frame, `?t=` and the harness. Today the fallback `sim?.marks?.() ?? marksAt?.(t)` alone is written four times (`frame.ts:47`, `transport.ts:131`, `engine.ts:506`, `entry.ts:147`).
+The goal: a journey is one manifest, and the engine derives everything structural from it. Marks, labels, the ending clock, the signal uniform and the frame object are built once, by the engine, the same way for the live frame, `?t=` and the harness. At the audit the fallback `sim?.marks?.() ?? marksAt?.(t)` alone was written four times (`frame.ts:47`, `transport.ts:131`, `engine.ts:506`, `entry.ts:147`).
 
 ### What the ten journeys have in common, and where they differ
 
@@ -99,7 +99,7 @@ Three ending kinds, three motion kinds, three renderer shapes. That is small eno
 ### The manifest (sketch)
 
 ```ts
-// 𑁦/journey/manifest
+// the manifest sketch (the code is journey.ts and meta.ts)
 
 export interface JourneyMeta {      // src/journeys/<slug>/meta.ts: light; the index imports only these
   slug:     string;
@@ -196,12 +196,12 @@ One object declares both sides, so the simulation, the shader and the audio cann
 
 ### One route, one registry
 
-* `src/journeys/<slug>/meta.ts` replaces the registry entries and `definitions.ts`. The registry currently imports every preview from the journeys' full `shader.ts` modules (`registry.ts:14-22`), whose top-level values are built by concatenation and function calls a bundler may not drop; the index, and every journey page through `getJourney`, probably carries every journey's main shader. Confirm with a build analysis first; `stillwater-service/preview.ts` is already the right shape.
+* `src/journeys/<slug>/meta.ts` replaced the registry entries and `definitions.ts`. At the audit the registry imported every preview from the journeys' full `shader.ts` modules (`registry.ts:14-22`), whose top-level values are built by concatenation and function calls a bundler may not drop; the index, and every journey page through the old `getJourney`, probably carries every journey's main shader. Confirm with a build analysis first; `stillwater-service/preview.ts` is already the right shape.
 * Ten identical `page.tsx` files become one `src/app/journeys/[slug]/page.tsx` with `generateStaticParams`, each slug lazily importing its manifest so the bundles stay split. **Read `node_modules/next/dist/docs/` on dynamic segments and static export before writing it** (this Next.js has breaking changes).
 
 ### Migration
 
-An adapter, `fromLegacy(definition)`, lets the engine run both shapes, so journeys move one per commit. Each commit is probe-identical except for the label and marks fixes it declares. Suggested order, simplest first: skybridges (no simulation) → stillwater (pure function of time) → loop-line and scenic-route together (they share a near-identical curve ride, §5) → natatorium → switchback → hollow-orchard → stairwell → liminal → foundry (physics, the fixed-step integrator). Delete the adapter with the last one.
+A temporary adapter, `fromLegacy(definition)`, let the engine run both shapes, so journeys moved one per commit (it is gone). Each commit is probe-identical except for the label and marks fixes it declares. Suggested order, simplest first: skybridges (no simulation) → stillwater (pure function of time) → loop-line and scenic-route together (they share a near-identical curve ride, §5) → natatorium → switchback → hollow-orchard → stairwell → liminal → foundry (physics, the fixed-step integrator). Delete the adapter with the last one.
 
 ## 4. Modular shader and scene authoring
 
@@ -253,7 +253,7 @@ export function builds (base: Omit<ProgramSpec, 'defines'>, ladder: readonly Pro
 
 ### The scene kit, for the three rasterized journeys (and the two pass renderers)
 
-All in existing packages: `createProgramSet(gl, specs)` in `𑁦/gl/program` (all-or-nothing, disposes on failure; fixes §1 #3), `createCamera()` in `𑁦/math/camera` (perspective → lookAt → multiply → invert, four copies), `runBloom` and `bindComposite` beside `createPostChain` in `𑁦/gl/targets`, `QUAD_UV_VS_300` in `𑁦/gl/quad` (three byte-identical copies), `createSweepMesh` in `𑁦/gl/mesh` (seven call sites), `materials.bindSamplers()` on Δ's material arrays (six sites), `sphereVisible()` for culling (two), and `createPassChain` in `𑁦/gl/passes` for liminal, stairwell and foundry (compile, target re-creation on resize, final draw).
+All in existing packages: `createProgramSet(gl, specs)` in `𑁦/gl/program` (all-or-nothing, disposes on failure; fixes §1 #3), `createCamera()` in `𑁦/math/camera` (perspective → lookAt → multiply → invert, four copies), the bloom and composite helpers that were beside `createPostChain` in `𑁦/gl/targets` (the film owns them now), `QUAD_UV_VS_300` in `𑁦/gl/quad` (three byte-identical copies), `createSweepMesh` in `𑁦/gl/mesh` (seven call sites), `materials.bindSamplers()` on Δ's material arrays (six sites), `sphereVisible()` for culling (two), and the pass chain for liminal, stairwell and foundry (compile, target re-creation on resize, final draw; once `createPassChain` in a passes module, now the pipeline in `𑁦/journey/pipeline`).
 
 ### Staging, by what has to stay identical
 
@@ -281,8 +281,8 @@ Ranked by payoff against risk. Lines are net of the new shared code.
 | 2 | repeating audio timers (two dead, §1 #2) and epsilon-guarded `ramp` | 9 + 5 | `JourneyAudio.every()`, `.glide()` | ~110 | listen |
 | 3 | rail-joint odometer (one broken, §1 #1) | 3 | `𑁦/audio/engine` `createOdometer` | ~20 | listen |
 | 4 | filter / LFO / oscillator wiring (~33 filters, 12 LFOs) | 8 files | `𑁦/audio/nodes` (promote loop-line's local helpers) | ~150 | listen |
-| 5 | section-table lookup and cumulative starts | 9 + 4 | `𑁦/math/segments`, wrapped by `Track` | ~90 | probe all ten, contract test |
-| 6 | `signalAge` counters and marks builders | 8 + 10 | `EndingClock`, `marksFrom` in `𑁦/journey/track` | ~130 | probe across each ending |
+| 5 | section-table lookup and cumulative starts | 9 + 4 | a segments helper in the math package, wrapped by `Track` (`𑁦/journey/timeline`) | ~90 | probe all ten, contract test |
+| 6 | `signalAge` counters and marks builders | 8 + 10 | `EndingClock` (`𑁦/journey/ending`), and the marks built in `𑁦/journey/run` | ~130 | probe across each ending |
 | 7 | labels parsed back by regex | 1 parser, 10 producers | structured `SectionLabel` | ~50 | probe (labels identical except switchback) |
 | 8 | scene kit: camera, sampler binding, loads, culling, composite | 4 + 6 + 5 + 2 + 3 | §4 | ~110 | probe on 5 journeys. **Camera done** (`𑁦/math/camera`: loop-line, scenic-route camera and mirror, stillwater; the scenic light stays on `ortho`, not a perspective). **Sampler binding and culling done**: `materials.bindSamplers(gl, unit, prog?)` (Δ, six sites; the two that set uniforms in another place keep their own), `sphereVisible` in `𑁦/geometry/cull` (loop-line bays, scenic chunks), `createSweepMesh` in `𑁦/gl/mesh` (scenic's seven sweeps and stillwater's flume). Loads not merged: the texture loaders upload different formats, mips and wraps, and the shared part is a five-line guard. Composite pending |
 | 9 | closed-curve ride (step cap, lap wrap, lap band, km/h, marks) | 2 near-identical | `createCurveRide` | ~70 | probe across the ending. **Done as `CurveRide`** (`𑁦/journey/curveRide`, an abstract class: the rides keep their state in private fields that snapshot and restore read, so a factory would rewrite every one). The rides are not near-identical past the wrap: loop-line's speed approaches a bay's target, scenic's integrates throttle, drag and gravity; each keeps its own speed law, pose and position |
@@ -334,7 +334,7 @@ Ranked by payoff over effort. The first three are partly in Phase 0.
 
 Rasterized: loop-line shades every fragment against up to 24 lamps with 5–14 parallax steps, draws the sky first and the bays in array order (no front-to-back sort, no early-z help); scenic-route renders a 2048² shadow map at every tier sampled 3×3, a second full world draw for the mirror, and a 17-tap streak in the composite; loop-line and stillwater ask for a default depth buffer they never use (`definition.ts:188`).
 
-Shared: the CRT pass copies the back buffer every frame (`crtPass.ts:371`), which on a tiled phone GPU forces the tile memory out and back; the signal caption was re-uploaded with a reallocating `texImage2D` up to 12 times a second (`crtPass.ts:350`; now `texSubImage2D`, §7 #10); liminal's post pass takes 31 samples even on lap 0 where flare and bloom are exactly zero (`liminal/shaders.ts:109-126`).
+Shared: the CRT pass copied the back buffer every frame at the audit (`crtPass.ts:371`, now `𑁦/gl/outputPass`), which on a tiled phone GPU forces the tile memory out and back; the signal caption was re-uploaded with a reallocating `texImage2D` up to 12 times a second (`crtPass.ts:350`; now `texSubImage2D`, §7 #10); liminal's post pass takes 31 samples even on lap 0 where flare and bloom are exactly zero (`liminal/shaders.ts:109-126`).
 
 ### Systemic problems
 
