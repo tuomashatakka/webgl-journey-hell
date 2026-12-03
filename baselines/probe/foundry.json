@@ -129,7 +129,7 @@
   {
     "t": 8,
     "label": "SECTION 1: EMERGENCY SHOES",
-    "mean": 89,
+    "mean": 88.6,
     "dark": 0,
     "blown": 0.0014,
     "uniforms": {
@@ -891,9 +891,9 @@
   {
     "t": 56,
     "label": "SECTION 4: COOLANT TIER",
-    "mean": 59.1,
+    "mean": 59,
     "dark": 0.001,
-    "blown": 0.0002,
+    "blown": 0.0001,
     "uniforms": {
       "uWalk": [
         126.05571428570268,
@@ -1145,7 +1145,7 @@
   {
     "t": 72,
     "label": "SECTION 5: GEARWORKS",
-    "mean": 31,
+    "mean": 31.1,
     "dark": 0.003,
     "blown": 0,
     "uniforms": {
@@ -1907,7 +1907,7 @@
   {
     "t": 120,
     "label": "SECTION 1: LOADING BAY",
-    "mean": 66.8,
+    "mean": 66.7,
     "dark": 0,
     "blown": 0.0039,
     "uniforms": {

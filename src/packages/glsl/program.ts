@@ -102,6 +102,16 @@ export function builds (base: Omit<ProgramSpec, 'defines'>, ladder: readonly (re
 }
 
 
+/**
+ * A built program with more defines: the variant of one source. They go after
+ * its `#version` line (the first thing a '300' program says), and win over
+ * a `#ifndef` default the source gave the same name.
+ */
+export function withDefines (source: string, defines: readonly Define[]): string {
+  const at = source.startsWith('#version') ? source.indexOf('\n') : 0
+  return `${source.slice(0, at)}${defineLines(defines)}\n${source.slice(at).replace(/^\n/, '')}`
+}
+
 function checkStage (text: string, stage: ProgramSpec['stage']): void {
   const vertex = (/\bgl_Position\s*=/).test(text.replace(COMMENT, ' '))
   if (vertex !== (stage === 'vertex'))

@@ -3,8 +3,10 @@ import { march } from '𑁦/glsl/march'
 
 
 // Each step of the march gathers the air: steam, leaks and fume, then moves on.
+// The light build gathers none of it: the air is the lamps' glow alone.
 const ADVANCE = `
       float stepL = d * STEP_K;
+#ifndef LITE
       if (uHeavy > 0.5 && oblivion() < 0.5 && p.y < CEIL_MAX) {
         float zc = cyc(p.z);
         float sec = secIndexAt(zc);
@@ -14,6 +16,7 @@ const ADVANCE = `
         leak += leakAt(p, pr.x) * w;
         fume += fumeAt(p, zc) * w;
       }
+#endif
       dist += stepL;`
 
 export const cameraGlsl = /* glsl */`
@@ -166,8 +169,12 @@ export const cameraGlsl = /* glsl */`
         float dv = decayVis();
         float k = dv > 0.05 && p.y < CEIL_MAX ? mix(1.0, 0.60, min(1.0, dv * 1.2)) : 1.0;
         float o1 = mapScene(p + n * 0.10) / k;
+#ifdef LITE
+        float occ = clamp(1.0 - 2.4 * max(0.10 - o1, 0.0), 0.4, 1.0);   // the light build takes the one tap
+#else
         float o2 = mapScene(p + n * 0.35) / k;
         float occ = clamp(1.0 - 2.4 * (max(0.10 - o1, 0.0) + 0.5 * max(0.35 - o2, 0.0)), 0.4, 1.0);
+#endif
         gMat = m0; gWear = w0; gGlow = g0;
         col = shadeSurface(p, n, rd, zc, dzl, pr.x * squeeze, pr.y * squeeze, sa, occ, dpx, dpy);
         float fogDen = mix(0.038, 0.022, riding()) + dec * 0.012;

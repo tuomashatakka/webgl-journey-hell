@@ -3,12 +3,21 @@
     "src/journeys/foundry/preview.ts#foundryPreviewFrag": [
       "0.04 + dl * dl"
     ],
-    "src/journeys/foundry/shader.ts#foundryFrag": [
+    "src/journeys/foundry/shader.ts#FOUNDRY_BUILDS[0]": [
       "1.0 - vdh",
       "1.0 - ndv",
       "c"
     ],
-    "src/journeys/hollow-orchard/shader.ts#hollowOrchardFrag": [
+    "src/journeys/foundry/shader.ts#FOUNDRY_BUILDS[1]": [
+      "1.0 - vdh",
+      "1.0 - ndv",
+      "c"
+    ],
+    "src/journeys/hollow-orchard/shader.ts#HOLLOW_ORCHARD_BUILDS[0]": [
+      "1.0 - clamp(dot(n, -rd), 0.0, 1.0)",
+      "ridge(p * 3.2 + vec3(0.0, 0.0, iTime * 0.06))"
+    ],
+    "src/journeys/hollow-orchard/shader.ts#HOLLOW_ORCHARD_BUILDS[1]": [
       "1.0 - clamp(dot(n, -rd), 0.0, 1.0)",
       "ridge(p * 3.2 + vec3(0.0, 0.0, iTime * 0.06))"
     ],

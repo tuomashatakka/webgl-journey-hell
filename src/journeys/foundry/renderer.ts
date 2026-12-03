@@ -9,11 +9,11 @@ import { QUAD_VS_300, createFullscreenQuad } from '𑁦/gl/quad'
 import { createGlProgram } from '𑁦/gl/program'
 import { createMaterialArrays } from '𑁦/delta/gl'
 import type { DebugParams } from '𑁦/web/debugParams'
-import { foundryFrag } from './shader'
+import { FOUNDRY_BUILDS } from './shader'
 
 
-export function createFoundryRenderer (g2: WebGL2RenderingContext, debug: DebugParams): SceneRenderer | null {
-  const prog = createGlProgram(g2, QUAD_VS_300, foundryFrag, 'foundry')
+export function createFoundryRenderer (g2: WebGL2RenderingContext, debug: DebugParams, build: string = FOUNDRY_BUILDS[0], tag = 'foundry'): SceneRenderer | null {
+  const prog = createGlProgram(g2, QUAD_VS_300, build, tag)
   if (!prog)
     return null
 

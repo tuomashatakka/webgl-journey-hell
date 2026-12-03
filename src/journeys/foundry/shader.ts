@@ -60,7 +60,7 @@
 // lap the cracks bleed red light into the air.
 
 import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { builds } from '𑁦/glsl/program'
 import { foundationGlsl } from './glsl/foundation'
 import { decayGlsl } from './glsl/decay'
 import { hallsGlsl } from './glsl/halls'
@@ -89,21 +89,31 @@ const COMMON = [
   chunk('foundry/camera', cameraGlsl),
 ]
 
-// The route page (WebGL 2).
-export const foundryFrag = program({
-  dialect: '300',
-  stage:   'fragment',
-  defines: [
-    [ 'RM_STEPS', 96 ],
-    [ 'MAX_DIST', '90.0' ],
-    [ 'STEP_K', '0.72' ],
-    [ 'FBM_OCTAVES', 4 ],
-    [ 'SPARK_LAYERS', 14 ],
-    [ 'SPARK_LAYERS_LIGHT', 5 ],
-  ],
-  chunks: COMMON,
-})
+// Heaviest first: the full build, then the light one a phone or a tier 0 GPU
+// starts at (journey.ts). The light build marches 72 steps, gathers no steam,
+// leaks or fume, takes the normal in a loop and one tap of occlusion, three
+// fetches of the Δ material for nine, two spark layers (five with heavy) and
+// three octaves of noise.
+const FULL = [
+  [ 'RM_STEPS', 96 ],
+  [ 'MAX_DIST', '90.0' ],
+  [ 'STEP_K', '0.72' ],
+  [ 'FBM_OCTAVES', 4 ],
+  [ 'SPARK_LAYERS', 14 ],
+  [ 'SPARK_LAYERS_LIGHT', 5 ],
+] as const
 
+const LITE = [
+  [ 'RM_STEPS', 72 ],
+  [ 'MAX_DIST', '90.0' ],
+  [ 'STEP_K', '0.72' ],
+  [ 'FBM_OCTAVES', 3 ],
+  [ 'SPARK_LAYERS', 5 ],
+  [ 'SPARK_LAYERS_LIGHT', 2 ],
+  [ 'LITE' ],
+] as const
+
+export const FOUNDRY_BUILDS = builds({ dialect: '300', stage: 'fragment', chunks: COMMON }, [ FULL, LITE ])
 
 // perf: expensive. 96 raymarch steps x (hall + deployed machinery + props +
 // portal + shaft + cage + 6 quaternion-rotated debris boxes + 8 folding cubes),

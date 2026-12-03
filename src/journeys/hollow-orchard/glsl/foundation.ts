@@ -6,6 +6,16 @@ import { HOLLOW_ORCHARD_UNIFORMS } from '../uniforms'
 
 
 export const foundationGlsl = `
+  // The stage pair this program is built for (shader.ts: one program per pair,
+  // chosen by the renderer). STAGE_A is the stage under the eye and STAGE_B the one
+  // it is crossfading into; undefined, the pair is the first one. Only the
+  // two stages' code is in the program: STAGE_HAS(n) is whether stage n is.
+#ifndef STAGE_A
+#define STAGE_A 1
+#define STAGE_B 2
+#endif
+#define STAGE_HAS(n) (STAGE_A == n || STAGE_B == n)
+
   precision highp float;
 
   uniform vec2  iResolution;
@@ -33,8 +43,13 @@ ${HOLLOW_ORCHARD_UNIFORMS.glsl}
   // field continuous, which a hard cutoff would not.
   vec3 gRo;
 
+  // The displaced shell: every stage fades its fbm out from 16 to this far from
+  // the eye (and the breach's warp moves a point by less than WARP_SLACK).
+  const float SHELL_FAR  = 30.0;
+  const float WARP_SLACK = 1.0;
+
   float lodAt(vec3 p) {
-    return 1.0 - smoothstep(16.0, 30.0, length(p - gRo));
+    return 1.0 - smoothstep(16.0, SHELL_FAR, length(p - gRo));
   }
 
   // How much of stage id is on screen, 0..1 through a crossfade. For what a
@@ -81,10 +96,10 @@ ${HOLLOW_ORCHARD_UNIFORMS.glsl}
     return mix(mix(a, b, f.y), mix(c, d, f.y), f.z);
   }
   // Octave count rides uHeavy: 2 octaves light, 4 heavy. The bound stays constant
-  // (ES 1.00 requirement) — only the early break moves.
+  // (ES 1.00 requirement) — only the early break moves. The light build's bound is 2.
   float fbm3(vec3 p) {
     float s = 0.0, a = 0.5;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < FBM_OCTAVES; i++) {
       if (float(i) > 1.0 + uHeavy * 2.0) break;
       s += a * vnoise3(p);
       p *= 2.03;

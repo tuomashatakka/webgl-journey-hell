@@ -1,33 +1,21 @@
-import { normalTetra, occlusion } from '𑁦/glsl/march'
+import { normalLoop, normalTetra, occlusion } from '𑁦/glsl/march'
 
+
+// The stage functions in the order of their ids. A program is built for one
+// pair of stages (STAGE_A, STAGE_B: `foundation`), so the march carries the two
+// bodies it is crossfading and not the twelve it might: this is the selection.
+const STAGE_SDF = [
+  'sdNursery', 'sdSporeCathedral', 'sdMarrowGrove', 'sdRootLabyrinth', 'sdFruitingBody', 'sdTransition',
+  'sdBloom', 'sdHost', 'sdHarvest', 'sdMycelialFall', 'sdSeedVault', 'sdCompost',
+]
 
 export const dispatchGlsl = `  // --- dispatch ------------------------------------------------------------
-  float stageSDF(vec3 p, float id) {
-    if (id < 1.5)  return sdNursery(p);
-    if (id < 2.5)  return sdSporeCathedral(p);
-    if (id < 3.5)  return sdMarrowGrove(p);
-    if (id < 4.5)  return sdRootLabyrinth(p);
-    if (id < 5.5)  return sdFruitingBody(p);
-    if (id < 6.5)  return sdTransition(p);
-    if (id < 7.5)  return sdBloom(p);
-    if (id < 8.5)  return sdHost(p);
-    if (id < 9.5)  return sdHarvest(p);
-    if (id < 10.5) return sdMycelialFall(p);
-    if (id < 11.5) return sdSeedVault(p);
-    return sdCompost(p);
-  }
+${select('A')}
+${select('B')}
 
-  // A stage with its lanterns grown into it. A lantern's emitting body carries
-  // gGlow above 1 (1 + its power), which shading reads as emission.
-  float stageWithLanterns(vec3 p, float id) {
-    float d = stageSDF(p, id);
-    vec2  l = sdLantern(p, id);
-    if (l.x < d) {
-      if (l.y > 0.5) { gMat = 0.0; gWet = 0.8; gGlow = 1.0 + gLanternPower; }
-      else           { gMat = 1.0; gWet = 0.2; gGlow = 0.0; }
-    }
-    return smin(d, l.x, 0.05);
-  }
+${withLanterns('A')}
+
+${withLanterns('B')}
 
   // Crossfading two SDFs is a *morph*, not a union — which for fungus is the
   // correct artifact rather than a bug. Where it does misbehave it is buried
@@ -54,12 +42,12 @@ export const dispatchGlsl = `  // --- dispatch ---------------------------------
     vec3 pa = p;
     if (uRift.y > 0.001) p = riftWarp(p);
 
-    float dA = stageWithLanterns(p, uStage.x);
+    float dA = stageWithLanternsA(p);
     float d  = dA;
 
     if (uStage.z >= 0.002) {                  // uniform branch: coherent across the frame
       float mA = gMat, wA = gWet, gA = gGlow;
-      float dB = stageWithLanterns(p, uStage.y);
+      float dB = stageWithLanternsB(p);
       gMat  = mix(mA, gMat,  uStage.z);
       gWet  = mix(wA, gWet,  uStage.z);
       gGlow = mix(gA, gGlow, uStage.z);
@@ -71,7 +59,47 @@ export const dispatchGlsl = `  // --- dispatch ---------------------------------
     return smax(d, -aisleSD(pa), 0.35);
   }
 
-  ${normalTetra({ map: 'mapScene', eps: '(0.0009 + 0.0012 * t)' })}
+  // How far the march may step from a point where the field says d. Inside the
+  // shell (the eye's 30 units) the field is displaced, fbm breaks its Lipschitz
+  // bound, and so it steps at 0.48 of it. A step whose whole ball lies outside
+  // the shell crosses only the route's shear, which inflates the field by at most
+  // (sqrt(s^2 + 4) + s) / 2 for the steepest slope s the route has: farGain is
+  // the reciprocal, from uPath, and is the step's share of d out there.
+  float shellStep(vec3 p, float d, float farGain) {
+    float far = d * farGain;
+    vec3  o   = vec3(p.x - pathX(p.z), p.y, p.z) - gRo;
+    return length(o) - far > SHELL_FAR + WARP_SLACK ? far : d * 0.48;
+  }
 
-  ${occlusion({ map: 'mapScene', taps: 4, first: '0.02', spacing: '0.14', falloff: '0.72', gain: '1.6' })}
+  // The light build takes the normal in a loop: one inlined map where four would be.
+#ifdef LITE
+  ${normalLoop({ name: 'calcNormal', map: 'mapScene', eps: '(0.0009 + 0.0012 * t)' })}
+#else
+  ${normalTetra({ map: 'mapScene', eps: '(0.0009 + 0.0012 * t)' })}
+#endif
+
+  ${occlusion({ map: 'mapScene', taps: 'AO_TAPS', first: '0.02', spacing: '0.14', falloff: '0.72', gain: '1.6' })}
 `
+
+/** `#define STAGE_SD_<side> <the function of that stage>`, by the preprocessor. */
+function select (side: 'A' | 'B'): string {
+  return `${STAGE_SDF.map((name, i) => `#${i ? 'elif' : 'if'} STAGE_${side} == ${i + 1}\n#define STAGE_SD_${side} ${name}`).join('\n')}\n#endif`
+}
+
+/**
+ * A stage with its lanterns grown into it. A lantern's emitting body carries
+ * gGlow above 1 (1 + its power), which shading reads as emission. The lanterns
+ * keep the stage's id as the uniform it is: with the id a constant the compiler
+ * folds the cell arithmetic differently and a few pixels move by one level.
+ */
+function withLanterns (side: 'A' | 'B'): string {
+  return `  float stageWithLanterns${side}(vec3 p) {
+    float d = STAGE_SD_${side}(p);
+    vec2  l = sdLantern(p, uStage.${side === 'A' ? 'x' : 'y'});
+    if (l.x < d) {
+      if (l.y > 0.5) { gMat = 0.0; gWet = 0.8; gGlow = 1.0 + gLanternPower; }
+      else           { gMat = 1.0; gWet = 0.2; gGlow = 0.0; }
+    }
+    return smin(d, l.x, 0.05);
+  }`
+}
