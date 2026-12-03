@@ -24,11 +24,21 @@ Decisions taken: snapshot seeks may re-baseline `?t=` once; post constants are u
 * **`Motion` in the manifest (§3).** The integration is one line in four journeys, and each keeps its own snapshot, restore and position-derived state. Moving it into the engine would rename that line and widen the simulation contract. `clock` stays the only declared motion.
 * **A second deck on a second canvas (§8).** One programme is on the canvas at a time, in one context. The prefetch does what the second deck was for (`docs/runtime.md`, "The late broadcast").
 * **The computed timetable (`schedule.ts`, §8).** `CONFIG.broadcast.programmes` is the running order only. Each exit is the journey's cue, read live, and the programme goes on, failing, until the viewer takes the offer. Nothing is computed from replays.
-* **The S4 post kit and the S5 constants (§4, §10.2).** Grain salts, vignette formulas, Reinhard white points and luma weights stay as they are beyond what `𑁦/glsl/post` and the film already share. The plan marks them a visual change, to be reviewed with the posters one decision at a time. The two mirrored journeys keep `handed: -1`, since a mirrored world cannot be made right-handed with pixels unchanged.
-* **S2 and S4 leftovers (§4).** Previews, the film and output passes, and the full-screen vertex shaders stay single literals (S2). Foundry's six-tap normal and two-tap AO, and the stairwell's and liminal's cameras, are different algorithms and stay as they are (S4).
+* **S2 and S4 leftovers (§4).** Previews, the film and output passes, and the full-screen vertex shaders stay single literals (S2). Foundry's six-tap normal and two-tap AO, and the stairwell's and liminal's cameras, are different algorithms and stay as they are (S4). The two mirrored journeys keep `handed: -1`, since a mirrored world cannot be made right-handed with pixels unchanged.
 * **"Leave alone" (§5).** Hash functions with different constants, liminal's `3t² − 2t³`, the per-journey pointer-look formulas, the cylinder and round-bar primitives, the two `sweepProfile`s, and the two GGX implementations. Merging any of them changes pixels.
 * **Partial dedupe rows (§5).** Audio: stillwater's flange knock, filters whose Q is set after a sweep, the `.value` assignments, the panner and liminal's drippers (the gate forbids a changed parameter-event order). Textures: the loaders keep their own formats, mips and wraps. Math: switchback's `v +=` (a different product order), keymap and panControl (`exp(-rate·dt)`), and the two nearest-arc-length scans (different windows, steps and wraps).
 * **The depth buffer (§6 #6).** Kept on loop-line and stillwater. The plan's removal was wrong: their bay test, sky and look read it.
+
+**In progress**
+
+* **The S4 post kit and the S5 constants (§4, §10.2).** Decision §10.2 is to harmonise the post constants: grain salts, vignette formulas, Reinhard white points and luma weights, beyond what `𑁦/glsl/post` and the film already share. A visual change, reviewed with the posters, one commit per decision.
+* **§3 `RendererSpec` and a typed `FrameIn`.** Today the renderers take `FrameUniforms<View>`.
+* **§7 #3 targets and upscale.** Targets allocated once at maximum scale (today a governor step reallocates pipeline targets, `docs/pipeline.md`), and the EASU upscale in place of Catmull-Rom with RCAS sharpening.
+* **§7 #5 governor and caveat.** `failIfMajorPerformanceCaveat` set, and time-based governor windows in place of 24 frames.
+* **§7 #6 scenic-route streak.** Drawn only when visible.
+* **§7 #7 pre-march.** The coarse low-resolution pre-march, the lower-risk option.
+* **§6 #4 glslang.** A glslangValidator job on every dumped build.
+* **§8 seams and sound.** The tear and channel-flip seams, the wearing tape (the CRT's idle parameters ramping across the night), and the shared audio graph with crossfades and a reverb retune at each seam. The one seam that exists is the tape going to snow.
 
 **Open, needing real devices**
 
@@ -37,14 +47,6 @@ Decisions taken: snapshot seeks may re-baseline `?t=` once; post constants are u
 * **Perf-lab device files.** `perf/devices/` holds only a `.gitkeep`. The four reference devices in §7 "Measuring it" have not been run.
 * **Broadcast seam colours and fog.** The `cues.seam` values in each `src/journeys/<slug>/journey.ts` were invented. They need a look on the broadcast.
 * **Worker work.** KTX2 transcoding runs on the main thread, and long replays (`seekSimulation`) are not in a worker (§7 #8, #9).
-* **Planned, not built, and no decision recorded.**
-  * §3's `RendererSpec` and a typed `FrameIn`. The renderers take `FrameUniforms<View>`.
-  * §7 #3: the governor's steps still reallocate pipeline targets (`docs/pipeline.md`), rather than allocating once at maximum scale. The upscale is Catmull-Rom with RCAS sharpening, not the planned EASU.
-  * §7 #5: `failIfMajorPerformanceCaveat` is not set, and the governor's windows are counted in frames (24), not in time.
-  * §7 #6: the scenic-route streak is drawn every frame, not only when visible.
-  * §7 #7: the coarse low-resolution pre-march, the lower-risk option.
-  * §6 #4: no glslangValidator job. The GLSL is compiled in a browser.
-  * §8: the tear and channel-flip seams, the wearing tape (the CRT's idle parameters ramping across the night), and the shared audio graph with crossfades and a reverb retune at each seam. The one seam that exists is the tape going to snow.
 
 **Later**
 
