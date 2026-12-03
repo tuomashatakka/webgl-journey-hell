@@ -24,6 +24,8 @@
 //                    only the channels starting with those prefixes
 //   ?lod=0.5         hold the quality ladder (0..1) instead of letting the
 //                    governor move it; a frozen frame is 1 unless this says
+//   ?seam=6          slow the broadcast's seams by that factor (1..20), so a
+//                    headless browser can catch one
 //   ?checker=1       hold the checkerboard rung on (0 off) instead of letting the
 //                    governor engage it; only a live frame, never a frozen one
 //
@@ -49,6 +51,7 @@ export const NO_DEBUG: DebugParams = {
   lod:     null,
   checker: null,
   diag:    false,
+  seam:    1,
   graph:   null,
 }
 
@@ -84,6 +87,9 @@ export interface DebugParams {
 
   /** The checkerboard rung, held on or off (journeys that have it, live frames only). */
   checker: boolean | null;
+
+  /** How many times slower the broadcast's seams run; 1 is as authored. */
+  seam: number;
 
   /** The raw `graph` parameter (𑁦/devtools/filter reads it); null when absent. */
   graph: string | null;
@@ -162,6 +168,7 @@ export function readDebugParams (search: string | URLSearchParams): DebugParams 
     lod:     num(q.get('lod'), 0, 1),
     checker: q.has('checker') ? bool(q.get('checker'), false) : null,
     diag:    q.get('diag') === '1',
+    seam:    num(q.get('seam'), 1, 20) ?? 1,
     graph:   q.get('graph'),
   }
 }
