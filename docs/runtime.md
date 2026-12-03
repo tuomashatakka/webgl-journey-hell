@@ -164,10 +164,23 @@ Bound on `window` by `JourneyKeys` (`src/hooks/use-journey-keys.ts`) while the j
 | Meta + ArrowLeft / ArrowRight | previous / next loop. "Loop" is the transport's lap (`prev-lap` / `next-lap`). Checked before the plain arrows |
 | 1 2 3 4 | playback speed 0.5, 1, 1.5, 2 (the same values the settings panel offers) |
 | W A S D | look around: up, left, down, right |
+| G | show or hide the graph overlay (`?graph=`, see `docs/tooling.md`) |
+| [ ] | the overlay's previous / next page of channels |
 
 Seeking forward steps the live simulation; seeking back replays a fresh one from the nearest snapshot (`transport.skip`), like every other jump. Looking is a third input to the pan control beside the pointer and the gyroscope: held keys push the offset toward `CONFIG.keys.lookLimit` at `lookPushRate` and it eases back at `lookReturnRate` on release. The offset is added in output space, so D looks right regardless of the pointer inversion.
 
 `?debug=1` publishes `window.__journeyDebug` every live frame with `time`, `paused`, `speed` and `pan` (the look input as the shaders receive it), which is how every binding is checked from a driver.
+
+## Frame listeners
+
+The engine tells its observers what it drew: `engine.onFrame(listener)` calls the
+listener once after every drawn frame, live or frozen (`?t=`), and returns the
+unsubscribe. A frame that is held (paused, and nothing moved) draws nothing and
+tells no one. The listener gets one `FrameTick` (`time`, `frozen`, the frame's
+`custom` uniforms and `marks`) that the engine rewrites each frame, so a listener
+that keeps anything copies it. The graph overlay is the one listener; it records
+into its own rings and paints at most 30 times a second. Nothing else in the
+engine is read through this hook, and it allocates nothing per frame.
 
 ## The toolbar and the settings panel
 

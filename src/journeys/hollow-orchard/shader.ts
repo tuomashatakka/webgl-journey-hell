@@ -77,6 +77,8 @@ const SCENE = chunk('hollow-orchard/scene', `
     // SPORE CATHEDRAL is gill flesh too: stems, skirts, and the fan vault of
     // gills under every funnel cap.
     float nave  = stageOn(2.0);
+    // SEED VAULT is seed cases in a wall of flesh, and what is curled in them.
+    float vault = stageOn(11.0);
 
     vec3 base;
     if (mat < 0.5) {                                                    // flesh / fungus
@@ -118,6 +120,14 @@ const SCENE = chunk('hollow-orchard/scene', `
         skin      = mix(skin, uTint * 0.55 + vec3(0.10, 0.06, 0.05), smoothstep(1.0, 1.2, mat));
         base      = mix(base, skin, host);
       }
+      // A seed coat: leathery, brown going to violet, fibrous down the case,
+      // darker in the sutures (mat 1.3) where it will split.
+      if (vault > 0.0) {
+        float fib  = vnoise3(p * vec3(22.0, 22.0, 2.2));
+        vec3  coat = mix(vec3(0.50, 0.36, 0.24), vec3(0.44, 0.31, 0.36), vnoise3(p * 1.3 + 3.0)) * (0.7 + 0.5 * fib);
+        coat       = mix(coat, vec3(0.13, 0.08, 0.08), smoothstep(1.1, 1.3, mat) * 0.8);
+        base       = mix(base, coat, vault);
+      }
     }
     else if (mat < 2.5) {                                               // soil, and root bark at 2.4
       base = vec3(0.20, 0.15, 0.11);
@@ -129,7 +139,17 @@ const SCENE = chunk('hollow-orchard/scene', `
         base      = mix(base, bark, smoothstep(2.0, 2.4, mat) * lamp);
       }
     }
-    else if (mat < 3.5) base = uTint * 0.85 + vec3(0.12, 0.02, 0.04);   // wet fruit
+    else if (mat < 3.5) {                                               // wet fruit
+      base = uTint * 0.85 + vec3(0.12, 0.02, 0.04);
+      // The thing in a seed case is pale and waxy, the blood showing through.
+      if (vault > 0.0) {
+        vec3 em = vec3(0.78, 0.62, 0.60) * (0.85 + 0.25 * vnoise3(p * 9.0));
+        float vn = ridge(p * 5.0 + 2.0);
+        vn *= vn; vn *= vn; vn *= vn;
+        em   = mix(em, vec3(0.48, 0.16, 0.22), vn * 0.6);
+        base = mix(base, em, vault);
+      }
+    }
     else {                                                              // spore crust
       base = vec3(0.62, 0.66, 0.78);
       // A hypha is a wet tube, fibrous along its length and not chalk white.
@@ -144,10 +164,10 @@ const SCENE = chunk('hollow-orchard/scene', `
       float gill = 0.5 + 0.5 * sin(atan(p.z, p.x) * 36.0);
       base *= mix(1.0, 0.72 + gill * 0.5, clamp(-n.y, 0.0, 1.0) * (1.0 - gills - nave));
       // Veins under the wall of the gut and of the host, dark and bruised.
-      if (gut + host > 0.0) {
+      if (gut + host + vault > 0.0) {
         float vein = ridge(p * vec3(0.6, 0.6, 0.3) + 7.0);
         vein *= vein; vein *= vein; vein *= vein; vein *= vein;
-        base  = mix(base, base * vec3(0.38, 0.22, 0.46), vein * (gut + host) * 0.85);
+        base  = mix(base, base * vec3(0.38, 0.22, 0.46), vein * (gut + host + vault) * 0.85);
       }
     }
 

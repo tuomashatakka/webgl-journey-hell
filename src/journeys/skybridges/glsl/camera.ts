@@ -71,6 +71,7 @@ export const cameraGlsl = /* glsl */`
 
     ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: '1.25', up: 'upv', indent: 4 })}
     vec3 rdW = toWorld(rd);
+    gViewSea = rdW.y < 0.0 ? cloudSeaView(rdW, ro.y) : vec3(0.0);
     #if defined(PROBE_NO_VIEW)
     gViewCloud = vec4(0.0);
     gViewWall = vec4(0.0);

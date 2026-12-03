@@ -20,6 +20,8 @@
 //   ?pointer=0.3,-0.2  hold the pan offset, to look somewhere other than ahead
 //   ?tier=0          render as a device tier (0 phone, 1 mid, 2 desktop); a
 //                    frozen ?t= frame is tier 2 unless this says otherwise
+//   ?graph=1         the live graph overlay (𑁦/devtools); ?graph=uCam,uWalk
+//                    only the channels starting with those prefixes
 //   ?lod=0.5         hold the quality ladder (0..1) instead of letting the
 //                    governor move it; a frozen frame is 1 unless this says
 //
@@ -44,6 +46,7 @@ export const NO_DEBUG: DebugParams = {
   tier:    null,
   lod:     null,
   diag:    false,
+  graph:   null,
 }
 
 export interface DebugParams {
@@ -75,6 +78,9 @@ export interface DebugParams {
 
   /** The quality ladder, held. */
   lod: number | null;
+
+  /** The raw `graph` parameter (𑁦/devtools/filter reads it); null when absent. */
+  graph: string | null;
 
   /** Link every named build and report which did (journey/builds), drawing nothing. */
   diag: boolean;
@@ -149,6 +155,7 @@ export function readDebugParams (search: string | URLSearchParams): DebugParams 
     tier:  tierOf(q.get('tier')),
     lod:   num(q.get('lod'), 0, 1),
     diag:  q.get('diag') === '1',
+    graph: q.get('graph'),
   }
 }
 

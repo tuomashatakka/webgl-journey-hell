@@ -5,10 +5,11 @@ import { UsageError, flag, num, str } from '../args'
 import type { Cli } from '../args'
 import type { Command } from '../command'
 import { CONFIG } from '𑁦/config/config'
+import { forEachLap, forEachRun, emptyMarks, pushMarks, signalStart } from '𑁦/devtools/bands'
+import type { MarkSamples } from '𑁦/devtools/bands'
 import { analyse, judge, kindOf, walk } from '𑁦/journey/continuity'
 import type { Channel } from '𑁦/journey/continuity'
 import type { JourneyDefinition } from '𑁦/journey/definition'
-import type { JourneyMarks } from '𑁦/journey/types'
 import { JOURNEYS, journeyMeta } from '✦/journeys/catalog'
 import { loadJourney } from '✦/journeys/load'
 import { renderPage } from '../sweep-page'
@@ -69,12 +70,10 @@ async function run (cli: Cli): Promise<void> {
   if (!definition)
     throw new UsageError(`${slug} has no definition (src/journeys/load.ts)`)
 
-  const marks: (JourneyMarks | null)[] = []
-  const started                        = performance.now()
-  const channels                       = walk(definition, to, dt, (_k, _t, m) => {
-    marks.push(m)
-  })
-  const walkMs = performance.now() - started
+  const marks: MarkSamples = emptyMarks()
+  const started            = performance.now()
+  const channels           = walk(definition, to, dt, (_k, _t, m) => pushMarks(marks, m))
+  const walkMs             = performance.now() - started
 
   // The window: the samples at or after `from`. Sample k is the value at (k + 1) * dt.
   const k0              = Math.max(0, Math.ceil(from / dt) - 1)
@@ -83,9 +82,9 @@ async function run (cli: Cli): Promise<void> {
 
   const loops   = loopTimes(marks, k0, dt)
   const bands   = sectionBands(marks, k0, dt)
-  const signalT = signalStart(marks, k0, dt)
+  const signalT = signalStart(marks, dt, k0, marks.marked.length)
   const html    = str(cli.opts.out) ?? path.join(os.tmpdir(), `wjh-sweep-${slug}.html`)
-  const steps   = marks.length
+  const steps   = marks.marked.length
   const page    = renderPage({ slug, from, to, dt, steps, rows, bands, loops, signalT })
   await writeFile(html, page)
 
@@ -135,17 +134,16 @@ function uniformRow (record: JourneyDefinition['continuity'], c: Channel, k0: nu
 }
 
 /** The marks as channels, so the structure reads beside the uniforms. Shown, not judged. */
-function markRows (marks: (JourneyMarks | null)[], k0: number, dt: number): PageRow[] {
-  if (marks.every(m => m === null))
+function markRows (marks: MarkSamples, k0: number, dt: number): PageRow[] {
+  if (!marks.marked.includes(true))
     return []
 
-  const pick                         = (f: (m: JourneyMarks) => number): number[] => marks.slice(k0).map(m => m ? f(m) : 0)
   const series: [string, number[]][] = [
-    [ 'mark.section', pick(m => m.section) ],
-    [ 'mark.loop', pick(m => m.loop) ],
-    [ 'mark.progress', pick(m => m.progress) ],
-    [ 'mark.signalAge', pick(m => m.signalAge ?? 0) ],
-    [ 'mark.terminal', pick(m => m.terminal ? 1 : 0) ],
+    [ 'mark.section', marks.section.slice(k0) ],
+    [ 'mark.loop', marks.loop.slice(k0) ],
+    [ 'mark.progress', marks.progress.slice(k0) ],
+    [ 'mark.signalAge', marks.signalAge.slice(k0) ],
+    [ 'mark.terminal', marks.terminal.slice(k0) ],
   ]
   return series.map(([ label, values ]) => {
     const a = analyse(values)
@@ -154,39 +152,16 @@ function markRows (marks: (JourneyMarks | null)[], k0: number, dt: number): Page
 }
 
 /** Lap boundaries inside the window, in seconds: where the lap index changes. */
-function loopTimes (marks: (JourneyMarks | null)[], k0: number, dt: number): number[] {
+function loopTimes (marks: MarkSamples, k0: number, dt: number): number[] {
   const out: number[] = []
-  for (let k = Math.max(k0, 1); k < marks.length; k++) {
-    const [ before, here ] = [ marks[k - 1], marks[k] ]
-    if (before && here && before.loop !== here.loop)
-      out.push(k * dt)
-  }
+  forEachLap(marks, dt, k0, marks.marked.length, t => out.push(t))
   return out
 }
 
-/** The first sample at which the signal has been lost (signalAge above zero), in seconds. */
-function signalStart (marks: (JourneyMarks | null)[], k0: number, dt: number): number | null {
-  for (let k = k0; k < marks.length; k++)
-    if ((marks[k]?.signalAge ?? 0) > 0)
-      return (k + 1) * dt
-  return null
-}
-
 /** Runs of one (lap, section) pair across the window, for the bands. */
-function sectionBands (marks: (JourneyMarks | null)[], k0: number, dt: number): PageBand[] {
+function sectionBands (marks: MarkSamples, k0: number, dt: number): PageBand[] {
   const out: PageBand[] = []
-  let cur: PageBand | null = null
-  for (let k = k0; k < marks.length; k++) {
-    const m = marks[k]
-    if (!m)
-      continue
-    if (cur && cur.section === m.section && cur.loop === m.loop) {
-      cur.t1 = (k + 1) * dt
-      continue
-    }
-    cur = { t0: k * dt, t1: (k + 1) * dt, section: m.section, loop: m.loop }
-    out.push(cur)
-  }
+  forEachRun(marks, dt, k0, marks.marked.length, run => out.push({ ...run }))
   return out
 }
 

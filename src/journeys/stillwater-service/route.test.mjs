@@ -78,4 +78,23 @@ describe('stillwater route', () => {
     expect(worst).toBeLessThan(0.01)
     expect(momentAt(LAP_SECONDS * 2.5).warp).toBeGreaterThan(0.8)
   })
+
+  test('the belt carries the rider: it runs on across the seams and holds them still on the lift', () => {
+    const lift = route.legs[route.legs.length - 1]
+    let prev  = route.beltAt(0, 0)
+    let worst = 0
+    for (let lap = 0; lap < 3; lap++)
+      for (let t = lap ? 0 : 0.01; t <= LAP_SECONDS; t += 0.01) {
+        const now   = route.beltAt(t, lap)
+        const { s } = route.travel(t, lap)
+        expect(now).toBeGreaterThanOrEqual(prev - 1e-9)
+        worst = Math.max(worst, now - prev)
+        prev  = now
+
+        if (s > lift.s0 + 0.01 && t > 0.5)
+          expect(now - route.beltAt(LAP_SECONDS - lift.seconds, lap)).toBeCloseTo(s - lift.s0, 6)
+      }
+    expect(worst).toBeLessThan(0.05)
+    expect(route.beltAt(LAP_SECONDS, 2)).toBeCloseTo(route.beltAt(LAP_SECONDS + 20, 2), 9)
+  })
 })

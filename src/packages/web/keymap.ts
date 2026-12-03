@@ -12,7 +12,9 @@ export type KeyBinding =
   | { kind: 'pause' } |
   { kind: 'seek'; seconds: number } |
   { kind: 'loop'; action: LoopAction } |
-  { kind: 'speed'; value: number }
+  { kind: 'speed'; value: number } |
+  { kind: 'graph' } |
+  { kind: 'graph-page'; delta: number }
 
 export interface KeyPress {
   code:    string;
@@ -40,6 +42,13 @@ export function bindingFor (e: KeyPress): KeyBinding | null {
 
   if (keys.pause.includes(e.code))
     return { kind: 'pause' }
+
+  if (e.code === keys.graph)
+    return { kind: 'graph' }
+
+  const delta = keys.graphPage[e.code]
+  if (delta)
+    return { kind: 'graph-page', delta }
 
   const dir = keys.seek[e.code]
   if (dir)

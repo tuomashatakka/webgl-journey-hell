@@ -5,6 +5,7 @@ import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_MATERIAL, SHADE_AMBIENT, SHADE_BRDF,
 import { HASH12 } from '𑁦/glsl/hash'
 import { POST_ENCODE } from '𑁦/glsl/post'
 import { FLUME, SECTION } from './route'
+import { BELT } from './belt'
 import { BREAKWATER } from './breakwater'
 import { ROOM_COUNT } from './rooms'
 import { KIND } from './stage'
@@ -451,6 +452,7 @@ export const flumeFrag = program({
     MATERIAL_GLSL,
     SAMPLE_MATERIAL,
     LIGHT,
+    BELT,
     chunk('stillwater/flumeFrag', /* glsl */`${sections}
 
 const float S_FLANGE = 4.0;
@@ -464,7 +466,6 @@ float film (vec2 at, float flow) {
   float stand = exp(-past * past / 0.004) * 1.6;
   return comb + chop + stand;
 }
-uniform float uBelt;
 in vec3 vWorld;
 in vec3 vNormal;
 in vec4 vRidge;
@@ -495,7 +496,7 @@ void main () {
     // behind every panel joint. It reflects whatever is over it through the
     // same light as everything else, lets the gelcoat show through a little
     // green, and breaks white where it runs against the walls.
-    float flow = s - uTime * (uBelt + 1.4);
+    float flow = s - uTime * 4.1;
     vec2 at = vec2(rad.x, s);
     float e = 0.012;
     float h0 = film(at, flow);
@@ -554,11 +555,8 @@ void main () {
     float bolt = smoothstep(0.08, 0.04, abs(fract(angle * 3.0) - 0.5));
     m.albedo *= 1.0 - bolt * 0.6;
   }
-  else if (section == S_BELT && inner && abs(angle) < 0.75) {
-    float cleat = smoothstep(0.42, 0.46, abs(fract((s - uTime * uBelt) / 0.55) - 0.5));
-    m.albedo = vec3(0.05, 0.052, 0.055) * (0.8 + 0.4 * noise2(vec2(angle * 30.0, s * 30.0))) + cleat * 0.04;
-    m.rough = 0.8 - cleat * 0.3;
-  }
+  else if (section == S_BELT && inner)
+    m = belt(N, p, V, angle, s);
   else if (acrylic) {
     float fresnel = 0.05 + 0.95 * pow(1.0 - abs(dot(N, V)), 4.0);
     vec3 env = mix(skyAt(reflect(-V, N), 2.0) * 0.5, DEEP * 1.5, smoothstep(0.4, -0.4, p.y)) * lapGrade();

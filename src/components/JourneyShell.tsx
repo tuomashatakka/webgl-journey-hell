@@ -57,6 +57,8 @@ import { JourneyRuntimeProvider, useJourneyRuntimeContext } from './JourneyRunti
 
 import JourneyDebugPanel from './JourneyDebugPanel'
 
+import GraphOverlay from './GraphOverlay'
+
 import JourneyTransport from './JourneyTransport'
 
 import JourneyLoader from './JourneyLoader'
@@ -133,6 +135,7 @@ export default function JourneyShell ({ definition, children, ...options }: Jour
       <AccentStyle accent={ meta.accent } />
       <canvas ref={ rt.canvasRef } className="gl-canvas" id="gl-canvas" />
       <Scanlines />
+      {rt.graph.enabled && <GraphOverlay />}
 
       {opening.showHeading && section.label &&
       <SectionHeading

@@ -103,7 +103,16 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   2.6 m/s,
   3 cm shell, a bolted flange every 2.4 m, swept with `𑁦/geometry/sweep`.
   The lounge closes the profile to a full circle (the acrylic tube); the
-  pool's is tiled; the lift's floor is a cleated belt. The water ribbon is a
+  pool's is tiled; the lift is a troughed conveyor: a black rubber belt over
+  the bottom 0.75 rad either side, with chevron cleats 2.5 cm proud every
+  0.55 m (point leading up the lift, marched in relief from the rider's view
+  in eight steps and averaged once a pitch is under a few pixels), worn into
+  streaks, chalked where it dried, wet behind each cleat, a stapled splice
+  every 17 m; a rubber skirt seal to 0.86 rad, then galvanised skirt boards
+  (Δ steel, dull at 0.25 metal), bolted along the top with rust run from some
+  bolts. The belt carries the rider: on the lift it moves with them, the rest
+  of the lap at the lift's mean speed, so it runs the same distance each lap
+  and stops with them at the top of the last lift (`beltAt` in `route.ts`). The water ribbon is a
   separate sweep tilted to the rider's bank at that s, 0.55 rad either side
   of it, widening by up to 0.32 rad where the channel slows below 2.6 m/s
   and the water pools. The water is a film: a height field in (across,
