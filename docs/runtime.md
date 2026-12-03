@@ -250,6 +250,14 @@ the move happens either way. The worker's state is restored with
 checks it for every journey with a simulation, from a snapshot and from zero, and
 the frame it shows). A short move never leaves the thread.
 
+Checked in the static build (`next build`, headless Chromium on SwiftShader,
+loop-line, `debug=1` at tier 2): from 0 s, 120 right-arrow presses to 601.9 s, then
+116 left-arrow presses back to 21.9 s (a 5 s step, so 20 s is not on the grid
+from here). Of those moves, one was a worker job (596.9 s, from zero, the first
+move); the rest replayed from snapshots on the main thread. The paused frame's
+uniforms JSON at 21.90000000000032 s is identical to a fresh `?t=21.90000000000032`
+load.
+
 `src/packages/gl/outputPass.ts` is the last pass of the pipeline, shared by every journey: it samples the finished picture directly (the film's result, or the scene itself) and draws it to the canvas. Plain, it is a copy (same size) or a sharp upscale (Catmull-Rom plus an RCAS-style sharpen); with the CRT it adds tube curvature, chromatic offset, aperture mask, vignette, the tape treatment the transport plays over the top, and the display grade (brightness, contrast), so the canvas never needs a CSS filter. Nothing draws to the default framebuffer and nothing is copied from it: the pass reads a texture. The shader is GLSL ES 3.00 in the one WebGL 2 context.
 
 The tube is suppressed under `?t=` (the output is then a 1:1 copy), so `tools/journey.mjs` stays

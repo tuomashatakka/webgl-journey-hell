@@ -69,7 +69,9 @@ for WebGL2.
     `Δ ktx2 transcode` performance measure, which is the synchronous work of a
     transcode): worker 0 ms; main thread a median of 196 ms (156 to 336 ms), six
     pages. The URL asks for `?ktx2=worker|main|0`, or the flag is taken from
-    `CONFIG.quality.compressedMaterials` (`off` by default).
+    `CONFIG.quality.compressedMaterials` (`off` by default). The static build is
+    the same: loop-line at t = 4 with the worker has no main-thread transcode and a
+    canvas identical to `?ktx2=main`'s (the JPEG path differs).
   * **Visual change, small but present.** Probe mean luminance moves by at most 0.9
     of 255 per instant, and rows change in loop-line (10 of 16), stairwell (13),
     foundry (16), scenic-route (5) and stillwater-service (6). Contact sheets of
