@@ -24,8 +24,8 @@
   {
     "t": 16,
     "label": "SECTOR 3: CRYSTAL CAVE",
-    "mean": 78.2,
-    "dark": 0.015,
+    "mean": 78.1,
+    "dark": 0.011,
     "blown": 0,
     "uniforms": {
       "uPlayerZ": 131.2000000000006,
@@ -35,8 +35,8 @@
   {
     "t": 24,
     "label": "SECTOR 3: CRYSTAL CAVE",
-    "mean": 34.1,
-    "dark": 0.054,
+    "mean": 33.5,
+    "dark": 0.051,
     "blown": 0.0003,
     "uniforms": {
       "uPlayerZ": 196.79999999999552,
@@ -145,8 +145,8 @@
   {
     "t": 104,
     "label": "SECTOR 3: CRYSTAL CAVE",
-    "mean": 65.3,
-    "dark": 0.026,
+    "mean": 67.8,
+    "dark": 0.023,
     "blown": 0.0002,
     "uniforms": {
       "uPlayerZ": 638.6999999999215,
@@ -156,8 +156,8 @@
   {
     "t": 112,
     "label": "SECTOR 3: CRYSTAL CAVE",
-    "mean": 31.3,
-    "dark": 0.073,
+    "mean": 31.9,
+    "dark": 0.063,
     "blown": 0,
     "uniforms": {
       "uPlayerZ": 704.2999999999164,

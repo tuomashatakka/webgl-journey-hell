@@ -35,9 +35,6 @@ ${POST_ENCODE}
     #endif
     #define MAX_DIST 150.0
     #define SURF_DIST 0.01
-    // The primary march's hit threshold widens with range (a cone), from SURF_DIST:
-    // a fixed 0.01 is more precision than a pixel has at 10 m (docs/journeys/liminal.md).
-    #define CONE_EPS 0.0015
 
     // Material IDs
     #define MAT_MATTE 1.0
