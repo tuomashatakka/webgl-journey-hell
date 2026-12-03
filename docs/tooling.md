@@ -23,6 +23,7 @@ centrally by the journey shell (`JourneyShell`), that let you ask for one exact 
 | `?res=1` | resolution scale override: the scene target's scale (the canvas stays at display size) |
 | `?pointer=0.3,-0.2` | hold the pan offset, to look somewhere other than straight ahead |
 | `?lod=0.5` | hold the quality ladder (0..1; the governor's below the resolution floor): the raymarchers' step budgets and liminal's shadow and reflections. A frozen `?t=` frame is at 1 unless this says otherwise; `wjh --lod=` forwards it |
+| `?seam=6` | slow the broadcast's seams (`/broadcast`) by that factor, 1 to 20, so a slow headless browser can catch one (`docs/runtime.md`, "The late broadcast") |
 | `?checker=1` | hold the governor's checkerboard rung on (0 off) on a live page of a journey that has it (liminal, skybridges); a frozen `?t=` frame is never a checkerboard (`docs/pipeline.md`) |
 | `?tier=0` | render as a device tier (0 phone, 1 mid, 2 desktop): its MSAA, bloom depth and the renderers' tier branches. A frozen `?t=` frame is tier 2 unless this says otherwise, so a URL is the same pixels on every machine |
 | `?graph=1` or `?graph=uCam,uWalk` | the live graph overlay (see **Graph overlay** below): every channel that fits, or only the channels whose label starts with one of the prefixes. `G` toggles it, `[` and `]` turn its pages |

@@ -319,18 +319,52 @@ service fades into. After the last, channel one comes back.
   section) the engine's marks say so (`EngineHost.onMarks`, every live frame), and the way on is offered: a button naming
   the next programme. The programme runs on, failing, for as long as the viewer
   leaves it. The offer also fetches the next programme's code and tunes it in,
-  so the click costs only its compile. The button is not `.hud`: it stays in
-  fullscreen, because nothing moves on without it.
-* **The seam.** Taking the offer runs the outgoing picture's tape off into
-  noise over `CONFIG.broadcast.seamMs` (`EngineHost.seam` drives the CRT pass's
-  scrub and signal to full, and a wash in the journey's `cues.seam` colour comes up over
-  it, as thick as its `fog`, shaped as its `shape` says: `components/Broadcast`'s
-  `.broadcast-seam`), then the next programme's page takes over: its
-  loading bar, its title card out of black, its sections.
+  so the click costs only the swap: `𑁦/journey/warm` also builds its whole
+  pipeline in a throwaway 16-pixel context (never on a phone) and draws one frame, so
+  the real engine's compile finds its programs in the driver's cache. The button
+  is not `.hud`: it stays in fullscreen, because nothing moves on without it.
+* **The seam.** Taking the offer runs the CRT pass's seam (`𑁦/journey/seam`,
+  `EngineHost.seam`, drawn by `𑁦/gl/outputPass` on the GPU over the same snow
+  and tube; nothing in the DOM) in the shape of the outgoing programme's
+  `cues.seam`, coloured and fogged by it, for `CONFIG.broadcast.seam` (ms):
+  `horizon` and `water` are a **tear** (`tearMs`): a band of torn lines rolls through
+  the picture, from the top down for the horizon and from the bottom up for
+  water, and behind it the picture is gone into the cue's colour, fog and snow;
+  `void` and `doorway` are a **channel flip** (`flipMs`): the picture rolls and
+  tears with its chroma smeared, goes blank (the void in the cue's colour, the
+  doorway collapsed to a slit of its light), and bursts into snow. Both end in
+  snow in the cue's fog, which covers the swap: the next programme's page takes
+  over then (its loading bar, its title card out of black, its sections). If the
+  next programme is not ready by the seam's end the snow holds. `?seam=` slows
+  the seam by a factor, for the tools.
+* **The tape wears.** Across the night the CRT's idle tape parameters ramp
+  from fresh to worn (`𑁦/journey/tape`, `CONFIG.broadcast.tape`): snow (`noise`),
+  tracking `wobble` (lines swaying, the foot of the frame jittering), chroma
+  `bleed`, the `headSwitch` strip torn along the foot of the frame, and `dropouts`
+  (short white dashes lost from a line). `wear` is (programme index + seconds
+  on air / `programmeSeconds`) over the programme count, a pure function of the
+  programme and the journey time, so `?p=` gives the same tape on every load;
+  each parameter is `lerp(fresh, worn, wear ** curve)`. The tube is off under
+  `?t=` and so is the tape; with the CRT setting off, so is the tape (the seam
+  is not: the swap still has to be covered).
 * **Sound carries across.** A programme that follows one the viewer was
   listening to starts with its sound on (the click that took the offer is the
   gesture an AudioContext needs); a programme without a soundtrack passes the
   setting through untouched.
+* **One audio bus for the night** (`𑁦/audio/broadcastBus`, `CONFIG.broadcast.audio`).
+  The broadcast installs it for as long as the page is up; `JourneyAudio` then
+  sends its master into a *lane* instead of the speakers (the programme's own
+  context writes into a MediaStream, the bus's long-lived context carries it in).
+  A journey's own graph is not changed (without a bus the master goes to
+  `ctx.destination` as ever, and the audio gate's logs are identical). The
+  lanes sum into one master, beside one shared reverb (`𑁦/audio/room`) that sits
+  at `rest`. At a seam the programme on air is thinned (to `seamLevel`) over the
+  seam and the reverb is retuned to the room of the seam's shape
+  (`audio.rooms.<shape>`, over `retuneMs`); when the next programme's lane
+  opens the reverb goes back to rest. A programme's lane fades in over
+  `crossfadeMs` on an equal-power curve and, when its page comes down, fades
+  out on the same one while the next fades in: its context is closed only after.
+  `src/packages/audio/broadcastBus.test.mjs` records it on a fake context.
 * **Addressing it.** `?p=3` starts the night at the third programme; `?t=`
   holds an instant of the programme on air exactly as on its own page (replayed
   from zero, never tuned in), so every tool works on it unchanged.
