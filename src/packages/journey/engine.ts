@@ -135,11 +135,11 @@ export interface EngineHost {
   onPaused(paused: boolean): void;
 
   /**
-   * Every live frame once the signal has started to go, with its age in
-   * journey seconds (JourneyMarks.signalAge): how the broadcast knows to offer
-   * the next programme.
+   * Every live frame, with where the journey is (its marks: lap, section, how
+   * long its signal has been going): how the broadcast knows its exit cue has
+   * been reached and the next programme is to be offered. Read it, do not keep it.
    */
-  onSignal?(age: number): void;
+  onMarks?(marks: JourneyMarks): void;
 
   /**
    * 0..1, how far the picture has gone into the seam between two programmes:
@@ -623,8 +623,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
     host.transportView()?.update(transportView(ts, m, { paused, time: iTime, label }))
     countFrame()
-    if (m.signalAge)
-      host.onSignal?.(m.signalAge)
+    host.onMarks?.(m)
     if (d.debug)
       publishDebugState(debugState())
   }

@@ -24,7 +24,7 @@ import { useQueryNavigate } from '✦/hooks/use-query-navigate'
 
 
 /** The night's opening channel: the room tunes to it as it dollies in. */
-const NIGHT_CHANNEL = Math.max(0, JOURNEYS.findIndex(j => j.slug === CONFIG.broadcast.programmes[0].slug))
+const NIGHT_CHANNEL = Math.max(0, JOURNEYS.findIndex(j => j.slug === CONFIG.broadcast.programmes[0]))
 
 const CHANNELS: CrtChannel[] = JOURNEYS.map(j => ({ preview: j.preview, accent: j.accent }))
 

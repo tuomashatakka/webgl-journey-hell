@@ -38,6 +38,37 @@ export interface JourneyMeta {
   preview: string;
 }
 
+/** What the seam out of a journey looks like, for the broadcast's tear (docs/runtime.md, "The late broadcast"). */
+export interface SeamCue {
+
+  /** The colour the picture is leaving in, linear 0..1: the end of the programme, not its beginning. */
+  colour: readonly [ number, number, number ];
+
+  /** 0..1, how much of the picture the seam's wash takes at its height. */
+  fog: number;
+
+  /** What the way out is: a flat dark or glare, a slit of light, a line at the horizon, or water coming over. */
+  shape: 'void' | 'doorway' | 'horizon' | 'water';
+}
+
+/**
+ * How the late broadcast meets and leaves a journey. It is a property of the
+ * journey and not of the schedule: the schedule is only the running order.
+ */
+export interface BroadcastCues {
+
+  /** Where it is tuned in: the start of this lap (from zero), so the wear its laps built is already on screen. */
+  entry: { lap: number };
+
+  /**
+   * When the way on is offered: `'signal'` once its signal has been going for
+   * `CONFIG.signal.graceSeconds + CONFIG.broadcast.offerAfter` seconds, or `{ section }`
+   * as the programme reaches that section of its lap.
+   */
+  exit: 'signal' | { section: number };
+  seam: SeamCue;
+}
+
 /**
  * `V` is the view of the simulation's state (`JourneySimulation.state`) that
  * the renderer's look, effects and scene and the soundtrack read, so a journey
@@ -87,6 +118,9 @@ export interface JourneyDefinition<V = unknown> {
    * boundary), and its reason is a comment beside the entry.
    */
   continuity?: Readonly<Record<string, 'C1' | 'C0' | 'step'>>;
+
+  /** How the late broadcast tunes it in, leaves it and tears away from it. */
+  cues: BroadcastCues;
 }
 
 /**

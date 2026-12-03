@@ -213,21 +213,21 @@ export const CONFIG = {
     /**
      * The night's running order (docs/refactor-plan.md, "the late broadcast"):
      * up through the surface to the sky, then down without stopping to the sea.
-     * Each programme is tuned in at the start of lap `fromLap` (from zero), so
-     * the wear its laps have built up is already on screen, and runs into its
-     * ending; about two to five minutes each.
+     * Only the order is here. Where each programme is tuned in, when its way on
+     * is offered and how the seam out of it looks are the journey's own `cues`
+     * (src/journeys/<slug>/journey.ts); about two to five minutes each.
      */
     programmes: [
-      { slug: 'loop-line', fromLap: 3 },
-      { slug: 'scenic-route', fromLap: 2 },
-      { slug: 'skybridges', fromLap: 1 },
-      { slug: 'switchback', fromLap: 0 },
-      { slug: 'foundry', fromLap: 2 },
-      { slug: 'stairwell', fromLap: 2 },
-      { slug: 'liminal', fromLap: 2 },
-      { slug: 'hollow-orchard', fromLap: 3 },
-      { slug: 'natatorium', fromLap: 3 },
-      { slug: 'stillwater-service', fromLap: 2 },
+      'loop-line',
+      'scenic-route',
+      'skybridges',
+      'switchback',
+      'foundry',
+      'stairwell',
+      'liminal',
+      'hollow-orchard',
+      'natatorium',
+      'stillwater-service',
     ],
 
     /**

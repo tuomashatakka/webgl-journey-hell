@@ -29,6 +29,7 @@ const stairwell = defineJourney({
   createSimulation: createStairwellSimulation,
   timeline:         STAIRWELL_TIMELINE,
   continuity,
+  cues:             { entry: { lap: 2 }, exit: 'signal', seam: { colour: [ 0.55, 0.55, 0.58 ], fog: 0.6, shape: 'horizon' }},
 })
 
 export default stairwell

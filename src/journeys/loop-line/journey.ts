@@ -23,6 +23,7 @@ const loopLine = defineJourney({
   createSimulation: createLoopLineSimulation,
   timeline:         LOOP_LINE_TIMELINE,
   continuity,
+  cues:             { entry: { lap: 3 }, exit: 'signal', seam: { colour: [ 0.62, 0.68, 0.78 ], fog: 0.5, shape: 'horizon' }},
 })
 
 export default loopLine

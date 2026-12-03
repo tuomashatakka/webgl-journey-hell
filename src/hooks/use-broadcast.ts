@@ -12,9 +12,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CONFIG } from '𑁦/config/config'
-import type { JourneyDefinition, JourneyMeta } from '𑁦/journey/definition'
+import type { JourneyDefinition, JourneyMeta, SeamCue } from '𑁦/journey/definition'
 import { tuneIn } from '𑁦/journey/tuneIn'
 import type { TunedIn } from '𑁦/journey/tuneIn'
+import type { JourneyMarks } from '𑁦/journey/types'
 import { useSearchParams } from 'next/navigation'
 import { clamp01 } from '𑁦/math/scalar'
 import { journeyMeta } from '✦/journeys/catalog'
@@ -49,10 +50,13 @@ export interface Broadcast {
   /** The offer was taken: the seam is running. */
   going: boolean;
 
+  /** How the seam out of the programme on air looks (its journey's `cues.seam`). */
+  seamCue: SeamCue | null;
+
   /** Whether the viewer had the sound on, carried from one programme to the next. */
   muted:    boolean;
   setMuted: (muted: boolean) => void;
-  onSignal: (age: number) => void;
+  onMarks:  (marks: JourneyMarks) => void;
   seam:     () => number;
   proceed:  () => void;
 }
@@ -61,8 +65,7 @@ const wrap = (i: number) => (i % programmes.length + programmes.length) % progra
 
 /** A programme's code, tuned in where the running order says. */
 async function prepare (index: number, frozen: boolean): Promise<Programme | null> {
-  const { slug, fromLap } = programmes[index]
-  const definition        = await loadJourney(slug)
+  const definition = await loadJourney(programmes[index])
   if (!definition)
     return null
   if (frozen)
@@ -70,9 +73,9 @@ async function prepare (index: number, frozen: boolean): Promise<Programme | nul
 
   // Walked once now, while there is time; a remount (StrictMode, a lost
   // context) walks it again rather than reusing a simulation already run on.
-  let first: TunedIn | null = tuneIn(definition, fromLap)
+  let first: TunedIn | null = tuneIn(definition, definition.cues.entry.lap)
   const start               = () => {
-    const s = first ?? tuneIn(definition, fromLap)
+    const s = first ?? tuneIn(definition, definition.cues.entry.lap)
     first   = null
     return s
   }
@@ -115,13 +118,22 @@ export function useBroadcast (): Broadcast {
   const channel   = programme?.index ?? 0
   const following = wrap(channel + 1)
 
-  const onSignal = useCallback((age: number) => {
-    if (offeredRef.current || age < CONFIG.signal.graceSeconds + offerAfter)
+  // Where the programme on air says its way on is: its journey's exit cue.
+  const exit = programme?.definition.cues.exit
+
+  const onMarks = useCallback((marks: JourneyMarks) => {
+    if (offeredRef.current || !exit)
+      return
+
+    const reached = exit === 'signal'
+      ? marks.signalAge >= CONFIG.signal.graceSeconds + offerAfter
+      : marks.section >= exit.section
+    if (!reached)
       return
     offeredRef.current = true
     setOffered(true)
     nextRef.current ??= prepare(following, false)
-  }, [ following ])
+  }, [ exit, following ])
 
   const proceed = useCallback(() => {
     if (seamFrom.current !== null)
@@ -146,15 +158,16 @@ export function useBroadcast (): Broadcast {
 
   return {
     programme,
-    meta:  journeyMeta(programmes[channel].slug)!,
-    next:  journeyMeta(programmes[following].slug)!,
+    meta:    journeyMeta(programmes[channel])!,
+    next:    journeyMeta(programmes[following])!,
     channel,
-    count: programmes.length,
+    count:   programmes.length,
     offered,
     going,
+    seamCue: programme?.definition.cues.seam ?? null,
     muted,
     setMuted,
-    onSignal,
+    onMarks,
     seam,
     proceed,
   }

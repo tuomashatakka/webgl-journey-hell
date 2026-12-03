@@ -29,6 +29,7 @@ const hollowOrchard = defineJourney({
   createSimulation: createHollowOrchardSimulation,
   timeline:         HOLLOW_ORCHARD_TIMELINE,
   continuity,
+  cues:             { entry: { lap: 3 }, exit: 'signal', seam: { colour: [ 0.35, 0.04, 0.05 ], fog: 0.6, shape: 'doorway' }},
 })
 
 export default hollowOrchard
