@@ -36,7 +36,7 @@ import { waterSurfacesGlsl } from './glsl/waterSurfaces'
 import { propsGlsl } from './glsl/props'
 import { dressingGlsl } from './glsl/dressing'
 import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { builds } from '𑁦/glsl/program'
 import { cameraRay } from '𑁦/glsl/camera'
 import { march } from '𑁦/glsl/march'
 import { WJH_EVALS } from '𑁦/glsl/evals'
@@ -174,10 +174,19 @@ const SCENE = chunk('natatorium/scene', `
   // sections (a 1.6m corridor mouth opening into an 18m hall), and a single
   // box is simply the wrong shape there. 20 steps against exact box SDFs covers
   // plenty of distance, and the reflection is the whole look of a pool.
+  //
+  // The light build has no second march and no second shading: the reflection is
+  // the haze, lifted toward the lamps and the ceiling as the ray turns up.
+  #ifdef LITE
+  vec3 reflectShade(vec3 p, vec3 r) {
+    return HAZE * (0.55 + 1.5 * smoothstep(0.0, 0.6, r.y));
+  }
+  #else
   vec3 reflectShade(vec3 p, vec3 r) {
     ${march({ map: 'mapScene', ro: 'p', rd: 'r', t: 'rt', t0: '0.06', steps: '20', eps: '0.004 * (1.0 + rt * 0.02)', hit: REFLECT_HIT, exit: false, step: 'd * 0.95', tMax: '45.0', indent: 4 })}
     return HAZE;
   }
+  #endif
 
   // Six taps along the primary ray, each projected up to the surface along the
   // light and evaluated with the SAME caustic function, weighted by forward
@@ -221,14 +230,14 @@ const SCENE = chunk('natatorium/scene', `
     // holes are and where the glow belongs. The surface half of the effect knows
     // about individual holes; the air half only has to know it is near a wall.
     float acc = 0.0;
-    for (int k = 0; k < 6; k++) {
-      vec3  sp   = ro + rd * (tMax * (float(k) + 0.35) / 6.0);
+    for (int k = 0; k < CRACK_TAPS; k++) {
+      vec3  sp   = ro + rd * (tMax * (float(k) + 0.35) / float(CRACK_TAPS));
       float prox = exp(-max(mapScene(sp), 0.0) * 1.9);
       float v    = sin(sp.x * 2.3 + cos(sp.z * 1.7) * 1.4)
                  * cos(sp.z * 2.1 + sin(sp.y * 1.9) * 1.2);
       acc += smoothstep(0.25, 0.95, abs(v)) * prox;
     }
-    return vec3(1.00, 0.15, 0.05) * acc * (1.0 / 6.0) * (0.10 + 0.55 * dec);
+    return vec3(1.00, 0.15, 0.05) * acc * (1.0 / float(CRACK_TAPS)) * (0.10 + 0.55 * dec);
   }
 
   void main() {
@@ -251,7 +260,7 @@ const SCENE = chunk('natatorium/scene', `
     // ever end the march sooner, never overshoot it.
     bool  hit = false;
     gDist = 0.0;
-    ${march({ map: 'mapScene', t0: '0.05', steps: '96', lod: 'lodSteps(96.0)', p: 'p', eps: '0.0025 * (1.0 + t * 0.012)', hit: 'hit = true;', step: 'd * 0.95', tMax: '70.0', indent: 4 })}
+    ${march({ map: 'mapScene', t0: '0.05', steps: 'MARCH_STEPS', lod: 'lodSteps(float(MARCH_STEPS))', p: 'p', eps: '0.0025 * (1.0 + t * 0.012)', hit: 'hit = true;', step: 'd * 0.95', tMax: '70.0', indent: 4 })}
 
     float above  = uLook.z;                 // 1 = head above water, 0 = under
     bool  camWet = above < 0.5;
@@ -373,7 +382,14 @@ const SCENE = chunk('natatorium/scene', `
   }
 `)
 
-export const natatoriumFrag = program({
+/**
+ * The builds, heaviest first: the full one, then the light one, which a phone or
+ * a GPU fit only for tier 0 starts at and anything that will not link the full
+ * one falls to (`LITE`, foundation.ts: 64 march steps, three occlusion taps, a
+ * reflection that is the haze rather than a second march and a second shading,
+ * three red-glow taps, and one copy of the map for the normal).
+ */
+export const NATATORIUM_BUILDS = builds({
   dialect: '300',
   stage:   'fragment',
   chunks:  [
@@ -386,4 +402,4 @@ export const natatoriumFrag = program({
     chunk('natatorium/dressing', dressingGlsl),
     SCENE,
   ],
-})
+}, [[], [[ 'LITE' ]]])

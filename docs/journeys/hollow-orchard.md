@@ -221,6 +221,25 @@ three ramps carry the arc, all continuous in distance walked, none table-driven.
   the plate, shadowed in the trough, spore-dark at the free edge (`gMat` 0 in
   the trough to 0.4 at the edge), darkening down the funnel; the filament
   tracery and the shading-only gill stripes are off.
+- **the seed vault** is a shaft (`VAULT_R` 4.6, centred 1.6 up, breathing)
+  whose wall is a honeycomb of locules, authored in the wall's own frame as the
+  host is. one cell per `VAULT_SECT` (10) sectors (edges on the atan seam) by
+  `VAULT_CELL` (3.4) units, staggered 1.3 a sector; septa stand 0.3 out of the
+  wall over the last 0.4 of every cell, and 88 % of cells hold a seed case. a
+  case is an ovoid 0.92 by 0.72 by 1.28 (times 0.82 to 1.0), fuller at one
+  end, sitting 0.12 proud with a third of it sunk in the wall, a shell 0.1
+  thick with six sutures raised 0.045 along it. 70 % have split along the
+  suture facing the lumen, a lens gaping 0.28 to 0.52 at the middle, and the
+  wall is hollowed under them; inside lies what it was growing, curled in the
+  plane of the wall (`sdCurled`: an arc of body 0.36 round, tail 0.06 to neck
+  0.2, a head 0.28 wide at the thick end), turned its own way. a neighbour's
+  case is no nearer than the cell edge plus 0.25, and a point more than 1.4
+  into the lumen sees only the wall. shading while the stage is on screen
+  (`stageOn(11.)`): a leathery coat, brown going to violet, fibrous down the
+  case and dark in the sutures (`gMat` 1 to 1.3), the gut's veins in the
+  wall, and the curled thing pale and waxy with the blood showing through.
+  scene evaluations per pixel fell from 53 to 42 against the lattice of
+  spheres it replaces.
 - the key light is dimmed (`0.08 + 0.55 * ndl`) to leave the lanterns room to be
   what lights a stage. the root labyrinth adds a falloff light from the eye.
 

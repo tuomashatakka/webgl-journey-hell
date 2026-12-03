@@ -149,3 +149,16 @@
     clip-path: inset(45% 0 50% 0);
   }
 }
+
+
+/* ---- ?graph= overlay (see packages/devtools): over the journey, never takes the pointer ---- */
+
+.graph-overlay {
+  position:                 absolute;
+  inset-block-start:        0;
+  inset-inline-start:       0;
+  inline-size:              100%;
+  block-size:               100%;
+  pointer-events:           none;
+  z-index:                  15;
+}

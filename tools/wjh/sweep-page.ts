@@ -7,6 +7,7 @@
 
 import { CONFIG } from '𑁦/config/config'
 import type { ContinuityKind, Verdict } from '𑁦/journey/continuity'
+import { envelope } from '𑁦/devtools/envelope'
 
 
 const CSS = `
@@ -135,7 +136,7 @@ function rowSvg (row: PageRow, top: number, x: (t: number) => number): string[] 
   const y                                                = (v: number): number => top + 4 + (1 - (span > 0 ? (v - row.min) / span : 0.5)) * (rh - 8)
   const out: string[]                                    = []
 
-  const d = span > 0 ? envelope(row.values, pw, y, pl) : `M${pl},${mid.toFixed(1)}L${pl + pw},${mid.toFixed(1)}`
+  const d = span > 0 ? envelopePath(row.values, pw, y, pl) : `M${pl},${mid.toFixed(1)}L${pl + pw},${mid.toFixed(1)}`
   out.push(`<path class="c-${row.status}" d="${d}" stroke="${colour}" fill="${colour}"/>`)
   out.push(`<text class="l-${row.status}" x="${pl - 8}" y="${(mid + 4).toFixed(1)}" text-anchor="end">${esc(row.label)}</text>`)
   out.push(`<text class="note-${row.status}" x="${pl + pw + 10}" y="${(mid + 4).toFixed(1)}">${note(row)}</text>`)
@@ -149,24 +150,18 @@ function rowSvg (row: PageRow, top: number, x: (t: number) => number): string[] 
 
 /**
  * The envelope of a series over `pw` columns starting at x = `left`: the max
- * along the top, the min back along the bottom. Each column covers its share
- * of the samples, never fewer than one, so every sample is in some column.
+ * along the top, the min back along the bottom (𑁦/devtools/envelope).
  */
-function envelope (values: number[], pw: number, y: (v: number) => number, left: number): string {
-  const n               = values.length
+function envelopePath (values: number[], pw: number, y: (v: number) => number, left: number): string {
+  const lo = new Float64Array(pw)
+  const hi = new Float64Array(pw)
+  envelope(values, 0, values.length, pw, lo, hi)
+
   const upper: string[] = []
   const lower: string[] = []
   for (let c = 0; c < pw; c++) {
-    const i0 = Math.floor(c * n / pw)
-    const i1 = Math.max(i0 + 1, Math.floor((c + 1) * n / pw))
-    let lo = Infinity
-    let hi = -Infinity
-    for (let i = i0; i < i1 && i < n; i++) {
-      lo = Math.min(lo, values[i])
-      hi = Math.max(hi, values[i])
-    }
-    upper.push(`${c + left},${y(hi).toFixed(1)}`)
-    lower.push(`${c + left},${y(lo).toFixed(1)}`)
+    upper.push(`${c + left},${y(hi[c]).toFixed(1)}`)
+    lower.push(`${c + left},${y(lo[c]).toFixed(1)}`)
   }
   return `M${upper.join('L')}L${lower.reverse().join('L')}Z`
 }

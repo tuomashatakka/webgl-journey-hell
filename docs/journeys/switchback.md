@@ -404,6 +404,36 @@ abruptness is the event.
   than authored here — the shaft reports its seconds as `JourneyMarks.signalAge`
   and `src/packages/journey/signalLoss.ts` does the rest.
 
+## what the march costs, and the light build
+
+**the rooms.** three rooms are resident and a point is in one of them (two in
+an overlap), so `roomAir` returns the room's slab as a bound where the point is
+more than a metre outside it, as `roomProps` already did, and the profile, the
+drift's hewing and the fall's warp are paid for only by the room (or two) the
+point is near. the union reads a room's air only where it is the smallest, and
+there either another room is, or the point is in solid and has hit; so the
+picture does not change (probe, the evals and 24 contact tiles from the
+platform to the fall are byte-identical). room profiles per pixel, counted by
+moving the evals tick into `roomAir` for one run (mean over a frame, t = 0 /
+20 / 40 / 60 s): 165 / 163 / 160 / 165 before, 75 / 54 / 63 / 60 after, against
+55 / 54 / 53 / 55 scene evaluations: three profiles per evaluation became one.
+
+**`LITE`** (`SWITCHBACK_BUILDS[1]`, the budgets are at the top of
+`glsl/foundation.ts`), which a phone or a GPU fit only for tier 0 starts at and
+anything that will not link the full build falls to, as liminal's does (`?tier=0`
+asks for it; a frozen `?t=` frame is the full build): 72 march steps for 110,
+three occlusion taps (0.2 m apart, gain 2.9) for five, no sun, nave or headland
+shadow (the three that `uHeavy` gated, now not compiled), the battens' shadow in
+six steps of up to 2.6 m for fourteen, the lamp glow, the vent shafts and the
+nave shafts in half the samples at twice the spacing (the same reach), and the
+normal's four taps in a loop, which is one copy of the map for four. The
+occlusion is taken once for both surfaces in every build (after the albedo,
+because its taps rewrite `gMat`). Scene evaluations per pixel at tier 0 against
+tier 2 (t = 0 to 60 step 4): mean 44 to 64 against 48 to 77, p95 at most 86
+against 77 to 134, max 86 against 134 to 162; map call sites 8 against 11, and
+with every loop unrolled about 15 copies against 67. The source is the same
+size (the rooms dominate it); the compiler's work is the copies.
+
 ## deterministic verification
 
 ```bash

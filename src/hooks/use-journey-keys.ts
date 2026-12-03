@@ -13,9 +13,9 @@ import { useSettings } from '✦/components/SettingsProvider'
  * Space acts on keydown and is swallowed on keyup, so a focused button does not
  * also read the press as a click.
  */
-export function useJourneyKeys (rt: Pick<JourneyRuntime, 'togglePause' | 'skip' | 'act' | 'look'>, enabled: boolean) {
-  const { update }                       = useSettings()
-  const { togglePause, skip, act, look } = rt
+export function useJourneyKeys (rt: Pick<JourneyRuntime, 'togglePause' | 'skip' | 'act' | 'look' | 'graph'>, enabled: boolean) {
+  const { update }                              = useSettings()
+  const { togglePause, skip, act, look, graph } = rt
 
   useEffect(() => {
     if (!enabled)
@@ -36,6 +36,12 @@ export function useJourneyKeys (rt: Pick<JourneyRuntime, 'togglePause' | 'skip' 
           break
         case 'speed':
           update({ speed: binding.value })
+          break
+        case 'graph':
+          graph.toggle()
+          break
+        case 'graph-page':
+          graph.page(binding.delta)
           break
       }
     }
@@ -86,5 +92,5 @@ export function useJourneyKeys (rt: Pick<JourneyRuntime, 'togglePause' | 'skip' 
       window.removeEventListener('blur', release)
       release()
     }
-  }, [ enabled, togglePause, skip, act, look, update ])
+  }, [ enabled, togglePause, skip, act, look, update, graph ])
 }

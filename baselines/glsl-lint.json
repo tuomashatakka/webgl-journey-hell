@@ -47,7 +47,10 @@
       "1.0 - cosT",
       "col"
     ],
-    "src/journeys/natatorium/shader.ts#natatoriumFrag": [
+    "src/journeys/natatorium/shader.ts#NATATORIUM_BUILDS[0]": [
+      "1.0 - cosT"
+    ],
+    "src/journeys/natatorium/shader.ts#NATATORIUM_BUILDS[1]": [
       "1.0 - cosT"
     ],
     "src/journeys/scenic-route/shader/maw.ts#roadFrag": [
@@ -158,7 +161,11 @@
       "1.0 - abs(dot(N, V))",
       "1.0 - max(dot(n, V), 0.0)"
     ],
-    "src/journeys/switchback/shader.ts#switchbackFrag": [
+    "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[0]": [
+      "sd",
+      "sd"
+    ],
+    "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[1]": [
       "sd",
       "sd"
     ],

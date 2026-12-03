@@ -31,6 +31,7 @@ import { createStage, KIND } from './stage'
 import type { Batch } from './stage'
 import { buildTiledSea } from './tiledSea'
 import { cameras, rideAt } from './camera'
+import { getRoute } from './route'
 
 
 const SKY     = 'FOG'
@@ -292,7 +293,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
       drawBatches(world, opaque, cue.lap)
 
       common(flume, cue, time)
-      flume.uniform1f('uBelt', 2.7)
+      flume.uniform1f('uBeltRun', getRoute().beltAt(cue.within, cue.lap))
       flume.uniform1i('uPass', 0)
       trough.shell.draw(gl)
       trough.flanges.draw(gl)

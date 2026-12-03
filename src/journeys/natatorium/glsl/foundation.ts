@@ -19,6 +19,24 @@ ${NATATORIUM_UNIFORMS.glsl}
 
   const float PI = 3.14159265;
 
+  // The budgets, which the light build (LITE: a phone, or wherever the full one
+  // will not link) takes down: a shorter march, three occlusion taps and three
+  // of the red glow's six, and (shader.ts) no reflection march. The full
+  // build's numbers are the ones this file always had.
+  #ifdef LITE
+  #define MARCH_STEPS 64
+  #define AO_TAPS     3
+  #define AO_SPACING  0.30
+  #define AO_GAIN     1.40
+  #define CRACK_TAPS  3
+  #else
+  #define MARCH_STEPS 96
+  #define AO_TAPS     4
+  #define AO_SPACING  0.22
+  #define AO_GAIN     1.10
+  #define CRACK_TAPS  6
+  #endif
+
   // Humid haze above the surface; the flooded dark below it.
   const vec3 HAZE = vec3(0.070, 0.088, 0.095);
   const vec3 DEEP = vec3(0.030, 0.085, 0.105);

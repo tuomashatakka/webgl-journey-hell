@@ -26,6 +26,29 @@ march budget, unchanged by the detailing: 96 primary steps at 0.95, 20 for
 the reflection off the water, 4 AO taps, 4 normal taps. all detail is shading,
 evaluated at the hit point only, never in the map.
 
+**the rooms.** three sections are resident and a point is near one of them.
+`sectionAir` skips the tile breaks and the grand hall's vault where the point is
+more than `ROOM_FAR` (3 m) outside the section's box and hands back the box (and
+the doorway, which is kept): the recesses reach 0.3 m behind the face and the
+reveals 0.3 m out of it, and the union reads a section's air only where it is
+the smallest. The picture does not change (probe, evals and 24 contact tiles
+across five laps are byte-identical). Tile-break evaluations per pixel, counted
+by moving the evals tick into that branch for one run (t = 0 / 20 / 40 / 60 s):
+135 / 121 / 114 / 104 before, 43 / 28 / 30 / 24 after, against 49 / 48 / 43 / 41
+scene evaluations: two and a half per evaluation became under one.
+
+**`LITE`** (`NATATORIUM_BUILDS[1]`, budgets at the top of `glsl/foundation.ts`),
+which a phone or a GPU fit only for tier 0 starts at and anything that will not
+link the full build falls to (`?tier=0` asks for it; a frozen `?t=` frame is the
+full build): 64 primary steps for 96, three AO taps (0.3 m apart, gain 1.4) for
+four, three of the red glow's six taps, a reflection that is the haze lifted as
+the ray turns up (no second march, no second `shadeFace`, no second normal), and
+the normal's four taps in a loop (one copy of the map for four). The pool reads
+flatter at tier 0: the walls and lamps are gone from the water. Scene evaluations
+per pixel at tier 0 against tier 2 (t = 0 to 60 step 4): mean 17 to 40 against
+20 to 49, p95 at most 65 against 100, max 72 against 129; map call sites 6
+against 10.
+
 ## the surfaces
 
 every edge below fades to its mean through `lodFade(feature)` (no mip chain,
