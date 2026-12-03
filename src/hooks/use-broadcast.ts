@@ -115,6 +115,13 @@ export function useBroadcast (): Broadcast {
     }
   }, [ first, frozen ])
 
+  // A new programme starts unoffered. Reset once it is on air (the old one's
+  // engine is gone by the commit), so a last frame of the old one cannot offer
+  // the way on again over the new one.
+  useEffect(() => {
+    offeredRef.current = false
+  }, [ programme ])
+
   const channel   = programme?.index ?? 0
   const following = wrap(channel + 1)
 
@@ -144,9 +151,8 @@ export function useBroadcast (): Broadcast {
     const next = nextRef.current ?? prepare(following, false)
     const seam = new Promise(resolve => setTimeout(resolve, seamMs))
     Promise.all([ next, seam ]).then(([ p ]) => {
-      nextRef.current    = null
-      seamFrom.current   = null
-      offeredRef.current = false
+      nextRef.current  = null
+      seamFrom.current = null
       setOffered(false)
       setGoing(false)
       if (p)
