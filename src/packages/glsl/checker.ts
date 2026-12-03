@@ -28,9 +28,9 @@ import { chunk } from './chunk'
 
 export const CHECKER = chunk('checker/checker', `
 #ifdef WJH_CHECKER
-uniform float uCheckerMode;
-uniform float uCheckerParity;
-vec2 wjhFragCoord () {
+uniform highp float uCheckerMode;
+uniform highp float uCheckerParity;
+highp vec2 wjhFragCoord () {
   if (uCheckerMode > 0.5 && uCheckerMode < 1.5)
     return vec2(floor(gl_FragCoord.x) * 2.0 + mod(floor(gl_FragCoord.y) + uCheckerParity, 2.0) + 0.5, gl_FragCoord.y);
   return gl_FragCoord.xy;

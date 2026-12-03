@@ -47,6 +47,10 @@ import { createSnapshotCache, seekSimulation } from '𑁦/journey/seek'
 
 import { qualityForTier } from '𑁦/quality/tiers'
 
+import { linkOnDemand, measureChecker } from './checker'
+
+import type { CheckerReport } from './checker'
+
 import { definesOf, setDefines } from './defines'
 
 import { frameInputs, readRgba, renderFor, signalOnset, withOverrides } from './shared'
@@ -85,6 +89,13 @@ declare global {
 
     /** The instant the journey's signal starts to go, or `limit`. */
     __harnessOnset?: (limit: number) => number;
+
+    /**
+     * `wjh checker`: `frames` live frames (unpinned, `step` seconds apart from
+     * `from`) drawn whole and again as a checkerboard on the one pipeline, and how
+     * far the second run is from the first, per frame (𑁦/gl/checkerboard).
+     */
+    __harnessChecker?: (from: number, step: number, frames: number) => CheckerReport;
 
     /** Under ?evals=1: how many fragment programs came out counting scene evaluations (none: the journey has no tick). */
     __harnessEvals?: { counting: number };
@@ -229,6 +240,8 @@ async function main (): Promise<void> {
   if (evals)
     countEvals(gl)
 
+  linkOnDemand(gl, location.search)
+
   // The pipeline the page runs: the scene target, the effects, the film and the
   // output, here a 1:1 copy to a canvas the size of the scene (as under ?t=).
   const renderer = createPipeline(gl, renderFor(journey), d)
@@ -265,6 +278,8 @@ async function main (): Promise<void> {
     draw(time, uniforms, at.state)
     return { label: labelText(at.label), uniforms }
   }
+
+  window.__harnessChecker = (from, step, frames) => measureChecker({ journey, renderer, gl, canvas, inputs, dt: d.dt }, from, step, frames)
 
   holdPage({
     frame: time => {
