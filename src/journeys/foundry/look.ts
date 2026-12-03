@@ -10,6 +10,7 @@ import type { Look } from '𑁦/gl/look'
 import type { EffectSpec } from '𑁦/journey/render'
 import { HASH11 } from '𑁦/glsl/hash'
 import { chunk } from '𑁦/glsl/chunk'
+import { POST_LUMA } from '𑁦/glsl/post'
 import { program } from '𑁦/glsl/program'
 import type { FoundryView } from './kinematics'
 
@@ -53,12 +54,12 @@ out vec4 fragColor;
   // The picture is gamma-encoded by now: decode it, split it, encode it again.
   vec3 lin   = pow(max(texture(uScene, vUv).rgb, 0.0), vec3(2.2));
   float fr   = dot(uv, uv) * (dec * 0.55 + wrap);
-  float lum0 = dot(lin, vec3(0.2126, 0.7152, 0.0722));
+  float lum0 = postLuma(lin);
   lin.r = mix(lin.r, lin.r * 1.25 + lum0 * 0.10, fr);
   lin.b = mix(lin.b, lin.b * 0.80 + lum0 * 0.16, fr);
   fragColor = vec4(pow(max(lin, 0.0), vec3(1.0 / 2.2)), 1.0);
 }
-`),
+`, [ POST_LUMA ]),
     ],
   }),
 }

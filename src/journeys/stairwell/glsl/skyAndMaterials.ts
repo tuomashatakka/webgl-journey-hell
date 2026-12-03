@@ -482,7 +482,7 @@ void main () {
 
   col *= 1.0 - uFinale * 0.18 + sin(gTime * 19.0) * uFinale * 0.025;
   col = max(col, 0.0);
-  if (uEncode > 0.5) col = col / (1.0 + col);
+  if (uEncode > 0.5) col = postEncode(col);
   fragColor = vec4(col, 1.0);
 }
 `

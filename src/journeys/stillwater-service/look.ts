@@ -21,6 +21,7 @@ import type { FrameUniforms } from '𑁦/gl/uniforms'
 import { exposureAt, rideAt } from './camera'
 import { CLIP } from './depthShaders'
 import { chunk } from '𑁦/glsl/chunk'
+import { POST_LUMA } from '𑁦/glsl/post'
 import { program } from '𑁦/glsl/program'
 
 
@@ -137,11 +138,11 @@ void main () {
   float n1 = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
   float n2 = fract(sin(dot(cell, vec2(39.3468, 11.135))) * 24634.6345);
   float n3 = fract(sin(dot(cell, vec2(73.156, 52.235))) * 13579.2468);
-  float amount = 0.012 + 0.035 * (1.0 - smoothstep(0.0, 0.6, dot(shown, vec3(0.2126, 0.7152, 0.0722))));
+  float amount = 0.012 + 0.035 * (1.0 - smoothstep(0.0, 0.6, postLuma(shown)));
   shown += ((n1 + n2 - 1.0) + vec3(-0.15, 0.0, 0.15) * (n3 - 0.5)) * amount;
   fragColor = vec4(shown, 1.0);
 }
-`),
+`, [ POST_LUMA ]),
     ],
   }),
 }

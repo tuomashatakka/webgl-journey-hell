@@ -53,6 +53,7 @@ import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_MATERIAL, SHADE_AMBIENT, SHADE_BRDF,
 import { chunk } from '𑁦/glsl/chunk'
 import { HASH11, HASH12 } from '𑁦/glsl/hash'
 import { valueNoise2 } from '𑁦/glsl/noise'
+import { POST_ENCODE, POST_LUMA } from '𑁦/glsl/post'
 import { program } from '𑁦/glsl/program'
 import { CARRIAGE_GLSL } from './carriage'
 import { FACADE_GLSL } from './facade'
@@ -321,7 +322,7 @@ export const skyFrag = program({
   dialect:   '300',
   stage:     'fragment',
   precision: 'highp',
-  chunks:    [ ...DELTA, SKY_IN, FRAG_COMMON, chunk('loopLine/sky.frag', /* glsl */`
+  chunks:    [ ...DELTA, POST_ENCODE, SKY_IN, FRAG_COMMON, chunk('loopLine/sky.frag', /* glsl */`
 uniform float uSkyFog;      // effective distance the sky sits behind the air
 
 void main () {
@@ -331,7 +332,7 @@ void main () {
   col += inscatter(uCamPos, rd, 400.0);
   col += (hash12(gl_FragCoord.xy) - 0.5) * 0.002;
   if (uEncode > 0.5)
-    col = col / (1.0 + col);
+    col = postEncode(col);
   fragColor = vec4(col, 1.0);
 }
 `) ],
@@ -348,7 +349,7 @@ export const loopLineFrag = (variant: 'surface' | 'headwall' | 'water'): string 
   stage:     'fragment',
   defines:   VARIANT_DEFINES[variant],
   precision: 'highp',
-  chunks:    [ ...DELTA, SURFACE_IN, FRAG_COMMON, chunk('loopLine/surface.frag', /* glsl */`
+  chunks:    [ ...DELTA, POST_LUMA, POST_ENCODE, SURFACE_IN, FRAG_COMMON, chunk('loopLine/surface.frag', /* glsl */`
 
 uniform vec4 uSurf;        // layer, mode, roughness, metalness
 uniform vec3 uTint;
@@ -669,7 +670,7 @@ void main () {
 
   // Rot: the materials stop being materials before the geometry stops being
   // geometry.
-  float lum = dot(s.albedo, vec3(0.2126, 0.7152, 0.0722));
+  float lum = postLuma(s.albedo);
   s.albedo = mix(s.albedo, vec3(lum), uDecay.z * 0.8);
   s.albedo *= 1.0 - uDecay.z * 0.3;
   s.rough = mix(s.rough, 1.0, uDecay.z * 0.4);
@@ -755,7 +756,7 @@ void main () {
   col += (hash12(gl_FragCoord.xy) - 0.5) * 0.002;
 
   if (uEncode > 0.5)
-    col = col / (1.0 + col);
+    col = postEncode(col);
 
 #ifdef HEADWALL
   fragColor = vec4(col, cover);

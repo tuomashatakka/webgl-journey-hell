@@ -46,6 +46,7 @@ import { chunk } from '𑁦/glsl/chunk'
 import { SATURATE } from '𑁦/glsl/color'
 import { HASH11, HASH12 } from '𑁦/glsl/hash'
 import { LOD } from '𑁦/glsl/lod'
+import { POST_ENCODE, POST_LUMA } from '𑁦/glsl/post'
 import { builds } from '𑁦/glsl/program'
 import { ROT, SD_BOX } from '𑁦/glsl/sdf'
 import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_TRIPLANAR_GRAD, SHADE_AMBIENT, SHADE_BRDF, SKY_IRRADIANCE, SKY_RADIANCE, SKY_TEXEL } from '𑁦/delta/glsl'
@@ -75,6 +76,7 @@ const STAIRWELL_BASE = {
     chunk('stairwell/shape', shapeGlsl),
     chunk('stairwell/cooling', coolingGlsl),
     chunk('stairwell/acts', actsGlsl),
+    POST_LUMA, POST_ENCODE,
     chunk('stairwell/detail', detailGlsl),
     chunk('stairwell/skyAndMaterials', skyAndMaterialsGlsl),
   ],

@@ -28,6 +28,7 @@ import type { ScenicView } from './kinematics'
 import { buildFalls } from './maw'
 import { aimView, createView } from './scene/camera'
 import { chunk } from '𑁦/glsl/chunk'
+import { POST_LUMA } from '𑁦/glsl/post'
 import { program } from '𑁦/glsl/program'
 
 
@@ -227,7 +228,7 @@ void main () {
   // The storm: the light goes grey and flat, and lightning whites it out in
   // a double flicker every few seconds.
   if (uStorm > 0.001) {
-    float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    float l = postLuma(col);
     col = mix(col, vec3(l) * vec3(0.85, 0.9, 1.0), 0.45 * uStorm) * (1.0 - 0.3 * uStorm);
     float k = floor(iTime / 3.7);
     float ph = iTime - k * 3.7;
@@ -236,7 +237,7 @@ void main () {
   }
   fragColor = vec4(col, 1.0);
 }
-`),
+`, [ POST_LUMA ]),
     ],
   }),
 }
