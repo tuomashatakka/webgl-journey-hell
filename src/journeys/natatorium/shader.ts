@@ -87,9 +87,21 @@ const SCENE = chunk('natatorium/scene', `
     // the fittings, at the hit point only. The march never reads gMat, so the
     // material costs a pixel rather than ninety-six steps -- and re-deriving it
     // from the geometry instead would mean writing every fitting out twice.
+    // A fitting can stand in a neighbour's air (mapAir), and then the room
+    // that owns the point is not the room that owns the fitting: ask the
+    // runner-up before calling it the building.
     float pd = sectionProps(qs, B, C, uSecD[1]);
+    vec3  qp = qs;
+    vec4  Bp = B;
+    if (pd >= 0.035 || gMat < 0.5) {
+      vec3 q2  = toLocal(p, A2, B2.x);
+      vec3 qs2 = vec3(q2.x, q2.y + C2.x * clamp(q2.z, 0.0, B2.w), q2.z);
+      pd = sectionProps(qs2, B2, C2, uSecD[1]);
+      qp = qs2;
+      Bp = B2;
+    }
     if (pd < 0.035 && gMat > 0.5) {
-      propSurface(qs, gMat, dec, B, alb, rough);
+      propSurface(qp, gMat, dec, Bp, alb, rough);
       nn = ns;
       crackGlow = 0.0;
     }

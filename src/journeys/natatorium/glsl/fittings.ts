@@ -345,53 +345,67 @@ export const fittingsGlsl = `  // --- the fittings -----------------------------
     return d;
   }
 
-  // Everything one section owns that is solid. The aisle is applied last, so
-  // whatever the branches above decided, none of it can reach the camera.
-  float sectionSolid(vec3 q, vec3 qs, vec4 B, vec4 C, vec4 D, float wd) {
+  // What one section stands in its rooms, the join blocks aside (they belong
+  // to the shell: mapAir). The aisle is applied by mapAir, across every
+  // resident section at once.
+  float sectionSolid(vec3 q, vec3 qs, vec4 B, vec4 C, vec4 D) {
     float pr = sectionProps(qs, B, C, D);
-    float bl = joinBlocks(qs, B, D, wd);
 
     // Clear of everything this section owns. Tested before the erode, which can
-    // only push the fittings further away, so the bail is conservative. And
-    // skipping the aisle returns a value no larger than the true one, which is
-    // the safe direction: the clip is air = max(air, -solid), so under-stating
-    // the solid over-states the air, and over-stated air only ever shortens the
-    // march's next step.
-    if (min(pr, bl) > 0.75) return min(pr, bl);
+    // only push the fittings further away, so the bail is conservative.
+    if (pr > 0.75) return pr;
 
     // foundry's FEAT_ERODE: additively push the fittings away as they near a
     // doorway. Additive rather than a fade, because f + c erodes a shape while
     // staying Lipschitz, whereas a fade would leave a ghost with no surface for
-    // the march to stop against. The join blocks are exempt — standing near a
-    // doorway is their whole job, and they hug the surfaces, not the aperture.
+    // the march to stop against.
     float endFade = smoothstep(0.0, 1.6, min(q.z, B.w - q.z));
-    return max(min(pr + (1.0 - endFade) * 3.0, bl), -aisleAt(qs, B, D));
+    return pr + (1.0 - endFade) * 3.0;
   }
 
-  // Union of the resident air volumes. Negative inside the walkable space.
+  // Union of the resident air volumes, less the union of what stands in them.
+  // Negative inside the walkable space.
+  //
+  // The fittings are a union of their own, not each room's clip of its own
+  // air. Clipped room by room, a neighbour's air erased whatever of a room
+  // stood inside it: where THE LOCKER ROW runs through THE GRAND HALL the
+  // hall's columns ended in mid-air at the locker row's ceiling height, and
+  // the lockers were gone wherever the hall's air reached. A fitting is now
+  // whole wherever its own room's box is, whichever room's air it stands in.
+  // Each room's solid lives inside its own box (max with a), so the box is a
+  // bound on it: a room more than BOUND_SLACK off is handed back as that bound.
+  // Every resident aisle is bored through the union, so a fitting from the
+  // next room cannot stand where the camera walks.
+  //
+  // The join blocks stay a clip of their own room's air. They are the shell
+  // assembling itself, flush in its walls at rest, and only a room you are
+  // INSIDE can put them between you and its shell: if a >= 0 the clip could
+  // only raise a. Seen from a neighbour's air they would be slabs of wall
+  // hanging in it.
   float mapAir(vec3 p) {
-    float air = 1e5;              // large POSITIVE — starting at 0 is the classic bug
+    float rooms = 1e5;            // large POSITIVE: starting at 0 is the classic bug
+    float solid = 1e5;
+    float aisle = 1e5;
     for (int i = 0; i < 3; i++) {
       vec3  qs;
       vec3  q = toLocal(p, uSecA[i], uSecB[i].x);
       float a = sectionAir(q, uSecB[i], uSecC[i], qs);
 
-      // Only a room you are INSIDE can put anything between you and its shell.
-      // If a >= 0 the clip could only raise a, and either some other slot is
-      // negative and wins the min anyway, or none is and the march has already
-      // stopped. Exact, and it frees two slots in three on essentially every
-      // step — which is what pays for all of this.
-      if (a < 0.0) {
-        // The same sqrt(1+s*s) the shell is divided by. Everything built in the
-        // sheared frame inherits the sheared metric; on THE RISER's 23% grade
-        // that is 2.5%, and 2.5% the over-estimating way is a hole in a wall.
-        float sInv = inversesqrt(1.0 + uSecC[i].x * uSecC[i].x);
-        a = max(a, -sectionSolid(q, qs, uSecB[i], uSecC[i], uSecD[i], -a) * sInv);
-      }
+      // The same sqrt(1+s*s) the shell is divided by. Everything built in the
+      // sheared frame inherits the sheared metric; on THE RISER's 23% grade
+      // that is 2.5%, and 2.5% the over-estimating way is a hole in a wall.
+      float sInv = inversesqrt(1.0 + uSecC[i].x * uSecC[i].x);
+      float ai   = max(aisleAt(qs, uSecB[i], uSecD[i]) * sInv, a);
+      aisle = min(aisle, ai);
 
-      air = min(air, a);
+      float s = a;
+      if (a < BOUND_SLACK) s = max(sectionSolid(q, qs, uSecB[i], uSecC[i], uSecD[i]) * sInv, a);
+      solid = min(solid, s);
+
+      if (a < 0.0) a = max(a, -max(joinBlocks(qs, uSecB[i], uSecD[i], -a) * sInv, -ai));
+      rooms = min(rooms, a);
     }
-    return air;
+    return max(rooms, -max(solid, -aisle));
   }
 
   // The concrete. Positive in the air, which is where the march lives.
