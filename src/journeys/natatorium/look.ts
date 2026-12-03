@@ -3,7 +3,7 @@
 
 import type { FrameUniforms } from '𑁦/gl/uniforms'
 import type { EffectSpec } from '𑁦/journey/render'
-import { LOOK_REINHARD_WHITE } from '𑁦/glsl/post'
+import { LOOK_REINHARD_WHITE, POST_LUMA } from '𑁦/glsl/post'
 import { chunk } from '𑁦/glsl/chunk'
 import { program } from '𑁦/glsl/program'
 import type { NatatoriumView } from './kinematics'
@@ -27,11 +27,11 @@ uniform sampler2D uScene;
 out vec4 fragColor;
 void main () {
   vec3  col = texture(uScene, vUv).rgb;
-  float gl  = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  float gl  = postLuma(col);
   col *= mix(vec3(0.90, 1.02, 1.05), vec3(1.0), smoothstep(0.0, 0.55, gl));
   fragColor = vec4(col, 1.0);
 }
-`),
+`, [ POST_LUMA ]),
     ],
   }),
 }

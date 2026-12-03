@@ -319,7 +319,7 @@ export const labyrinthGlsl = `    // ---- SECTOR 5: THE STAIR LABYRINTH ----
         vec3 col = part > 5.5 ? glow : albedo * (sky + bounce + vec3(1.0, 0.97, 0.9) * sun);
 
         // --- the engraving ---
-        float lum = dot(col, vec3(0.299, 0.587, 0.114));
+        float lum = postLuma(col);
         col = mix(vec3(lum), col, 0.4);
         vec3 an = abs(n);
         float coord = an.y > max(an.x, an.z) ? p.x * 0.7 + p.z * 0.7 : p.y;

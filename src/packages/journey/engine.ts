@@ -58,6 +58,9 @@ import type { SectionLabel } from './label'
 import { createPipeline } from './pipeline'
 import type { Pipeline } from './pipeline'
 import { createRun } from './run'
+import { seamDraw } from './seam'
+import type { SeamLook } from './seam'
+import { tapeLook } from './tape'
 import type { JourneyRun } from './run'
 import { seekSimulation } from './seek'
 import type { SignalLoss } from './signalLoss'
@@ -143,10 +146,17 @@ export interface EngineHost {
   onMarks?(marks: JourneyMarks): void;
 
   /**
-   * 0..1, how far the picture has gone into the seam between two programmes:
-   * the tape shuttles off into noise over it. Absent or 0 outside the broadcast.
+   * The seam between two programmes while there is one (how far, and the cue it
+   * leaves in): the CRT pass tears or flips the picture over it. Absent or null
+   * outside the broadcast, and outside a seam.
    */
-  seam?(): number;
+  seam?(): SeamLook | null;
+
+  /**
+   * How worn the tape is, 0..1, for the journey time `time` (𑁦/journey/tape):
+   * the broadcast's, across the night. Absent outside it, where the tape is fresh.
+   */
+  wear?(time: number): number;
 
   /**
    * A journey's replay on its worker (src/journeys/replayWorker.ts), which a long
@@ -266,6 +276,19 @@ function transportView (ts: TransportState, m: JourneyMarks, now: Pick<Transport
     progress:     m.progress,
     time:         now.time,
     label:        now.label,
+  }
+}
+
+/**
+ * What the broadcast adds to the CRT's draw: the tape as worn at this point in
+ * the night (only on the tube), and the tear or flip out of the programme.
+ * Neither exists under `?t=`, which has no tube, nor outside the broadcast.
+ */
+function broadcast (host: EngineHost, time: number, tube: boolean, frozen: boolean): Pick<CrtDrawOptions, 'tape' | 'seam'> {
+  const seam = frozen ? null : host.seam?.()
+  return {
+    tape: tube && host.wear ? tapeLook(host.wear(time)) : undefined,
+    seam: seam ? seamDraw(seam) : null,
   }
 }
 
@@ -396,12 +419,12 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       return null
 
     const s    = host.settings()
-    const seam = host.seam?.() ?? 0
     const tube = s.crt && !frozen
+    const look = broadcast(host, time, tube, frozen)
 
     // The CRT setting governs the *display treatment*, not whether the story
     // beat happens: once the signal is going, the pass runs either way.
-    if (!tube && ungraded(s) && Math.max(loss.level, scrubMix, seam) <= 0.001)
+    if (!tube && ungraded(s) && Math.max(loss.level, scrubMix, look.seam?.progress ?? 0) <= 0.001)
       return null
 
     if (overlay && canvas && overlay.update(loss, canvas.width, canvas.height))
@@ -410,12 +433,12 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     return {
       time,
       ...tube ? CONFIG.crt.idle : CONFIG.crt.bypass,
-      // The seam between two programmes: the tape shuttles off into noise.
-      scrub:      seam > 0 ? 1 : scrub,
-      scrubMix:   Math.max(scrubMix, seam),
-      signal:     Math.max(loss.level, seam),
+      scrub,
+      scrubMix,
+      signal:     loss.level,
       brightness: s.brightness,
       contrast:   s.contrast,
+      ...look,
     }
   }
 
@@ -615,7 +638,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
    * canvas (an undrawn frame is not cleared), and the GPU gets to rest.
    */
   const idle = (ts: TransportState, pan: PanVector, s: GraphicsSettings, target: HTMLCanvasElement) =>
-    paused && !(host.seam?.() ?? 0) && load.done && ts.mode === 'play' && ts.scrubMix === 0 && unchanged(pan, s, target)
+    paused && !host.seam?.() && load.done && ts.mode === 'play' && ts.scrubMix === 0 && unchanged(pan, s, target)
 
   /** The last frame drawn is the one this would draw. */
   const unchanged = (pan: PanVector, s: GraphicsSettings, target: HTMLCanvasElement) =>

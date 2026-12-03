@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createJourneyEngine, LOADING_BOOT } from '𑁦/journey/engine'
 import type { EngineHost, EngineOptions, JourneyEngine, JourneyLoading, SectionAnnouncement, TransportView } from '𑁦/journey/engine'
 import type { JourneyDefinition } from '𑁦/journey/definition'
+import type { SeamLook } from '𑁦/journey/seam'
 import type { JourneyAudioEngine, JourneyMarks } from '𑁦/journey/types'
 import type { TransportAction } from '𑁦/journey/transport'
 import { replayOnWorker } from '✦/journeys/replayWorker'
@@ -93,7 +94,12 @@ export interface JourneyRuntime {
  * word of its ending, and the sound carried over from the programme before.
  */
 export interface RuntimeOptions extends EngineOptions {
-  seam?:    () => number;
+
+  /** The seam out of the programme, while there is one (𑁦/journey/seam). */
+  seam?: () => SeamLook | null;
+
+  /** How worn the tape is at a journey time (𑁦/journey/tape). */
+  wear?:    (time: number) => number;
   onMarks?: (marks: JourneyMarks) => void;
 
   /** Start with the sound on, as the viewer last had it (taken once, at mount). */
@@ -188,7 +194,8 @@ export function useJourneyRuntime (definition: JourneyDefinition, options: Runti
         setPaused(next)
       },
       onMarks: marks => optionsRef.current.onMarks?.(marks),
-      seam:    () => optionsRef.current.seam?.() ?? 0,
+      seam:    () => optionsRef.current.seam?.() ?? null,
+      wear:    options.wear ? time => optionsRef.current.wear?.(time) ?? 0 : undefined,
       replay:  replayOnWorker,
     }
     engineRef.current = createJourneyEngine(definition, host, { start: options.start })

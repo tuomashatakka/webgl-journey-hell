@@ -235,7 +235,7 @@ export const cameraGlsl = /* glsl */`
     // vignette and the grain are the film's (look.ts); the lens split and the
     // scanlines are display effects on the finished picture (look.ts).
     float wl = weightless();
-    col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), wl * 0.30);
+    col = mix(col, vec3(postLuma(col)), wl * 0.30);
     col *= mix(vec3(1.0), vec3(0.86, 0.92, 1.10), wl);
     col += vec3(1.0, 0.6, 0.3) * spark() * 0.02;
 

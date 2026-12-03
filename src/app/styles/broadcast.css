@@ -3,7 +3,7 @@
  * The journey's own page, with two things over it: the channel the programme
  * is on, small, under the toolbar; and, once the programme's signal has been
  * going a while, the way on. The way on is not `hud`: it stays in fullscreen,
- * because nothing moves on without it.
+ * because nothing moves on without it. (The seam out is the CRT pass's.)
  */
 
 .broadcast-channel {
@@ -18,45 +18,6 @@
   color:              var(--accent, var(--signal));
   pointer-events:     none;
   transition:         opacity 0.35s ease;
-}
-
-
-/*
- * The seam's wash (components/Broadcast, a journey's `cues.seam`): the colour
- * the programme leaves in, over the picture and under the controls, coming up
- * over the seam's own length while the tape runs off into noise.
- */
-.broadcast-seam {
-  position:       absolute;
-  inset:          0;
-  z-index:        9;
-  pointer-events: none;
-  opacity:        0;
-  transition:     opacity var(--seam-ms) ease-in;
-
-  &[data-shape="void"] {
-    background: var(--seam-colour);
-  }
-
-  &[data-shape="doorway"] {
-    background: radial-gradient(ellipse 24% 80% at 50% 50%, var(--seam-colour), transparent 100%), color-mix(in srgb, var(--seam-colour) 40%, transparent);
-  }
-
-  &[data-shape="horizon"] {
-    background: linear-gradient(to bottom, transparent 30%, var(--seam-colour) 50%, transparent 70%), color-mix(in srgb, var(--seam-colour) 35%, transparent);
-  }
-
-  &[data-shape="water"] {
-    background: linear-gradient(to top, var(--seam-colour) 20%, color-mix(in srgb, var(--seam-colour) 45%, transparent));
-  }
-
-  &[data-going="true"] {
-    opacity: var(--seam-fog);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
 }
 
 

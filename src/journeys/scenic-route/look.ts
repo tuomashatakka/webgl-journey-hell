@@ -28,11 +28,19 @@ import type { ScenicView } from './kinematics'
 import { buildFalls } from './maw'
 import { aimView, createView } from './scene/camera'
 import { chunk } from '𑁦/glsl/chunk'
+import { POST_LUMA } from '𑁦/glsl/post'
 import { program } from '𑁦/glsl/program'
 
 
 /** Linear exposure at 0 EV. */
 const EXPOSURE_BASE = 0.9
+
+/**
+ * How far past the picture's edge the sun still streams in, as a fraction of the
+ * frame: the lens fades its shafts, flare and halo out over this margin (the
+ * `onScreen` term of the shader, which is exactly zero beyond it).
+ */
+const SUN_FADE = 0.35
 
 const view = createView()
 
@@ -100,7 +108,7 @@ vec3 glow (vec2 uv) {
   for (int i = 0; i < 4; i++) {
     vec2 d = vec2(i < 2 ? -1.0 : 1.0, (i & 1) == 0 ? -1.0 : 1.0);
     vec3 c = texture(uScene, uv + d * o).rgb;
-    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    float l = postLuma(c);
     sum += c * max(l - 0.82, 0.0) / max(l, 1e-4);
   }
   return sum * 0.25;
@@ -165,7 +173,7 @@ void main () {
     // so a tower, a crown or the A-pillar in front of it shuts it all off.
     vec2 su = clamp(uSun.xy, 0.0, 1.0);
     float open = dot(glow(su), vec3(0.3333));
-    float onScreen = 1.0 - smoothstep(0.0, 0.35, max(max(-uSun.x, uSun.x - 1.0), max(-uSun.y, uSun.y - 1.0)));
+    float onScreen = 1.0 - smoothstep(0.0, ${SUN_FADE}, max(max(-uSun.x, uSun.x - 1.0), max(-uSun.y, uSun.y - 1.0)));
     float sunAmt = uSun.z * onScreen;
 
     // Shafts: the glow dragged toward the sun, so only what is bright and
@@ -227,7 +235,7 @@ void main () {
   // The storm: the light goes grey and flat, and lightning whites it out in
   // a double flicker every few seconds.
   if (uStorm > 0.001) {
-    float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    float l = postLuma(col);
     col = mix(col, vec3(l) * vec3(0.85, 0.9, 1.0), 0.45 * uStorm) * (1.0 - 0.3 * uStorm);
     float k = floor(iTime / 3.7);
     float ph = iTime - k * 3.7;
@@ -236,7 +244,7 @@ void main () {
   }
   fragColor = vec4(col, 1.0);
 }
-`),
+`, [ POST_LUMA ]),
     ],
   }),
 }
@@ -273,6 +281,10 @@ function lensUniforms (frame: FrameUniforms<ScenicView>, width: number, height: 
   const sunCx  = viewProj[0] * sunX + viewProj[4] * sunY + viewProj[8] * sunZ + viewProj[12]
   const sunCy  = viewProj[1] * sunX + viewProj[5] * sunY + viewProj[9] * sunZ + viewProj[13]
   const sunVis = sunW > 0 ? env[1] * clamp((sun[1] + 0.03) / 0.08, 0, 1) : 0
+  const sunU   = sunCx / sunW * 0.5 + 0.5
+  const sunV   = sunCy / sunW * 0.5 + 0.5
+  const sunOff = sunW > 0 ? Math.max(-sunU, sunU - 1, -sunV, sunV - 1) : Infinity
+  const sunOn  = sunW > 0 && sunOff < SUN_FADE
 
   // Spray off the waterfall: the windscreen is soaked from a little before
   // the curtain to well after it.
@@ -283,7 +295,10 @@ function lensUniforms (frame: FrameUniforms<ScenicView>, width: number, height: 
   // nothing on the first lap, then more every lap.
   const lap = state.lapF
   return {
-    uSun:       sunW > 0 ? [ sunCx / sunW * 0.5 + 0.5, sunCy / sunW * 0.5 + 0.5, sunVis ] : [ 0, 0, 0 ],
+    // Past the fade the sun contributes nothing, so it is handed over as no sun:
+    // the shader's branch on `uSun.z` skips the streak (24 glow samples of four
+    // taps each, a pixel at a time) and the picture is the same.
+    uSun:       sunOn ? [ sunU, sunV, sunVis ] : [ 0, 0, 0 ],
     // The speed blur bites only past what the road ever reaches.
     uSpeedBlur: clamp((ride[0] - 36) / 24, 0, 1),
     uRain:      clamp((lap - 0.75) * 2, 0, 1) * env[1],

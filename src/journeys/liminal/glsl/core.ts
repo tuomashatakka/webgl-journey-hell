@@ -1,6 +1,6 @@
 import { SMIN } from '𑁦/glsl/sdf'
 import { LOD } from '𑁦/glsl/lod'
-import { POST_ENCODE } from '𑁦/glsl/post'
+import { POST_ENCODE, POST_LUMA } from '𑁦/glsl/post'
 import { LIMINAL_UNIFORMS } from '../uniforms'
 
 
@@ -14,6 +14,7 @@ export const coreGlsl = `
 ${LIMINAL_UNIFORMS.glsl}
 ${LOD}
 ${POST_ENCODE}
+${POST_LUMA}
 
     // LITE is the phone build (and the fallback wherever the full one will
     // not compile). Phone compilers inline every call and unroll every short

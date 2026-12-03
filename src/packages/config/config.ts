@@ -237,8 +237,57 @@ export const CONFIG = {
      */
     offerAfter: 4,
 
-    /** The seam: how long the outgoing picture takes to go to snow, in ms. */
-    seamMs: 900,
+    /**
+     * The seam out of a programme, by the shape of the cue (a journey's
+     * `cues.seam.shape`), in ms. A tear (horizon, water) is a band rolling
+     * through the picture and takes longer; a channel flip (void, doorway) is a
+     * roll, a blank and a burst of snow. `?seam=` multiplies both, for the tools.
+     */
+    seam: {
+      tearMs: 1800,
+      flipMs: 1300,
+    },
+
+    /**
+     * The wearing tape. The CRT's idle parameters ramp from fresh to worn across
+     * the night: `wear` is (programme index + time on air / `programmeSeconds`)
+     * over the programme count, a pure function of where the night is, and each
+     * parameter is lerp(fresh, worn, wear ** curve). Noise is the idle snow's
+     * amplitude; wobble the tracking (lines swaying, the foot of the frame
+     * jittering); bleed the chroma smeared sideways; headSwitch the torn strip
+     * at the foot of the frame (its height and its tearing); dropouts how often
+     * a short white dash is lost from a line.
+     */
+    tape: {
+      programmeSeconds: 240,
+      noise:            { fresh: 0, worn: 0.2, curve: 1.5 },
+      wobble:           { fresh: 0, worn: 1, curve: 1.2 },
+      bleed:            { fresh: 0, worn: 1, curve: 1 },
+      headSwitch:       { fresh: 0, worn: 1, curve: 1.6 },
+      dropouts:         { fresh: 0, worn: 1, curve: 2 },
+    },
+
+    /**
+     * One shared audio bus for the night (𑁦/audio/broadcastBus). `crossfadeMs`
+     * is how long a programme's sound takes to come up, and to go when its page
+     * is taken down. The shared reverb sits at `rest` between seams and is
+     * retuned to the room of the seam's shape for the length of one, over
+     * `retuneMs`.
+     */
+    audio: {
+      crossfadeMs: 1400,
+      retuneMs:    900,
+
+      /** Where the programme on air is thinned to over a seam, of its level. */
+      seamLevel: 0.5,
+      rest:      { time: 0.05, fb: 0.35, damp: 5000, wet: 0.06 },
+      rooms:     {
+        void:    { time: 0.11, fb: 0.55, damp: 2400, wet: 0.22 },
+        doorway: { time: 0.03, fb: 0.4, damp: 4200, wet: 0.18 },
+        horizon: { time: 0.14, fb: 0.3, damp: 7000, wet: 0.14 },
+        water:   { time: 0.07, fb: 0.62, damp: 1500, wet: 0.3 },
+      },
+    },
   },
 
   settings: {

@@ -1,6 +1,7 @@
 import { HASH11, HASH12 } from '𑁦/glsl/hash'
 import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
 import { chunk } from '𑁦/glsl/chunk'
+import { POST_LUMA } from '𑁦/glsl/post'
 
 
 export const noiseChunk = chunk('scenic/noiseChunk', /* glsl */`
@@ -164,7 +165,7 @@ vec3 headlights (vec3 p, vec3 n, vec3 v, vec3 albedo, float rough, float metal) 
   // the light climbs on a log, so a wall near the lamps stands out from one
   // twenty metres down the tunnel (about 3x, where the old ceiling made them
   // equal and the tunnel had no depth) without the near wall burning out.
-  float lum = dot(sum, vec3(0.2126, 0.7152, 0.0722));
+  float lum = postLuma(sum);
   float cap = 0.09 * exp2(-uEnv.x);
   return sum * (1.0 + 0.6 * log(1.0 + lum / cap)) / (1.0 + lum / cap);
 }
@@ -208,14 +209,13 @@ vec3 applyFog (vec3 col, vec3 p) {
   // Cap the in-scatter at a few times the zenith luminance, keeping the hue,
   // or every surface in the sun's quarter washes to white.
   vec3 zen = skyLookup(vec3(0.0, 1.0, 0.0));
-  const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-  float cap = 3.0 * dot(zen, LUMA);
-  sky *= min(1.0, cap / max(dot(sky, LUMA), 1e-4));
+  float cap = 3.0 * postLuma(zen);
+  sky *= min(1.0, cap / max(postLuma(sky), 1e-4));
   vec3 fogCol = mix(uFogCol, sky, uEnv.y);
   // Rain thickens the air and greys it, outdoors.
   float wx = rainAt() * uEnv.y;
-  fogCol = mix(fogCol, vec3(dot(fogCol, LUMA)) * vec3(0.85, 0.9, 0.95), 0.5 * wx);
+  fogCol = mix(fogCol, vec3(postLuma(fogCol)) * vec3(0.85, 0.9, 0.95), 0.5 * wx);
   float f = 1.0 - exp(-dist * uEnv.z * (1.0 + 1.8 * wx));
   return mix(col, fogCol, f);
 }
-`)
+`, [ POST_LUMA ])
