@@ -9,6 +9,8 @@
 // it in `update()`.
 
 import type { JourneyAudioEngine } from '𑁦/journey/types'
+import { activeBroadcastBus } from './broadcastBus'
+import type { BusLane } from './broadcastBus'
 import { brownNoise, bufferSource, createAudioContext } from './nodes'
 
 /** Longest gap between the two impacts of one joint, seconds. */
@@ -60,6 +62,10 @@ export interface RailJoint {
 /** `V` is the simulation's view of the frame (`JourneySimulation.state`), which `update` reads. */
 export abstract class JourneyAudio<V = unknown> implements JourneyAudioEngine<V> {
   private timers = new Set<ReturnType<typeof setTimeout>>()
+
+  /** The broadcast's lane for this soundtrack, when it is on air as a programme (./broadcastBus). */
+  private lane: BusLane | null = null
+
   protected ctx:         AudioContext | null = null
   protected main:        GainNode | null = null
   protected masterLP:    BiquadFilterNode | null = null
@@ -93,7 +99,10 @@ export abstract class JourneyAudio<V = unknown> implements JourneyAudioEngine<V>
 
       this.main = ctx.createGain()
       this.main.gain.setValueAtTime(0, now)
-      this.main.connect(ctx.destination)
+      // On the broadcast the master goes into a lane of the night's shared bus;
+      // anywhere else, straight to the speakers.
+      this.lane = activeBroadcastBus()?.lane(ctx) ?? null
+      this.main.connect(this.lane?.input ?? ctx.destination)
 
       if (this.bus) {
         this.masterLP      = ctx.createBiquadFilter()
@@ -149,8 +158,22 @@ export abstract class JourneyAudio<V = unknown> implements JourneyAudioEngine<V>
     for (const t of this.timers)
       clearTimeout(t)
     this.timers.clear()
-    this.teardown()
-    void this.ctx?.close()
+
+    // A programme's lane fades out first, and its context closes after, so the
+    // sound runs under the next programme's coming up.
+    const ctx  = this.ctx
+    const lane = this.lane
+    if (!lane) {
+      this.teardown()
+      void ctx?.close()
+    }
+    else {
+      lane.retire(() => {
+        this.teardown()
+        void ctx?.close()
+      })
+      this.lane = null
+    }
     this.ctx  = null
     this.main = null
   }

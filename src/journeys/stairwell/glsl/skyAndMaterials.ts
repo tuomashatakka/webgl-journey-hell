@@ -473,7 +473,7 @@ void main () {
 
   // The residue takes the whole image with it: colour drains, blacks close.
   if (uPurgatory > 0.001) {
-    float luma = dot(col, vec3(0.299, 0.587, 0.114));
+    float luma = postLuma(col);
     col = mix(col, vec3(luma), uPurgatory * 0.88);
     vec3 c = clamp(col, 0.0, 1.0);
     col = mix(col, c * c * (3.0 - 2.0 * c), uPurgatory * 0.6);
@@ -482,7 +482,7 @@ void main () {
 
   col *= 1.0 - uFinale * 0.18 + sin(gTime * 19.0) * uFinale * 0.025;
   col = max(col, 0.0);
-  if (uEncode > 0.5) col = col / (1.0 + col);
+  if (uEncode > 0.5) col = postEncode(col);
   fragColor = vec4(col, 1.0);
 }
 `

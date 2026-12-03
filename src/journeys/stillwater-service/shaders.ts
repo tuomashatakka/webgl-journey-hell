@@ -3,7 +3,7 @@
 
 import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_MATERIAL, SHADE_AMBIENT, SHADE_BRDF, SKY_IRRADIANCE, SKY_RADIANCE, SKY_TEXEL } from '𑁦/delta/glsl'
 import { HASH12 } from '𑁦/glsl/hash'
-import { POST_ENCODE } from '𑁦/glsl/post'
+import { POST_ENCODE, POST_LUMA } from '𑁦/glsl/post'
 import { FLUME, SECTION } from './route'
 import { BELT } from './belt'
 import { BREAKWATER } from './breakwater'
@@ -88,7 +88,7 @@ float noise2 (vec2 p) {
  * through. Every sky sample, reflection and bit of skylight passes through it.
  */
 vec3 pall (vec3 c) {
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float l = postLuma(c);
   return mix(vec3(l), c, 0.2) * vec3(0.84, 0.95, 1.0) * 0.84 / (1.0 + l * 0.5);
 }
 
@@ -224,7 +224,7 @@ void dissolve (vec3 p, float dist) {
   if (n < uDissolve * 1.55 - (1.0 - smoothstep(0.0, 70.0, dist)) * 0.55)
     discard;
 }
-`, [ POST_ENCODE, HASH12, EQUIRECT_UV, SKY_TEXEL, SKY_RADIANCE, SKY_IRRADIANCE, SHADE_BRDF, SHADE_AMBIENT ])
+`, [ POST_ENCODE, POST_LUMA, HASH12, EQUIRECT_UV, SKY_TEXEL, SKY_RADIANCE, SKY_IRRADIANCE, SHADE_BRDF, SHADE_AMBIENT ])
 
 export const worldVert = program({
   dialect:   '300',

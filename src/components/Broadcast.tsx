@@ -3,10 +3,10 @@
 // The late broadcast: the ten journeys as one night on the index's set
 // (hooks/use-broadcast). Each programme is the journey's own page; over it, the
 // channel it is on, and — once its signal has been going a while — the way on,
-// which waits for the viewer.
+// which waits for the viewer. The seam and the wearing tape are the CRT pass's,
+// not DOM: the hook hands them to the page as `seam` and `wear`.
 
-import { CONFIG } from '𑁦/config/config'
-import type { JourneyMeta, SeamCue } from '𑁦/journey/definition'
+import type { JourneyMeta } from '𑁦/journey/definition'
 import { useBroadcast } from '✦/hooks/use-broadcast'
 import JourneyShell, { JourneyPending } from './JourneyShell'
 
@@ -19,27 +19,8 @@ interface NextProps {
 }
 
 type ChannelProps = { channel: number; count: number }
-type SeamProps = { cue: SeamCue; going: boolean }
 
 const channelNumber = (i: number) => String(i + 1).padStart(2, '0')
-
-/** The journey's own colour, as the seam's wash takes it: linear 0..1 channels to sRGB. */
-const srgb = (c: number) => Math.round(255 * c ** (1 / 2.2))
-
-/**
- * The seam out of the programme, in the colour and shape its journey leaves
- * in (`cues.seam`): a wash over the picture that comes up as the tape runs
- * off into noise, as thick as the cue's fog.
- */
-function Seam ({ cue, going }: SeamProps) {
-  const [ r, g, b ] = cue.colour.map(srgb)
-  const paint       = (el: HTMLDivElement | null) => {
-    el?.style.setProperty('--seam-colour', `rgb(${r} ${g} ${b})`)
-    el?.style.setProperty('--seam-fog', String(cue.fog))
-    el?.style.setProperty('--seam-ms', `${CONFIG.broadcast.seamMs}ms`)
-  }
-  return <div ref={ paint } className="broadcast-seam" aria-hidden="true" data-shape={ cue.shape } data-going={ going } />
-}
 
 /** The channel this programme is on, under the toolbar. */
 function Channel ({ channel, count }: ChannelProps) {
@@ -66,10 +47,10 @@ export default function Broadcast () {
     start={ b.programme.start }
     unmuted={ !b.muted }
     seam={ b.seam }
+    wear={ b.wear }
     onMarks={ b.onMarks }
     onMuted={ b.setMuted }>
     <Channel channel={ b.channel } count={ b.count } />
-    {b.seamCue && <Seam cue={ b.seamCue } going={ b.going } />}
     {b.offered && <NextProgramme next={ b.next } channel={ following } going={ b.going } onProceed={ b.proceed } />}
   </JourneyShell>
 }

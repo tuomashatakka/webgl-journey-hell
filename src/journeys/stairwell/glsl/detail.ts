@@ -353,7 +353,7 @@ vec3 bridgeFaults (inout Surface s, vec3 tp, vec3 n, float fp) {
 // The weather bridge's sky: the photograph's sun as a veiled disc where the
 // light comes from, with a broad warm glow round it.
 vec3 bridgeSky (vec3 c, vec3 rd, vec3 sun) {
-  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float lum = postLuma(c);
   float g = max(dot(rd, sun), 0.0);
   return c + vec3(1.0, 0.8, 0.58) * lum * (pow(g, 900.0) * 5.0 + pow(g, 60.0) * 0.45 + pow(g, 8.0) * 0.16);
 }
@@ -366,7 +366,7 @@ vec3 bridgeSky (vec3 c, vec3 rd, vec3 sun) {
 vec3 bridgeTear (vec3 col, vec3 rd, float t) {
   float amt = bridgeRupture() * smoothstep(18.0, 45.0, t);
   if (amt < 0.001) return col;
-  float lum = max(dot(col, vec3(0.2126, 0.7152, 0.0722)), 0.3);
+  float lum = max(postLuma(col), 0.3);
   float az = atan(rd.x, rd.z);
   float el = rd.y / max(length(rd.xz), 1e-3);
   for (int i = 0; i < 2; i++) {

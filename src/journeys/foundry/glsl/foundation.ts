@@ -2,7 +2,7 @@ import { HASH11, HASH21 } from '𑁦/glsl/hash'
 import { ROT, SD_BOX, SD_BOX2 } from '𑁦/glsl/sdf'
 import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
 import { LOD } from '𑁦/glsl/lod'
-import { POST_ENCODE } from '𑁦/glsl/post'
+import { POST_ENCODE, POST_LUMA } from '𑁦/glsl/post'
 import { FOUNDRY_UNIFORMS } from '../uniforms'
 
 
@@ -72,6 +72,7 @@ ${FOUNDRY_UNIFORMS.glsl}
   ${HASH11}
   ${HASH21}
   ${POST_ENCODE}
+  ${POST_LUMA}
   ${valueNoise2('hash21')}
   ${fbm2({ octaves: 'FBM_OCTAVES', next: 'p *= 2.03;' })}
   ${ROT}

@@ -87,6 +87,24 @@ jobs:
             bun run wjh glsl "$SLUG" --tier=0
           fi
 
+  # glslangValidator on every program the journeys compile, their lite, diagnostic and
+  # stage-pair builds included (tools/glslang.ts): a compile error in a build no page
+  # loads here still fails the pull request. Ubuntu 24.04 ships glslang 15.1.0.
+  glslang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - run: sudo apt-get update && sudo apt-get install -y glslang-tools
+      - run: bun run glslang
+
   # Renders each journey's probe (the same instants, the same browser) at the
   # merge-base and at HEAD, and fails when the two differ. A pull request
   # labelled `pixels` may change pixels on purpose: its diff is reported and

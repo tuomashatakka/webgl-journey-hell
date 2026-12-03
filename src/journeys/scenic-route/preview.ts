@@ -3,6 +3,7 @@
 // shader so the index never has to load that.
 
 import { HASH_SIN } from '𑁦/glsl/hash'
+import { POST_VIGNETTE } from '𑁦/glsl/post'
 
 
 export const scenicRoutePreviewFrag = `
@@ -12,6 +13,7 @@ export const scenicRoutePreviewFrag = `
   uniform vec2 uPointer;
 
   ${HASH_SIN}
+  ${POST_VIGNETTE}
 
   void main () {
     vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
@@ -55,7 +57,7 @@ export const scenicRoutePreviewFrag = `
     float ring = smoothstep(0.012, 0.0, abs(length(dc) - 0.15)) * hood;
     col += vec3(1.0, 0.66, 0.3) * ring * 0.35;
 
-    col *= smoothstep(1.1, 0.35, length(uv));
+    col *= postVignette(uv, 0.42, 1.12, 1.0);
     col -= sin(gl_FragCoord.y * 1.5 + iTime * 10.0) * 0.03;
     gl_FragColor = vec4(col, 1.0);
   }

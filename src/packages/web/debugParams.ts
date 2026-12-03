@@ -24,6 +24,8 @@
 //                    only the channels starting with those prefixes
 //   ?lod=0.5         hold the quality ladder (0..1) instead of letting the
 //                    governor move it; a frozen frame is 1 unless this says
+//   ?seam=6          slow the broadcast's seams by that factor (1..20), so a
+//                    headless browser can catch one
 //   ?checker=1       hold the checkerboard rung on (0 off) instead of letting the
 //                    governor engage it; only a live frame, never a frozen one
 //   ?budget=240      the frame rate the governor holds, instead of the setting's
@@ -53,6 +55,7 @@ export const NO_DEBUG: DebugParams = {
   checker: null,
   budget:  null,
   diag:    false,
+  seam:    1,
   graph:   null,
 }
 
@@ -91,6 +94,9 @@ export interface DebugParams {
 
   /** The frame rate the governor holds, overriding the settings'. */
   budget: number | null;
+
+  /** How many times slower the broadcast's seams run; 1 is as authored. */
+  seam: number;
 
   /** The raw `graph` parameter (𑁦/devtools/filter reads it); null when absent. */
   graph: string | null;
@@ -173,6 +179,7 @@ export function readDebugParams (search: string | URLSearchParams): DebugParams 
     checker: q.has('checker') ? bool(q.get('checker'), false) : null,
     budget:  num(q.get('budget'), 1, 1000),
     diag:    q.get('diag') === '1',
+    seam:    num(q.get('seam'), 1, 20) ?? 1,
     graph:   q.get('graph'),
   }
 }

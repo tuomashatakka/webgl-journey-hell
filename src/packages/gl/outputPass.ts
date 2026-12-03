@@ -61,6 +61,18 @@ const OUTPUT_FS = `#version 300 es
   /** The reception failing. x: 0..1 level, y: 1 when an overlay is bound. */
   uniform vec2 uSignal;
 
+  /** The wearing tape (𑁦/journey/tape). x snow, y tracking wobble, z head-switch strip, w dropouts. */
+  uniform vec4  uTape;
+
+  /** The tape's chroma bleed, sideways. */
+  uniform float uBleed;
+
+  /** The seam between programmes (𑁦/journey/seam). x progress, 0 when none; y shape: 0 void, 1 doorway, 2 horizon, 3 water; z the cue's fog. */
+  uniform vec3  uSeam;
+
+  /** The seam's colour, in display space. */
+  uniform vec3  uSeamColour;
+
   /** The signal-loss caption, drawn on the CPU (𑁦/journey/signalOverlay). Unit 1. */
   uniform sampler2D uOverlay;
 
@@ -350,7 +362,57 @@ const OUTPUT_FS = `#version 300 es
         + slip * sig * hash(vec2(slipT, 9.0)) * 0.7;
     }
 
+    // --- the wearing tape: tracking and the foot of the frame ---------------
+    float line240 = floor(vUv.y * 240.0);
+    float strip   = 0.0;
+    if (uTape.y > 0.001) {
+      tear += (sin(vUv.y * 7.0 + uTime * 1.1) + 0.5 * sin(vUv.y * 23.0 - uTime * 2.3)) * 0.004 * uTape.y;
+      tear += (hash(vec2(line240, tickAt(20.0))) - 0.5) * (1.0 - smoothstep(0.0, 0.10, vUv.y)) * 0.03 * uTape.y;
+      roll += sin(uTime * 0.7) * 0.0015 * uTape.y;
+    }
+    if (uTape.z > 0.001) {
+      strip = 1.0 - smoothstep(0.0, 0.012 + 0.05 * uTape.z, vUv.y);
+      tear += (hash(vec2(line240, tickAt(30.0) + 3.0)) - 0.5) * strip * 0.14 * uTape.z;
+    }
+
+    // --- the seam ----------------------------------------------------------
+    // The way out of a programme. A tear (horizon: from the top down; water:
+    // from the bottom up) is a band rolling through the picture with the cue's
+    // fog and snow behind it. A channel flip (void, doorway) rolls the picture,
+    // blanks it, and bursts into snow; a doorway first collapses to a slit.
+    float sp      = uSeam.x;
+    float shape   = uSeam.y;
+    float gone    = 0.0;
+    float seamBand = 0.0;
+    float blank   = 0.0;
+    float burst   = 0.0;
+    float flip    = 0.0;
+    float squeeze = 1.0;
+    if (sp > 0.0) {
+      float sl  = floor(vUv.y * 140.0);
+      float jit = hash(vec2(sl, tickAt(30.0)));
+      if (shape > 1.5) {
+        float up     = shape > 2.5 ? 1.0 : -1.0;
+        float front  = up > 0.0 ? sp * 1.3 - 0.15 : 1.15 - sp * 1.3;
+        float behind = up * (front - vUv.y);
+        gone     = smoothstep(0.0, 0.04, behind);
+        seamBand = smoothstep(0.16, 0.0, abs(behind));
+        tear += (jit - 0.5) * 0.30 * seamBand + sin(behind * 60.0 + uTime * 9.0) * 0.025 * seamBand;
+        roll += seamBand * 0.02 * sin(uTime * 13.0);
+      }
+      else {
+        flip   = smoothstep(0.0, 0.5, sp);
+        blank  = smoothstep(0.42, 0.55, sp) * (1.0 - smoothstep(0.72, 0.84, sp));
+        burst  = smoothstep(0.66, 0.80, sp);
+        roll  += flip * flip * 1.4;
+        tear  += (jit - 0.5) * 0.08 * flip + smoothstep(0.8, 1.0, vUv.y) * flip * 0.12;
+        if (shape > 0.5)
+          squeeze = 1.0 - smoothstep(0.28, 0.52, sp) * 0.97;
+      }
+    }
+
     vec2 uv = c * 0.5 + 0.5;
+    uv.x    = (uv.x - 0.5) / squeeze + 0.5;
     uv.x   += tear;
     uv.y    = fract(uv.y + roll);
 
@@ -361,8 +423,8 @@ const OUTPUT_FS = `#version 300 es
     // --- chromatic offset -------------------------------------------------
     // Radial rather than fixed: a lens separates wavelengths more the further
     // from the axis you look, so the fringe belongs in the corners.
-    float ab = uAberration * (1.0 + mix_ * 3.0);
-    vec2  dir = c * (dot(c, c) + 0.05) * ab;
+    float ab = uAberration * (1.0 + mix_ * 3.0 + flip * 6.0 + seamBand * 4.0);
+    vec2  dir = c * (dot(c, c) + 0.05) * ab + vec2(uBleed * 0.006, 0.0);
 
     vec3 e    = upscale(uv);
     vec3 lift = uSharp > 0.0 ? rcasDelta(uv, e) : vec3(0.0);
@@ -424,6 +486,42 @@ const OUTPUT_FS = `#version 300 es
       col += (snow - 0.5) * (0.10 + band * 0.55) * mix_;
     }
 
+    // --- the wearing tape: what the head loses ------------------------------
+    if (uTape.w > 0.001) {
+      // Dropouts: a short white dash lost from a line.
+      float gate = step(1.0 - 0.02 * uTape.w, hash(vec2(line240, tickAt(15.0))));
+      float x0   = hash(vec2(line240, 77.0));
+      float len  = 0.03 + 0.12 * hash(vec2(line240, 91.0));
+      col = mix(col, vec3(0.85), gate * step(x0, vUv.x) * step(vUv.x, x0 + len) * 0.8);
+    }
+    if (uTape.x > 0.001) {
+      float lum  = dot(col, vec3(0.299, 0.587, 0.114));
+      float snow = hash(vUv * uRes * 0.6 + tickAt(30.0) * 5.0);
+      col += (snow - 0.5) * uTape.x * (0.03 + lum * 0.5);
+    }
+    if (strip > 0.0)
+      col += (hash(vUv * uRes * 0.5 + tickAt(60.0)) - 0.25) * strip * 0.5 * uTape.z;
+
+    // --- the seam: colour, fog and snow --------------------------------------
+    if (sp > 0.0) {
+      float n    = hash(vUv * uRes * 0.7 + tickAt(30.0) * 7.0);
+      float lum  = dot(col, vec3(0.299, 0.587, 0.114));
+      vec3  fogc = uSeamColour * (0.35 + 0.65 * uSeam.z);
+      if (shape > 1.5) {
+        col  = mix(col, vec3(lum), seamBand * 0.5);
+        col  = mix(col, fogc, gone * (0.4 + 0.6 * uSeam.z));
+        col += (n - 0.5) * (seamBand * 0.5 + gone * 0.45) + seamBand * 0.12 * uSeamColour;
+      }
+      else {
+        col  = mix(col, vec3(lum), flip * 0.6);
+        col  = mix(col, shape > 0.5 ? vec3(0.0) : fogc, blank);
+        col += (n - 0.5) * (flip * 0.12 + burst * 0.6);
+        col *= 1.0 - burst * 0.25 * (0.5 + 0.5 * sin(vUv.y * 14.0 + uTime * 30.0));
+      }
+      // The swap is covered: by the end there is only snow in the cue's fog.
+      col = mix(col, fogc * 0.45 + vec3(n) * 0.5, smoothstep(0.86, 1.0, sp));
+    }
+
     if (sig > 0.001) {
       // Snow. Last, so it lands on the caption too — it is in front of the
       // picture, not behind it.
@@ -450,10 +548,18 @@ const OUTPUT_FS = `#version 300 es
     float v = 1.0 - dot(c, c) * uVignette;
     col *= clamp(v, 0.0, 1.0);
 
-    col  = (col * inside * uGrade.x - 0.5) * uGrade.y + 0.5;
+    // The doorway's slit of light, which the picture collapsed into.
+    vec3 glow = vec3(0.0);
+    if (sp > 0.0 && shape > 0.5 && shape < 1.5)
+      glow = uSeamColour * 1.4 * exp(-abs(c.x) * 45.0) * smoothstep(0.28, 0.5, sp) * (1.0 - smoothstep(0.62, 0.74, sp)) * (1.0 - smoothstep(0.7, 1.0, abs(c.y)));
+
+    col  = ((col * inside + glow) * uGrade.x - 0.5) * uGrade.y + 0.5;
     fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
   }
 `
+
+const NO_TAPE: TapeLook = { noise: 0, wobble: 0, bleed: 0, headSwitch: 0, dropouts: 0 }
+const NO_SEAM: SeamDraw = { progress: 0, shape: 0, colour: [ 0, 0, 0 ], fog: 0 }
 
 export interface CrtDrawOptions {
   time:       number;
@@ -472,6 +578,29 @@ export interface CrtDrawOptions {
   /** Display brightness and contrast, CSS filter semantics. Default 1, 1. */
   brightness?: number;
   contrast?:   number;
+
+  /** The wearing tape's parameters (the broadcast's; absent: a fresh tape). */
+  tape?: TapeLook;
+
+  /** The seam between two programmes, while there is one. */
+  seam?: SeamDraw | null;
+}
+
+/** The CRT's idle tape parameters, fresh at 0 (𑁦/journey/tape). */
+export interface TapeLook {
+  noise:      number;
+  wobble:     number;
+  bleed:      number;
+  headSwitch: number;
+  dropouts:   number;
+}
+
+/** A seam in progress: how far, which shape (0 void, 1 doorway, 2 horizon, 3 water), the colour in display space, the fog. */
+export interface SeamDraw {
+  progress: number;
+  shape:    number;
+  colour:   readonly [ number, number, number ];
+  fog:      number;
 }
 
 
@@ -512,6 +641,16 @@ export interface OutputPass {
 function setUpscale (prog: GlProgram, same: boolean, upscale: Upscale): void {
   prog.uniform1f('uSharp', same ? 0 : 2 ** -upscale.sharpenStops)
   prog.uniform1i('uEdge', upscale.edgeAdaptive && !same ? 1 : 0)
+}
+
+/** The wearing tape and the seam, which only the broadcast sets: a fresh tape and no seam otherwise. */
+function setBroadcastUniforms (prog: GlProgram, o: CrtDrawOptions): void {
+  const tape = o.tape ?? NO_TAPE
+  const seam = o.seam ?? NO_SEAM
+  prog.uniform4f('uTape', tape.noise, tape.wobble, tape.headSwitch, tape.dropouts)
+  prog.uniform1f('uBleed', tape.bleed)
+  prog.uniform3f('uSeam', seam.progress, seam.shape, seam.fog)
+  prog.uniform3f('uSeamColour', seam.colour[0], seam.colour[1], seam.colour[2])
 }
 
 function overlayTexture (gl: WebGL2RenderingContext): WebGLTexture {
@@ -604,6 +743,8 @@ export function createOutputPass (gl: WebGL2RenderingContext): OutputPass | null
         prog.uniform1f('uScrub', o.scrub)
         prog.uniform1f('uScrubMix', o.scrubMix)
         prog.uniform2f('uGrade', o.brightness ?? 1, o.contrast ?? 1)
+
+        setBroadcastUniforms(prog, o)
 
         const showOverlay = hasOverlay && o.signal > 0.001
         prog.uniform2f('uSignal', o.signal, showOverlay ? 1 : 0)

@@ -9,7 +9,7 @@
 
 import { ACES } from '𑁦/glsl/color'
 import { HASH21 } from '𑁦/glsl/hash'
-import { POST } from '𑁦/glsl/post'
+import { POST_ENCODE, POST_GRAIN, POST_LUMA, POST_REINHARD, POST_VIGNETTE } from '𑁦/glsl/post'
 import { createProgramSet } from './program'
 import type { GlProgram } from './program'
 import { QUAD_UV_VS_300, createFullscreenQuad } from './quad'
@@ -124,25 +124,29 @@ uniform float uGrain;
 out vec4 fragColor;
 
 ${HASH21}
-${POST}
+${POST_LUMA}
+${POST_ENCODE}
+${POST_REINHARD}
+${POST_VIGNETTE}
+${POST_GRAIN}
 ${ACES}
 ${VIEW_UV}
 
 void main () {
   vec2 uv  = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
   vec3 col = texture(uScene, viewUv(vUv, uSceneView)).rgb;
-  if (uDecode > 0.5) col = col / max(1.0 - col, 1e-3);
+  if (uDecode > 0.5) col = postDecode(col);
   col += texture(uBloom, viewUv(vUv, uBloomView)).rgb * uBloomGain;
   col  = max(col * uExposure, 0.0);
 
   if (uTone == 1)
-    col = col * (1.0 + col / (uWhite * uWhite)) / (1.0 + col);
+    col = postReinhard(col, uWhite);
   else if (uTone == 2)
     col = aces(col);
   col = clamp(col, 0.0, 1.0);
 
   vec2 vuv = uVignetteShape.z > 0.5 ? (gl_FragCoord.xy - 0.5 * uRes) / uRes : uv;
-  float vig = 1.0 - smoothstep(uVignetteShape.x, uVignetteShape.y, length(vuv)) * uVignette;
+  float vig = postVignette(vuv, uVignetteShape.x, uVignetteShape.y, uVignette);
   if (uVignetteLate < 0.5) col *= vig;
   col  = mix(col, col * col * (3.0 - 2.0 * col), uContrast);
   col  = mix(vec3(postLuma(col)), col, uSaturation);
