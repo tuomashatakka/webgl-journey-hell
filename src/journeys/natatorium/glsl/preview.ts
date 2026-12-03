@@ -1,6 +1,6 @@
 import { ACES } from '𑁦/glsl/color'
 import { HASH21 } from '𑁦/glsl/hash'
-import { POST, POST_LUMA } from '𑁦/glsl/post'
+import { POST_GRAIN, POST_VIGNETTE } from '𑁦/glsl/post'
 import { valueNoise2 } from '𑁦/glsl/noise'
 
 
@@ -20,8 +20,8 @@ export const previewGlsl = `
   uniform vec2 uPointer;
 
   ${HASH21}
-  ${POST_LUMA}
-  ${POST}
+  ${POST_GRAIN}
+  ${POST_VIGNETTE}
   ${valueNoise2('hash21')}
   ${ACES}
 
@@ -452,7 +452,7 @@ export const previewGlsl = `
     col = aces(col);
     col = mix(col, col * vec3(0.92, 1.0, 1.04), 1.0 - smoothstep(0.0, 0.5, dot(col, vec3(0.333))));
     col = pow(col, vec3(0.95));
-    col *= 1.0 - 0.38 * smoothstep(0.35, 1.05, length(uv * vec2(0.85, 1.0)));
+    col *= postVignette(uv, 0.42, 1.12, 0.38);
     col += postGrain(gl_FragCoord.xy, t, 0.025);
     gl_FragColor = vec4(col, 1.0);
   }

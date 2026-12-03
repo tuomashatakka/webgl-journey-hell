@@ -9,11 +9,15 @@
 // under the feet (with a pane cracking now and then), a cloud sea far below and
 // the city in haze on the horizon, under a dawn sky with the sun low.
 
+import { POST_VIGNETTE } from '𑁦/glsl/post'
+
 export const skybridgesPreviewFrag = `
   precision highp float;
   uniform vec2 iResolution;
   uniform float iTime;
   uniform vec2 uPointer;
+
+  ${POST_VIGNETTE}
 
   const float EYE    = 1.6;    // the eye, m over the deck
   const float FOCAL  = 1.4;    // screen units at one metre
@@ -106,7 +110,7 @@ export const skybridgesPreviewFrag = `
 
     // Lens: a little vignette, then exposure and a gamma that is close enough for a picture this size.
     // The room adds gain and scanlines on top, and a pale picture blows out under them.
-    col *= 1.0 - 0.25 * dot(uv, uv);
+    col *= postVignette(uv, 0.42, 1.12, 0.25);
     gl_FragColor = vec4(sqrt(col * 0.36), 1.0);
   }
 `

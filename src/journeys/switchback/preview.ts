@@ -3,7 +3,7 @@
 // shader so the index never has to load that.
 
 import { HASH21 } from '𑁦/glsl/hash'
-import { POST, POST_LUMA } from '𑁦/glsl/post'
+import { POST_GRAIN, POST_VIGNETTE } from '𑁦/glsl/post'
 
 
 // Hover preview. Self-driving from iTime alone: the index's CRT attaches no
@@ -19,8 +19,8 @@ export const switchbackPreviewFrag = `
   uniform vec2 uPointer;
 
   ${HASH21}
-  ${POST_LUMA}
-  ${POST}
+  ${POST_GRAIN}
+  ${POST_VIGNETTE}
 
   void main() {
     vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
@@ -76,7 +76,7 @@ export const switchbackPreviewFrag = `
       col += vec3(0.9, 0.82, 0.7) * smoothstep(0.14, 0.03, r) * 0.16;
     }
 
-    col *= 1.0 - smoothstep(0.4, 1.15, length(uv)) * 0.55;
+    col *= postVignette(uv, 0.42, 1.12, 0.55);
     col = col * (1.0 + col / 4.0) / (1.0 + col);
     col += postGrain(gl_FragCoord.xy, iTime, 0.03);
     gl_FragColor = vec4(col, 1.0);

@@ -9,7 +9,7 @@
 
 import { ACES } from '𑁦/glsl/color'
 import { HASH21 } from '𑁦/glsl/hash'
-import { POST, POST_ENCODE, POST_LUMA } from '𑁦/glsl/post'
+import { POST_ENCODE, POST_GRAIN, POST_LUMA, POST_REINHARD, POST_VIGNETTE } from '𑁦/glsl/post'
 import { createProgramSet } from './program'
 import type { GlProgram } from './program'
 import { QUAD_UV_VS_300, createFullscreenQuad } from './quad'
@@ -112,7 +112,9 @@ out vec4 fragColor;
 ${HASH21}
 ${POST_LUMA}
 ${POST_ENCODE}
-${POST}
+${POST_REINHARD}
+${POST_VIGNETTE}
+${POST_GRAIN}
 ${ACES}
 
 void main () {
