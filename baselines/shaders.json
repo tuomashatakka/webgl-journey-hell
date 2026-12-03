@@ -80,9 +80,9 @@
     "bytes": 1503
   },
   "src/journeys/loop-line/preview.ts#loopLinePreviewFrag": {
-    "raw": "9fa1b20568a5060f",
-    "norm": "3d9a807ac1f07295",
-    "bytes": 2755
+    "raw": "c3a68f2ee69c318e",
+    "norm": "bc26706a746ef968",
+    "bytes": 2893
   },
   "src/journeys/loop-line/shader/world.ts#loopLineVert": {
     "raw": "59067782b51960bc",
@@ -495,9 +495,9 @@
     "bytes": 388
   },
   "src/journeys/switchback/preview.ts#switchbackPreviewFrag": {
-    "raw": "a1df05a13c795d7e",
-    "norm": "8a55af687dc961e6",
-    "bytes": 2888
+    "raw": "6ee7053457510c60",
+    "norm": "1b5ce4a67dc48dcd",
+    "bytes": 3006
   },
   "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[0]": {
     "raw": "ac276a916ee8f86d",

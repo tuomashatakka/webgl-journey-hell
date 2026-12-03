@@ -3,7 +3,7 @@
 // shader so the index never has to load that.
 
 import { HASH21 } from '𑁦/glsl/hash'
-import { POST_GRAIN, POST_VIGNETTE } from '𑁦/glsl/post'
+import { LOOK_REINHARD_WHITE, POST_GRAIN, POST_REINHARD, POST_VIGNETTE } from '𑁦/glsl/post'
 
 
 // Hover preview. Self-driving from iTime alone: the index's CRT attaches no
@@ -21,6 +21,7 @@ export const switchbackPreviewFrag = `
   ${HASH21}
   ${POST_GRAIN}
   ${POST_VIGNETTE}
+  ${POST_REINHARD}
 
   void main() {
     vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
@@ -77,7 +78,7 @@ export const switchbackPreviewFrag = `
     }
 
     col *= postVignette(uv, 0.42, 1.12, 0.55);
-    col = col * (1.0 + col / 4.0) / (1.0 + col);
+    col = postReinhard(col, ${LOOK_REINHARD_WHITE.toFixed(1)});
     col += postGrain(gl_FragCoord.xy, iTime, 0.03);
     gl_FragColor = vec4(col, 1.0);
   }

@@ -14,11 +14,8 @@ import { chunk } from './chunk'
 import { HASH21 } from './hash'
 
 
-/** Where a highlight stops being a surface and becomes a lamp. */
-const WHITE = 2.7
-
-/** The same white point, for the film's Reinhard. */
-export const LOOK_REINHARD_WHITE = WHITE
+/** Where a highlight stops being a surface and becomes a lamp: the one Reinhard white point, the film's and the previews'. */
+export const LOOK_REINHARD_WHITE = 2.7
 
 /** Relative luminance, Rec. 709: the weights of linear light. */
 export const POST_LUMA = chunk('post/luma', /* glsl */`
