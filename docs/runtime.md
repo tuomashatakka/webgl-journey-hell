@@ -300,21 +300,28 @@ then down without stopping (the switchback, the foundry, the stairwell), and
 under (liminal, the hollow orchard, the natatorium) to the sea the stillwater
 service fades into. After the last, channel one comes back.
 
-* **Tuned in late.** Each programme starts at the beginning of lap `fromLap`
+* **The cues are the journey's.** `CONFIG.broadcast.programmes` is only the
+  running order (slugs). Each journey's definition carries `cues`: `entry: { lap }`
+  (where it is tuned in), `exit` (`'signal'`, or `{ section }`) and `seam: { colour,
+  fog, shape }`; the broadcast reads them from the programme on air.
+* **Tuned in late.** Each programme starts at the beginning of lap `cues.entry.lap`
   (`𑁦/journey/tuneIn` walks a fresh simulation there and hands the engine
   the simulation itself, so nothing is replayed twice), with the wear its laps
   have built up already on screen, and runs into its ending: two to five minutes
   each.
-* **Nothing moves on by itself.** Once a programme's signal has been going for
-  `CONFIG.signal.graceSeconds + CONFIG.broadcast.offerAfter` seconds the engine
-  has said so (`EngineHost.onSignal`), and the way on is offered: a button naming
+* **Nothing moves on by itself.** When a programme reaches its `cues.exit` (for
+  `'signal'`: its signal has been going for `CONFIG.signal.graceSeconds +
+  CONFIG.broadcast.offerAfter` seconds; for `{ section }`: its marks reach that
+  section) the engine's marks say so (`EngineHost.onMarks`, every live frame), and the way on is offered: a button naming
   the next programme. The programme runs on, failing, for as long as the viewer
   leaves it. The offer also fetches the next programme's code and tunes it in,
   so the click costs only its compile. The button is not `.hud`: it stays in
   fullscreen, because nothing moves on without it.
 * **The seam.** Taking the offer runs the outgoing picture's tape off into
   noise over `CONFIG.broadcast.seamMs` (`EngineHost.seam` drives the CRT pass's
-  scrub and signal to full), then the next programme's page takes over: its
+  scrub and signal to full, and a wash in the journey's `cues.seam` colour comes up over
+  it, as thick as its `fog`, shaped as its `shape` says: `components/Broadcast`'s
+  `.broadcast-seam`), then the next programme's page takes over: its
   loading bar, its title card out of black, its sections.
 * **Sound carries across.** A programme that follows one the viewer was
   listening to starts with its sound on (the click that took the offer is the
