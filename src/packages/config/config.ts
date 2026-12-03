@@ -395,6 +395,20 @@ export const CONFIG = {
 
     /** A progress sample is kept every this much of the lap. */
     sampleStep: 0.0025,
+
+    /**
+     * A backward move whose replay is estimated to take longer than this many
+     * milliseconds (the steps still to walk, times the cost of a step) runs on the
+     * journey's worker (src/journeys/replayWorker.ts), and the tape spins while it
+     * does. A shorter replay runs here.
+     */
+    workerReplayMs: 30,
+
+    /**
+     * Milliseconds a replay step costs, before this page has replayed the journey
+     * and measured it. The measure takes over after the first replay here.
+     */
+    replayStepMs: 0.02,
   },
 
   titleCard: {

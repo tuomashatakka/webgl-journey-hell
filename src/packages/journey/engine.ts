@@ -63,6 +63,7 @@ import { seekSimulation } from './seek'
 import type { SignalLoss } from './signalLoss'
 import { createSignalOverlay } from './signalOverlay'
 import type { SignalOverlay } from './signalOverlay'
+import type { ReplayRequest, ReplayResult } from './replay'
 import { createJourneyTransport } from './transport'
 import type { JourneyTransport, TransportAction, TransportMode, TransportState } from './transport'
 import type { TunedIn } from './tuneIn'
@@ -146,6 +147,12 @@ export interface EngineHost {
    * the tape shuttles off into noise over it. Absent or 0 outside the broadcast.
    */
   seam?(): number;
+
+  /**
+   * A journey's replay on its worker (src/journeys/replayWorker.ts), which a long
+   * backward move waits for while the tape spins. Absent where no worker runs.
+   */
+  replay?(slug: string, request: ReplayRequest): Promise<ReplayResult>;
 }
 
 /** How a journey starts, when not from the top. */
@@ -243,6 +250,11 @@ function checkerOf (d: DebugParams, s: GraphicsSettings, governed: boolean): boo
   return d.checker ?? (s.resolution === CONFIG.settings.autoResolution && d.res === null && !(d.w && d.h) && governed)
 }
 
+/** The host's replay, asked for this journey. */
+function bySlug (replay: NonNullable<EngineHost['replay']>, slug: string): (request: ReplayRequest) => Promise<ReplayResult> {
+  return request => replay(slug, request)
+}
+
 /** What the transport bar shows for one live frame. */
 function transportView (ts: TransportState, m: JourneyMarks, now: Pick<TransportView, 'paused' | 'time' | 'label'>): TransportView {
   return {
@@ -303,6 +315,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       iTime += dt
       run.step(dt, iTime)
     },
+    replay: host.replay && bySlug(host.replay, definition.meta.slug),
   })
 
   // --- loading ---------------------------------------------------------------

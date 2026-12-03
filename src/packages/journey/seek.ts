@@ -41,6 +41,19 @@ export interface SnapshotCache {
   at: Map<number, unknown>;
 }
 
+/** Where a seek to `t` starts on `cache`, and how much it walks from there: what a backward move is judged by before it is made. */
+export interface SeekPlan {
+
+  /** The snapshot the walk starts from (its step and state); null from zero. */
+  from: { step: number; state: unknown } | null;
+
+  /** Steps still to walk from there, the remainder counted as one. */
+  steps: number;
+
+  /** Steps between the snapshots the walk leaves behind. */
+  every: number;
+}
+
 export function createSnapshotCache (): SnapshotCache {
   return { dt: 0, every: 0, at: new Map() }
 }
@@ -122,4 +135,31 @@ function resume (cache: SnapshotCache, sim: Snapshottable, steps: number, dt: nu
   if (from > 0)
     sim.restore(cache.at.get(from))
   return from
+}
+
+/** The plan for a seek to `t` on `cache`, the same one `seekSimulation` would take; it changes nothing. */
+export function seekPlan (cache: SnapshotCache, t: number, dt: number): SeekPlan {
+  const whole = Math.floor(t / dt + SLACK)
+  const steps = Math.min(whole, CONFIG.transport.maxSeekSteps)
+  const rest  = steps < whole ? 0 : t - steps * dt
+  const same  = cache.dt === dt
+  const from  = same ? nearest(cache, steps) : 0
+
+  return {
+    from:  from > 0 ? { step: from, state: cache.at.get(from) } : null,
+    steps: steps - from + (rest > SLACK * dt ? 1 : 0),
+    every: same ? cache.every : Math.max(1, Math.round(CONFIG.transport.snapshotEvery / dt)),
+  }
+}
+
+/** Keep the snapshots a walk on another thread left behind, on this cache's schedule. */
+export function storeSnapshots (cache: SnapshotCache, dt: number, every: number, entries: readonly (readonly [number, unknown])[]): void {
+  if (cache.dt !== dt) {
+    cache.at.clear()
+    cache.dt    = dt
+    cache.every = every
+  }
+  for (const [ step, state ] of entries)
+    if (!cache.at.has(step))
+      keep(cache, step, state)
 }

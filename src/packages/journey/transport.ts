@@ -31,7 +31,9 @@
 
 import { CONFIG } from '𑁦/config/config'
 import type { JourneyMarks } from './types'
-import { createSnapshotCache, seekSimulation } from './seek'
+import type { ReplayRequest, ReplayResult } from './replay'
+import { createSnapshotCache, seekPlan, seekSimulation, storeSnapshots } from './seek'
+import type { SeekPlan } from './seek'
 
 
 /** What the transport needs from whatever owns the live simulation. */
@@ -48,6 +50,13 @@ export interface TransportHost {
 
   /** Advance the live simulation by dt and the clock with it. No drawing. */
   advance(dt: number): void;
+
+  /**
+   * The same replay on the journey's worker (src/journeys/replayWorker.ts). A long
+   * backward move uses it; absent where no worker can run one, and every replay
+   * is then on this thread.
+   */
+  replay?(request: ReplayRequest): Promise<ReplayResult>;
 }
 
 interface TransportSim {
@@ -131,6 +140,12 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
   let pendingScrub: number | null = null
   let scrubbing                   = false
 
+  /** A replay is on the worker: the live simulation is frozen until it lands. */
+  let busy = false
+
+  /** What a replay step costs on this journey: the seed until this thread has replayed it, then the measure. */
+  let msPerStep = CONFIG.transport.replayStepMs
+
   const marksOf = (): JourneyMarks => {
     const { sim, time } = host.current()
     return sim.marks(time)
@@ -200,17 +215,61 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
     return track.t[lo] + (track.t[hi] - track.t[lo]) * k
   }
 
-  /** Replay a fresh simulation up to `t` (from the nearest snapshot behind it) and make it the live one. */
-  const seekTo = (t: number) => {
-    const sim = host.createSimulation()
-    seekSimulation(sim, Math.max(0, t), CONFIG.transport.seekDt, snapshots)
-    host.adopt(sim, Math.max(0, t))
+  /**
+   * Make a fresh simulation at `t` the live one. The log stays authoritative —
+   * re-observing on the way back would append duplicates for boundaries already
+   * recorded on the way out.
+   */
+  const adoptAt = (sim: TransportSim, t: number) => {
+    host.adopt(sim, t)
 
-    // The log stays authoritative — re-observing on the way back would append
-    // duplicates for boundaries already recorded on the way out.
     const m     = marksOf()
     lastLoop    = m.loop
     lastSection = m.section
+  }
+
+  /** Replay a fresh simulation up to `t` on this thread (from the nearest snapshot behind it) and make it the live one. */
+  const seekHere = (t: number) => {
+    const started = performance.now()
+    const sim     = host.createSimulation()
+    const taken   = seekSimulation(sim, t, CONFIG.transport.seekDt, snapshots)
+    if (taken > 0)
+      msPerStep = (msPerStep + (performance.now() - started) / taken) / 2
+    adoptAt(sim, t)
+  }
+
+  /**
+   * The same replay, on the journey's worker. The tape spins until its state
+   * lands; a failed worker replays here instead, so the move always happens.
+   */
+  const seekAway = (t: number, plan: SeekPlan, replay: (request: ReplayRequest) => Promise<ReplayResult>) => {
+    const dt = CONFIG.transport.seekDt
+    busy     = true
+    dir      = -1
+    replay({ t, dt, from: plan.from, every: plan.every })
+      .then(result => {
+        storeSnapshots(snapshots, dt, plan.every, result.snapshots)
+
+        const sim = host.createSimulation()
+        sim.restore(result.state)
+        adoptAt(sim, t)
+      })
+      .catch(() => seekHere(t))
+      .finally(() => {
+        busy = false
+        if (!scrubbing)
+          flash(-1)
+      })
+  }
+
+  /** Move the live simulation to `t`: on this thread when the replay is short, on the worker when its estimate is long. */
+  const seekTo = (t: number) => {
+    const target = Math.max(0, t)
+    const plan   = seekPlan(snapshots, target, CONFIG.transport.seekDt)
+    if (host.replay && plan.steps * msPerStep > CONFIG.transport.workerReplayMs)
+      seekAway(target, plan, host.replay)
+    else
+      seekHere(target)
   }
 
   /** Step the live simulation until `arrived` says so (or the budget runs out). */
@@ -276,7 +335,7 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
     },
 
     request (action) {
-      if (scrubbing)
+      if (scrubbing || busy)
         return
 
       const { time } = host.current()
@@ -290,7 +349,7 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
     },
 
     skip (seconds) {
-      if (scrubbing)
+      if (scrubbing || busy)
         return
 
       const { time } = host.current()
@@ -324,7 +383,8 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
     release () {
       if (!scrubbing)
         return
-      if (pendingScrub !== null) {
+      // A scrub that lands while a replay is pending waits for it: tick applies it then.
+      if (pendingScrub !== null && !busy) {
         applyScrub(pendingScrub)
         pendingScrub = null
       }
@@ -335,7 +395,7 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
     tick (realDt) {
       const dt = Math.min(Math.max(realDt, 0), 0.1)
 
-      if (pendingScrub !== null) {
+      if (pendingScrub !== null && !busy) {
         applyScrub(pendingScrub)
         pendingScrub = null
       }
@@ -346,18 +406,21 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
           mode = 'play'
       }
 
+      // A replay on the worker is shown as a scrub: the tape spins, and the engine holds the clock.
+      const shown = busy ? 'scrub' : mode
+
       // Ease in hard, ease out slowly — a tape settles, it does not snap.
-      const wanted = mode === 'play' ? 0 : 1
+      const wanted = shown === 'play' ? 0 : 1
       const rate   = wanted > mix ? 10 : 3.5
       mix += (wanted - mix) * Math.min(1, rate * dt)
       if (mix < 0.002)
         mix = 0
 
-      return { mode, scrub: mix > 0 ? dir : 0, scrubMix: mix }
+      return { mode: shown, scrub: mix > 0 ? dir : 0, scrubMix: mix }
     },
 
     isScrubbing () {
-      return mode !== 'play'
+      return busy || mode !== 'play'
     },
   }
 }

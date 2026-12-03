@@ -16,6 +16,7 @@ import type { EngineHost, EngineOptions, JourneyEngine, JourneyLoading, SectionA
 import type { JourneyDefinition } from '𑁦/journey/definition'
 import type { JourneyAudioEngine, JourneyMarks } from '𑁦/journey/types'
 import type { TransportAction } from '𑁦/journey/transport'
+import { replayOnWorker } from '✦/journeys/replayWorker'
 import type { DebugParams, JourneyDebugState } from '𑁦/web/debugParams'
 import { useSettings } from '✦/components/SettingsProvider'
 import useAudioEngine from '✦/hooks/use-audio-engine'
@@ -188,6 +189,7 @@ export function useJourneyRuntime (definition: JourneyDefinition, options: Runti
       },
       onMarks: marks => optionsRef.current.onMarks?.(marks),
       seam:    () => optionsRef.current.seam?.() ?? 0,
+      replay:  replayOnWorker,
     }
     engineRef.current = createJourneyEngine(definition, host, { start: options.start })
   }

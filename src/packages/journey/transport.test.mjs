@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { seekSimulation } from './seek'
 import { createJourneyTransport } from './transport'
 
 
@@ -27,7 +28,7 @@ function createSim () {
   }
 }
 
-function rig () {
+function rig (extra = {}) {
   let sim  = createSim()
   let time = 0
   const transport = createJourneyTransport({
@@ -41,6 +42,7 @@ function rig () {
       time += dt
       sim.step(dt, time)
     },
+    ...extra,
   })
   // Live playback, observed every frame the way the shell does it.
   const play = seconds => {
@@ -121,5 +123,53 @@ describe('journey transport', () => {
     r.transport.scrub(0.3)
     r.transport.tick(1 / 60)
     expect(r.now().marks.progress).toBeCloseTo(0.3, 1)
+  })
+})
+
+describe('a backward move that is long enough replays on the worker', () => {
+  // The worker's replay, here: the same walk from zero, answered as a promise.
+  const replayHere = request => {
+    const sim = createSim()
+    seekSimulation(sim, request.t, request.dt)
+
+    const snapshots = []
+    return Promise.resolve({ state: sim.snapshot(), snapshots })
+  }
+
+  test('the tape spins until the state lands, and the move lands on it', async () => {
+    const requests = []
+    const r        = rig({
+      replay: request => {
+        requests.push(request)
+        return replayHere(request)
+      },
+    })
+    r.play(60)
+    r.transport.skip(-10)
+
+    expect(requests.length).toBe(1)
+    expect(requests[0].t).toBeCloseTo(50, 6)
+    expect(r.transport.tick(1 / 60).mode).toBe('scrub')
+    expect(r.transport.isScrubbing()).toBe(true)
+    expect(r.now().time).toBeCloseTo(60, 6)
+
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(r.now().time).toBeCloseTo(50, 6)
+    expect(r.now().z).toBeCloseTo(100, 6)
+    expect(r.transport.tick(1 / 60).mode).toBe('flash')
+  })
+
+  test('a short move replays here, and the worker is not asked', () => {
+    const requests = []
+    const r        = rig({
+      replay: request => {
+        requests.push(request)
+        return replayHere(request)
+      },
+    })
+    r.play(3)
+    r.transport.skip(-1)
+    expect(requests.length).toBe(0)
+    expect(r.now().time).toBeCloseTo(2, 6)
   })
 })

@@ -234,6 +234,22 @@ walk from zero bit for bit: `src/journeys/contract.test.mjs` checks it for every
 journey. A scrub applies at most once per frame, the latest pointer position
 winning, so a fast drag never queues replays.
 
+**A long replay runs on a worker.** A backward move estimates its replay: the
+steps still to walk from the snapshot, times the cost of a step (`replayStepMs`,
+20 µs to start; then the measure, an average of this page's own replays). Above
+`CONFIG.transport.workerReplayMs` (30 ms) the replay goes to the journey's worker
+instead: `src/journeys/replay.worker.ts` loads the journey by slug and runs
+`src/packages/journey/replay.ts`, the same function the main thread would run
+from the same snapshot, and returns the state at `t` and the snapshots it left
+(`replayOnWorker`, `src/journeys/replayWorker.ts`). The transport does not wait
+on the main thread while it works: it shows the tape spinning (`scrub` mode, so the
+engine holds the clock and the audio is silent), ignores moves until the state
+lands, then adopts it. A failed or absent worker replays on the main thread, so
+the move happens either way. The worker's state is restored with
+`restore()` and is the walk's own state bit for bit (`src/journeys/replay.test.mjs`
+checks it for every journey with a simulation, from a snapshot and from zero, and
+the frame it shows). A short move never leaves the thread.
+
 `src/packages/gl/outputPass.ts` is the last pass of the pipeline, shared by every journey: it samples the finished picture directly (the film's result, or the scene itself) and draws it to the canvas. Plain, it is a copy (same size) or a sharp upscale (Catmull-Rom plus an RCAS-style sharpen); with the CRT it adds tube curvature, chromatic offset, aperture mask, vignette, the tape treatment the transport plays over the top, and the display grade (brightness, contrast), so the canvas never needs a CSS filter. Nothing draws to the default framebuffer and nothing is copied from it: the pass reads a texture. The shader is GLSL ES 3.00 in the one WebGL 2 context.
 
 The tube is suppressed under `?t=` (the output is then a 1:1 copy), so `tools/journey.mjs` stays
