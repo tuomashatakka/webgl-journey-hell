@@ -60,6 +60,9 @@ uniform vec2 uTolerance;
 out vec4 fragColor;
 
 ivec2 size;
+vec4 eyeN, eyeP;
+vec3 rtN, upN, fwN, rtP, upP, fwP;
+vec3 rd;
 
 vec4 marched (ivec2 p) {
   return texelFetch(uMarch, ivec2(p.x >> 1, p.y), 0);
@@ -69,6 +72,24 @@ vec4 marched (ivec2 p) {
 ivec2 beside (ivec2 p, ivec2 step) {
   ivec2 q = p + step;
   return any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, size)) ? p - step : q;
+}
+
+// This pixel if its surface is t away: where the last frame saw that point, as that frame's colour
+// and how far its distance there is from the one this point should have (relative; over 1 is a miss).
+vec4 reproject (float t) {
+  vec3 v  = rd * t + (eyeN.xyz - eyeP.xyz);
+  float z = dot(v, fwP);
+  if (z <= 1e-3)
+    return vec4(0.0, 0.0, 0.0, 1e9);
+
+  vec2 at = vec2(dot(v, rtP), dot(v, upP)) * eyeP.w / z * iResolution.y + 0.5 * iResolution;
+  ivec2 q = ivec2(floor(at));
+  if (any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, size)))
+    return vec4(0.0, 0.0, 0.0, 1e9);
+
+  float e = length(v);
+  float h = texelFetch(uHist, q, 0).a;
+  return vec4(texture(uHist, at / iResolution).rgb, abs(h - e) / (uTolerance.x * e + uTolerance.y));
 }
 
 void main () {
@@ -84,42 +105,36 @@ void main () {
   vec4 c = marched(beside(p, ivec2(0, -1)));
   vec4 d = marched(beside(p, ivec2(0, 1)));
 
-  // Where the surface is: the median of the four distances (the mean of the middle two).
-  float lo = min(min(a.a, b.a), min(c.a, d.a));
-  float hi = max(max(a.a, b.a), max(c.a, d.a));
-  float t  = (a.a + b.a + c.a + d.a - lo - hi) * 0.5;
-
-  // The ray through this pixel now, and the eye the last frame looked from.
-  vec4 eyeN = texelFetch(uCamNow, ivec2(0, 0), 0);
-  vec3 rtN  = texelFetch(uCamNow, ivec2(1, 0), 0).xyz;
-  vec3 upN  = texelFetch(uCamNow, ivec2(2, 0), 0).xyz;
-  vec3 fwN  = texelFetch(uCamNow, ivec2(3, 0), 0).xyz;
-  vec4 eyeP = texelFetch(uCamPrev, ivec2(0, 0), 0);
-  vec3 rtP  = texelFetch(uCamPrev, ivec2(1, 0), 0).xyz;
-  vec3 upP  = texelFetch(uCamPrev, ivec2(2, 0), 0).xyz;
-  vec3 fwP  = texelFetch(uCamPrev, ivec2(3, 0), 0).xyz;
+  eyeN = texelFetch(uCamNow, ivec2(0, 0), 0);
+  rtN  = texelFetch(uCamNow, ivec2(1, 0), 0).xyz;
+  upN  = texelFetch(uCamNow, ivec2(2, 0), 0).xyz;
+  fwN  = texelFetch(uCamNow, ivec2(3, 0), 0).xyz;
+  eyeP = texelFetch(uCamPrev, ivec2(0, 0), 0);
+  rtP  = texelFetch(uCamPrev, ivec2(1, 0), 0).xyz;
+  upP  = texelFetch(uCamPrev, ivec2(2, 0), 0).xyz;
+  fwP  = texelFetch(uCamPrev, ivec2(3, 0), 0).xyz;
 
   vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution) / iResolution.y;
-  vec3 rd = normalize(uv.x * rtN + uv.y * upN + eyeN.w * fwN);
-  vec3 v  = rd * t + (eyeN.xyz - eyeP.xyz);
-  float z = dot(v, fwP);
+  rd = normalize(uv.x * rtN + uv.y * upN + eyeN.w * fwN);
 
-  vec3 kept = vec3(0.0);
-  bool ok   = false;
-  if (z > 1e-3) {
-    vec2 at = vec2(dot(v, rtP), dot(v, upP)) * eyeP.w / z * iResolution.y + 0.5 * iResolution;
-    ivec2 q = ivec2(floor(at));
-    if (all(greaterThanEqual(q, ivec2(0))) && all(lessThan(q, size))) {
-      vec4 h  = texelFetch(uHist, q, 0);
-      float e = length(v);
-      ok      = abs(h.a - e) < uTolerance.x * e + uTolerance.y;
-      kept    = clamp(h.rgb, min(min(a.rgb, b.rgb), min(c.rgb, d.rgb)), max(max(a.rgb, b.rgb), max(c.rgb, d.rgb)));
-    }
-  }
+  // Where the surface is: one of the four neighbours' distances, or the median of them. The one the
+  // last frame agrees with is the right one.
+  float lo = min(min(a.a, b.a), min(c.a, d.a));
+  float hi = max(max(a.a, b.a), max(c.a, d.a));
+  float m  = (a.a + b.a + c.a + d.a - lo - hi) * 0.5;
+  vec4 best = reproject(m);
+  float t   = m;
+  vec4 r;
+  r = reproject(a.a); if (r.a < best.a) { best = r; t = a.a; }
+  r = reproject(b.a); if (r.a < best.a) { best = r; t = b.a; }
+  r = reproject(c.a); if (r.a < best.a) { best = r; t = c.a; }
+  r = reproject(d.a); if (r.a < best.a) { best = r; t = d.a; }
 
-  if (!ok) {
-    vec4 w = exp(-8.0 / (t + 0.05) * abs(vec4(a.a, b.a, c.a, d.a) - t)) + 1e-4;
+  vec3 kept = clamp(best.rgb, min(min(a.rgb, b.rgb), min(c.rgb, d.rgb)), max(max(a.rgb, b.rgb), max(c.rgb, d.rgb)));
+  if (best.a >= 1.0) {
+    vec4 w = exp(-8.0 / (m + 0.05) * abs(vec4(a.a, b.a, c.a, d.a) - m)) + 1e-4;
     kept   = (a.rgb * w.x + b.rgb * w.y + c.rgb * w.z + d.rgb * w.w) / (w.x + w.y + w.z + w.w);
+    t      = m;
   }
   fragColor = vec4(kept, t);
 }
@@ -189,7 +204,7 @@ export function createCheckerboard (gl: WebGL2RenderingContext, source: string, 
       w,
       h,
       march:  createRenderTarget(gl, Math.ceil(w / 2), h, colour, near),
-      full:   [ createRenderTarget(gl, w, h, colour, near), createRenderTarget(gl, w, h, colour, near) ],
+      full:   [ createRenderTarget(gl, w, h, colour), createRenderTarget(gl, w, h, colour) ],
       camera: [ createRenderTarget(gl, 4, 1, eye, near), createRenderTarget(gl, 4, 1, eye, near) ],
     }
   }
