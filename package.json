@@ -10,6 +10,7 @@
     "lint": "eslint src tools",
     "lint:css": "stylelint \"src/app/styles/**/*.css\"",
     "glsl:lint": "bun tools/glsl-lint.ts",
+    "glslang": "bun tools/glslang.ts",
     "doctor": "node tools/doctor.mjs",
     "wjh": "bun tools/wjh/cli.ts",
     "hooks": "git config core.hooksPath .githooks",
