@@ -4,6 +4,7 @@ import { defineJourney } from '𑁦/journey/definition'
 import type { RenderSpec } from '𑁦/journey/render'
 import { createStairwellAudio } from './audio'
 import { STAIRWELL_TIMELINE, createStairwellSimulation } from './kinematics'
+import type { StairwellView } from './kinematics'
 import { stairwellLook, stairwellTear } from './look'
 import { STAIRWELL_BUILDS } from './shaders'
 import { createStairwellRenderer } from './renderer'
@@ -25,7 +26,7 @@ const continuity = {
 
 // Phones start at the light build (mobileFrom 1), as liminal's do; a build that
 // does not link falls through to the next one (`firstThatLinks`).
-const render: RenderSpec = {
+const render: RenderSpec<StairwellView> = {
   depth:      false,
   builds:     STAIRWELL_BUILDS,
   mobileFrom: 1,
