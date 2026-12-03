@@ -55,7 +55,7 @@ export interface SeamCue {
  * How the late broadcast meets and leaves a journey. It is a property of the
  * journey and not of the schedule: the schedule is only the running order.
  */
-export interface BroadcastCues {
+interface BroadcastCues {
 
   /** Where it is tuned in: the start of this lap (from zero), so the wear its laps built is already on screen. */
   entry: { lap: number };

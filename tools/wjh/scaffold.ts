@@ -111,6 +111,7 @@ const ${n.camel} = defineJourney({
   createSimulation: create${n.pascal}Simulation,
   timeline:         ${n.upper}_TIMELINE,
   continuity:       { uSection: 'step', uProgress: 'step' }, // indices and a wrap at the lap boundary: discrete by design
+  cues:             { entry: { lap: 1 }, exit: 'signal', seam: { colour: [ 0.02, 0.03, 0.05 ], fog: 0.6, shape: 'void' }}, // the late broadcast: tuned in at lap 1, offered when the signal goes, torn away to the sky's dark
 })
 
 export default ${n.camel}
