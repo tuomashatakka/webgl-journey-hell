@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { num, str } from '../args'
+import { flag, num, str } from '../args'
 import type { Cli } from '../args'
 import type { Command } from '../command'
 import { slugOf } from '../journey'
@@ -16,13 +16,14 @@ import { withSession } from '../session'
  * (the same, but for the rounding of a uv scaled into a larger texture: a few
  * texels a frame a level or two off, more where a hard edge meets the sharpen;
  * a picture that fills the whole target is the same bytes).
- * Exits 1 on either. Each is saved as kept | reference |
+ * Exits 1 on either. With --checker each scale is a short live sequence drawn as
+ * a checkerboard (a raymarch that has the rung), the last frame compared. Each is saved as kept | reference |
  * difference (x8).
  */
 export const scale: Command = {
   name:    'scale',
   summary: 'moving the render scale: no reallocation, the same picture as a fresh allocation',
-  usage:   'wjh scale <slug> [--t=40] [--scales=1,0.75,0.5,0.62,0.9,0.35,1] [--w= --h=] [--out=/tmp/<slug>-scale]',
+  usage:   'wjh scale <slug> [--t=40] [--scales=1,0.75,0.5,0.62,0.9,0.35,1] [--checker] [--w= --h=] [--out=/tmp/<slug>-scale]',
   run,
 }
 
@@ -54,6 +55,7 @@ async function run (cli: Cli): Promise<void> {
   const slug     = slugOf(cli.args[0])
   const { opts } = cli
   const t        = num(opts.t, 40)
+  const live     = flag(opts.checker, false)
   const dir      = str(opts.out) ?? `/tmp/${slug}-scale`
   const scales   = String(opts.scales ?? '1,0.75,0.5,0.62,0.9,0.35,1').split(',')
     .map(Number)
@@ -61,9 +63,9 @@ async function run (cli: Cli): Promise<void> {
 
   let bad = 0
   await withSession(opts, async ({ page, seek }) => {
-    await seek(slug, t, opts)
+    await seek(slug, t, opts, live ? { checker: '1' } : {})
 
-    const report = await page.evaluate(([ time, list ]) => (window as unknown as { __harnessScale: (a: number, b: number[]) => Promise<Report> }).__harnessScale(time as number, list as number[]), [ t, scales ])
+    const report = await page.evaluate(([ time, list, on ]) => (window as unknown as { __harnessScale: (a: number, b: number[], c: boolean) => Promise<Report> }).__harnessScale(time as number, list as number[], on as boolean), [ t, scales, live ])
     console.log(`${slug} t=${t} ${report.label}  display ${report.width}x${report.height}`)
     for (const s of report.steps) {
       const allocs = Object.entries(s.allocs).map(([ k, n ]) => `${k} ${n}`)

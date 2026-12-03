@@ -106,9 +106,10 @@ declare global {
     /**
      * `wjh scale`: the frame at `time` drawn through a pipeline whose targets are
      * kept, at each of `scales`, counting what it allocates and comparing with one
-     * allocated at that size each time (tools/harness/scale.ts).
+     * allocated at that size each time (tools/harness/scale.ts); `live`: as a
+     * sequence of unpinned frames drawn as a checkerboard.
      */
-    __harnessScale?: (time: number, scales: number[]) => Promise<ScaleReport>;
+    __harnessScale?: (time: number, scales: number[], live?: boolean) => Promise<ScaleReport>;
 
     /** `wjh upscale`: the frame at `time` at `scale` of the canvas, filled out each way and compared with the canvas's own size (tools/harness/scale.ts). */
     __harnessUpscale?: (time: number, scale: number) => Promise<UpscaleReport>;

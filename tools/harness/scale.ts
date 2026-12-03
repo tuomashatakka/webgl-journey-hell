@@ -19,6 +19,9 @@ import type { DebugParams } from '𑁦/web/debugParams'
 import { renderFor, seededRun, withOverrides } from './shared'
 
 
+/** Frames a live sequence has at each scale (the first is the history's start, the rest are composed from it). */
+const LIVE_FRAMES = 4
+
 /** The GL entry points that put storage on the GPU. */
 const ALLOCATORS = [ 'createTexture', 'createRenderbuffer', 'createFramebuffer', 'texImage2D', 'texStorage2D', 'renderbufferStorage', 'renderbufferStorageMultisample' ] as const
 
@@ -89,6 +92,23 @@ export interface UpscaleReport {
   ideal:     UpscaleResult[];
 }
 
+/** How far `px` is from `ref` (RGBA bytes): the largest difference, the mean over RGB, and the share more than 3 levels off. */
+function difference (px: Uint8Array, ref: Uint8Array): Pick<ScaleStep, 'maxDiff' | 'mae' | 'outliers'> {
+  let abs   = 0
+  let worst = 0
+  let off   = 0
+  for (let i = 0; i < px.length; i++)
+    if (i % 4 !== 3) {
+      const d = Math.abs(px[i] - ref[i])
+      abs    += d
+      worst   = Math.max(worst, d)
+      off    += d > 3 ? 1 : 0
+    }
+
+  const n = px.length / 4 * 3
+  return { maxDiff: worst, mae: abs / n, outliers: off / n }
+}
+
 function base64 (px: Uint8Array): string {
   let text = ''
   for (let i = 0; i < px.length; i += 0x8000)
@@ -120,7 +140,7 @@ function spy (gl: WebGL2RenderingContext): Spy {
     }) }
 }
 
-export async function measureScale (setup: ScaleSetup, time: number, scales: number[]): Promise<ScaleReport> {
+export async function measureScale (setup: ScaleSetup, time: number, scales: number[], live = false): Promise<ScaleReport> {
   const { journey, gl, canvas, inputs, debug } = setup
   const spec                                   = renderFor(journey)
 
@@ -129,7 +149,7 @@ export async function measureScale (setup: ScaleSetup, time: number, scales: num
   const draw  = { ...frame, custom: withOverrides(frame.custom) }
   const full  = { w: canvas.width, h: canvas.height }
 
-  const read = (): Uint8Array => {
+  const read = (): Uint8Array<ArrayBuffer> => {
     gl.finish()
 
     const px = new Uint8Array(canvas.width * canvas.height * 4)
@@ -150,33 +170,34 @@ export async function measureScale (setup: ScaleSetup, time: number, scales: num
   for (const scale of scales) {
     const size = { w: Math.max(1, Math.floor(full.w * scale)), h: Math.max(1, Math.floor(full.h * scale)) }
 
-    const counted = spy(gl)
-    kept.draw(draw, { scene: size, max: full, crt: null })
+    const allocs  = {} as Record<string, number>
+    let keptPx = new Uint8Array(0)
+    let refPx  = new Uint8Array(0)
 
-    const keptPx = read()
-    counted.stop()
+    // Live: a short sequence of frames, drawn as a checkerboard (𑁦/gl/checkerboard), and the last compared; else the one pinned frame.
+    const sequence = live ? seededRun(journey, time, debug.dt) : run
+    for (let k = 0; k < (live ? LIVE_FRAMES : 1); k++) {
+      if (live && k)
+        sequence.step(1 / 30, time + k / 30)
 
-    reference.draw(draw, { scene: size, crt: null })
+      const at      = live ? buildFrame(sequence, time + k / 30, { ...inputs, pinned: false, checkerboard: true }) : frame
+      const d       = { ...at, custom: withOverrides(at.custom) }
+      const counted = spy(gl)
+      kept.draw(d, { scene: size, max: full, crt: null })
+      counted.stop()
+      Object.entries(counted.counts).forEach(([ name, n ]) => allocs[name] = (allocs[name] ?? 0) + n)
+      keptPx = read()
+      reference.draw(d, { scene: size, crt: null })
+      refPx = read()
+    }
 
-    const refPx = read()
-    let abs   = 0
-    let worst = 0
-    let off   = 0
-    for (let i = 0; i < keptPx.length; i++)
-      if (i % 4 !== 3) {
-        const d = Math.abs(keptPx[i] - refPx[i])
-        abs    += d
-        worst   = Math.max(worst, d)
-        off    += d > 3 ? 1 : 0
-      }
+    const diff = difference(keptPx, refPx)
     steps.push({
       scale,
       width:     size.w,
       height:    size.h,
-      allocs:    counted.counts,
-      maxDiff:   worst,
-      mae:       abs / (keptPx.length / 4 * 3),
-      outliers:  off / (keptPx.length / 4 * 3),
+      allocs,
+      ...diff,
       kept:      base64(keptPx),
       reference: base64(refPx),
     })
@@ -238,7 +259,7 @@ export async function measureUpscale (setup: ScaleSetup, time: number, k: number
     throw new Error('pipeline returned null')
   await ready(pipeline)
 
-  const read = (): Uint8Array => {
+  const read = (): Uint8Array<ArrayBuffer> => {
     gl.finish()
 
     const px = new Uint8Array(canvas.width * canvas.height * 4)
