@@ -85,6 +85,7 @@ import { surfacesGlsl } from './glsl/surfaces'
 import { lightingGlsl } from './glsl/lighting'
 import { mainGlsl } from './glsl/main'
 import { WJH_EVALS } from '𑁦/glsl/evals'
+import { PREMARCH } from '𑁦/glsl/premarch'
 
 
 /**
@@ -99,6 +100,7 @@ export const SWITCHBACK_BUILDS = builds({
   stage:   'fragment',
   chunks:  [
     WJH_EVALS,
+    PREMARCH,
     chunk('switchback/foundation', foundationGlsl),
     chunk('switchback/rooms', roomsGlsl),
     chunk('switchback/scene', sceneGlsl),

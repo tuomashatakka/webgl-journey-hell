@@ -71,10 +71,12 @@ import { MATERIAL_GLSL, SAMPLE_TRIPLANAR_GRAD, SHADE_AMBIENT, SHADE_BRDF } from 
 import { shadingGlsl } from './glsl/shading'
 import { cameraGlsl } from './glsl/camera'
 import { WJH_EVALS } from '𑁦/glsl/evals'
+import { PREMARCH } from '𑁦/glsl/premarch'
 
 
 const COMMON = [
   WJH_EVALS,
+  PREMARCH,
   chunk('foundry/foundation', foundationGlsl),
   MATERIAL_GLSL,
   SAMPLE_TRIPLANAR_GRAD,

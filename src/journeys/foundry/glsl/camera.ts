@@ -76,7 +76,7 @@ export const cameraGlsl = /* glsl */`
   }
 
   void main() {
-    vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
+    vec2 uv = (WJH_PRE_FRAGCOORD(gl_FragCoord.xy) - 0.5 * iResolution.xy) / iResolution.y;
     float dec = decayVis();
 
     // A glitch surge every time the lap turns over — the one moment the loop
@@ -121,7 +121,7 @@ export const cameraGlsl = /* glsl */`
     float hit = -1.0;
     float steam = 0.0, leak = 0.0, fume = 0.0;
     vec3 p = ro;
-    ${march({ map: 'mapScene', t: 'dist', t0: '0.0', steps: 'RM_STEPS', lod: 'lodSteps(float(RM_STEPS))', p: 'p', pDeclared: true, eps: '0.0016 * dist + 0.0008', hit: 'hit = 1.0;', advance: ADVANCE, tMax: 'MAX_DIST', indent: 4 })}
+    ${march({ map: 'mapScene', t: 'dist', t0: '0.0', seed: {}, steps: 'RM_STEPS', lod: 'lodSteps(float(RM_STEPS))', p: 'p', pDeclared: true, eps: '0.0016 * dist + 0.0008', hit: 'hit = 1.0;', advance: ADVANCE, tMax: 'MAX_DIST', indent: 4 })}
 
     // A ray skimming the bath can spend every step creeping along it and never
     // arrive. The bath is flat to a few centimetres, so one that runs out over

@@ -18,6 +18,7 @@ const liminal = defineJourney({
   render: raymarch(LIMINAL_BUILDS[0], {
     lite:         LIMINAL_BUILDS.slice(1),
     checkerboard: true,
+    premarch:     true,
     effects:      [ liminalLens, liminalScreen ],
     look:         liminalLook,
   }),

@@ -5,7 +5,7 @@ import { march } from '𑁦/glsl/march'
 export const mainGlsl = `  // ---- main ----------------------------------------------------------------
 
   void main() {
-    vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
+    vec2 uv = (WJH_PRE_FRAGCOORD(gl_FragCoord.xy) - 0.5 * iResolution.xy) / iResolution.y;
 
     // The camera does not move and does not turn — the world bends around it.
     // These three are the only angles in the journey, and none of them belongs to
@@ -38,7 +38,7 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     // bound rather than a euclidean distance — honest, but slack — and the
     // extra three percent is what stops its ribs stippling.
     bool hit = false;
-    ${march({ map: 'mapScene', ro: '', t0: '0.03', steps: 'MARCH_STEPS', lod: 'lodSteps(float(MARCH_STEPS))', eps: '0.0022 + t * 0.0016', hit: 'hit = true;', step: 'd * 0.92', tMax: 'T_MAX', indent: 4 })}
+    ${march({ map: 'mapScene', ro: '', t0: '0.03', seed: {}, steps: 'MARCH_STEPS', lod: 'lodSteps(float(MARCH_STEPS))', eps: '0.0022 + t * 0.0016', hit: 'hit = true;', step: 'd * 0.92', tMax: 'T_MAX', indent: 4 })}
 
     // A ray that ran out of iterations short of T_MAX did not miss — it is
     // crawling along a surface it never quite touched. Calling that a miss is

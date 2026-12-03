@@ -48,7 +48,12 @@ export function withEvals (source: string): string {
     body,
     'void main() {',
     '  wjhMain();',
+    '#ifdef WJH_PREMARCH',
+    // The coarse pass of the pre-march keeps its seed in R and counts in float, in G.
+    `  ${out} = vec4(${out}.x, gEvals, 0.0, 1.0);`,
+    '#else',
     `  ${out} = vec4(floor(gEvals / 256.0) / 255.0, mod(gEvals, 256.0) / 255.0, 0.0, 1.0);`,
+    '#endif',
     '}',
     '',
   ].join('\n')

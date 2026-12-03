@@ -532,6 +532,20 @@ export const CONFIG = {
 
     /** The film's bloom chain is never shallower than this, whatever the tier says. */
     minBloomLevels: 2,
+
+    /**
+     * The pre-march (𑁦/gl/premarch, docs/pipeline.md): a coarse pass whose
+     * distances seed each raymarcher's primary march. `cell` is the coarse
+     * pixel's size in pixels on each axis; `safety` multiplies the cone the
+     * seed must keep clear (1 is the geometry's own bound); `step` is the
+     * coarse ray's step in the clear distance, under 1 so that the balls it
+     * clears overlap enough to cover the cone.
+     */
+    premarch: {
+      cell:   4,
+      safety: 1.25,
+      step:   0.5,
+    },
   },
 
   gl: {

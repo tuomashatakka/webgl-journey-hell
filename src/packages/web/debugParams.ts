@@ -28,6 +28,8 @@
 //                    headless browser can catch one
 //   ?checker=1       hold the checkerboard rung on (0 off) instead of letting the
 //                    governor engage it; only a live frame, never a frozen one
+//   ?premarch=1      hold the pre-march on (0 off), also in a frozen frame, where it
+//                    is otherwise off, to measure it (docs/pipeline.md)
 //   ?budget=240      the frame rate the governor holds, instead of the setting's
 //                    (240 makes any machine over budget and the governor walk
 //                    the scale down; 1, under it and walk it up): to watch it move
@@ -42,21 +44,22 @@ import { CONFIG } from '𑁦/config/config'
 
 
 export const NO_DEBUG: DebugParams = {
-  t:       null,
-  dt:      CONFIG.transport.seekDt,
-  debug:   false,
-  hud:     true,
-  w:       null,
-  h:       null,
-  res:     null,
-  pointer: null,
-  tier:    null,
-  lod:     null,
-  checker: null,
-  budget:  null,
-  diag:    false,
-  seam:    1,
-  graph:   null,
+  t:        null,
+  dt:       CONFIG.transport.seekDt,
+  debug:    false,
+  hud:      true,
+  w:        null,
+  h:        null,
+  res:      null,
+  pointer:  null,
+  tier:     null,
+  lod:      null,
+  checker:  null,
+  premarch: null,
+  budget:   null,
+  diag:     false,
+  seam:     1,
+  graph:    null,
 }
 
 export interface DebugParams {
@@ -91,6 +94,9 @@ export interface DebugParams {
 
   /** The checkerboard rung, held on or off (journeys that have it, live frames only). */
   checker: boolean | null;
+
+  /** The pre-march, held on or off (journeys that have it; a frozen frame is otherwise without it). */
+  premarch: boolean | null;
 
   /** The frame rate the governor holds, overriding the settings'. */
   budget: number | null;
@@ -164,23 +170,24 @@ export function readDebugParams (search: string | URLSearchParams): DebugParams 
   }
 
   return {
-    t:       num(q.get('t'), 0, 1e6),
-    dt:      num(q.get('dt'), 1 / 1000, 1) ?? CONFIG.transport.seekDt,
+    t:        num(q.get('t'), 0, 1e6),
+    dt:       num(q.get('dt'), 1 / 1000, 1) ?? CONFIG.transport.seekDt,
     // ?t= implies you want to see what you seeked to, so it turns the overlay on
     // unless it is explicitly switched back off.
-    debug:   bool(q.get('debug'), q.has('t')),
-    hud:     bool(q.get('hud'), true),
-    w:       num(q.get('w'), 16, 8192),
-    h:       num(q.get('h'), 16, 8192),
-    res:     num(q.get('res'), 0.1, 2),
+    debug:    bool(q.get('debug'), q.has('t')),
+    hud:      bool(q.get('hud'), true),
+    w:        num(q.get('w'), 16, 8192),
+    h:        num(q.get('h'), 16, 8192),
+    res:      num(q.get('res'), 0.1, 2),
     pointer,
-    tier:    tierOf(q.get('tier')),
-    lod:     num(q.get('lod'), 0, 1),
-    checker: q.has('checker') ? bool(q.get('checker'), false) : null,
-    budget:  num(q.get('budget'), 1, 1000),
-    diag:    q.get('diag') === '1',
-    seam:    num(q.get('seam'), 1, 20) ?? 1,
-    graph:   q.get('graph'),
+    tier:     tierOf(q.get('tier')),
+    lod:      num(q.get('lod'), 0, 1),
+    checker:  q.has('checker') ? bool(q.get('checker'), false) : null,
+    premarch: q.has('premarch') ? bool(q.get('premarch'), false) : null,
+    budget:   num(q.get('budget'), 1, 1000),
+    diag:     q.get('diag') === '1',
+    seam:     num(q.get('seam'), 1, 20) ?? 1,
+    graph:    q.get('graph'),
   }
 }
 

@@ -36,6 +36,7 @@ import { STAGE_COMPOST, STAGE_NURSERY } from './kinematics'
 import { cameraRay } from '𑁦/glsl/camera'
 import { march } from '𑁦/glsl/march'
 import { WJH_EVALS } from '𑁦/glsl/evals'
+import { PREMARCH } from '𑁦/glsl/premarch'
 
 
 // Shading, camera and the folded-in post chain. Split from COMMON only so the
@@ -247,7 +248,7 @@ const SCENE = chunk('hollow-orchard/scene', `
   }
 
   void main() {
-    vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
+    vec2 uv = (WJH_PRE_FRAGCOORD(gl_FragCoord.xy) - 0.5 * iResolution.xy) / iResolution.y;
 
     // Barrel distortion applied to the *ray*, not to a rendered image. Same lens
     // read as a CRT post pass, but there is no second pass here to sample from.
@@ -274,7 +275,6 @@ const SCENE = chunk('hollow-orchard/scene', `
     ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: 'focal', handed: -1, indent: 4 })}
 
     // --- march ---
-    float t = 0.05;
     float d = 0.0;
     float shear   = uPath.x * uPath.y + uPath.z * uPath.w;
     float farGain = 2.0 / (sqrt(shear * shear + 4.0) + shear);
@@ -286,7 +286,7 @@ const SCENE = chunk('hollow-orchard/scene', `
     // the reciprocal of both, and past the shell (shellStep) only the shear is
     // left, so the step is its reciprocal. The breach's writhing (riftWarp)
     // inflates it again by its amplitude.
-    ${march({ map: 'mapScene', steps: 'RM_STEPS', lod: 'lodShare(float(RM_STEPS), 0.7)', p: 'p', field: { declared: true }, eps: '0.0015 * t + 0.0012', hit: 'hit = true;', farFirst: true, step: 'shellStep(p, d, farGain) / (1.0 + 0.9 * uRift.y)', tMax: '120.0', indent: 4 })}
+    ${march({ map: 'mapScene', t0: '0.05', seed: { lipschitz: '2.1' }, steps: 'RM_STEPS', lod: 'lodShare(float(RM_STEPS), 0.7)', p: 'p', field: { declared: true }, eps: '0.0015 * t + 0.0012', hit: 'hit = true;', farFirst: true, step: 'shellStep(p, d, farGain) / (1.0 + 0.9 * uRift.y)', tMax: '120.0', indent: 4 })}
 
     // SPORE CATHEDRAL's floor runs out to the far plane between the stems, and
     // a ray that grazes it past a stem's foot spends its steps there and
@@ -354,6 +354,7 @@ const SCENE = chunk('hollow-orchard/scene', `
 
 const CHUNKS = [
   WJH_EVALS,
+  PREMARCH,
   chunk('hollow-orchard/foundation', foundationGlsl),
   chunk('hollow-orchard/rift', riftGlsl),
   chunk('hollow-orchard/stages', stagesGlsl),

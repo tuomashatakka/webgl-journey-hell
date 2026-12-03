@@ -191,7 +191,7 @@ void materialOf (float m, float a, out float layer, out vec3 tint, out float rou
 ${ACES}
 
 void main () {
-  vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
+  vec2 uv = (WJH_PRE_FRAGCOORD(gl_FragCoord.xy) - 0.5 * iResolution.xy) / iResolution.y;
   gTime = mod(iTime, 3600.0);
   // The neighbours come from the simulation, which knows that the fourth
   // shear horizon opens on the residue rather than on the spillway.
@@ -241,7 +241,7 @@ void main () {
   // A ray that runs out of steps skimming a surface (the shear horizon's
   // cliff tops, seen edge on) ends on it: taken for an escape, it drew a
   // seam of sky along every crest.
-  ${march({ map: 'mapScene', t0: '0.0', steps: 'MAX_STEPS', cap: 'uHeavy < 0.5 && i >= 80', lod: 'lodSteps(float(MAX_STEPS))', field: { name: 'h', type: 'vec2', dist: 'h.x' }, eps: 'HIT_EPSILON * (1.0 + t * 0.02)', hit: 'hit = h; found = true;', beforeStep: 'last = h;', step: 'h.x * 0.75', tMax: 'FAR_CLIP', rescue: { when: '!found && t < FAR_CLIP && last.x < 1.0', then: '{ hit = last; found = true; }' }, indent: 2 })}
+  ${march({ map: 'mapScene', t0: '0.0', seed: {}, steps: 'MAX_STEPS', cap: 'uHeavy < 0.5 && i >= 80', lod: 'lodSteps(float(MAX_STEPS))', field: { name: 'h', type: 'vec2', dist: 'h.x' }, eps: 'HIT_EPSILON * (1.0 + t * 0.02)', hit: 'hit = h; found = true;', beforeStep: 'last = h;', step: 'h.x * 0.75', tMax: 'FAR_CLIP', rescue: { when: '!found && t < FAR_CLIP && last.x < 1.0', then: '{ hit = last; found = true; }' }, indent: 2 })}
   if (!found) t = FAR_CLIP;
 
   // Which side of the far seam the ray ends on; for a ray that escapes, it is

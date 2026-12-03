@@ -16,6 +16,7 @@
 // whether it has arrived, so a frozen `?t=` frame is never of the fallback.
 
 import { createCheckerboard } from './checkerboard'
+import { createPremarch } from './premarch'
 import { createGlProgram, startGlProgram, takeGlFailure } from './program'
 import type { GlProgram, GlProgramJob } from './program'
 import { QUAD_VS_100, QUAD_VS_300, createFullscreenQuad } from './quad'
@@ -66,6 +67,13 @@ export interface ShaderQuadOptions {
    * Not with `variants`.
    */
   checkerboard?: boolean;
+
+  /**
+   * The shader has the hooks of 𑁦/glsl/premarch, and a frame that asks for it
+   * (`FrameUniforms.premarch`) draws from a coarse pass's seeds (𑁦/gl/premarch).
+   * Not with `variants`.
+   */
+  premarch?: boolean;
 }
 
 /** A scene renderer that is one quad; `ready()` is false while the env map loads. */
@@ -163,6 +171,7 @@ export function createShaderQuad (gl: WebGL2RenderingContext, fragmentSource: st
   const quad    = createFullscreenQuad(gl)
   const env     = options.envUrl ? loadImageTexture(gl, options.envUrl) : null
   const checker = options.checkerboard && !options.variants ? createCheckerboard(gl, fragmentSource, tag) : null
+  const marcher = options.premarch && !options.variants ? createPremarch(gl, fragmentSource, tag) : null
 
   return {
     draw (frame, target) {
@@ -179,9 +188,11 @@ export function createShaderQuad (gl: WebGL2RenderingContext, fragmentSource: st
       if (checker?.draw(frame, target, inputs))
         return
 
+      const seeded = frame.premarch ? marcher?.seed(frame, target, inputs) : null
+
       target.bind()
 
-      const program = programs.pick(frame)
+      const program = seeded ?? programs.pick(frame)
       program.use()
       inputs(program)
       program.frame(frame, target.width, target.height)
@@ -193,6 +204,7 @@ export function createShaderQuad (gl: WebGL2RenderingContext, fragmentSource: st
     dispose () {
       quad.dispose()
       checker?.dispose()
+      marcher?.dispose()
       programs.dispose()
       env?.dispose()
     },

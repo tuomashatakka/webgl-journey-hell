@@ -596,7 +596,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     if (d.pointer)
       host.pan.hold(d.pointer[0], d.pointer[1])
 
-    const frame = buildFrame(run, t, { pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, quality: qualityOf(d), checkerboard: false, pinned: true })
+    const frame = buildFrame(run, t, { pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, quality: qualityOf(d), checkerboard: false, premarch: d.premarch === true, pinned: true })
     r.draw(frame, { scene: size, max: size.alloc, crt: crtOptions(t, 0, 0, frame.signal, true) })
     frames.notify(t, true, frame)
 

@@ -19,6 +19,7 @@ const skybridges = defineJourney({
     mobileFrom:   0,
     probe:        skybridgesProbe,
     checkerboard: true,
+    premarch:     true,
     effects:      [ skybridgesEnding ],
     look:         skybridgesLook,
   }),

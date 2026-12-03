@@ -31,7 +31,7 @@ interface Counted {
 }
 
 interface EvalsWindow {
-  __harnessEvals?: { counting: number }
+  __harnessEvals?: { counting: number, coarse?: number }
 }
 
 /** The counts in a raw canvas read, bottom row first. */
@@ -98,12 +98,19 @@ export async function probeEvals (slug: string, opts: Opts): Promise<void> {
   const to       = num(opts.to, range.to)
   const step     = num(opts.step, range.step)
 
+  // `--premarch`: the frames start from the pre-march's seeds, and its coarse pass is counted too.
+  const premarch           = flag(opts.premarch, false)
+  const cell               = CONFIG.pipeline.premarch.cell
+  const coarse: number[]   = []
   const counted: Counted[] = []
   let counting             = 0
   await withSession(opts, async ({ page, seek }) => {
     for (const t of instants(from, to, step)) {
-      await seek(slug, t, opts, { evals: '1' })
-      counting = await page.evaluate(() => (window as unknown as EvalsWindow).__harnessEvals?.counting ?? 0) || counting
+      await seek(slug, t, opts, premarch ? { evals: '1', premarch: '1' } : { evals: '1' })
+
+      const seen = await page.evaluate(() => (window as unknown as EvalsWindow).__harnessEvals)
+      counting   = seen?.counting || counting
+      coarse.push((seen?.coarse ?? 0) / (cell * cell))
 
       const shot   = await page.evaluate(readCanvas)
       const counts = decode(Buffer.from(shot.rgba, 'base64'))
@@ -130,8 +137,10 @@ export async function probeEvals (slug: string, opts: Opts): Promise<void> {
     console.log(JSON.stringify(rows, null, 2))
     return
   }
-  console.log('    t    mean    p95    max')
-  for (const r of rows)
-    console.log(`${String(r.t).padStart(5)} ${String(r.mean).padStart(7)} ${String(r.p95).padStart(6)} ${String(r.max).padStart(6)}`)
+  console.log(premarch ? `    t    mean    p95    max  coarse/px   total  (the coarse pass per pixel, ${cell}x${cell} cells)` : '    t    mean    p95    max')
+  rows.forEach((r, i) => {
+    const extra = premarch ? `${coarse[i].toFixed(2).padStart(11)} ${(r.mean + coarse[i]).toFixed(2).padStart(7)}` : ''
+    console.log(`${String(r.t).padStart(5)} ${String(r.mean).padStart(7)} ${String(r.p95).padStart(6)} ${String(r.max).padStart(6)}${extra}`)
+  })
   console.log(`heatmaps (0..${scale} evaluations): ${dir}/t<instant>.png`)
 }

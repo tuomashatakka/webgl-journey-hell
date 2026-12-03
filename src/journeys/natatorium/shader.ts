@@ -40,6 +40,7 @@ import { builds } from '𑁦/glsl/program'
 import { cameraRay } from '𑁦/glsl/camera'
 import { march } from '𑁦/glsl/march'
 import { WJH_EVALS } from '𑁦/glsl/evals'
+import { PREMARCH } from '𑁦/glsl/premarch'
 
 
 // What the first bounce off the water does where its ray lands.
@@ -241,7 +242,7 @@ const SCENE = chunk('natatorium/scene', `
   }
 
   void main() {
-    vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
+    vec2 uv = (WJH_PRE_FRAGCOORD(gl_FragCoord.xy) - 0.5 * iResolution.xy) / iResolution.y;
 
     float yaw   = uCam.w - uPointer.x * 0.45; // right = cross(fwd, Y): negative yaw turns toward the pointer
     float pitch = uLook.x + uPointer.y * 0.28;
@@ -260,7 +261,7 @@ const SCENE = chunk('natatorium/scene', `
     // ever end the march sooner, never overshoot it.
     bool  hit = false;
     gDist = 0.0;
-    ${march({ map: 'mapScene', t0: '0.05', steps: 'MARCH_STEPS', lod: 'lodSteps(float(MARCH_STEPS))', p: 'p', eps: '0.0025 * (1.0 + t * 0.012)', hit: 'hit = true;', step: 'd * 0.95', tMax: '70.0', indent: 4 })}
+    ${march({ map: 'mapScene', t0: '0.05', seed: {}, steps: 'MARCH_STEPS', lod: 'lodSteps(float(MARCH_STEPS))', p: 'p', eps: '0.0025 * (1.0 + t * 0.012)', hit: 'hit = true;', step: 'd * 0.95', tMax: '70.0', indent: 4 })}
 
     float above  = uLook.z;                 // 1 = head above water, 0 = under
     bool  camWet = above < 0.5;
@@ -394,6 +395,7 @@ export const NATATORIUM_BUILDS = builds({
   stage:   'fragment',
   chunks:  [
     WJH_EVALS,
+    PREMARCH,
     chunk('natatorium/foundation', foundationGlsl),
     chunk('natatorium/route', routeGlsl),
     chunk('natatorium/fittings', fittingsGlsl),
