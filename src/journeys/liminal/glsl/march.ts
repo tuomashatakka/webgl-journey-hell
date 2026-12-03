@@ -133,7 +133,15 @@ export const marchGlsl = `    // Signed Distance Field Map
         dBase = currentZ < 370.0 ? mix(dBase, dSec6, smoothstep_custom(340.0, 370.0, currentZ)) : dSec6;
         }
 
-        dBase = max(dBase, -dCamSafety);
+        // Down the cave's chute the carve's edge is filleted, so the runnel it
+        // wears in the flowstone has no crease (a hard max everywhere else);
+        // the occlusion (ignoreWater 2) does not see it there at all.
+        float kCarve = 0.6 * caveTight(currentZ);
+        if (kCarve > 0.001) {
+            if (ignoreWater < 1.5) dBase = -smin(-dBase, dCamSafety, kCarve);
+        } else {
+            dBase = max(dBase, -dCamSafety);
+        }
         res = opU(res, vec2(dBase, MAT_MATTE));
 
         // Resolve Material details (Crystal vs Matte vs Glass Tube)
