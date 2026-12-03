@@ -51,9 +51,9 @@ import { linkOnDemand, measureChecker } from './checker'
 
 import type { CheckerReport } from './checker'
 
-import { measureScale } from './scale'
+import { measureScale, measureUpscale } from './scale'
 
-import type { ScaleReport } from './scale'
+import type { ScaleReport, UpscaleReport } from './scale'
 
 import { definesOf, setDefines } from './defines'
 
@@ -71,11 +71,12 @@ console.error          = (...args: unknown[]) => {
 
 /** What a held page answers to: another instant, where a film ends, the frame again. */
 interface HeldPage {
-  frame: NonNullable<Window['__harnessFrame']>;
-  seek:  NonNullable<Window['__harnessSeek']>;
-  onset: NonNullable<Window['__harnessOnset']>;
-  scale: NonNullable<Window['__harnessScale']>;
-  again: () => void;
+  frame:   NonNullable<Window['__harnessFrame']>;
+  seek:    NonNullable<Window['__harnessSeek']>;
+  onset:   NonNullable<Window['__harnessOnset']>;
+  scale:   NonNullable<Window['__harnessScale']>;
+  upscale: NonNullable<Window['__harnessUpscale']>;
+  again:   () => void;
 }
 
 declare global {
@@ -108,6 +109,9 @@ declare global {
      * allocated at that size each time (tools/harness/scale.ts).
      */
     __harnessScale?: (time: number, scales: number[]) => Promise<ScaleReport>;
+
+    /** `wjh upscale`: the frame at `time` at `scale` of the canvas, filled out each way and compared with the canvas's own size (tools/harness/scale.ts). */
+    __harnessUpscale?: (time: number, scale: number) => Promise<UpscaleReport>;
 
     /** Under ?evals=1: how many fragment programs came out counting scene evaluations (none: the journey has no tick). */
     __harnessEvals?: { counting: number };
@@ -201,11 +205,12 @@ function countEvals (gl: WebGL2RenderingContext): void {
  * and the page idles at the display's rate whatever the shader costs, so this
  * is what makes counting ticks a measurement (journey.mjs fps).
  */
-function holdPage ({ frame, seek, onset, scale, again }: HeldPage): void {
-  window.__harnessFrame = frame
-  window.__harnessSeek  = seek
-  window.__harnessOnset = onset
-  window.__harnessScale = scale
+function holdPage ({ frame, seek, onset, scale, upscale, again }: HeldPage): void {
+  window.__harnessFrame   = frame
+  window.__harnessSeek    = seek
+  window.__harnessOnset   = onset
+  window.__harnessScale   = scale
+  window.__harnessUpscale = upscale
 
   if (new URLSearchParams(location.search).get('loop') !== '1')
     return
@@ -305,9 +310,10 @@ async function main (): Promise<void> {
       const { label, uniforms } = replay(time)
       publish(time, label, uniforms)
     },
-    onset: limit => signalOnset(journey, d.dt, limit),
-    scale: (time, scales) => measureScale({ journey, gl, canvas, inputs, debug: d }, time, scales),
-    again: () => draw(t, custom, frame.state),
+    onset:   limit => signalOnset(journey, d.dt, limit),
+    scale:   (time, scales) => measureScale({ journey, gl, canvas, inputs, debug: d }, time, scales),
+    upscale: (time, scale) => measureUpscale({ journey, gl, canvas, inputs, debug: d }, time, scale),
+    again:   () => draw(t, custom, frame.state),
   })
 
   function publish (time: number, label: string, uniforms: typeof custom): void {

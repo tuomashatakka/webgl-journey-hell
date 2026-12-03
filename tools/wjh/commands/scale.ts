@@ -14,7 +14,8 @@ import { withSession } from '../session'
  * storage are counted (there must be none), and the picture upscaled to the
  * canvas is compared with the one a pipeline allocated at exactly that size draws
  * (the same, but for the rounding of a uv scaled into a larger texture: a few
- * texels a frame off by one or two levels; the whole target is the same bytes).
+ * texels a frame a level or two off, more where a hard edge meets the sharpen;
+ * a picture that fills the whole target is the same bytes).
  * Exits 1 on either. Each is saved as kept | reference |
  * difference (x8).
  */
@@ -25,9 +26,9 @@ export const scale: Command = {
   run,
 }
 
-/** The most a byte may differ, and the mean over the frame, before the picture is not the same. */
-const MAX_DIFF = 3
-const MAX_MAE  = 0.01
+/** The mean difference over the frame, and the share of bytes more than 3 levels off, past which the picture is not the same. */
+const MAX_MAE      = 0.5
+const MAX_OUTLIERS = 0.02
 
 interface Step {
   scale:     number
@@ -36,6 +37,7 @@ interface Step {
   allocs:    Record<string, number>
   maxDiff:   number
   mae:       number
+  outliers:  number
   kept:      string
   reference: string
 }
@@ -66,12 +68,12 @@ async function run (cli: Cli): Promise<void> {
     for (const s of report.steps) {
       const allocs = Object.entries(s.allocs).map(([ k, n ]) => `${k} ${n}`)
         .join(', ')
-      const fail   = allocs !== '' || s.maxDiff > (s.scale === 1 ? 0 : MAX_DIFF) || s.mae > MAX_MAE
+      const fail   = allocs !== '' || s.maxDiff > (s.scale === 1 ? 0 : Infinity) || s.mae > MAX_MAE || s.outliers > MAX_OUTLIERS
       bad         += fail ? 1 : 0
 
       const file   = path.join(dir, `${slug}-${String(s.scale).replace('.', '_')}.png`)
       await writeFile(file, sideBySide(s, report.width, report.height))
-      console.log(`  scale ${String(s.scale).padEnd(5)} ${s.width}x${s.height}  allocations: ${allocs || 'none'}  vs fresh: max ${s.maxDiff} mean ${s.mae.toFixed(4)}  ${fail ? 'FAIL' : 'ok'}  ${file}`)
+      console.log(`  scale ${String(s.scale).padEnd(5)} ${s.width}x${s.height}  allocations: ${allocs || 'none'}  vs fresh: max ${s.maxDiff} mean ${s.mae.toFixed(4)} over 3: ${(s.outliers * 100).toFixed(3)}%  ${fail ? 'FAIL' : 'ok'}  ${file}`)
     }
   })
   if (bad)

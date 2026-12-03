@@ -11,6 +11,7 @@
 import type { JourneyDefinition } from '𑁦/journey/definition'
 import { buildFrame } from '𑁦/journey/frame'
 import type { FrameInputs } from '𑁦/journey/frame'
+import { createOutputPass } from '𑁦/gl/outputPass'
 import { createPipeline } from '𑁦/journey/pipeline'
 import type { Pipeline } from '𑁦/journey/pipeline'
 import { labelText } from '𑁦/journey/label'
@@ -21,6 +22,15 @@ import { renderFor, seededRun, withOverrides } from './shared'
 /** The GL entry points that put storage on the GPU. */
 const ALLOCATORS = [ 'createTexture', 'createRenderbuffer', 'createFramebuffer', 'texImage2D', 'texStorage2D', 'renderbufferStorage', 'renderbufferStorageMultisample' ] as const
 
+/** The variants compared: [name, edge-adaptive, RCAS stops, keep the picture]. */
+const UPSCALES: readonly [string, boolean, number, boolean][] = [
+  [ 'catmull', false, Infinity, false ],
+  [ 'catmull+rcas0.4', false, 0.4, true ],
+  [ 'easu', true, Infinity, false ],
+  [ 'easu+rcas0.4', true, 0.4, true ],
+  [ 'easu+rcas1', true, 1, false ],
+]
+
 interface ScaleStep {
   scale:  number;
   width:  number;
@@ -29,9 +39,10 @@ interface ScaleStep {
   /** GL allocation calls made drawing this frame in the kept targets, by entry point. */
   allocs: Record<string, number>;
 
-  /** Against the same frame drawn by a pipeline allocated at this size: the largest byte difference and the mean. */
-  maxDiff: number;
-  mae:     number;
+  /** Against the same frame drawn by a pipeline allocated at this size: the largest byte difference, the mean, and the share of bytes more than 3 levels off. */
+  maxDiff:  number;
+  mae:      number;
+  outliers: number;
 
   /** The two canvases, base64 RGBA bottom row first: kept targets, then allocated at this size. */
   kept:      string;
@@ -56,6 +67,26 @@ export interface ScaleSetup {
 interface Spy {
   counts: Record<string, number>;
   stop:   () => void;
+}
+
+/** One way of filling the canvas from a smaller picture, and how far it is from drawing the frame at the canvas's size. */
+interface UpscaleResult {
+  name: string;
+  mae:  number;
+  psnr: number;
+
+  /** base64 RGBA, bottom row first, for the variants worth looking at; else null. */
+  rgba: string | null;
+}
+
+export interface UpscaleReport {
+  label:     string;
+  width:     number;
+  height:    number;
+  scale:     number;
+  reference: string;
+  results:   UpscaleResult[];
+  ideal:     UpscaleResult[];
 }
 
 function base64 (px: Uint8Array): string {
@@ -92,10 +123,11 @@ function spy (gl: WebGL2RenderingContext): Spy {
 export async function measureScale (setup: ScaleSetup, time: number, scales: number[]): Promise<ScaleReport> {
   const { journey, gl, canvas, inputs, debug } = setup
   const spec                                   = renderFor(journey)
-  const run                                    = seededRun(journey, time, debug.dt)
-  const frame                                  = buildFrame(run, time, inputs)
-  const draw                                   = { ...frame, custom: withOverrides(frame.custom) }
-  const full                                   = { w: canvas.width, h: canvas.height }
+
+  const run   = seededRun(journey, time, debug.dt)
+  const frame = buildFrame(run, time, inputs)
+  const draw  = { ...frame, custom: withOverrides(frame.custom) }
+  const full  = { w: canvas.width, h: canvas.height }
 
   const read = (): Uint8Array => {
     gl.finish()
@@ -129,11 +161,13 @@ export async function measureScale (setup: ScaleSetup, time: number, scales: num
     const refPx = read()
     let abs   = 0
     let worst = 0
+    let off   = 0
     for (let i = 0; i < keptPx.length; i++)
       if (i % 4 !== 3) {
         const d = Math.abs(keptPx[i] - refPx[i])
         abs    += d
         worst   = Math.max(worst, d)
+        off    += d > 3 ? 1 : 0
       }
     steps.push({
       scale,
@@ -142,6 +176,7 @@ export async function measureScale (setup: ScaleSetup, time: number, scales: num
       allocs:    counted.counts,
       maxDiff:   worst,
       mae:       abs / (keptPx.length / 4 * 3),
+      outliers:  off / (keptPx.length / 4 * 3),
       kept:      base64(keptPx),
       reference: base64(refPx),
     })
@@ -149,4 +184,96 @@ export async function measureScale (setup: ScaleSetup, time: number, scales: num
   kept.dispose()
   reference.dispose()
   return { label: labelText(frame.label), width: full.w, height: full.h, steps }
+}
+
+/** `px` against `ref` (RGBA bytes): mean absolute error and PSNR over RGB. */
+function score (px: Uint8Array, ref: Uint8Array): Pick<UpscaleResult, 'mae' | 'psnr'> {
+  let abs = 0
+  let sq  = 0
+  let n   = 0
+  for (let i = 0; i < px.length; i++)
+    if (i % 4 !== 3) {
+      const d = px[i] - ref[i]
+      abs    += Math.abs(d)
+      sq     += d * d
+      n++
+    }
+  return { mae: abs / n, psnr: sq ? 10 * Math.log10(255 * 255 / (sq / n)) : 99 }
+}
+
+/** `px` (w x h RGBA) averaged down by the whole factor `k`: the picture an ideal renderer would have drawn at 1/k of the size. */
+function boxDown (px: Uint8Array, w: number, h: number, k: number): Uint8Array {
+  const dw  = Math.floor(w / k)
+  const dh  = Math.floor(h / k)
+  const out = new Uint8Array(dw * dh * 4)
+  for (let y = 0; y < dh; y++)
+    for (let x = 0; x < dw; x++)
+      for (let c = 0; c < 4; c++) {
+        let sum = 0
+        for (let j = 0; j < k; j++)
+          for (let i = 0; i < k; i++)
+            sum += px[((y * k + j) * w + x * k + i) * 4 + c]
+        out[(y * dw + x) * 4 + c] = Math.round(sum / (k * k))
+      }
+  return out
+}
+
+/**
+ * The frame at `time` filled out from a picture 1/k of the canvas's size, by each
+ * of `UPSCALES`, against the same frame drawn at the canvas's own size (what an
+ * infinitely fast GPU would have shown). Twice: from the frame as the renderer
+ * draws it at that size (`results`: the filter, and the aliasing of shading
+ * fewer pixels), and from the full frame averaged down (`ideal`: the filter
+ * alone).
+ */
+export async function measureUpscale (setup: ScaleSetup, time: number, k: number): Promise<UpscaleReport> {
+  const { journey, gl, canvas, inputs, debug } = setup
+  const run                                    = seededRun(journey, time, debug.dt)
+  const frame                                  = buildFrame(run, time, inputs)
+  const draw                                   = { ...frame, custom: withOverrides(frame.custom) }
+  const full                                   = { w: canvas.width, h: canvas.height }
+  const pipeline                               = createPipeline(gl, renderFor(journey), debug)
+  const output                                 = createOutputPass(gl)
+  if (!pipeline || !output)
+    throw new Error('pipeline returned null')
+  await ready(pipeline)
+
+  const read = (): Uint8Array => {
+    gl.finish()
+
+    const px = new Uint8Array(canvas.width * canvas.height * 4)
+    gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, px)
+    return px
+  }
+
+  pipeline.draw(draw, { scene: full, max: full, crt: null })
+
+  const reference = read()
+  const size      = { w: Math.floor(full.w / k), h: Math.floor(full.h / k) }
+  const results   = UPSCALES.map(([ name, edgeAdaptive, sharpenStops, keep ]) => {
+    pipeline.draw(draw, { scene: size, max: full, crt: null, upscale: { edgeAdaptive, sharpenStops }})
+
+    const px = read()
+    return { name, ...score(px, reference), rgba: keep ? base64(px) : null }
+  })
+
+  const small = boxDown(reference, full.w, full.h, k)
+  const tex   = gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D, tex)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size.w, size.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, small)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+
+  const ideal = UPSCALES.map(([ name, edgeAdaptive, sharpenStops, keep ]) => {
+    output.draw({ tex: tex!, width: size.w, height: size.h, allocWidth: size.w, allocHeight: size.h }, null, { edgeAdaptive, sharpenStops })
+
+    const px = read()
+    return { name, ...score(px, reference), rgba: keep ? base64(px) : null }
+  })
+  gl.deleteTexture(tex)
+  output.dispose()
+  pipeline.dispose()
+  return { label: labelText(frame.label), width: full.w, height: full.h, scale: 1 / k, reference: base64(reference), results, ideal }
 }

@@ -108,6 +108,7 @@ catalog (or `previews`, the landing page's preview shaders) and these flags:
 bun run wjh shot    natatorium --t=30 --out=/tmp/a.png [--full]
 bun run wjh film    natatorium --from=26 --to=34 --step=0.5
 bun run wjh checker liminal --at=30,100 --seconds=3 --fps=30 --w=320 --h=180 --out=/tmp/c   # the checkerboard rung against whole frames
+bun run wjh upscale liminal --at=40,100 [--k=2]            # Catmull-Rom against EASU, measured against the full-size frame
 bun run wjh scale   liminal --t=40 [--scales=1,0.75,0.5,0.62,0.9,0.35,1]   # the governor's moves: no reallocation, the same picture as a fresh allocation
 bun run wjh probe   natatorium --from=0 --to=60 --step=2 [--json]
 bun run wjh probe   natatorium --check            # against baselines/probe; exit 1 on any change

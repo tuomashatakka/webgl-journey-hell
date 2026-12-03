@@ -26,7 +26,7 @@ import { createFilmPass } from '𑁦/gl/filmPass'
 import type { FilmPass } from '𑁦/gl/filmPass'
 import { resolveLook, lookIsIdentity } from '𑁦/gl/look'
 import { createOutputPass } from '𑁦/gl/outputPass'
-import type { CrtDrawOptions, OutputPass } from '𑁦/gl/outputPass'
+import type { CrtDrawOptions, OutputPass, Upscale } from '𑁦/gl/outputPass'
 import { createGlProgram, noteGlFailure } from '𑁦/gl/program'
 import type { GlProgram } from '𑁦/gl/program'
 import { QUAD_UV_VS_300, createFullscreenQuad } from '𑁦/gl/quad'
@@ -79,6 +79,9 @@ interface PipelineView {
   /** The tube's treatment for this frame, or null for a plain copy or upscale. */
   crt: CrtDrawOptions | null;
 
+  /** How the output pass fills the canvas from a smaller picture. Defaults to the tier's (`CONFIG.pipeline`). */
+  upscale?: Upscale;
+
   /**
    * The renderer's own output, as it left the scene target: no effects, no
    * film, no display effects. For a measurement that is not a picture
@@ -124,6 +127,12 @@ function buildRenderer (gl: WebGL2RenderingContext, spec: RenderSpec, debug: Deb
   if (!spec.builds)
     return spec.create(gl, debug)
   return firstThatLinks(gl, spec.builds, (source, tag) => spec.create(gl, debug, source, tag), spec.mobileFrom ?? 0, debug)
+}
+
+/** How a device tier fills the canvas: EASU from `edgeAdaptiveFromTier`, with the softer sharpen it wants, else Catmull-Rom. */
+function tierUpscale (tier: number): Upscale {
+  const edgeAdaptive = tier >= CONFIG.pipeline.edgeAdaptiveFromTier
+  return { edgeAdaptive, sharpenStops: edgeAdaptive ? CONFIG.pipeline.easuSharpenStops : CONFIG.pipeline.sharpenStops }
 }
 
 /** `source` (ES 3.00) with `EFFECT_PRELUDE` after its `#version` line. */
@@ -297,10 +306,11 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
       gl.disable(gl.DEPTH_TEST)
       resetState()
 
+      const up    = view.upscale ?? tierUpscale(frame.quality.tier)
       const shown = (tex: WebGLTexture) => ({ tex, width: rect.w, height: rect.h, allocWidth: t.w, allocHeight: t.h })
 
       if (view.raw) {
-        output.draw(shown(t.scene.tex), view.crt)
+        output.draw(shown(t.scene.tex), view.crt, up)
         return
       }
 
@@ -319,7 +329,7 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
       }
 
       tex = runEffects(displayFx, tex, t.dping, eight, frame)
-      output.draw(shown(tex), view.crt)
+      output.draw(shown(tex), view.crt, up)
     },
 
     setOverlay: source => output.setOverlay(source),

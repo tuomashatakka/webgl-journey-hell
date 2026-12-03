@@ -471,6 +471,16 @@ export const CONFIG = {
     /** The output pass's RCAS-style sharpen when it upscales, in stops below full (0 = full, higher = softer). */
     sharpenStops: 0.4,
 
+    /**
+     * The first device tier that upscales with EASU (edge-adaptive, 12 taps)
+     * instead of Catmull-Rom (5 bilinear taps): 3 keeps Catmull-Rom everywhere.
+     * Tier 0 pays for the fewer taps. EASU's own edges are crisper, so its
+     * sharpen is softer: `easuSharpenStops`. Measured in docs/pipeline.md,
+     * "The output pass and resolution".
+     */
+    edgeAdaptiveFromTier: 1,
+    easuSharpenStops:     1,
+
     /** The film's bloom chain is never shallower than this, whatever the tier says. */
     minBloomLevels: 2,
   },

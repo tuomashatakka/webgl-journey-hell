@@ -108,7 +108,28 @@ A `look` may be a function of the frame, so a journey can tighten its vignette w
 
 ## The output pass and resolution
 
-`𑁦/gl/outputPass` is the CRT and the copy to the canvas: it samples the finished texture directly (no back-buffer read first) and draws to the canvas. Three modes. **Copy**: scene and canvas are the same size and the CRT is off: `texelFetch`, bit for bit. **Upscale**: the picture is smaller than the canvas: Catmull-Rom through five bilinear taps plus an RCAS-style sharpen (`CONFIG.pipeline.sharpenStops`). **Tube**: the CRT (curvature, chromatic offset, aperture mask, vignette, the transport's scrub), the signal going (tearing, ghosts, snow, the GL-composited caption) and the display grade (brightness, contrast), on the same upscale. The CRT is off when the setting is off and there is no signal loss, grade or seam, and always off under `?t=`.
+`𑁦/gl/outputPass` is the CRT and the copy to the canvas: it samples the finished texture directly (no back-buffer read first) and draws to the canvas. Three modes. **Copy**: scene and canvas are the same size and the CRT is off: `texelFetch`, bit for bit. **Upscale**: the picture is smaller than the canvas: **EASU** where the device can pay for it, else Catmull-Rom through five bilinear taps, then an RCAS-style sharpen. EASU is FSR 1's edge-adaptive upsampling: twelve texel fetches around the pixel (a 4x4 without its corners), the direction and sharpness of the edge through them from the luma gradients of the four nearest texels (weighted by the pixel's bilinear footprint), Lanczos-like weights along that direction (an ellipse: long along the edge, short across it), and the result held to the range of the four nearest texels so it cannot ring. The tier picks (`CONFIG.pipeline.edgeAdaptiveFromTier`, 1: tier 0 keeps Catmull-Rom's five taps), and so does the sharpen: `easuSharpenStops` 1 for EASU (its edges are already crisp; at the 0.4 Catmull-Rom wants it overshoots), `sharpenStops` 0.4 for Catmull-Rom. The pass takes an `Upscale` per draw (`PipelineView.upscale`; the tier's by default) so a tool can compare. The CRT's colour fringe calls the upscale three times a pixel (four with a ghost), so EASU there is up to 36-48 fetches: that is the cost tier 0 does not pay.
+
+**Measured** (`wjh upscale`, 640x360, SwiftShader, 8-bit, over RGB; the frame at 1/2 of the canvas, 1/3 where noted, filled out and compared with the same frame drawn at the canvas's own size; mean absolute error, lower is nearer): the filters alone, then the shipped pairs. `rendered` is the renderer drawing fewer pixels (the filter and the aliasing of shading less); `averaged` is the full frame box-filtered down first (the filter alone).
+
+| frame | Catmull-Rom | EASU | Catmull-Rom + RCAS 0.4 (before) | EASU + RCAS 1 (now) |
+| --- | --- | --- | --- | --- |
+| natatorium 40 | 6.90 / 4.96 | 6.75 / 4.94 | 9.32 / 5.74 | 7.63 / 5.04 |
+| liminal 40 | 12.36 / 8.34 | 12.37 / 8.21 | 15.91 / 9.23 | 13.99 / 8.25 |
+| liminal 100 | 11.68 / 7.75 | 11.63 / 7.61 | 12.88 / 7.96 | 12.28 / 7.55 |
+| switchback 40 | 4.17 / 3.21 | 4.00 / 3.14 | 5.56 / 3.57 | 4.51 / 3.14 |
+| switchback 100 | 3.18 / 2.39 | 3.10 / 2.39 | 5.07 / 2.80 | 3.77 / 2.43 |
+| loop-line 40 | 3.00 / 2.34 | 2.90 / 2.27 | 4.20 / 3.07 | 3.26 / 2.41 |
+| loop-line 100 | 3.58 / 2.17 | 3.46 / 2.12 | 4.68 / 2.56 | 3.83 / 2.18 |
+| stairwell 60 | 4.02 / 2.81 | 3.97 / 2.85 | 5.43 / 3.44 | 4.41 / 2.87 |
+| hollow-orchard 60 | 3.23 / 2.37 | 3.14 / 2.36 | 4.95 / 2.67 | 3.77 / 2.37 |
+| skybridges 60 | 3.36 / 2.87 | 3.03 / 2.62 | 5.44 / 4.23 | 3.70 / 3.02 |
+| foundry 60 | 6.35 / 4.45 | 6.26 / 4.41 | 8.06 / 4.95 | 6.95 / 4.42 |
+| loop-line 40, 1/3 | 3.80 / 3.24 | 3.69 / 3.18 | 5.02 / 3.99 | 4.03 / 3.32 |
+
+(each cell is rendered / averaged.) The honest reading: **the filter alone gains little**. EASU is nearer than Catmull-Rom in 11 of the 12 frames both ways (the exceptions: liminal 40, rendered, a tie to the second decimal, and the stairwell, averaged), by 0.5 % to 10 % of the error rendered (median about 3 %; the skybridges' canyon, with its long straight cables, gains most), and it is visibly crisper on a diagonal edge (a strut, a rail: `wjh upscale` saves each frame as full size | Catmull-Rom | EASU with their differences, and a 5x crop of the switchback's trusses shows Catmull-Rom's edges soft where EASU's are not). Against the **ground truth** the sharpen is a cost, not a gain (PSNR counts overshoot as error: Catmull-Rom's 0.4 stops cost 0.5 to 3.7 dB), and EASU with the softer one stop is nearer than what shipped in every one of the twelve, by 5 % to 32 % of the error: that is what is kept. Tier 0 (a phone, a weak GPU) keeps Catmull-Rom and the old sharpen: five bilinear fetches against twelve point fetches and some two hundred operations, which is a cost the SwiftShader container cannot size.
+
+**Tube**: the CRT (curvature, chromatic offset, aperture mask, vignette, the transport's scrub), the signal going (tearing, ghosts, snow, the GL-composited caption) and the display grade (brightness, contrast), on the same upscale. The CRT is off when the setting is off and there is no signal loss, grade or seam, and always off under `?t=`.
 
 The canvas backing store is the display: its CSS size times `min(dpr, CONFIG.runtime.maxDpr)`. The governor (and the fixed resolution setting) set the picture's scale relative to that, never above it, and move it without touching the canvas or reallocating a target (above). Under `?w=&h=` the canvas and the scene target are both exactly w x h, so a `?t=` frame is a copy and the probes stay deterministic. `?res=` still scales the scene.
 
