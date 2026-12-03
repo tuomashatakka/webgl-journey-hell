@@ -110,6 +110,8 @@ catalog (or `previews`, the landing page's preview shaders) and these flags:
 bun run wjh shot    natatorium --t=30 --out=/tmp/a.png [--full]
 bun run wjh film    natatorium --from=26 --to=34 --step=0.5
 bun run wjh checker liminal --at=30,100 --seconds=3 --fps=30 --w=320 --h=180 --out=/tmp/c   # the checkerboard rung against whole frames
+bun run wjh upscale liminal --at=40,100 [--k=2]            # Catmull-Rom against EASU, measured against the full-size frame
+bun run wjh scale   liminal --t=40 [--scales=1,0.75,0.5,0.62,0.9,0.35,1]   # the governor's moves: no reallocation, the same picture as a fresh allocation
 bun run wjh probe   natatorium --from=0 --to=60 --step=2 [--json]
 bun run wjh probe   natatorium --check            # against baselines/probe; exit 1 on any change
 bun run wjh probe   natatorium --update           # rewrite that baseline
@@ -449,6 +451,10 @@ between two backends.
 ## Checkerboard measurement
 
 `wjh checker <slug> --at=60,120 --seconds=3 --fps=30 [--w= --h=] [--out=dir]` is how the checkerboard rung (`docs/pipeline.md`) is judged. For each `--at` instant it draws `seconds x fps` live frames (unpinned, a fixed `1/fps` step from that instant, the simulation stepped as the engine steps it) through the bare harness's pipeline twice: whole, then as a checkerboard from its second frame (the first is the history's start). It prints PSNR and mean absolute error per sequence (mean and worst frame; the finished picture, 8-bit RGB) and the milliseconds a frame took on this machine in each run, and saves the worst frame as `<slug>-<t>.png`: whole | checkerboard | difference x8. The ms are SwiftShader's and indicative only (a software rasteriser's fragment count is its cost; a GPU's is not so simple): `probe --evals` cannot see the saving, because its frames are pinned and the rung never engages in a pinned frame. The page hook is `window.__harnessChecker(from, step, frames)` (`tools/harness/checker.ts`); under `?checker=1` the harness links programs on demand instead of in the background, so the checkerboard draws from its first frame.
+
+## Scale measurement
+
+`wjh scale <slug> --t= --scales=` is how "the governor moves and nothing is reallocated" (`docs/pipeline.md`, "One allocation") is checked. In the harness page it builds two pipelines of the journey: one whose targets are kept (the engine's: `max` is the display, the picture a rectangle of it) and one that is allocated at each size, as the engine did before. The frame at `--t` is drawn through the first at each scale, upscaled to the canvas; the GL calls that put storage on the GPU (`createTexture`, `createRenderbuffer`, `createFramebuffer`, `texImage2D` with no pixels, `texStorage2D`, `renderbufferStorage*`) are counted from a spy over the context, and the picture is compared with the second's. It prints, per scale, the allocations (a journey's own private targets count here too: the stillwater's three occlusion textures and its renderbuffer do), the largest byte difference, the mean and the share of bytes more than 3 levels off, and exits 1 on any allocation, on a mean over 0.5 or on more than 2 % of bytes off by more than 3 (scale 1 must be the same bytes; the others differ by the rounding of a uv scaled into a larger texture: a level or two on a few texels, up to 14 on a hard edge meeting the sharpen; the scenic route multisampled differs in about 1 % of its bytes, mean 0.2 to 0.3, cause unknown). `--checker` draws a short live sequence at each scale instead, as a checkerboard (liminal, skybridges), and compares the last frame. Each scale is saved as kept | reference | difference x8.
 
 ## Posters and screenshots
 

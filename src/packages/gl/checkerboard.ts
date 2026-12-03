@@ -55,6 +55,7 @@ uniform sampler2D uHist;
 uniform sampler2D uCamNow;
 uniform sampler2D uCamPrev;
 uniform vec2 iResolution;
+uniform vec2 uAlloc;
 uniform float uCheckerParity;
 uniform vec2 uTolerance;
 out vec4 fragColor;
@@ -89,7 +90,9 @@ vec4 reproject (float t) {
 
   float e = length(v);
   float h = texelFetch(uHist, q, 0).a;
-  return vec4(texture(uHist, at / iResolution).rgb, abs(h - e) / (uTolerance.x * e + uTolerance.y));
+  // The history is a rectangle of a larger target: held to its own edge texels, as a clamped sampler would.
+  vec2 hv = clamp(at, vec2(0.5), iResolution - 0.5) / uAlloc;
+  return vec4(texture(uHist, hv).rgb, abs(h - e) / (uTolerance.x * e + uTolerance.y));
 }
 
 void main () {
@@ -154,7 +157,7 @@ export interface Checkerboard {
   dispose(): void;
 }
 
-/** What the checkerboard keeps at one size. */
+/** What the checkerboard keeps, at the scene target's allocation: the frame is a rectangle of it. */
 interface Buffers {
   w:      number;
   h:      number;
@@ -183,6 +186,10 @@ export function createCheckerboard (gl: WebGL2RenderingContext, source: string, 
   let history                   = false
   let last                      = -Infinity
 
+  // The rectangle of the last frame: a history of another size is not one.
+  let rectW = 0
+  let rectH = 0
+
   const release = () => {
     if (!buffers)
       return
@@ -192,7 +199,13 @@ export function createCheckerboard (gl: WebGL2RenderingContext, source: string, 
     buffers = null
   }
 
-  const fit = (w: number, h: number): Buffers => {
+  /** The buffers for a frame `rw` × `rh` in a target allocated at `w` × `h`; a history of another rectangle is not one. */
+  const fit = (w: number, h: number, rw: number, rh: number): Buffers => {
+    if (rectW !== rw || rectH !== rh) {
+      rectW   = rw
+      rectH   = rh
+      history = false
+    }
     if (buffers && buffers.w === w && buffers.h === h)
       return buffers
 
@@ -235,11 +248,12 @@ export function createCheckerboard (gl: WebGL2RenderingContext, source: string, 
     return true
   }
 
-  const drawMarch = (to: RenderTarget, frame: FrameUniforms, size: Buffers, mode: number, bind: (p: GlProgram) => void) => {
-    to.bind()
+  /** The march into the corner `vw` × `vh` of `to`, for a frame `w` × `h`. */
+  const drawMarch = (to: RenderTarget, frame: FrameUniforms, w: number, h: number, vw: number, vh: number, mode: number, bind: (p: GlProgram) => void) => {
+    to.bind(vw, vh)
     march!.use()
     bind(march!)
-    march!.frame(frame, size.w, size.h)
+    march!.frame(frame, w, h)
     march!.uniform1f('uCheckerMode', mode)
     march!.uniform1f('uCheckerParity', parity)
     quad.draw()
@@ -248,7 +262,7 @@ export function createCheckerboard (gl: WebGL2RenderingContext, source: string, 
   const copy = (from: RenderTarget, to: SceneTarget) => {
     to.bind()
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.fbo)
-    gl.blitFramebuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, gl.COLOR_BUFFER_BIT, gl.NEAREST)
+    gl.blitFramebuffer(0, 0, to.width, to.height, 0, 0, to.width, to.height, gl.COLOR_BUFFER_BIT, gl.NEAREST)
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null)
     to.bind()
   }
@@ -260,7 +274,9 @@ export function createCheckerboard (gl: WebGL2RenderingContext, source: string, 
         return false
       }
 
-      const buf  = fit(target.width, target.height)
+      const { width: w, height: h } = target
+
+      const buf  = fit(target.allocWidth, target.allocHeight, w, h)
       const prev = now
       now        = 1 - now
       parity     = 1 - parity
@@ -269,19 +285,19 @@ export function createCheckerboard (gl: WebGL2RenderingContext, source: string, 
       const jump = !(frame.time > last && frame.time - last < LONGEST_STEP)
       last       = frame.time
 
-      drawMarch(buf.camera[now], frame, buf, CAMERA, bind)
+      drawMarch(buf.camera[now], frame, w, h, 4, 1, CAMERA, bind)
 
       if (!history || jump) {
-        drawMarch(buf.full[now], frame, buf, FULL, bind)
+        drawMarch(buf.full[now], frame, w, h, w, h, FULL, bind)
         history = true
         copy(buf.full[now], target)
         return true
       }
 
-      drawMarch(buf.march, frame, buf, HALF, bind)
+      drawMarch(buf.march, frame, w, h, Math.ceil(w / 2), h, HALF, bind)
 
       const out = buf.full[now]
-      out.bind()
+      out.bind(w, h)
       compose!.use()
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, buf.march.tex)
@@ -296,7 +312,8 @@ export function createCheckerboard (gl: WebGL2RenderingContext, source: string, 
       compose!.uniform1i('uHist', 1)
       compose!.uniform1i('uCamNow', 2)
       compose!.uniform1i('uCamPrev', 3)
-      compose!.uniform2f('iResolution', buf.w, buf.h)
+      compose!.uniform2f('iResolution', w, h)
+      compose!.uniform2f('uAlloc', buf.w, buf.h)
       compose!.uniform1f('uCheckerParity', parity)
       compose!.uniform2f('uTolerance', DEPTH_TOLERANCE, DEPTH_SLACK)
       quad.draw()

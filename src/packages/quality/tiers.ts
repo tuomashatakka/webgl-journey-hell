@@ -14,10 +14,11 @@ export interface ScaleRange {
 }
 
 interface ScaleSpec {
-  min:      number;
-  maxOfDpr: number;
-  maxCap:   number;
-  start:    number;
+  min:        number;
+  maxOfDpr:   number;
+  maxCap:     number;
+  start:      number;
+  startOfMax: number;
 }
 
 /** What a renderer may spend at each tier. See QualityHints. */
@@ -25,8 +26,10 @@ export function qualityForTier (tier: 0 | 1 | 2): QualityHints {
   return { tier, ...CONFIG.quality.tiers[tier] }
 }
 
-const resolveRange = (spec: ScaleSpec, dprCap: number): ScaleRange =>
-  ({ min: spec.min, max: Math.min(spec.maxCap, dprCap * spec.maxOfDpr), start: spec.start })
+function resolveRange (spec: ScaleSpec, dprCap: number): ScaleRange {
+  const max = Math.min(spec.maxCap, dprCap * spec.maxOfDpr)
+  return { min: spec.min, max, start: Math.max(spec.min, Math.min(spec.start, max * spec.startOfMax)) }
+}
 
 /** Render-scale bounds for the adaptive governor, in multiples of CSS pixels. */
 export function scaleRange (device: DeviceProfile = detectDevice()): ScaleRange {

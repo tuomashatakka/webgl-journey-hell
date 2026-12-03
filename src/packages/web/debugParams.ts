@@ -31,6 +31,9 @@
 //   ?ktx2=1          the material library from its KTX2 pages, transcoded in a
 //                    worker (?ktx2=main: on the main thread; ?ktx2=0: off), whatever
 //                    CONFIG.quality.compressedMaterials says (𑁦/delta/gl)
+//   ?budget=240      the frame rate the governor holds, instead of the setting's
+//                    (240 makes any machine over budget and the governor walk
+//                    the scale down; 1, under it and walk it up): to watch it move
 //
 // The fixed timestep is the load-bearing part. A journey that integrates
 // (natatorium advances `dist += speed * dt`, and speed depends on where you
@@ -54,6 +57,7 @@ export const NO_DEBUG: DebugParams = {
   lod:     null,
   checker: null,
   ktx2:    null,
+  budget:  null,
   diag:    false,
   seam:    1,
   graph:   null,
@@ -94,6 +98,8 @@ export interface DebugParams {
 
   /** The compressed material path: on in a worker, on on the main thread, or off; null leaves CONFIG to say. */
   ktx2: 'worker' | 'main' | 'off' | null;
+  /** The frame rate the governor holds, overriding the settings'. */
+  budget: number | null;
 
   /** How many times slower the broadcast's seams run; 1 is as authored. */
   seam: number;
@@ -123,6 +129,9 @@ export interface JourneyDebugState {
   /** The look input the shaders receive as uPointer, x right and y up. */
   pan:      [number, number];
   uniforms: Record<string, number | number[]>;
+
+  /** Live frames only: what the governor has decided, and what the device is taken for. */
+  governor?: { scale: number, lod: number, checker: boolean, tier: number, software: boolean };
 }
 
 function num (raw: string | null, min: number, max: number): number | null {
@@ -183,6 +192,7 @@ export function readDebugParams (search: string | URLSearchParams): DebugParams 
     lod:     num(q.get('lod'), 0, 1),
     checker: q.has('checker') ? bool(q.get('checker'), false) : null,
     ktx2:    ktx2Of(q.get('ktx2')),
+    budget:  num(q.get('budget'), 1, 1000),
     diag:    q.get('diag') === '1',
     seam:    num(q.get('seam'), 1, 20) ?? 1,
     graph:   q.get('graph'),

@@ -51,6 +51,10 @@ import { linkOnDemand, measureChecker } from './checker'
 
 import type { CheckerReport } from './checker'
 
+import { measureScale, measureUpscale } from './scale'
+
+import type { ScaleReport, UpscaleReport } from './scale'
+
 import { definesOf, setDefines } from './defines'
 
 import { frameInputs, readRgba, renderFor, signalOnset, withOverrides } from './shared'
@@ -67,10 +71,12 @@ console.error          = (...args: unknown[]) => {
 
 /** What a held page answers to: another instant, where a film ends, the frame again. */
 interface HeldPage {
-  frame: NonNullable<Window['__harnessFrame']>;
-  seek:  NonNullable<Window['__harnessSeek']>;
-  onset: NonNullable<Window['__harnessOnset']>;
-  again: () => void;
+  frame:   NonNullable<Window['__harnessFrame']>;
+  seek:    NonNullable<Window['__harnessSeek']>;
+  onset:   NonNullable<Window['__harnessOnset']>;
+  scale:   NonNullable<Window['__harnessScale']>;
+  upscale: NonNullable<Window['__harnessUpscale']>;
+  again:   () => void;
 }
 
 declare global {
@@ -96,6 +102,17 @@ declare global {
      * far the second run is from the first, per frame (𑁦/gl/checkerboard).
      */
     __harnessChecker?: (from: number, step: number, frames: number) => CheckerReport;
+
+    /**
+     * `wjh scale`: the frame at `time` drawn through a pipeline whose targets are
+     * kept, at each of `scales`, counting what it allocates and comparing with one
+     * allocated at that size each time (tools/harness/scale.ts); `live`: as a
+     * sequence of unpinned frames drawn as a checkerboard.
+     */
+    __harnessScale?: (time: number, scales: number[], live?: boolean) => Promise<ScaleReport>;
+
+    /** `wjh upscale`: the frame at `time` at `scale` of the canvas, filled out each way and compared with the canvas's own size (tools/harness/scale.ts). */
+    __harnessUpscale?: (time: number, scale: number) => Promise<UpscaleReport>;
 
     /** Under ?evals=1: how many fragment programs came out counting scene evaluations (none: the journey has no tick). */
     __harnessEvals?: { counting: number };
@@ -130,11 +147,13 @@ function checkPreviews (): void {
       continue
     }
     quad.draw({ time: 1.5, state: undefined, pointer: { x: 0, y: 0 }, heavy: 1, lod: 1, quality: qualityForTier(2), checkerboard: false, pinned: true }, {
-      width:   64,
-      height:  64,
-      hdr:     false,
-      encoded: false,
-      bind:    () => {
+      width:       64,
+      height:      64,
+      allocWidth:  64,
+      allocHeight: 64,
+      hdr:         false,
+      encoded:     false,
+      bind:        () => {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null)
         gl.viewport(0, 0, 64, 64)
       },
@@ -187,10 +206,12 @@ function countEvals (gl: WebGL2RenderingContext): void {
  * and the page idles at the display's rate whatever the shader costs, so this
  * is what makes counting ticks a measurement (journey.mjs fps).
  */
-function holdPage ({ frame, seek, onset, again }: HeldPage): void {
-  window.__harnessFrame = frame
-  window.__harnessSeek  = seek
-  window.__harnessOnset = onset
+function holdPage ({ frame, seek, onset, scale, upscale, again }: HeldPage): void {
+  window.__harnessFrame   = frame
+  window.__harnessSeek    = seek
+  window.__harnessOnset   = onset
+  window.__harnessScale   = scale
+  window.__harnessUpscale = upscale
 
   if (new URLSearchParams(location.search).get('loop') !== '1')
     return
@@ -290,8 +311,10 @@ async function main (): Promise<void> {
       const { label, uniforms } = replay(time)
       publish(time, label, uniforms)
     },
-    onset: limit => signalOnset(journey, d.dt, limit),
-    again: () => draw(t, custom, frame.state),
+    onset:   limit => signalOnset(journey, d.dt, limit),
+    scale:   (time, scales) => measureScale({ journey, gl, canvas, inputs, debug: d }, time, scales),
+    upscale: (time, scale) => measureUpscale({ journey, gl, canvas, inputs, debug: d }, time, scale),
+    again:   () => draw(t, custom, frame.state),
   })
 
   function publish (time: number, label: string, uniforms: typeof custom): void {

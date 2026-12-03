@@ -26,12 +26,33 @@ The journeys are fragment-bound raymarches and HDR rasterizers, and a phone's GP
 is a tenth of a desktop's driving a screen with as many pixels, so the render
 scale is not a constant (`src/packages/quality`):
 
-* **AUTO resolution** (the default) hands the scene target's scale to a governor (the canvas stays at display size, and the output pass upscales it with a sharp filter: `docs/pipeline.md`).
-  It measures windows of real frame times, steps the scale down by √(budget /
-  frame time) when a window runs over (fragment cost is proportional to pixel
-  count), and probes back up 10% at a time once frames have held the budget for a
-  while. A probe that costs more than there was is reverted and the next waits
-  twice as long, so a device exactly at its limit settles instead of hunting.
+* **AUTO resolution** (the default) hands the picture's scale to a governor (the canvas stays at display size, and the output pass upscales it with a sharp filter: `docs/pipeline.md`; the targets are allocated once, so a move costs nothing).
+  It measures windows of real frame times, a window being a stretch of **time**
+  (`CONFIG.governor.windowSeconds`, 0.5 s, whatever the frame rate; a count of
+  frames took a second and a half to notice a slideshow). It steps the scale down
+  by √(budget / frame time) when a window runs over (fragment cost is
+  proportional to pixel count), at most to 0.72 of it, and **sooner when far
+  over**: once the window so far is more than 1.5x the budget it closes after
+  0.25 s (with at least four frames in it) and may step to 0.55, so a hopeless
+  start is mended in a quarter of a second and a slightly slow one after half
+  a second, gently. Between 1.06x and 1.2x of the budget nothing is done, and
+  the first two frames after a move are not counted (they still pay the old price).
+  A move costs nothing to make (the targets are kept, `docs/pipeline.md`), so how
+  often it moves is only a question of how well it measured. It probes back up 10%
+  at a time once frames have held the budget for four windows (two seconds). A probe
+  that costs more than there was is reverted (at once, when it is far over: a probe
+  that misses a vsync reads as twice the budget) and the next waits twice as long, up
+  to 32 windows, so a device exactly at its limit settles instead of hunting. The
+  tests step it through synthetic frame-time traces (`governor.test.mjs`): a GPU a
+  quarter too slow, one exactly at its limit, one with headroom, a hitch, a hidden tab.
+  **A desktop starts below its ceiling** (`startOfMax`, 0.8 of the largest scale;
+  a phone starts where it always did, `start`) and probes up: a start at the
+  ceiling would never find out it was too much until frames ran over, one below it
+  is a few seconds of a softer picture on a GPU that can do more. `?budget=N`
+  (`DebugParams.budget`) sets the frame rate the governor holds in place of the
+  setting's, to watch it: `?budget=240` makes any machine over budget and the scale
+  walks down, `?budget=1` the other way; with `?debug=1`, `window.__journeyDebug.governor`
+  carries `scale`, `lod`, `checker`, `tier` and `software`.
 * **Device tiers** set the starting point and the knobs a renderer reads from
   `frame.quality`: on a phone the scale starts around half of CSS resolution, MSAA
   is off and the bloom chain is three levels deep; heavy effects default off, and
@@ -40,7 +61,12 @@ scale is not a constant (`src/packages/quality`):
   verdict capped by **the GPU's own name** (`𑁦/quality/gpu`, patterns in
   `CONFIG.quality.gpu`), read once from a throwaway context: a Mali-G52 or an
   Adreno 610 is tier 0 however many cores the phone has, an Intel HD 4000 laptop
-  is tier 0 and starts at the lite builds, a software rasterizer is tier 0. The
+  is tier 0 and starts at the lite builds, a software rasterizer is tier 0 (by its
+  name, or because the browser would make the context only without the
+  performance caveat: `𑁦/gl/context` asks for `failIfMajorPerformanceCaveat`
+  first and makes it again without if that fails, marking the context
+  `isSoftwareContext`; the engine then takes the device for tier 0 with the lite
+  builds, `markSoftware`, and `debugState().governor.software` says so). The
   lite builds start wherever the device is a phone or its GPU is tier 0; a frozen
   `?t=` frame starts at the full build everywhere unless `?tier=0` says otherwise.
   Journeys ask for the discrete GPU (`powerPreference: 'high-performance'`).

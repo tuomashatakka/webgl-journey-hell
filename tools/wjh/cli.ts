@@ -18,6 +18,8 @@ import { dev } from './commands/dev'
 import { perfLab } from './commands/perf-lab'
 import { newJourney } from './commands/new'
 import { checker } from './commands/checker'
+import { scale } from './commands/scale'
+import { upscale } from './commands/upscale'
 import { film } from './commands/film'
 import { filmDiff } from './commands/film-diff'
 import { fps } from './commands/fps'
@@ -34,7 +36,7 @@ import { ui } from './commands/ui'
 import { uv } from './commands/uv'
 
 
-const COMMANDS: Command[] = [ shot, film, checker, probe, scan, uv, hud, fps, contact, glsl, stats, filmDiff, posters, ui, gifs, sweep, dev, perfLab, newJourney ]
+const COMMANDS: Command[] = [ shot, film, checker, scale, upscale, probe, scan, uv, hud, fps, contact, glsl, stats, filmDiff, posters, ui, gifs, sweep, dev, perfLab, newJourney ]
 
 const cli     = parseCli(process.argv.slice(2))
 

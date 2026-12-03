@@ -6,9 +6,12 @@
 //
 //   copy    the picture and the canvas are the same size and nothing is asked
 //           of the tube: texel for texel, bit for bit (`?t=` frames are this)
-//   upscale the picture is smaller than the canvas: Catmull-Rom through five
-//           bilinear taps, then an RCAS-style sharpen (the cross of FSR 1's
-//           final pass, limited so it cannot ring)
+//   upscale the picture is smaller than the canvas: EASU (FSR 1's edge-adaptive
+//           upsampling: twelve taps, the edge's direction from the luma
+//           gradients, Lanczos-like weights along it, held to the range of the
+//           four nearest) where the device can pay for it, else Catmull-Rom
+//           through five bilinear taps; then an RCAS-style sharpen (the cross
+//           of FSR 1's final pass, limited so it cannot ring)
 //   tube    the CRT treatment: barrel curvature, chromatic offset, aperture
 //           mask, vignette, the VHS scrub the transport plays over it, the
 //           signal going (tearing, ghosts, snow, the caption) and the display
@@ -17,16 +20,19 @@
 // There is no back-buffer read: nothing upstream draws to the default
 // framebuffer, so the pass never needs to copy it.
 
-import { CONFIG } from '𑁦/config/config'
 import { createGlProgram } from './program'
 import type { GlProgram } from './program'
 import { QUAD_UV_VS_300, createFullscreenQuad } from './quad'
+import { VIEW_UV, viewRect } from './viewRect'
 
 
 const OUTPUT_FS = `#version 300 es
   precision highp float;
 
   uniform sampler2D uTex;
+
+  /** The picture's rectangle in its texture (𑁦/gl/viewRect). */
+  uniform vec4  uView;
 
   /** The picture's size in texels, and the canvas's in pixels. */
   uniform vec2  uSize;
@@ -37,6 +43,9 @@ const OUTPUT_FS = `#version 300 es
 
   /** RCAS strength, 0 off. */
   uniform float uSharp;
+
+  /** 1: the edge-adaptive upscale (EASU); 0: Catmull-Rom. */
+  uniform int   uEdge;
   uniform float uTime;
   uniform float uCurve;
   uniform float uAberration;
@@ -80,6 +89,13 @@ const OUTPUT_FS = `#version 300 es
   in vec2 vUv;
   out vec4 fragColor;
 
+  ${VIEW_UV}
+
+  /** The picture at uv (0..1 over the picture, not the texture), held to its own edge. */
+  vec3 tap (vec2 uv) {
+    return texture(uTex, viewUv(uv, uView)).rgb;
+  }
+
   float hash (vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
   }
@@ -118,21 +134,155 @@ const OUTPUT_FS = `#version 300 es
     float k2 = w12.x * w12.y;
     float k3 = w3.x * w12.y;
     float k4 = w12.x * w3.y;
-    vec3 r = texture(uTex, vec2(t12.x, t0.y)).rgb * k0
-      + texture(uTex, vec2(t0.x, t12.y)).rgb * k1
-      + texture(uTex, vec2(t12.x, t12.y)).rgb * k2
-      + texture(uTex, vec2(t3.x, t12.y)).rgb * k3
-      + texture(uTex, vec2(t12.x, t3.y)).rgb * k4;
+    vec3 r = tap(vec2(t12.x, t0.y)) * k0
+      + tap(vec2(t0.x, t12.y)) * k1
+      + tap(vec2(t12.x, t12.y)) * k2
+      + tap(vec2(t3.x, t12.y)) * k3
+      + tap(vec2(t12.x, t3.y)) * k4;
     return max(r / (k0 + k1 + k2 + k3 + k4), 0.0);
+  }
+
+
+  /** The source texel at integer position p, held to the picture. */
+  vec3 texel (ivec2 p) {
+    return texelFetch(uTex, clamp(p, ivec2(0), ivec2(uSize) - 1), 0).rgb;
+  }
+
+  /** FSR 1's luma estimate: the green channel is most of it, so it is cheap and close enough. */
+  float easuLuma (vec3 c) {
+    return c.b * 0.5 + c.r * 0.5 + c.g;
+  }
+
+  /**
+   * One of the four texels around the pixel, as the centre of a plus (la: above,
+   * lb: left, lc: centre, ld: right, le: below), weighted by its share of the
+   * bilinear footprint: the direction of the edge through it (the gradient,
+   * summed) and how sharp it is.
+   */
+  void easuSet (inout vec2 dir, inout float len, float w, float la, float lb, float lc, float ld, float le) {
+    float lenX = max(abs(ld - lc), abs(lc - lb));
+    float dirX = ld - lb;
+    dir.x += dirX * w;
+    lenX   = clamp(abs(dirX) / max(lenX, 1e-5), 0.0, 1.0);
+    len   += lenX * lenX * w;
+
+    float lenY = max(abs(le - lc), abs(lc - la));
+    float dirY = le - la;
+    dir.y += dirY * w;
+    lenY   = clamp(abs(dirY) / max(lenY, 1e-5), 0.0, 1.0);
+    len   += lenY * lenY * w;
+  }
+
+  /** One tap's weight along the edge: a Lanczos-like lobe, stretched across the edge and narrowed along it, and what it adds. */
+  void easuTap (inout vec3 acc, inout float wsum, vec2 off, vec2 dir, vec2 len, float lob, float clp, vec3 c) {
+    vec2 v   = vec2(off.x * dir.x + off.y * dir.y, off.x * -dir.y + off.y * dir.x) * len;
+    float d2 = min(dot(v, v), clp);
+    float wb = 0.4 * d2 - 1.0;
+    float wa = lob * d2 - 1.0;
+    wb       = 1.5625 * wb * wb - 0.5625;
+    float w  = wb * wa * wa;
+    acc     += c * w;
+    wsum    += w;
+  }
+
+  /**
+   * FSR 1's EASU (edge-adaptive spatial upsampling): twelve taps around the
+   * pixel, the direction and sharpness of the edge through them from the luma
+   * gradients of the four nearest texels, Lanczos-like weights along that
+   * direction (elliptical: long along the edge, short across it), and the result
+   * held to the range of the four nearest, so it cannot ring.
+   */
+  vec3 easu (vec2 uv) {
+    vec2 pp  = uv * uSize - 0.5;
+    vec2 fp  = floor(pp);
+    pp      -= fp;
+    ivec2 ip = ivec2(fp);
+
+    //      b c
+    //    e f g h
+    //    i j k l
+    //      n o
+    vec3 b = texel(ip + ivec2(0, -1));
+    vec3 c = texel(ip + ivec2(1, -1));
+    vec3 e = texel(ip + ivec2(-1, 0));
+    vec3 f = texel(ip);
+    vec3 g = texel(ip + ivec2(1, 0));
+    vec3 h = texel(ip + ivec2(2, 0));
+    vec3 i = texel(ip + ivec2(-1, 1));
+    vec3 j = texel(ip + ivec2(0, 1));
+    vec3 k = texel(ip + ivec2(1, 1));
+    vec3 l = texel(ip + ivec2(2, 1));
+    vec3 n = texel(ip + ivec2(0, 2));
+    vec3 o = texel(ip + ivec2(1, 2));
+
+    float lb = easuLuma(b);
+    float lc = easuLuma(c);
+    float le = easuLuma(e);
+    float lf = easuLuma(f);
+    float lg = easuLuma(g);
+    float lh = easuLuma(h);
+    float li = easuLuma(i);
+    float lj = easuLuma(j);
+    float lk = easuLuma(k);
+    float ll = easuLuma(l);
+    float ln = easuLuma(n);
+    float lo = easuLuma(o);
+
+    vec2  dir = vec2(0.0);
+    float len = 0.0;
+    easuSet(dir, len, (1.0 - pp.x) * (1.0 - pp.y), lb, le, lf, lg, lj);
+    easuSet(dir, len, pp.x * (1.0 - pp.y),         lc, lf, lg, lh, lk);
+    easuSet(dir, len, (1.0 - pp.x) * pp.y,         lf, li, lj, lk, ln);
+    easuSet(dir, len, pp.x * pp.y,                 lg, lj, lk, ll, lo);
+
+    // Normalise the direction (a flat neighbourhood has none: any will do), and
+    // turn the sharpness into the lobe's shape.
+    float dirR = dot(dir, dir);
+    if (dirR < 1.0 / 32768.0) {
+      dir  = vec2(1.0, 0.0);
+      dirR = 1.0;
+    }
+    dir *= inversesqrt(dirR);
+    len  = len * 0.5;
+    len *= len;
+
+    float stretch = dot(dir, dir) / max(abs(dir.x), abs(dir.y));
+    vec2  len2    = vec2(1.0 + (stretch - 1.0) * len, 1.0 - 0.5 * len);
+    float lob     = 0.5 + (0.25 - 0.04 - 0.5) * len;
+    float clp     = 1.0 / lob;
+
+    vec3  acc  = vec3(0.0);
+    float wsum = 0.0;
+    easuTap(acc, wsum, vec2(0.0, -1.0) - pp, dir, len2, lob, clp, b);
+    easuTap(acc, wsum, vec2(1.0, -1.0) - pp, dir, len2, lob, clp, c);
+    easuTap(acc, wsum, vec2(-1.0, 0.0) - pp, dir, len2, lob, clp, e);
+    easuTap(acc, wsum, vec2(0.0, 0.0) - pp,  dir, len2, lob, clp, f);
+    easuTap(acc, wsum, vec2(1.0, 0.0) - pp,  dir, len2, lob, clp, g);
+    easuTap(acc, wsum, vec2(2.0, 0.0) - pp,  dir, len2, lob, clp, h);
+    easuTap(acc, wsum, vec2(-1.0, 1.0) - pp, dir, len2, lob, clp, i);
+    easuTap(acc, wsum, vec2(0.0, 1.0) - pp,  dir, len2, lob, clp, j);
+    easuTap(acc, wsum, vec2(1.0, 1.0) - pp,  dir, len2, lob, clp, k);
+    easuTap(acc, wsum, vec2(2.0, 1.0) - pp,  dir, len2, lob, clp, l);
+    easuTap(acc, wsum, vec2(0.0, 2.0) - pp,  dir, len2, lob, clp, n);
+    easuTap(acc, wsum, vec2(1.0, 2.0) - pp,  dir, len2, lob, clp, o);
+
+    vec3 mn = min(min(f, g), min(j, k));
+    vec3 mx = max(max(f, g), max(j, k));
+    return clamp(acc / wsum, mn, mx);
+  }
+
+  /** The picture at uv, upscaled the way this frame asks. */
+  vec3 upscale (vec2 uv) {
+    return uEdge == 1 ? easu(uv) : bicubic(uv);
   }
 
   /** What RCAS (FSR 1) adds to the centre tap e: the cross's sharpening, limited so it cannot ring. */
   vec3 rcasDelta (vec2 uv, vec3 e) {
     vec2 px = 1.0 / uSize;
-    vec3 b  = texture(uTex, uv + vec2(0.0, -px.y)).rgb;
-    vec3 d  = texture(uTex, uv + vec2(-px.x, 0.0)).rgb;
-    vec3 f  = texture(uTex, uv + vec2(px.x, 0.0)).rgb;
-    vec3 h  = texture(uTex, uv + vec2(0.0, px.y)).rgb;
+    vec3 b  = tap(uv + vec2(0.0, -px.y));
+    vec3 d  = tap(uv + vec2(-px.x, 0.0));
+    vec3 f  = tap(uv + vec2(px.x, 0.0));
+    vec3 h  = tap(uv + vec2(0.0, px.y));
     vec3 mn4 = min(min(b, d), min(f, h));
     vec3 mx4 = max(max(b, d), max(f, h));
     vec3 hitMin = min(mn4, e) / (4.0 * mx4 + 1e-5);
@@ -144,7 +294,7 @@ const OUTPUT_FS = `#version 300 es
 
   /** The picture at uv, split by the lens: red and blue sampled at +dir and -dir, sharpened by lift. */
   vec3 pic (vec2 uv, vec2 dir, vec3 lift) {
-    return vec3(bicubic(uv + dir).r, bicubic(uv).g, bicubic(uv - dir).b) + lift;
+    return vec3(upscale(uv + dir).r, upscale(uv).g, upscale(uv - dir).b) + lift;
   }
 
   void main () {
@@ -153,7 +303,7 @@ const OUTPUT_FS = `#version 300 es
       return;
     }
     if (uMode == 1) {
-      vec3 e = bicubic(vUv);
+      vec3 e = upscale(vUv);
       fragColor = vec4(clamp(e + (uSharp > 0.0 ? rcasDelta(vUv, e) : vec3(0.0)), 0.0, 1.0), 1.0);
       return;
     }
@@ -276,7 +426,7 @@ const OUTPUT_FS = `#version 300 es
     float ab = uAberration * (1.0 + mix_ * 3.0 + flip * 6.0 + seamBand * 4.0);
     vec2  dir = c * (dot(c, c) + 0.05) * ab + vec2(uBleed * 0.006, 0.0);
 
-    vec3 e    = bicubic(uv);
+    vec3 e    = upscale(uv);
     vec3 lift = uSharp > 0.0 ? rcasDelta(uv, e) : vec3(0.0);
     vec3 col  = pic(uv, dir, lift);
 
@@ -454,11 +604,23 @@ export interface SeamDraw {
 }
 
 
-/** The picture the pass puts on the canvas. */
+/** How a picture smaller than the canvas is made to fill it. */
+export interface Upscale {
+
+  /** EASU (edge-adaptive, 12 taps) instead of Catmull-Rom (5 bilinear taps). */
+  edgeAdaptive: boolean;
+
+  /** The RCAS-style sharpen after it, in stops below full (0 = full, higher = softer, Infinity = none). */
+  sharpenStops: number;
+}
+
+/** The picture the pass puts on the canvas: the corner `width` × `height` of a texture allocated at `allocWidth` × `allocHeight`. */
 interface OutputInput {
-  tex:    WebGLTexture;
-  width:  number;
-  height: number;
+  tex:         WebGLTexture;
+  width:       number;
+  height:      number;
+  allocWidth:  number;
+  allocHeight: number;
 }
 
 export interface OutputPass {
@@ -470,9 +632,15 @@ export interface OutputPass {
    */
   setOverlay(source: HTMLCanvasElement | null): void;
 
-  /** Draw `input` to the canvas: with the tube's treatment, or without (null). */
-  draw(input: OutputInput, options: CrtDrawOptions | null): void;
+  /** Draw `input` to the canvas: with the tube's treatment, or without (null), upscaled as `upscale` says where it is smaller than the canvas. */
+  draw(input: OutputInput, options: CrtDrawOptions | null, upscale: Upscale): void;
   dispose(): void;
+}
+
+/** A picture the canvas's own size is copied (or only toned): no EASU and no sharpen. */
+function setUpscale (prog: GlProgram, same: boolean, upscale: Upscale): void {
+  prog.uniform1f('uSharp', same ? 0 : 2 ** -upscale.sharpenStops)
+  prog.uniform1i('uEdge', upscale.edgeAdaptive && !same ? 1 : 0)
 }
 
 /** The wearing tape and the seam, which only the broadcast sets: a fresh tape and no seam otherwise. */
@@ -540,7 +708,7 @@ export function createOutputPass (gl: WebGL2RenderingContext): OutputPass | null
       hasOverlay   = true
     },
 
-    draw (input, o) {
+    draw (input, o, upscale) {
       const canvas = gl.canvas as HTMLCanvasElement
       const w      = canvas.width
       const h      = canvas.height
@@ -560,10 +728,11 @@ export function createOutputPass (gl: WebGL2RenderingContext): OutputPass | null
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, input.tex)
       prog.uniform1i('uTex', 0)
+      prog.uniform4f('uView', ...viewRect(input.width, input.height, input.allocWidth, input.allocHeight))
       prog.uniform2f('uSize', input.width, input.height)
       prog.uniform2f('uRes', w, h)
       prog.uniform1i('uMode', o ? 2 : same ? 0 : 1)
-      prog.uniform1f('uSharp', same ? 0 : 2 ** -CONFIG.pipeline.sharpenStops)
+      setUpscale(prog, same, upscale)
 
       if (o) {
         prog.uniform1f('uTime', o.time)

@@ -16,6 +16,7 @@ import { QUAD_UV_VS_300, createFullscreenQuad } from './quad'
 import { createRenderTarget } from './targets'
 import type { ColorFormat, RenderTarget } from './targets'
 import type { Look } from './look'
+import { VIEW_UV, viewRect } from './viewRect'
 
 
 const HEADER = `#version 300 es
@@ -26,13 +27,16 @@ precision highp int;
 const BLOOM_DOWN = `${HEADER}
 in vec2 vUv;
 uniform sampler2D uSrc;
+uniform vec4 uView;         // the source's rectangle in its texture (𑁦/gl/viewRect)
 uniform vec2 uTexel;
 uniform float uThreshold;   // < 0 for plain downsample levels
 uniform float uDecode;      // 1 when the source is the Reinhard-encoded 8-bit fallback
 out vec4 fragColor;
 
+${VIEW_UV}
+
 vec3 fetch (vec2 uv) {
-  vec3 c = texture(uSrc, uv).rgb;
+  vec3 c = texture(uSrc, viewUv(uv, uView)).rgb;
   if (uDecode > 0.5) c = c / max(1.0 - c, 1e-3);
   return c;
 }
@@ -69,20 +73,28 @@ void main () {
 const BLOOM_UP = `${HEADER}
 in vec2 vUv;
 uniform sampler2D uSrc;
+uniform vec4 uView;
 uniform vec2 uTexel;
 uniform float uRadius;
 out vec4 fragColor;
+
+${VIEW_UV}
+
+vec3 tap (vec2 uv) {
+  return texture(uSrc, viewUv(uv, uView)).rgb;
+}
+
 void main () {
   vec2 t = uTexel * uRadius;
-  vec3 c = texture(uSrc, vUv + vec2(-t.x, -t.y)).rgb
-    + texture(uSrc, vUv + vec2(0.0, -t.y)).rgb * 2.0
-    + texture(uSrc, vUv + vec2(t.x, -t.y)).rgb
-    + texture(uSrc, vUv + vec2(-t.x, 0.0)).rgb * 2.0
-    + texture(uSrc, vUv).rgb * 4.0
-    + texture(uSrc, vUv + vec2(t.x, 0.0)).rgb * 2.0
-    + texture(uSrc, vUv + vec2(-t.x, t.y)).rgb
-    + texture(uSrc, vUv + vec2(0.0, t.y)).rgb * 2.0
-    + texture(uSrc, vUv + vec2(t.x, t.y)).rgb;
+  vec3 c = tap(vUv + vec2(-t.x, -t.y))
+    + tap(vUv + vec2(0.0, -t.y)) * 2.0
+    + tap(vUv + vec2(t.x, -t.y))
+    + tap(vUv + vec2(-t.x, 0.0)) * 2.0
+    + tap(vUv) * 4.0
+    + tap(vUv + vec2(t.x, 0.0)) * 2.0
+    + tap(vUv + vec2(-t.x, t.y))
+    + tap(vUv + vec2(0.0, t.y)) * 2.0
+    + tap(vUv + vec2(t.x, t.y));
   fragColor = vec4(c / 16.0, 1.0);
 }
 `
@@ -91,6 +103,8 @@ const FILM = `${HEADER}
 in vec2 vUv;
 uniform sampler2D uScene;
 uniform sampler2D uBloom;
+uniform vec4  uSceneView;   // the scene's and the bloom's rectangles in their textures (𑁦/gl/viewRect)
+uniform vec4  uBloomView;
 uniform vec2  uRes;
 uniform float uTime;
 uniform float uDecode;
@@ -116,12 +130,13 @@ ${POST_REINHARD}
 ${POST_VIGNETTE}
 ${POST_GRAIN}
 ${ACES}
+${VIEW_UV}
 
 void main () {
   vec2 uv  = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
-  vec3 col = texture(uScene, vUv).rgb;
+  vec3 col = texture(uScene, viewUv(vUv, uSceneView)).rgb;
   if (uDecode > 0.5) col = postDecode(col);
-  col += texture(uBloom, vUv).rgb * uBloomGain;
+  col += texture(uBloom, viewUv(vUv, uBloomView)).rgb * uBloomGain;
   col  = max(col * uExposure, 0.0);
 
   if (uTone == 1)
@@ -146,10 +161,12 @@ const TONES = { none: 0, reinhard: 1, aces: 2 } as const
 
 interface FilmInput {
 
-  /** The scene colour, at `width` × `height`. */
-  tex:    WebGLTexture;
-  width:  number;
-  height: number;
+  /** The scene colour: the corner `width` × `height` of a texture allocated at `allocWidth` × `allocHeight`. */
+  tex:         WebGLTexture;
+  width:       number;
+  height:      number;
+  allocWidth:  number;
+  allocHeight: number;
 
   /** The scene is the encoded 8-bit fallback (`SceneTarget.encoded`). */
   encoded: boolean;
@@ -161,7 +178,7 @@ interface FilmInput {
 
 export interface FilmPass {
 
-  /** Bloom and composite `input` into `out` (8-bit, same size) as `look` says. */
+  /** Bloom and composite `input` into the same corner of `out` (8-bit, allocated the same) as `look` says. */
   draw(input: FilmInput, out: RenderTarget, look: Look): void;
   dispose(): void;
 }
@@ -186,6 +203,7 @@ export function createFilmPass (gl: WebGL2RenderingContext, format: ColorFormat)
     chainKey     = ''
   }
 
+  /** The chain, allocated at the scene's allocation: each level half the last, as the picture's own halves, in its corner. */
   const ensureChain = (w: number, h: number, levels: number) => {
     const key = `${w}x${h}x${levels}`
     if (key === chainKey)
@@ -202,8 +220,19 @@ export function createFilmPass (gl: WebGL2RenderingContext, format: ColorFormat)
     chainKey = key
   }
 
+  /** The size of the picture in level `i` of the chain (-1 is the scene's): halved down from the scene's own. */
+  const levelSize = (input: FilmInput, i: number): [number, number] => {
+    let w = input.width
+    let h = input.height
+    for (let k = 0; k <= i; k++) {
+      w = Math.max(1, w >> 1)
+      h = Math.max(1, h >> 1)
+    }
+    return [ w, h ]
+  }
+
   const bloom = (input: FilmInput, look: Look) => {
-    ensureChain(input.width, input.height, input.levels)
+    ensureChain(input.allocWidth, input.allocHeight, input.levels)
 
     const { down, up } = programs as Record<'down' | 'up', GlProgram>
 
@@ -211,17 +240,21 @@ export function createFilmPass (gl: WebGL2RenderingContext, format: ColorFormat)
     down.uniform1i('uSrc', 0)
     gl.activeTexture(gl.TEXTURE0)
 
-    type SrcType = { tex: WebGLTexture; width: number; height: number }
-
-    let src: SrcType = input
+    let srcTex   = input.tex
+    let srcSize  = [ input.width, input.height ]
+    let srcAlloc = [ input.allocWidth, input.allocHeight ]
     for (let i = 0; i < chain.length; i++) {
-      chain[i].bind()
-      gl.bindTexture(gl.TEXTURE_2D, src.tex)
-      down.uniform2f('uTexel', 1 / src.width, 1 / src.height)
+      const [ w, h ] = levelSize(input, i)
+      chain[i].bind(w, h)
+      gl.bindTexture(gl.TEXTURE_2D, srcTex)
+      down.uniform4f('uView', ...viewRect(srcSize[0], srcSize[1], srcAlloc[0], srcAlloc[1]))
+      down.uniform2f('uTexel', 1 / srcSize[0], 1 / srcSize[1])
       down.uniform1f('uThreshold', i === 0 ? look.bloom.threshold : -1)
       down.uniform1f('uDecode', i === 0 && input.encoded ? 1 : 0)
       quad.draw()
-      src = chain[i]
+      srcTex   = chain[i].tex
+      srcSize  = [ w, h ]
+      srcAlloc = [ chain[i].width, chain[i].height ]
     }
     up.use()
     up.uniform1i('uSrc', 0)
@@ -229,9 +262,12 @@ export function createFilmPass (gl: WebGL2RenderingContext, format: ColorFormat)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE)
     for (let i = chain.length - 1; i > 0; i--) {
-      chain[i - 1].bind()
+      const [ w, h ]   = levelSize(input, i)
+      const [ ow, oh ] = levelSize(input, i - 1)
+      chain[i - 1].bind(ow, oh)
       gl.bindTexture(gl.TEXTURE_2D, chain[i].tex)
-      up.uniform2f('uTexel', 1 / chain[i].width, 1 / chain[i].height)
+      up.uniform4f('uView', ...viewRect(w, h, chain[i].width, chain[i].height))
+      up.uniform2f('uTexel', 1 / w, 1 / h)
       quad.draw()
     }
     gl.disable(gl.BLEND)
@@ -248,7 +284,7 @@ export function createFilmPass (gl: WebGL2RenderingContext, format: ColorFormat)
         bloom(input, look)
 
       const film = programs.film
-      out.bind()
+      out.bind(input.width, input.height)
       film.use()
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, input.tex)
@@ -257,6 +293,11 @@ export function createFilmPass (gl: WebGL2RenderingContext, format: ColorFormat)
       gl.activeTexture(gl.TEXTURE0)
       film.uniform1i('uScene', 0)
       film.uniform1i('uBloom', 1)
+
+      const sceneView  = viewRect(input.width, input.height, input.allocWidth, input.allocHeight)
+      const [ bw, bh ] = bloomed ? levelSize(input, 0) : [ input.width, input.height ]
+      film.uniform4f('uSceneView', ...sceneView)
+      film.uniform4f('uBloomView', ...bloomed ? viewRect(bw, bh, chain[0].width, chain[0].height) : sceneView)
       film.uniform2f('uRes', input.width, input.height)
       film.uniform1f('uTime', input.time)
       film.uniform1f('uDecode', input.encoded ? 1 : 0)

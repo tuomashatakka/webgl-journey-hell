@@ -6,8 +6,18 @@ import type { FrameUniforms } from './uniforms'
 
 /** The target a renderer draws its frame into. */
 export interface SceneTarget {
+
+  /**
+   * The picture's size: the rectangle (0, 0, width, height) of the target that
+   * this frame is drawn into, which the governor moves. A renderer draws
+   * into it and sizes its own work by it.
+   */
   readonly width:  number;
   readonly height: number;
+
+  /** What the target was allocated at: never less than the picture, and fixed while the display's size is. */
+  readonly allocWidth:  number;
+  readonly allocHeight: number;
 
   /** Colour is half-float: values above one survive to the film. */
   readonly hdr: boolean;
@@ -19,7 +29,7 @@ export interface SceneTarget {
    */
   readonly encoded: boolean;
 
-  /** Bind the scene framebuffer (the multisampled one when MSAA is on) and cover it with the viewport. */
+  /** Bind the scene framebuffer (the multisampled one when MSAA is on) and cover the picture's rectangle with the viewport. */
   bind(): void;
 }
 
