@@ -62,6 +62,16 @@ export function useCrtRoom (channels: CrtChannel[]) {
   return { canvasRef, overlayRef, roomRef, failed }
 }
 
+/** The channel last watched, from storage (channel one without storage). Only ever read after mount. */
+function storedChannel (count: number): number {
+  try {
+    return Math.min(count - 1, Math.max(0, Number(localStorage.getItem(CONFIG.index.channelKey)) || 0))
+  }
+  catch {
+    return 0
+  }
+}
+
 /**
  * Channel, menu and the way in, as state for the view and as keys: ←/→ change
  * channel, M opens the menu (Esc closes it), Enter goes into the channel.
@@ -70,21 +80,17 @@ export function useCrtRoom (channels: CrtChannel[]) {
  * so (`night`), so the page goes to the whole night instead of one journey.
  */
 export function useCrtControls (roomRef: React.RefObject<CrtRoom | null>, count: number, onEnter: (index: number, night: boolean) => void) {
-  const [ channel, setChannel ] = useState(() => {
-    try {
-      return Math.min(count - 1, Math.max(0, Number(localStorage.getItem(CONFIG.index.channelKey)) || 0))
-    }
-    catch {
-      return 0
-    }
-  })
-  const [ menu, setMenu ]   = useState(false)
-  const [ going, setGoing ] = useState(false)
+  // Channel one until mount: the first client render must match the prerendered HTML.
+  // The stored channel follows in an effect, after the room (useCrtRoom) has been made.
+  const [ channel, setChannel ] = useState(0)
+  const [ menu, setMenu ]       = useState(false)
+  const [ going, setGoing ]     = useState(false)
 
-  // Back on the channel last watched (the room itself starts on the first).
   useEffect(() => {
-    roomRef.current?.tune(channel)
-  }, [ roomRef ])
+    const saved = storedChannel(count)
+    setChannel(saved)
+    roomRef.current?.tune(saved)
+  }, [ count, roomRef ])
 
   const tune   = useCallback((index: number) => {
     const next = (index % count + count) % count
