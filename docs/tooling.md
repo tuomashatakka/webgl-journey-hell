@@ -23,6 +23,7 @@ centrally by the journey shell (`JourneyShell`), that let you ask for one exact 
 | `?res=1` | resolution scale override: the scene target's scale (the canvas stays at display size) |
 | `?pointer=0.3,-0.2` | hold the pan offset, to look somewhere other than straight ahead |
 | `?lod=0.5` | hold the quality ladder (0..1; the governor's below the resolution floor): the raymarchers' step budgets and liminal's shadow and reflections. A frozen `?t=` frame is at 1 unless this says otherwise; `wjh --lod=` forwards it |
+| `?checker=1` | hold the governor's checkerboard rung on (0 off) on a live page of a journey that has it (liminal, skybridges); a frozen `?t=` frame is never a checkerboard (`docs/pipeline.md`) |
 | `?tier=0` | render as a device tier (0 phone, 1 mid, 2 desktop): its MSAA, bloom depth and the renderers' tier branches. A frozen `?t=` frame is tier 2 unless this says otherwise, so a URL is the same pixels on every machine |
 | `?graph=1` or `?graph=uCam,uWalk` | the live graph overlay (see **Graph overlay** below): every channel that fits, or only the channels whose label starts with one of the prefixes. `G` toggles it, `[` and `]` turn its pages |
 | `?diag=1` | link every named build of a shader and say which did, drawing nothing (`docs/pipeline.md`) |
@@ -106,6 +107,7 @@ catalog (or `previews`, the landing page's preview shaders) and these flags:
 ```
 bun run wjh shot    natatorium --t=30 --out=/tmp/a.png [--full]
 bun run wjh film    natatorium --from=26 --to=34 --step=0.5
+bun run wjh checker liminal --at=30,100 --seconds=3 --fps=30 --w=320 --h=180 --out=/tmp/c   # the checkerboard rung against whole frames
 bun run wjh probe   natatorium --from=0 --to=60 --step=2 [--json]
 bun run wjh probe   natatorium --check            # against baselines/probe; exit 1 on any change
 bun run wjh probe   natatorium --update           # rewrite that baseline
@@ -441,6 +443,10 @@ differs from the other film's plate at the same instant by more than
 `CONFIG.tools.filmDiff.threshold` grey levels on average. Deterministic code gives
 zero for an unchanged frame, so the threshold only has to clear the difference
 between two backends.
+
+## Checkerboard measurement
+
+`wjh checker <slug> --at=60,120 --seconds=3 --fps=30 [--w= --h=] [--out=dir]` is how the checkerboard rung (`docs/pipeline.md`) is judged. For each `--at` instant it draws `seconds x fps` live frames (unpinned, a fixed `1/fps` step from that instant, the simulation stepped as the engine steps it) through the bare harness's pipeline twice: whole, then as a checkerboard from its second frame (the first is the history's start). It prints PSNR and mean absolute error per sequence (mean and worst frame; the finished picture, 8-bit RGB) and the milliseconds a frame took on this machine in each run, and saves the worst frame as `<slug>-<t>.png`: whole | checkerboard | difference x8. The ms are SwiftShader's and indicative only (a software rasteriser's fragment count is its cost; a GPU's is not so simple): `probe --evals` cannot see the saving, because its frames are pinned and the rung never engages in a pinned frame. The page hook is `window.__harnessChecker(from, step, frames)` (`tools/harness/checker.ts`); under `?checker=1` the harness links programs on demand instead of in the background, so the checkerboard draws from its first frame.
 
 ## Posters and screenshots
 
