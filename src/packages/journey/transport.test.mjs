@@ -173,3 +173,70 @@ describe('a backward move that is long enough replays on the worker', () => {
     expect(r.now().time).toBeCloseTo(2, 6)
   })
 })
+
+describe('a replay that lands after the engine let go of it', () => {
+  const flush = () => new Promise(resolve => setTimeout(resolve, 0))
+
+  /** A worker reply the test decides when to send. */
+  const deferred = () => {
+    let resolve
+    const promise = new Promise(done => {
+      resolve = done
+    })
+    return { promise, resolve }
+  }
+
+  /** What the worker would send for `t`: the walk from zero. */
+  const answer = t => {
+    const sim = createSim()
+    seekSimulation(sim, t, 1 / 60)
+
+    const snapshots = []
+    return { state: sim.snapshot(), snapshots }
+  }
+
+  test('disposed: the result is dropped, and nothing is adopted', async () => {
+    const pending = []
+    const r       = rig({
+      replay: () => {
+        const d = deferred()
+        pending.push(d)
+        return d.promise
+      },
+    })
+    r.play(60)
+    r.transport.skip(-10)
+    expect(pending.length).toBe(1)
+
+    r.transport.dispose()
+    pending[0].resolve(answer(50))
+    await flush()
+    expect(r.now().time).toBeCloseTo(60, 6)
+    expect(r.now().z).toBeCloseTo(120, 6)
+  })
+
+  test('superseded: a result from before a dispose never lands over a newer move', async () => {
+    const pending = []
+    const r       = rig({
+      replay: () => {
+        const d = deferred()
+        pending.push(d)
+        return d.promise
+      },
+    })
+    r.play(60)
+    r.transport.skip(-10) // to 50 s, on the worker
+    r.transport.dispose() // the engine is torn down and attached again
+    r.transport.skip(-20) // to 40 s, on the worker, after the dispose
+    expect(pending.length).toBe(2)
+
+    pending[0].resolve(answer(50)) // the stale one
+    await flush()
+    expect(r.now().time).toBeCloseTo(60, 6)
+
+    pending[1].resolve(answer(40))
+    await flush()
+    expect(r.now().time).toBeCloseTo(40, 6)
+    expect(r.now().z).toBeCloseTo(80, 6)
+  })
+})

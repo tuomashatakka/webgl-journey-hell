@@ -574,6 +574,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       target.removeEventListener('webglcontextlost', onLost)
       target.removeEventListener('webglcontextrestored', onRestored)
       teardown?.()
+      transport.dispose()
       run.dispose()
       life.disposed = true
       canvas   = null

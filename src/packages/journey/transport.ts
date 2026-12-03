@@ -109,6 +109,9 @@ export interface JourneyTransport {
 
   /** True while scrubbing or flashing — the shell silences audio then. */
   isScrubbing(): boolean;
+
+  /** The engine is torn down: a replay still on the worker is dropped when it lands, and nothing is adopted. */
+  dispose(): void;
 }
 
 
@@ -142,6 +145,15 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
 
   /** A replay is on the worker: the live simulation is frozen until it lands. */
   let busy = false
+
+  /**
+   * Which replay the live simulation is waiting for. A worker result is adopted
+   * only if it is still this one: a synchronous replay, or a dispose, moves the
+   * counter on, so a stale result can never land over a newer state. (The engine
+   * can be torn down and attached again, so dispose drops the pending replay and
+   * nothing more: the transport goes on working afterwards.)
+   */
+  let job = 0
 
   /** What a replay step costs on this journey: the seed until this thread has replayed it, then the measure. */
   let msPerStep = CONFIG.transport.replayStepMs
@@ -230,6 +242,9 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
 
   /** Replay a fresh simulation up to `t` on this thread (from the nearest snapshot behind it) and make it the live one. */
   const seekHere = (t: number) => {
+    job++
+    busy = false
+
     const started = performance.now()
     const sim     = host.createSimulation()
     const taken   = seekSimulation(sim, t, CONFIG.transport.seekDt, snapshots)
@@ -244,18 +259,26 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
    */
   const seekAway = (t: number, plan: SeekPlan, replay: (request: ReplayRequest) => Promise<ReplayResult>) => {
     const dt = CONFIG.transport.seekDt
+    const id = ++job
     busy     = true
     dir      = -1
     replay({ t, dt, from: plan.from, every: plan.every })
       .then(result => {
+        if (id !== job)
+          return
         storeSnapshots(snapshots, dt, plan.every, result.snapshots)
 
         const sim = host.createSimulation()
         sim.restore(result.state)
         adoptAt(sim, t)
       })
-      .catch(() => seekHere(t))
+      .catch(() => {
+        if (id === job)
+          seekHere(t)
+      })
       .finally(() => {
+        if (id !== job)
+          return
         busy = false
         if (!scrubbing)
           flash(-1)
@@ -421,6 +444,11 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
 
     isScrubbing () {
       return busy || mode !== 'play'
+    },
+
+    dispose () {
+      busy = false
+      job++
     },
   }
 }
