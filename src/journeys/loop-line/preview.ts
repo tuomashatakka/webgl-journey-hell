@@ -2,6 +2,8 @@
 // alone (the index attaches no simulation). Kept apart from the journey's own
 // shader so the index never has to load that.
 
+import { HASH21 } from '𑁦/glsl/hash'
+import { POST, POST_LUMA } from '𑁦/glsl/post'
 
 // GLSL ES 1.00, one pass, self-driving from iTime. A tiled platform rushing
 // past a train window — tiles on the far wall, lamps overhead, the next
@@ -12,6 +14,10 @@ export const loopLinePreviewFrag = `
   uniform vec2 iResolution;
   uniform float iTime;
   uniform vec2 uPointer;
+
+  ${HASH21}
+  ${POST_LUMA}
+  ${POST}
 
   float hash (vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
@@ -66,7 +72,7 @@ export const loopLinePreviewFrag = `
     col = col / (1.0 + col);
     col *= 1.0 - smoothstep(0.4, 1.1, length(uv * vec2(0.9, 1.1))) * 0.6;
     col = pow(col, vec3(0.85));
-    col += (hash(gl_FragCoord.xy + fract(iTime)) - 0.5) * 0.03;
+    col += postGrain(gl_FragCoord.xy, iTime, 0.03);
     gl_FragColor = vec4(col, 1.0);
   }
 `

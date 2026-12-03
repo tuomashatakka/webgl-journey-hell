@@ -2,7 +2,8 @@
 // alone (the index attaches no simulation). Kept apart from the journey's own
 // shader so the index never has to load that.
 
-import { HASH12 } from '𑁦/glsl/hash'
+import { HASH12, HASH21 } from '𑁦/glsl/hash'
+import { POST, POST_LUMA } from '𑁦/glsl/post'
 
 
 // The index preview: a lightweight stand-in for the scene, GLSL ES 1.00 and
@@ -19,6 +20,9 @@ export const stairwellPreviewFrag = /* glsl */`
   uniform vec2 uPointer;
 
   ${HASH12}
+  ${HASH21}
+  ${POST_LUMA}
+  ${POST}
 
   float vnoise (vec2 p) {
     vec2 i = floor(p);
@@ -219,7 +223,7 @@ export const stairwellPreviewFrag = /* glsl */`
     col = col / (1.0 + col * 0.35);
     col = mix(col, col * col * (3.0 - 2.0 * col), 0.3);
     col *= smoothstep(1.15, 0.3, length(uv * vec2(0.9, 1.1)));
-    col += (hash12(gl_FragCoord.xy + fract(t) * 91.0) - 0.5) * 0.02;
+    col += postGrain(gl_FragCoord.xy, t, 0.02);
     gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
   }
 `

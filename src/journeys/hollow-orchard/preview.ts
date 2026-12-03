@@ -3,6 +3,7 @@
 // shader so the index never has to load that.
 
 import { HASH21 } from '𑁦/glsl/hash'
+import { POST, POST_LUMA } from '𑁦/glsl/post'
 
 
 // Hover preview. Self-driving on iTime alone: the index's CRT attaches no
@@ -16,6 +17,8 @@ export const hollowOrchardPreviewFrag = `
   uniform vec2 uPointer;
 
   ${HASH21}
+  ${POST_LUMA}
+  ${POST}
 
   void main() {
     vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
@@ -81,7 +84,7 @@ export const hollowOrchardPreviewFrag = `
     }
 
     col *= 1.0 - smoothstep(0.35, 1.05, length(uv)) * 0.7;      // vignette
-    col += (hash21(gl_FragCoord.xy + fract(iTime) * 71.3) - 0.5) * 0.04;
+    col += postGrain(gl_FragCoord.xy, iTime, 0.04);
     gl_FragColor = vec4(col, 1.0);
   }
 `

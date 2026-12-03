@@ -3,6 +3,7 @@
 // shader so the index never has to load that.
 
 import { HASH21 } from '𑁦/glsl/hash'
+import { POST, POST_LUMA } from '𑁦/glsl/post'
 
 
 // The hover thumbnail runs without a simulation attached (uWalk et al. are all
@@ -22,6 +23,8 @@ export const foundryPreviewFrag = `
   uniform vec2 uPointer;
 
   ${HASH21}
+  ${POST_LUMA}
+  ${POST}
 
   // Everything in the shaft repeats every SP metres (plates 1.5, beams 3,
   // lamps 6, landings 24), and one cycle of the drop travels exactly SP, so
@@ -320,7 +323,7 @@ export const foundryPreviewFrag = `
     col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
     col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
     col *= 1.0 - smoothstep(0.35, 0.95, length(uv)) * 0.55;
-    col += (hash21(gl_FragCoord.xy + fract(iTime) * 91.7) - 0.5) * 0.035;
+    col += postGrain(gl_FragCoord.xy, iTime, 0.035);
     gl_FragColor = vec4(col, 1.0);
   }
 `
