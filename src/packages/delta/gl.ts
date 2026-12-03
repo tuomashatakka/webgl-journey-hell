@@ -26,8 +26,9 @@ import { detectDevice } from '𑁦/quality/device'
 import type { DebugParams } from '𑁦/web/debugParams'
 import { MATERIALS, MATERIAL_SIZE, skyAsset } from './manifest'
 import { MATERIAL_KTX2_URLS, MATERIAL_URLS, SKY_URLS } from './urls'
-import { blockFormat, transcodeArray, transcodeInWorker } from './compressed'
+import { blockFormat, transcodeArray } from './compressed'
 import type { BlockFormat, TranscodedArray } from './compressed'
+import { transcodeInWorker } from './transcodeWorker'
 import type { GlProgram } from '𑁦/gl/program'
 
 

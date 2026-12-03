@@ -54,8 +54,12 @@ for WebGL2.
     the JPEG path spends 85 to 95 ms in `texSubImage3D`; the compressed path spends
     about 130 ms transcoding the six pages on the main thread and 25 ms in
     `compressedTexImage3D`.
-  * **The transcode runs in a worker** (`compressed.worker.ts`, one per page, on
-    `𑁦/web/workerJobs`). The worker runs the same `transcodeArray` the main thread
+  * **The transcode runs in a worker** (`compressed.worker.ts`, started by
+    `transcodeWorker.ts` on `𑁦/web/workerJobs`). A worker must not be started from a
+    module its own entry imports: `compressed.ts` is imported by the worker, so the
+    worker is started from `transcodeWorker.ts` instead, and with the worker in
+    `compressed.ts` the Turbopack build stops in its compile stage (it did, and
+    the split is what fixed it). The worker runs the same `transcodeArray` the main thread
     would, and returns each level as a transferred buffer, so the main thread only
     uploads. Where the worker cannot start or fails, the transcode runs on the main
     thread, and a failed worker is not tried again. Its bytes, and so its frames,

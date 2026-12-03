@@ -8,15 +8,16 @@
 // A GPU with none of them, or a layer that is not full size (tier 0 is half), is
 // answered with null, and the caller keeps the decoded JPEG path.
 //
-// The transcode runs in a worker (compressed.worker.ts) so the main thread only
-// uploads: the worker runs transcodeArray itself and returns each level as a
-// transferred buffer. Where no worker can be made, or it fails, the same
-// transcodeArray runs on the main thread, and the bytes are the same either way.
+// The transcode runs in a worker (compressed.worker.ts, started by transcodeWorker.ts)
+// so the main thread only uploads: the worker runs transcodeArray itself and
+// returns each level as a transferred buffer. Where no worker can be made, or it
+// fails, the same transcodeArray runs on the main thread, and the bytes are the
+// same either way. This file does not start the worker: a module that did would
+// be part of the worker's own import graph, and the build cannot resolve that.
 
 import { MATERIALS } from './manifest'
 import { TARGET, transcoder } from './basis/transcoder'
 import { staticUrl } from '𑁦/web/assetUrl'
-import { workerJobs } from '𑁦/web/workerJobs'
 
 
 /** The block formats each map may be transcoded to, best first. */
@@ -36,8 +37,6 @@ const CHOICES: Record<MapKind, readonly Choice[]> = {
 /** The performance measure of each transcode's synchronous work: what it costs the thread it runs on. */
 const TRANSCODE_MEASURE = 'Δ ktx2 transcode'
 
-/** The transcode, on the worker: one job per map, answered by its levels. */
-const transcodeOnWorker = workerJobs<TranscodeJob, TranscodeReply>(() => new Worker(new URL('./compressed.worker.ts', import.meta.url), { type: 'module' }))
 
 /** Colour is sRGB; the data maps are linear. */
 export type MapKind = 'colour' | 'data'
@@ -134,23 +133,6 @@ export async function transcodeArray (urls: readonly string[], size: number, tar
   }
 
   return { layers, levels: levels.map(join) }
-}
-
-/**
- * transcodeArray, on a worker when one can be made: the same pages and block
- * format, the levels returned as transferred buffers. A worker that cannot start,
- * or fails, hands the transcode back to this thread, so the answer does not
- * depend on where it ran.
- */
-export async function transcodeInWorker (urls: readonly string[], size: number, target: number): Promise<TranscodedArray | null> {
-  try {
-    const reply = await transcodeOnWorker({ urls, size, target })
-    return reply.array
-  }
-  catch (err) {
-    console.warn('[Δ] transcode worker unavailable, transcoding on the main thread', err)
-    return transcodeArray(urls, size, target)
-  }
 }
 
 function join (chunks: Uint8Array[]): Uint8Array {
