@@ -11,7 +11,7 @@ Next.js (App Router, static export), React 19, TypeScript, bun.
 
 <img src="assets/screenshots/app-phone.png" alt="A journey at phone width" width="195">
 
-Keys in a journey: <kbd>←</kbd>/<kbd>→</kbd> seek, <kbd>Space</kbd> pause, <kbd>1</kbd>–<kbd>4</kbd> speed, <kbd>⌘</kbd>+<kbd>←</kbd>/<kbd>→</kbd> previous/next lap, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> look around.
+Keys in a journey: <kbd>←</kbd>/<kbd>→</kbd> seek, <kbd>Space</kbd> pause, <kbd>1</kbd>–<kbd>4</kbd> speed, <kbd>⌘</kbd>+<kbd>←</kbd>/<kbd>→</kbd> previous/next lap, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> look around, <kbd>G</kbd> the graph overlay (<kbd>[</kbd>/<kbd>]</kbd> its pages).
 
 ## Run it
 
@@ -19,7 +19,7 @@ Keys in a journey: <kbd>←</kbd>/<kbd>→</kbd> seek, <kbd>Space</kbd> pause, <
 bun install
 bun run dev                 # http://localhost:3000/webgl-journey-hell
 bun run build               # static pages, nothing server side
-bun run check               # tsc, eslint, knip, bun test: the gate for every commit
+bun run check               # tsc, eslint, stylelint, GLSL lint, doc paths, knip, bun test: zero warnings
 ```
 
 ## The journeys
@@ -39,6 +39,29 @@ bun run check               # tsc, eslint, knip, bun test: the gate for every co
 
 `/` is the index (a CRT in a dark room: ◀ ▶ change the channel, MENU lists every journey, ENTER goes in), `/broadcast` is the whole night (every journey as one broadcast, channel 00 in the menu), `/assets` is the Δ asset library, `/journeys/<slug>` is a journey.
 
+## Tools
+
+`bun run wjh <command>` drives the journeys from a shell (`bun run wjh --help`). Every journey command takes a slug from the catalog, and `--bare` (the default, no dev server) or `--dev` (the Next dev server on port 3000).
+
+| command | what it does |
+| --- | --- |
+| `shot <slug> --t=30` | one frame as a PNG; `film` writes one per instant (`--from --to --step`) |
+| `probe <slug>` | luminance and blown fractions per instant; `--json`, `--check` and `--update` against `baselines/probe`; `--evals` counts scene evaluations per pixel (`--check` against `baselines/evals`) |
+| `contact <slug> --at=…` | many instants in one labelled sheet, the cheap way to look |
+| `scan`, `uv`, `hud`, `fps` | where the image jumps; stable but wrong detail; the DOM overlays' boxes; frames per second |
+| `glsl <slug>`, `glsl previews` | every shader error raised while building (exit 1 on any) |
+| `stats [--check]` | shader sizes and map call sites, against `perf/budgets.json` |
+| `sweep <slug>` | uniforms and marks over time with continuity verdicts (HTML, or `--json`) |
+| `film-diff <slug>` | the time ranges that changed between two archived films |
+| `dev <slug>` | the bare harness in dev mode: watches `src/`, hot-swaps shaders, a panel (port 4174) |
+| `perf-lab [--lan]` | timings per journey and section on the device that opens the page; `--auto --out=<file>` runs it headless |
+| `new <slug> --title="…"` | scaffolds a whole journey (`docs/adding-a-journey.md`) |
+| `posters`, `ui`, `gifs` | the landing stills, the app screenshots (needs the dev server), the archive films (`--all`) |
+
+* `?graph=1` (or `?graph=uCam,uWalk`) lays the live graph overlay over any journey: the channels that fit, or only the ones whose label starts with the given prefixes.
+* `bun run doctor` checks the toolchain; `bun run delta:build` rebuilds the asset library.
+* `tools/journey.mjs` forwards to `wjh`, for older notes that quote it.
+
 ## Where things are
 
 ```
@@ -49,16 +72,17 @@ src/journeys/    framework-free journey content, one folder per journey + catalo
 src/packages/    framework-free packages, one folder per concern, imported as 𑁦/<pkg>/<module>; never import react or next
 assets/          posters, screenshots, textures, archive: every image in the repo
 docs/            architecture, design system, tooling, runtime, per-journey specs
-tools/           `bun run wjh <command>` (tools/wjh: shots, probes, shader checks, posters, films), gif.mjs, chromium.mjs, verify-geometry.ts, harness/
+tools/           wjh (the CLI, tools/wjh/), harness/ (the bare harness, dev and perf pages), glsl-lint, shader-digest, docs-paths, verify-geometry, gif, chromium, doctor
+perf/            the shader budgets and the committed device results (perf/devices/)
 ```
 
 ## Read next
 
 * `docs/architecture.md`: layers, packages, the one data flow.
 * `docs/design-system.md`: the rules code and CSS are written to, and how they are enforced.
-* `docs/tooling.md`: driving a journey from a shell, probing, the bare harness.
-* `docs/refactor-plan.md`: the proposed refactor (one journey interface, shader authoring, dedupe, tooling, performance, the broadcast).
-* `docs/adding-a-journey.md`, `docs/runtime.md`, `docs/routes.md`, `docs/asset-library.md`.
+* `docs/tooling.md`: driving a journey from a shell, probing, the bare harness, the perf lab.
+* `docs/refactor-plan.md`: the refactor plan, with its status per item.
+* `docs/adding-a-journey.md`, `docs/runtime.md`, `docs/routes.md`, `docs/asset-library.md`, `docs/pipeline.md`.
 * `docs/journeys/<slug>.md`: each journey's spec, with its settled constants.
 * `gotchas.md`: the traps that have already cost time. Read before touching a shader or a simulation.
 * `AGENTS.md`: instructions for coding agents.
