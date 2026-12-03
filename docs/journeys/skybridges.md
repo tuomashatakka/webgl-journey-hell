@@ -403,9 +403,8 @@ Things to keep true:
   effect: the film's vignette is a smoothstep, and the two darken different
   amounts across the frame. The white-out and the crown's seam are mixes toward
   values the tone curve maps to white (aces(40) is 1) and to the seam's tint at
-  1.0. The index's channel draws no film and no longer has a build of its own
-  (its preview is `preview.ts`); the `INDEX_FINISH` branch in `glsl/camera.ts`
-  is no longer reached by any program.
+  1.0. The index's channel draws no film and has no build of its own
+  (its preview is `preview.ts`, which finishes its own picture).
 - Heavy effects (`uHeavy`) add the see-through continuation march; everything
   else is the same at every tier. Frost takes no see-through march (it
   blurs what is behind it with `frostBeyond`, towers only), which more than
