@@ -8,6 +8,7 @@
 // default framebuffer.
 
 import { createShaderQuad } from '𑁦/gl/shaderQuad'
+import type { QuadVariants } from '𑁦/gl/shaderQuad'
 import type { CustomUniforms, FrameUniforms } from '𑁦/gl/uniforms'
 import type { SceneRenderer } from '𑁦/gl/scene'
 import type { LookSource } from '𑁦/gl/look'
@@ -61,11 +62,15 @@ export interface RenderSpec<V = unknown> {
 
 /** What a journey says besides how to draw its frame. */
 export interface RenderOptions<V = unknown> {
-  hdr?:     boolean;
-  msaa?:    boolean;
-  depth?:   boolean;
-  effects?: readonly EffectSpec<V>[];
-  look?:    LookSource<V>;
+
+  /** Sources of one program, heaviest first, and where in them a phone starts (`RenderSpec`); `create` is handed the one to build. */
+  builds?:     readonly string[];
+  mobileFrom?: number;
+  hdr?:        boolean;
+  msaa?:       boolean;
+  depth?:      boolean;
+  effects?:    readonly EffectSpec<V>[];
+  look?:       LookSource<V>;
 }
 
 export interface RaymarchOptions<V = unknown> extends RenderOptions<V> {
@@ -81,6 +86,9 @@ export interface RaymarchOptions<V = unknown> extends RenderOptions<V> {
 
   /** Named builds compiled only on `?diag=1`. */
   probe?: readonly (readonly [string, string])[];
+
+  /** The shader as several programs, one drawn per frame (𑁦/gl/shaderQuad): `fragment` and each build are the source they are made from. */
+  variants?: QuadVariants;
 }
 
 /**
@@ -89,18 +97,20 @@ export interface RaymarchOptions<V = unknown> extends RenderOptions<V> {
  * line) and reads what 𑁦/gl/shaderQuad lists.
  */
 export function raymarch<V = unknown> (fragment: string, options: RaymarchOptions<V> = {}): RenderSpec<V> {
-  const { envMapUrl, lite, mobileFrom, probe, ...rest } = options
+  const { envMapUrl, lite, mobileFrom, probe, variants, ...rest } = options
   return {
     ...rest,
     builds:     lite?.length ? [ fragment, ...lite ] : undefined,
     // The full build is never a phone's: `mobileFrom` counts in `lite`.
     mobileFrom: lite?.length ? (mobileFrom ?? 0) + 1 : undefined,
     probe,
-    create:     (gl, _debug, build = fragment, tag) => createShaderQuad(gl, build, { envUrl: envMapUrl, tag }),
+    create:     (gl, _debug, build = fragment, tag) => variants
+      ? createShaderQuad(gl, variants.source(build, variants.first), { envUrl: envMapUrl, tag, variants: { build, ...variants }})
+      : createShaderQuad(gl, build, { envUrl: envMapUrl, tag }),
   }
 }
 
 /** A hand-built renderer: passes of its own, or rasterized geometry, with a depth buffer unless it says not. */
-export function scene<V = unknown> (create: (gl: WebGL2RenderingContext, debug: DebugParams) => SceneRenderer<V> | null, options: RenderOptions<V> = {}): RenderSpec<V> {
-  return { depth: true, ...options, create: (gl, debug) => create(gl, debug) }
+export function scene<V = unknown> (create: RenderSpec<V>['create'], options: RenderOptions<V> = {}): RenderSpec<V> {
+  return { depth: true, ...options, create }
 }

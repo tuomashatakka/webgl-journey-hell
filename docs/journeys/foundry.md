@@ -201,6 +201,26 @@ faded to their average before they can alias.
   (`occ`, floor 0.4), scaled back up by the decay's step factor so the lap does
   not darken with it. it darkens the ambient and, as contact shadow, the lamps'
   direct light down to 0.55. two `mapScene` calls per pixel.
+- **the normal**: four taps on a tetrahedron (`normalTetra`, `glsl/oblivion.ts`,
+  `eps` 0.0009 so the taps sit 0.0016 from the hit, where the axis taps of the
+  six-tap central difference sat 0.0015), not six. a hit costs 4 + 2 `mapScene`
+  calls, so the most a pixel evaluates is 102 (it was 104). it moves a few
+  percent of the pixels by an edge's worth (the cage's shutter bars most) and
+  the probe's mean luminance by at most 0.4 of 255.
+
+## the light build
+
+`FOUNDRY_BUILDS` (`shader.ts`, `𑁦/glsl/program` `builds`) is the full build and a
+light one (`LITE`), which a phone or a tier 0 GPU starts at (`scene(..., { builds,
+mobileFrom: 1 })`; `?tier=0` asks for it, and `firstThatLinks` falls to it where
+the full build will not link). it marches 72 steps for 96, gathers no steam,
+leaks or fume (the march's `advance` loses them; the air is the lamps' glow
+alone), takes the normal in a loop (`normalLoop`: one inlined map where four
+would be) and one tap of occlusion for two, samples the Δ material from the one
+projection the normal faces (`sampleSurface`: three fetches for nine), draws five
+spark layers with heavy effects (fourteen) and two without (five), and three octaves
+of noise for four. a frozen `?t=` frame is the full build.
+
 
 ## the casting pit
 

@@ -1,7 +1,7 @@
 {
   "journeys": {
     "foundry": true,
-    "hollow-orchard": false,
+    "hollow-orchard": true,
     "liminal": true,
     "loop-line": false,
     "natatorium": true,
@@ -15,8 +15,8 @@
     {
       "id": "src/journeys/foundry/glsl/camera.ts#cameraGlsl",
       "journey": "foundry",
-      "bytes": 11394,
-      "lines": 243,
+      "bytes": 11626,
+      "lines": 249,
       "loops": 4,
       "mapCallSites": 4,
       "raymarch": false
@@ -49,12 +49,21 @@
       "raymarch": false
     },
     {
-      "id": "src/journeys/foundry/shader.ts#foundryFrag",
+      "id": "src/journeys/foundry/shader.ts#FOUNDRY_BUILDS[0]",
       "journey": "foundry",
-      "bytes": 112045,
-      "lines": 2408,
-      "loops": 12,
-      "mapCallSites": 10,
+      "bytes": 114166,
+      "lines": 2461,
+      "loops": 13,
+      "mapCallSites": 9,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/foundry/shader.ts#FOUNDRY_BUILDS[1]",
+      "journey": "foundry",
+      "bytes": 114178,
+      "lines": 2462,
+      "loops": 13,
+      "mapCallSites": 9,
       "raymarch": true
     },
     {
@@ -67,12 +76,21 @@
       "raymarch": false
     },
     {
-      "id": "src/journeys/hollow-orchard/shader.ts#hollowOrchardFrag",
+      "id": "src/journeys/hollow-orchard/shader.ts#HOLLOW_ORCHARD_BUILDS[0]",
       "journey": "hollow-orchard",
-      "bytes": 75118,
-      "lines": 1684,
-      "loops": 12,
-      "mapCallSites": 9,
+      "bytes": 78644,
+      "lines": 1814,
+      "loops": 14,
+      "mapCallSites": 10,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/hollow-orchard/shader.ts#HOLLOW_ORCHARD_BUILDS[1]",
+      "journey": "hollow-orchard",
+      "bytes": 78655,
+      "lines": 1815,
+      "loops": 14,
+      "mapCallSites": 10,
       "raymarch": true
     },
     {

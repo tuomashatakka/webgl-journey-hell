@@ -87,6 +87,37 @@ three ramps carry the arc, all continuous in distance walked, none table-driven.
   (0.94 to 1.00 on `uPulse.x`) are folded into the film's gain and exposure, and
   the grain is 0.035. the bloom is the film's blurred one (threshold 1.0, 0.15),
   where the old shader lifted its highlights in place.
+- **one program per pair of stages.** the march inlines the map at every site, and
+  the twelve stages behind two ids were most of what that was. the shader is
+  built with `STAGE_A` and `STAGE_B` (the stage under the eye and the one it
+  crossfades into; undefined they are 1 and 2), the stage functions of the other
+  ten are `#if`ed out, and `stageWithLanternsA/B` call the chosen two through
+  `STAGE_SD_A/B`. `hollowOrchardVariants` (`shader.ts`) picks the program from
+  `uStage` and hands the driver the next pair's while this one plays, and a
+  pinned frame links its own (`docs/pipeline.md`). a stage is paired with the
+  next, the last with itself, so there are twelve programs (`1.2` to `12.12`),
+  at most four of them alive. the lanterns still read the stage's id as the
+  uniform: as a constant the compiler folded the cell arithmetic differently and
+  a few pixels moved by one level. the frames are byte-identical to the one
+  program's, and so are the probe's rows.
+- **the march** is 92 steps at 0.48 of the distance estimate (fbm breaks the
+  Lipschitz bound, the route's shear inflates it by up to 1.58, the breach's
+  warp by `1 + 0.9 uRift.y`), except where a step's whole ball lies past the
+  displaced shell: the stages fade their fbm out between 16 and `SHELL_FAR`
+  (30) from the eye, `WARP_SLACK` (1) more for the breach's warp. There only the
+  shear is left, and the step is its reciprocal, `farGain` (0.64 at the route's
+  steepest, from `uPath`), so far rays spend fewer steps. it moves a few percent
+  of the pixels of an open stage, in the far field, and the probe's mean
+  luminance by at most 0.2 of 255. evals per pixel fall by 0 to 2 %, because
+  the rays that are expensive are capped inside the shell.
+- **the light build** (`HOLLOW_ORCHARD_BUILDS`, `shader.ts`; a phone or a tier 0
+  GPU starts at it, `?tier=0` asks for it): 64 steps for 92, the normal in a loop
+  (`normalLoop`, one inlined map for four), two occlusion taps for four, no
+  subsurface and no filament tracery (`LITE` compiles them out), two octaves of
+  noise, five spore layers for twelve and eight samples of the breach's shafts.
+  it composes with the stage pairs: each pair's program is of the light build
+  too. evals per pixel at most 70 (it was 101), mean 31 to 53 against 35 to 64.
+  the stages live in `glsl/stages.ts` (1 to 5) and `glsl/stagesDeep.ts` (6 to 12).
 - the route bends by warping the domain (`pathX`), and an **aisle** (a capsule
   swept along the walked line) is carved out of everything, so the camera can
   never be inside geometry. the breach's warp is applied after the bend and

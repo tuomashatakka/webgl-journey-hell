@@ -392,13 +392,44 @@ export const shadingGlsl = /* glsl */`
     }
   }
 
+  /**
+   * The Δ material at a point, triplanar. The light build takes the one
+   * projection the normal faces: three fetches where three projections take nine.
+   */
+  Surface sampleSurface(float layer, vec3 p, vec3 N, vec3 dpx, vec3 dpy) {
+#ifdef LITE
+    float scale = matScale(layer);
+    vec3  a     = abs(N);
+    vec2  u, gx, gy;
+    if (a.x >= a.y && a.x >= a.z) { u = p.zy * scale; gx = dpx.zy * scale; gy = dpy.zy * scale; }
+    else if (a.y >= a.z)          { u = p.xz * scale; gx = dpx.xz * scale; gy = dpy.xz * scale; }
+    else                          { u = p.xy * scale; gx = dpx.xy * scale; gy = dpy.xy * scale; }
+    vec4 c = textureGrad(uMatColor, vec3(u, layer), gx, gy);
+    vec4 n = textureGrad(uMatNormal, vec3(u, layer), gx, gy);
+    vec4 d = textureGrad(uMatDetail, vec3(u, layer), gx, gy);
+    vec3 t = unpackNormal(n.xy);
+    Surface s;
+    if (a.x >= a.y && a.x >= a.z) s.normal = normalize(vec3(t.xy + N.zy, abs(t.z) * N.x).zyx);
+    else if (a.y >= a.z)          s.normal = normalize(vec3(t.xy + N.xz, abs(t.z) * N.y).xzy);
+    else                          s.normal = normalize(vec3(t.xy + N.xy, abs(t.z) * N.z));
+    s.albedo = c.rgb;
+    s.rough  = clamp(n.z, 0.04, 1.0);
+    s.height = d.r;
+    s.ao     = d.g;
+    s.metal  = d.b;
+    return s;
+#else
+    return sampleTriplanarGrad(layer, p, N, 4.0, dpx, dpy);
+#endif
+  }
+
   /** The material, as sampled at the hit, and dressed: paint, rubber, machining, rust. */
   Surface surfaceAt(vec3 p, vec3 nGeo, float zc, float dzl, float sec, float W, float H, vec3 dpx, vec3 dpy) {
     float mat = gMat;
     vec3 tp = vec3(p.x, p.y, zc);
     bool shaft = mat < 0.5 && onShaftWall(p, nGeo, dzl, H);
     float layer = shaft ? MAT_STEEL : layerFor(mat, sec, nGeo);
-    Surface s = sampleTriplanarGrad(layer, tp, nGeo, 4.0, dpx, dpy);
+    Surface s = sampleSurface(layer, tp, nGeo, dpx, dpy);
     float fw = max(length(dpx), length(dpy));
     if (shaft) {
       bool xw = abs(nGeo.x) > abs(nGeo.z);
@@ -540,7 +571,7 @@ export const shadingGlsl = /* glsl */`
     // Every pattern here has to repeat on OB_PERIOD, or the wrap would show:
     // the rust walks round a circle in y instead of along it.
     float layer = gMat > 0.5 && gMat < 1.5 ? MAT_HAZARD : MAT_STEEL;
-    Surface s = sampleTriplanarGrad(layer, vec3(p.x, p.y, cyc(p.z)), nGeo, 4.0, dpx, dpy);
+    Surface s = sampleSurface(layer, vec3(p.x, p.y, cyc(p.z)), nGeo, dpx, dpy);
     float ang = p.y * PI * 2.0 / OB_PERIOD;
     vec2 yc = vec2(cos(ang), sin(ang)) * 3.0;
     if (gMat > 1.5) {

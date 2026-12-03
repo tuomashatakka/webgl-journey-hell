@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { chunk } from './chunk'
-import { builds, program } from './program'
+import { builds, program, withDefines } from './program'
 import { uniformBlock, vec3 } from './uniforms'
 
 
@@ -74,5 +74,16 @@ describe('builds', () => {
   test('is the same program under each rung of a ladder', () => {
     const out = builds({ dialect: '300', stage: 'fragment', chunks: [ HASH ]}, [[], [[ 'LITE' ]], [[ 'LITE' ], [ 'PLAIN' ]]])
     expect(out.map(s => s.split('\n').filter(l => l.startsWith('#define')))).toEqual([[], [ '#define LITE' ], [ '#define LITE', '#define PLAIN' ]])
+  })
+})
+
+describe('withDefines', () => {
+  test('puts defines after the #version line, ahead of the source', () => {
+    const out = withDefines('#version 300 es\n#ifndef K\n#define K 1\n#endif\nvoid main () {}\n', [[ 'K', 7 ], [ 'LITE' ]])
+    expect(out).toBe('#version 300 es\n#define K 7\n#define LITE\n#ifndef K\n#define K 1\n#endif\nvoid main () {}\n')
+  })
+
+  test('leaves a source without a version as it is, after the defines', () => {
+    expect(withDefines('void main () {}\n', [[ 'K', 7 ]]).endsWith('#define K 7\nvoid main () {}\n')).toBe(true)
   })
 })
