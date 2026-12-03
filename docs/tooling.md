@@ -24,6 +24,7 @@ centrally by the journey shell (`JourneyShell`), that let you ask for one exact 
 | `?pointer=0.3,-0.2` | hold the pan offset, to look somewhere other than straight ahead |
 | `?lod=0.5` | hold the quality ladder (0..1; the governor's below the resolution floor): the raymarchers' step budgets and liminal's shadow and reflections. A frozen `?t=` frame is at 1 unless this says otherwise; `wjh --lod=` forwards it |
 | `?tier=0` | render as a device tier (0 phone, 1 mid, 2 desktop): its MSAA, bloom depth and the renderers' tier branches. A frozen `?t=` frame is tier 2 unless this says otherwise, so a URL is the same pixels on every machine |
+| `?graph=1` or `?graph=uCam,uWalk` | the live graph overlay (see **Graph overlay** below): every channel that fits, or only the channels whose label starts with one of the prefixes. `G` toggles it, `[` and `]` turn its pages |
 | `?diag=1` | link every named build of a shader and say which did, drawing nothing (`docs/pipeline.md`) |
 
 ```
@@ -353,6 +354,54 @@ channel. Its `|df|/ds` against its own arc length is 1 by construction, so the
 rule needs a derived function of arc length (grade, bank, curvature), and those
 are swept in each journey's own tests (`docs/journeys/switchback.md`,
 `docs/journeys/scenic-route.md`).
+
+## Graph overlay: the sweep, live
+
+`?graph=` draws the sweep of `wjh sweep` over the running journey, one row per
+channel, so a jump or a seek is seen as it happens. The code is
+`src/packages/devtools` (framework-free), behind `src/hooks/use-graph-overlay.ts`
+and `src/components/GraphOverlay.tsx`.
+
+* **The precomputed sweep** for each channel is the continuity walk of the
+  journey (`createWalker` in `src/packages/journey/continuity.ts`) run headless
+  from zero at `CONFIG.tools.continuity.dt`, a slice at a time in idle time
+  (`pump.ts`, `CONFIG.tools.graph.idleBudgetMs` per callback), so the page never
+  stalls. It covers five minutes and is extended on demand past the window. It is
+  cached per journey for the page's life.
+* **The window** is `windowSeconds` (30) wide, the playhead two thirds of the
+  way across, so the next ten seconds of the sweep are visible ahead of it.
+* **The rows**: each row is scaled to the values its own window shows, so a slow
+  channel still has a visible shape. The grey envelope is the precomputed min and
+  max per column, with its mid-line stroked so a slope reads even where the spread
+  is under a pixel (red where the continuity judge flags a jump). The bright line
+  is what the engine actually drew with, recorded per frame into preallocated rings
+  keyed by journey time (`trace.ts`), so seeks, scrubs and pauses show where they
+  happened. Each row has its label at the left and its value at the right.
+* **Bands and lines**: section bands behind the rows (labelled with their index),
+  dashed lap lines, a solid line where the signal is lost, and a vertical playhead.
+  Across the top, a mini-map of the whole timeline shows the same bands and the
+  window.
+* **Disagreement** (frozen frames only): on a `?t=` frame the state was seeked on
+  the same fixed step the walk uses, so the newest live value must match the
+  precomputed one at its time. Where it differs by more than
+  `CONFIG.tools.graph.agreeEpsilon` of the window's range, the row is marked (a
+  magenta bar and the value in magenta): a determinism or seek bug. A live frame is
+  not compared. It is stepped on its real, variable frame time against the walk's
+  fixed 1/60 s, so an integrated channel legitimately differs, and a mark there
+  would be noise. The live line itself shows what the engine drew.
+* **Filtering**: `?graph=uCam,uWalk` keeps the channels whose label starts with a
+  prefix (`uCam.x`, `uSecA[3]`, `mark.section`). `[` and `]` page the rows
+  that do not fit.
+* **Journeys without a simulation** (skybridges, stillwater-service) show the
+  marks rows and whatever uniforms the frame carries.
+* **Frozen** (`?t=`): the sweep with the playhead at `t` and the one live sample.
+* **Cost**: the overlay is painted at most `CONFIG.tools.graph.redrawHz` (30) times
+  a second; a frame that is not painted only records. Nothing is drawn while the
+  overlay is hidden, and nothing is allocated per frame.
+* `data-graph-ready=1` on the overlay's canvas means the precomputed span is
+  walked; tests wait on it.
+
+Colours are the `--graph-*` tokens in `base.css`, read once.
 
 ## Shader statistics and budgets
 

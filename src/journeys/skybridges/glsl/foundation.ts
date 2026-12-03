@@ -83,6 +83,7 @@ ${index ? '' : '  uniform float uEncode;       // 1.0 when the scene is the enco
   // compilers inline sky() into every call site; the full cloud and the wall
   // live here so they are built once, not seven times.
   vec4 gViewCloud, gViewWall;
+  vec3 gViewSea;   // the cloud sea along the view ray, marched once (atmosphere.ts)
   float gWallT;    // how far along the view ray the wall stands (1e9: not in it)
   float gW1, gW2, gW3, gW4, gW5, gW6, gW7, gW8, gW9;   // section weights, sum 1
 

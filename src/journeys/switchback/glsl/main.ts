@@ -38,7 +38,7 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     // bound rather than a euclidean distance — honest, but slack — and the
     // extra three percent is what stops its ribs stippling.
     bool hit = false;
-    ${march({ map: 'mapScene', ro: '', t0: '0.03', steps: '110', lod: 'lodSteps(110.0)', eps: '0.0022 + t * 0.0016', hit: 'hit = true;', step: 'd * 0.92', tMax: 'T_MAX', indent: 4 })}
+    ${march({ map: 'mapScene', ro: '', t0: '0.03', steps: 'MARCH_STEPS', lod: 'lodSteps(float(MARCH_STEPS))', eps: '0.0022 + t * 0.0016', hit: 'hit = true;', step: 'd * 0.92', tMax: 'T_MAX', indent: 4 })}
 
     // A ray that ran out of iterations short of T_MAX did not miss — it is
     // crawling along a surface it never quite touched. Calling that a miss is
@@ -83,16 +83,20 @@ export const mainGlsl = `  // ---- main ----------------------------------------
 
       Room r = roomAt(q.z);
 
-      if (onHeadland(q, r)) {
-        col = headlandAlbedo(q, n, t) * headlandLight(q, n, calcAO(q, n));
+      // One occlusion for both surfaces, taken after the albedo: its taps run the
+      // map, which rewrites gMat, and the material has to be read before that.
+      bool  hl = onHeadland(q, r);
+      float rough = 0.0;
+      vec3  emit  = vec3(0.0);
+      vec3  albedo = hl ? headlandAlbedo(q, n, t) : materialAlbedo(gMat, q, n, r, t, rough, emit);
+      float ao = calcAO(q, n);
+
+      if (hl) {
+        col = albedo * headlandLight(q, n, ao);
       }
       else {
-        float rough;
-        vec3 emit;
-        vec3 albedo = materialAlbedo(gMat, q, n, r, t, rough, emit);
-
         vec3 vdir = -toTrackDir(rd, p.z);
-        col = albedo * directLight(q, n, vdir, rough, calcAO(q, n)) + emit;
+        col = albedo * directLight(q, n, vdir, rough, ao) + emit;
       }
     }
     else {

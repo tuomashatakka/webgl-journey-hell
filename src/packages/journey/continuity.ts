@@ -49,6 +49,29 @@ export interface Analysis {
   at: number
 }
 
+/** Called once per walked step: the step's index, its time and the run's marks after it. */
+export type StepObserver = (k: number, t: number, marks: JourneyMarks) => void
+
+/**
+ * A walk that can be paused between steps: `walk` in one call, or a caller that
+ * steps it in chunks (the devtools' precomputed timeline does, so the page
+ * never stalls). Stepping is the same whichever way it is driven.
+ */
+export interface Walker {
+
+  /** Steps the simulation to the next instant, (steps + 1) * dt. */
+  step(): void;
+
+  /** Steps walked so far. */
+  readonly steps: number;
+
+  /** The channels as walked so far. A persistent array: it grows as the walk does. */
+  channels(): Channel[];
+
+  /** Releases the run. The walker is spent. */
+  finish(): Channel[];
+}
+
 /** The record's kind for a channel; a channel it does not name is smooth. */
 export function kindOf (record: JourneyDefinition['continuity'], channel: string): ContinuityKind {
   return record?.[channel] ?? 'C1'
@@ -98,8 +121,7 @@ export function analyse (values: number[]): Analysis {
 /**
  * Walks a journey for `seconds` at `dt` and returns the sampled channels of its
  * simulation. Each step calls `observe` with the step's index, its time and the
- * run's marks, so a caller can read
- * the structure alongside the uniforms.
+ * run's marks, so a caller can read the structure alongside the uniforms.
  *
  * The step is the one the contract test walks: `step(dt, (k + 1) * dt)`.
  */
@@ -107,30 +129,49 @@ export function walk (
   definition: JourneyDefinition,
   seconds: number,
   dt: number,
-  observe?: (k: number, t: number, marks: JourneyMarks) => void,
+  observe?: StepObserver,
 ): Channel[] {
-  const run      = createRun(definition)
-  const channels = new Map<string, Channel>()
-  const steps    = Math.round(seconds / dt)
+  const walker = createWalker(definition, dt, observe)
+  const steps  = Math.round(seconds / dt)
+  for (let k = 0; k < steps; k++)
+    walker.step()
+  return walker.finish()
+}
 
-  for (let k = 0; k < steps; k++) {
-    const t = (k + 1) * dt
-    run.step(dt, t)
-    observe?.(k, t, run.marks(t))
-    if (definition.createSimulation)
-      record(channels, run.uniforms())
+export function createWalker (definition: JourneyDefinition, dt: number, observe?: StepObserver): Walker {
+  const run                 = createRun(definition)
+  const index               = new Map<string, Channel>()
+  const channels: Channel[] = []
+  let steps                 = 0
+
+  return {
+    step () {
+      const t = (steps + 1) * dt
+      run.step(dt, t)
+      observe?.(steps, t, run.marks(t))
+      if (definition.createSimulation)
+        record(index, channels, run.uniforms())
+      steps += 1
+    },
+    get steps () {
+      return steps
+    },
+    channels: () => channels,
+    finish () {
+      run.dispose()
+      return channels
+    },
   }
-  run.dispose()
-  return [ ...channels.values() ]
 }
 
 /** Appends one step's components to each channel's series, creating the series on first sight. */
-function record (channels: Map<string, Channel>, uniforms: CustomUniforms): void {
+function record (index: Map<string, Channel>, channels: Channel[], uniforms: CustomUniforms): void {
   for (const { channel, label, value } of flatten(uniforms)) {
-    let entry = channels.get(label)
+    let entry = index.get(label)
     if (!entry) {
       entry = { channel, label, values: []}
-      channels.set(label, entry)
+      index.set(label, entry)
+      channels.push(entry)
     }
     entry.values.push(value)
   }
@@ -151,7 +192,8 @@ function flatten (uniforms: CustomUniforms): { channel: string, label: string, v
   return out
 }
 
-function labelOf (channel: string, isArray: boolean, i: number, length: number): string {
+/** The label of one component of a uniform: `uCam`, `uCam.x` for a vec of up to four, `uCam[7]` beyond. */
+export function labelOf (channel: string, isArray: boolean, i: number, length: number): string {
   if (!isArray)
     return channel
   return length <= 4 ? `${channel}.${'xyzw'[i]}` : `${channel}[${i}]`

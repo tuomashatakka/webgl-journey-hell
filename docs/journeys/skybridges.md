@@ -120,9 +120,21 @@ the laps, and the blast's shockfront finishes the job.
 
 - A Rayleigh-ish sky gradient driven by the sun's elevation, a Mie glow around
   the sun, horizon haze, a sun disc; clouds above the horizon.
-- **The cloud sea** is a heightfield 120 m below the deck, intersected per ray
-  (so it streams past underneath with real parallax), lit from the sun's side,
-  shadowed in its hollows, fading into haze at distance. Tower bases sink into it.
+- **The cloud sea** is a field of cumulus tops 120 m below the deck
+  (`seaH`, true-world metres): mounds a few hundred metres across, puffed into
+  billows and turrets (abs-noise: rounded heads, tight creases), the highest
+  heads at `SEA_Y` and the troughs `SEA_DEPTH` (34 m) under them, drifting. The
+  view ray marches the slab of the tops in even steps (`SEA_STEPS`, 12; 7 on
+  `LITE`, at most 900 m of it), refines the crossing with one secant step and
+  takes a normal from the field, with the cauliflower (`seaFine`) in the normal
+  only, within 700 m. Two taps towards the sun (22 and 70 m) shade a head that
+  stands in the way of it, so a low sun lays long shadows across the field. The
+  sun lights the sides of the heads that face it even when it is low (the
+  relief is strongest at dawn and dusk), the sky fills the creases, the edges
+  silver against the sun, the city burns orange through the troughs at night,
+  and the haze closes over it with range. It is marched once per pixel in
+  `main()` (`gViewSea`); a reflection meets the plane of the tops and shades
+  the field there with no march (`cloudSea`). Tower bases sink into it.
 - **The skyline** to the horizon: glass towers as a heightfield silhouette, haze
   graded, catching the sun.
 - **Shadows** are analytic: tower boxes along the sun's projection (a ray–box
@@ -420,6 +432,9 @@ Things to keep true:
   `mushroomLite`, the same field without the billow lighting. Keep the inlined
   size of `main` at or below what it was when this was written.
 - Shadows are closed-form; there is no secondary march for them.
+- The cloud sea's march (`cloudSeaView`) is built once, in `main()`, like the
+  event's layers; every `sky(…, 1.0)` reuses `gViewSea`, and a reflection's
+  `cloudSea` is one evaluation of the field, cheaper than the fbm it replaced.
 
 ---
 

@@ -49,6 +49,8 @@ import type { DebugParams, JourneyDebugState } from '𑁦/web/debugParams'
 import type { PanVector } from '𑁦/web/panControl'
 import type { FrameLoopManager } from '𑁦/web/frameLoopManager'
 import type { JourneyDefinition } from './definition'
+import { createFrameListeners } from './frameListeners'
+import type { FrameListener } from './frameListeners'
 import { buildFrame } from './frame'
 import type { JourneyFrame } from './frame'
 import { labelText } from './label'
@@ -182,6 +184,9 @@ export interface JourneyEngine {
 
   /** Snapshot for the debug panel and `window.__journeyDebug`. */
   debugState(): JourneyDebugState;
+
+  /** Called once per drawn frame (𑁦/journey/frameListeners). Returns the unsubscribe. */
+  onFrame(listener: FrameListener): () => void;
 }
 
 interface Size {
@@ -275,11 +280,10 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   // out the same is not drawn again.
   const drawn = { x: NaN, y: NaN, time: NaN, w: 0, h: 0, cw: 0, ch: 0, held: false, settings: null as GraphicsSettings | null }
 
-  const device   = detectDevice()
   // `?tier=` renders as another device; a frozen frame is tier 2 unless told,
   // so the same URL is the same pixels on a phone and on a desktop.
-  const qualityOf          = (d: DebugParams): QualityHints => qualityForTier(d.tier ?? (d.t === null ? device.tier : 2))
-  const governor: Governor = createGovernor({ ...scaleRange(device), targetFps: host.settings().maxFrameRate || 60 })
+  const qualityOf          = (d: DebugParams): QualityHints => qualityForTier(d.tier ?? (d.t === null ? detectDevice().tier : 2))
+  const governor: Governor = createGovernor({ ...scaleRange(detectDevice()), targetFps: host.settings().maxFrameRate || 60 })
 
   // --- transport -------------------------------------------------------------
   const transport: JourneyTransport = createJourneyTransport({
@@ -548,6 +552,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
 
     const frame = buildFrame(run, t, { pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, quality: qualityOf(d), pinned: true })
     r.draw(frame, { scene: size, crt: crtOptions(t, 0, 0, frame.signal, true) })
+    frames.notify(t, true, frame)
 
     debugUniforms = frame.custom
     label         = frame.text
@@ -558,6 +563,9 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     // Published after draw() returns: "the seeked frame is on the canvas".
     publishDebugState({ ...debugState(), seeking: true, ready: r.ready() })
   }
+
+  // The frame listeners, told after each draw (𑁦/journey/frameListeners).
+  const frames = createFrameListeners()
 
   /** The transport, the pan and the clock, before a frame is drawn. */
   const advance = (s: GraphicsSettings, deltaTime: number) => {
@@ -638,6 +646,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
       host.audio()?.update?.(iTime, frame.custom)
 
     r.draw(frame, { scene: size, crt: crtOptions(iTime, ts.scrub, ts.scrubMix, frame.signal, false) })
+    frames.notify(iTime, false, frame)
     Object.assign(drawn, { x: pan.x, y: pan.y, time: iTime, w: size.w, h: size.h, cw: target.width, ch: target.height, held: paused, settings: s })
     if (!load.done)
       pollLoading(r)
@@ -693,5 +702,6 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     scrub:   fraction => transport.scrub(fraction),
     release: () => transport.release(),
     debugState,
+    onFrame: listener => frames.add(listener),
   }
 }

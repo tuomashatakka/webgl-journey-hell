@@ -99,7 +99,12 @@ route, the camera and the speeds are as `kinematics.ts` has them.
   camera's offset), dished as `0.06 x^2` across, filleted into the walls
   (smin 1.2). the camera's carve tightens from 2.0 to 0.7 m over 126..134
   (`caveTight`) and opens again over 208..216, so the floor stands under
-  the eye instead of being cut into a trench.
+  the eye instead of being cut into a trench. while it is tightened its
+  edge is filleted (a smooth max, k = 0.6 x `caveTight`), so the shallow
+  runnel it wears in the floor at 126..134 has no crease, and the
+  occlusion does not see it at all (`map(p, 2.0)`): an AO tap inside the
+  carve read its wall as rock and laid a hard-edged dark strip down the
+  chute.
 * **the quartz.** hexagonal prisms with six-faced pyramid points 1.6 x
   the apothem tall, out of the walls in 3.2 m cells of eight sectors
   (turned per cell): 80 % of the sectors that do not face the floor hold
@@ -119,13 +124,41 @@ route, the camera and the speeds are as `kinematics.ts` has them.
 * **rock.** limestone 0.30/0.27/0.24, faint strata, mottled, darkened in
   streaks where water ran; cream flowstone 0.52/0.45/0.36 where it lies
   flat, wet (a sharper glint on the flat). the laps redden it and lay on
-  the blood and cracks (`decayDecals`).
+  the blood and cracks (`decayDecals`). all of the detail below is
+  shading at the hit point, faded to its mean under a pixel's footprint
+  (`d / iResolution.y`); the map is as it was.
+  * *the noise* is `caveNoise`: value noise hashed per lattice corner.
+    `labNoise` wraps the cell before hashing and steps on every plane
+    where a coordinate is zero, and x = 0 is the route's centre line,
+    so the old floor carried a seam straight down the chute.
+  * *the walls* bend their normal by two noises, dissolution scallops of
+    0.35 m (0.35) and grit of 0.08 m (0.14); a quarter and a half of
+    that on the flowstone.
+  * *the flowstone* is the floor's own face (its normal from the
+    route's slope, within 1.4 m of the chute's dish). across the flow,
+    rimstone dams every 0.7 m along the downhill line, lobed downhill
+    and wandering, each its own height (a third barely there): a still
+    pool behind, flatter and darker (x 0.8) with a sharp mirror of the
+    lamp, a calcite rim lipped up and 15 % paler, a steeper face. growth
+    bands every 0.15 m. the water runs down the faces and off the rims
+    in sheets that move with time and break the wet glint up; here and
+    there a calcite face in a 1.4 cm grid catches the lamp (glitter).
 * **quartz.** milky to clear, some smoky, some faintly violet. the body
   carries the lamp from any side, each flat face its own brightness
-  (light caught inside), a faint glow in its depth so a far crystal still
-  reads; Schlick from 0.045 over the dark, a hard glint of the lamp. the
-  laps turn it red. it is its own material (`MAT_CRYSTAL`) and marches no
-  reflection.
+  (light caught inside, keyed by the face and the crystal), a faint glow
+  in its depth so a far crystal still reads; Schlick from 0.045 over the
+  dark, a hard glint of the lamp. the laps turn it red. it is its own
+  material (`MAT_CRYSTAL`) and marches no reflection.
+  * the shading finds the crystal a hit belongs to (`caveCrystalFrame`
+    makes the field's choice again): its axis, how far along it, and
+    how far out in apothems (1 on a face, 1.155 on an edge).
+  * milky where it grew out of the rock, clear by three quarters of the
+    way to the point: the milk scatters the lamp back off its face, the
+    clear part holds it, darker in the core and brighter toward the
+    edges, with flaws (veils) that catch the lamp as it turns.
+  * striations across every prism face, about 0.17 m apart and wavering,
+    bent into the normal so the glint breaks into bands.
+  * a thin line of light along each of the six prism edges.
 * **the dark.** fog 0.02..0.025 with the lamp scattered down the view,
   density 0.022. a ray that runs out of steps (a grazing look down the
   chute) is shaded as the rock it is short of. `caveWeight` (in over

@@ -74,6 +74,12 @@ export const CONFIG = {
     /** Digit → playback speed; the same values the settings panel offers. */
     speed: { Digit1: 0.5, Digit2: 1, Digit3: 1.5, Digit4: 2 } as Record<string, number>,
 
+    /** G → the graph overlay (src/packages/devtools), shown when ?graph= asks for it. */
+    graph: 'KeyG',
+
+    /** [ and ] → the overlay's previous and next page of channels. */
+    graphPage: { BracketLeft: -1, BracketRight: 1 } as Record<string, number>,
+
     /** WASD → direction of the look offset, x right and y up. */
     look: { KeyW: [ 0, 1 ], KeyA: [ -1, 0 ], KeyS: [ 0, -1 ], KeyD: [ 1, 0 ]} as Record<string, readonly [number, number]>,
 
@@ -585,6 +591,32 @@ export const CONFIG = {
      * the width, not the duration), a channel's row height and the label column.
      */
     sweep: { plotWidth: 640, rowHeight: 34, labelWidth: 190, noteWidth: 170 },
+
+    /**
+     * The live graph overlay (`?graph=`, src/packages/devtools). Each row shows
+     * the precomputed sweep for its channel around the current time (`windowSeconds`
+     * wide, the playhead `playhead` of the way across) and the values the engine
+     * actually used on each frame over it. `precomputeSeconds` is the least the
+     * headless walk covers; it is extended on demand past the window, a slice of
+     * `idleBudgetMs` at a time between frames. `agreeEpsilon` is how far apart live
+     * and precomputed may be, as a fraction of the channel's own range, before the
+     * row is marked (a determinism or seek bug). `capacity` frames of live history
+     * are kept per channel, and `redrawHz` caps how often the overlay is painted.
+     */
+    graph: {
+      windowSeconds:     30,
+      playhead:          2 / 3,
+      rowHeight:         30,
+      labelWidth:        150,
+      readoutWidth:      120,
+      mapHeight:         14,
+      redrawHz:          30,
+      precomputeSeconds: 300,
+      idleBudgetMs:      16,
+      capacity:          4096,
+      maxSeries:         128,
+      agreeEpsilon:      0.02,
+    },
 
     posters: {
 
