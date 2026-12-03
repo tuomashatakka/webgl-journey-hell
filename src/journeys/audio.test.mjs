@@ -82,7 +82,7 @@ const SCRIPT = [
 const PARAMS = new Set([ 'gain', 'frequency', 'Q', 'detune', 'delayTime', 'playbackRate', 'pan', 'threshold', 'knee', 'ratio', 'attack', 'release' ])
 
 /** The inputs a frame takes from outside the journey, the same as a shell's pinned frame at tier 2. */
-const INPUTS = { pointer: { x: 0.5, y: 0.5 }, heavy: 1, lod: 1, quality: qualityForTier(2), pinned: true }
+const INPUTS = { pointer: { x: 0.5, y: 0.5 }, heavy: 1, lod: 1, quality: qualityForTier(2), checkerboard: false, pinned: true }
 
 // ---- the recorder -----------------------------------------------------------
 

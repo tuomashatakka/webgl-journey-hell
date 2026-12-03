@@ -24,6 +24,8 @@
 //                    only the channels starting with those prefixes
 //   ?lod=0.5         hold the quality ladder (0..1) instead of letting the
 //                    governor move it; a frozen frame is 1 unless this says
+//   ?checker=1       hold the checkerboard rung on (0 off) instead of letting the
+//                    governor engage it; only a live frame, never a frozen one
 //
 // The fixed timestep is the load-bearing part. A journey that integrates
 // (natatorium advances `dist += speed * dt`, and speed depends on where you
@@ -45,6 +47,7 @@ export const NO_DEBUG: DebugParams = {
   pointer: null,
   tier:    null,
   lod:     null,
+  checker: null,
   diag:    false,
   graph:   null,
 }
@@ -78,6 +81,9 @@ export interface DebugParams {
 
   /** The quality ladder, held. */
   lod: number | null;
+
+  /** The checkerboard rung, held on or off (journeys that have it, live frames only). */
+  checker: boolean | null;
 
   /** The raw `graph` parameter (𑁦/devtools/filter reads it); null when absent. */
   graph: string | null;
@@ -142,20 +148,21 @@ export function readDebugParams (search: string | URLSearchParams): DebugParams 
   }
 
   return {
-    t:     num(q.get('t'), 0, 1e6),
-    dt:    num(q.get('dt'), 1 / 1000, 1) ?? CONFIG.transport.seekDt,
+    t:       num(q.get('t'), 0, 1e6),
+    dt:      num(q.get('dt'), 1 / 1000, 1) ?? CONFIG.transport.seekDt,
     // ?t= implies you want to see what you seeked to, so it turns the overlay on
     // unless it is explicitly switched back off.
-    debug: bool(q.get('debug'), q.has('t')),
-    hud:   bool(q.get('hud'), true),
-    w:     num(q.get('w'), 16, 8192),
-    h:     num(q.get('h'), 16, 8192),
-    res:   num(q.get('res'), 0.1, 2),
+    debug:   bool(q.get('debug'), q.has('t')),
+    hud:     bool(q.get('hud'), true),
+    w:       num(q.get('w'), 16, 8192),
+    h:       num(q.get('h'), 16, 8192),
+    res:     num(q.get('res'), 0.1, 2),
     pointer,
-    tier:  tierOf(q.get('tier')),
-    lod:   num(q.get('lod'), 0, 1),
-    diag:  q.get('diag') === '1',
-    graph: q.get('graph'),
+    tier:    tierOf(q.get('tier')),
+    lod:     num(q.get('lod'), 0, 1),
+    checker: q.has('checker') ? bool(q.get('checker'), false) : null,
+    diag:    q.get('diag') === '1',
+    graph:   q.get('graph'),
   }
 }
 

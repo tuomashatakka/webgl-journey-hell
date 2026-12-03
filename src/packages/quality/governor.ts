@@ -1,8 +1,11 @@
 // Adaptive resolution, and below it a quality ladder: hold the frame rate by
-// moving the render scale, and when the scale is at its floor and frames still
-// run over, by lowering `lod` (0..1), which the renderers spend on their step
+// moving the render scale; when the scale is at its floor and frames still run
+// over, by the checkerboard (a renderer that has it marks half the pixels each
+// frame and moves the rest from the last: the picture keeps its resolution and
+// loses a little of its freshness); and when that is on and frames still run
+// over, by lowering `lod` (0..1), which the renderers spend on their step
 // budgets, shadows, reflections and volumetrics. Back up the other way: `lod`
-// first, then the scale.
+// first, then the checkerboard, then the scale.
 //
 // Fragment cost is proportional to pixel count, so the scale that would turn a
 // frame time `t` into the budget `b` is √(b / t). The governor measures a
@@ -26,6 +29,9 @@ export interface GovernorOptions {
 
   /** Frame rate to hold. */
   targetFps: number;
+
+  /** The renderer has the checkerboard rung (`RenderSpec.checkerboard`). */
+  checkerboard?: boolean;
 }
 
 export interface Governor {
@@ -33,6 +39,9 @@ export interface Governor {
 
   /** 1 everything; lower when even the floor scale is too dear (CONFIG.governor.lodStep). */
   readonly lod: number;
+
+  /** The checkerboard rung is engaged: below the scale's floor, ahead of `lod`. */
+  readonly checker: boolean;
 
   /** Feed one real frame time. True when the scale changed. */
   sample(dt: number): boolean;
@@ -49,11 +58,12 @@ export function createGovernor (opts: GovernorOptions): Governor {
   let budget            = 1 / Math.max(1, opts.targetFps)
   let scale             = quantise(clamp(opts.start, opts.min, opts.max))
   let lod               = 1
+  let checker           = false
   let holding           = 0
   let probeWait: number = CONFIG.governor.probeAfter
 
   // A probe up, and where it came from: the scale, or a rung of the ladder.
-  let probeFrom: { scale: number; lod: number } | null = null
+  let probeFrom: { scale: number; lod: number; checker: boolean } | null = null
 
   function quantise (s: number): number {
     return Math.round(s / CONFIG.governor.scaleQuantum) * CONFIG.governor.scaleQuantum
@@ -80,6 +90,35 @@ export function createGovernor (opts: GovernorOptions): Governor {
     return true
   }
 
+  /** Over budget with nothing to take back: down the scale while there is any; then the checkerboard, where the renderer has it; then down the ladder. */
+  const down = (mean: number): boolean => {
+    if (scale > opts.min + CONFIG.governor.scaleQuantum * 0.5)
+      return set(scale * clamp(Math.sqrt(budget / mean), 0.72, 0.95))
+    if (opts.checkerboard && !checker) {
+      checker = true
+      return false
+    }
+    lod = Math.max(0, lod - CONFIG.governor.lodStep)
+    return false
+  }
+
+  /**
+   * One rung up, in the order they went: detail first (it went last), then the
+   * checkerboard (a picture that is not all fresh), then the resolution.
+   */
+  const up = (): boolean => {
+    if (lod < 1) {
+      lod = Math.min(1, lod + CONFIG.governor.lodStep)
+      return false
+    }
+    if (checker) {
+      checker = false
+      return false
+    }
+    return set(scale * CONFIG.governor.probeStep)
+  }
+
+
   return {
     get scale () {
       return scale
@@ -87,6 +126,10 @@ export function createGovernor (opts: GovernorOptions): Governor {
 
     get lod () {
       return lod
+    },
+
+    get checker () {
+      return checker
     },
 
     sample (dt) {
@@ -108,27 +151,19 @@ export function createGovernor (opts: GovernorOptions): Governor {
           probeFrom  = null
           probeWait  = Math.min(CONFIG.governor.probeAfterMax, probeWait * 2)
           lod        = back.lod
+          checker    = back.checker
           return set(back.scale)
         }
-        // Down the scale while there is any; then down the ladder.
-        if (scale > opts.min + CONFIG.governor.scaleQuantum * 0.5)
-          return set(scale * clamp(Math.sqrt(budget / mean), 0.72, 0.95))
-        lod = Math.max(0, lod - CONFIG.governor.lodStep)
-        return false
+        return down(mean)
       }
 
       if (mean <= budget * CONFIG.governor.holdBudget) {
         probeFrom = null
         holding  += 1
-        if (holding >= probeWait && (lod < 1 || scale < opts.max)) {
+        if (holding >= probeWait && (lod < 1 || checker || scale < opts.max)) {
           holding   = 0
-          probeFrom = { scale, lod }
-          // Up the ladder before the scale: detail is what went last.
-          if (lod < 1) {
-            lod = Math.min(1, lod + CONFIG.governor.lodStep)
-            return false
-          }
-          return set(scale * CONFIG.governor.probeStep)
+          probeFrom = { scale, lod, checker }
+          return up()
         }
       }
       return false

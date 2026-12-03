@@ -33,11 +33,12 @@ export function withOverrides (custom: Record<string, number | number[]>, search
  */
 export function frameInputs (d: DebugParams, search: string = location.search): FrameInputs {
   return {
-    heavy:   new URLSearchParams(search).get('heavy') === '0' ? 0 : 1,
-    lod:     d.lod ?? 1,
-    pointer: d.pointer ? { x: d.pointer[0], y: d.pointer[1] } : { x: 0, y: 0 },
-    quality: qualityForTier(d.tier ?? 2),
-    pinned:  true,
+    heavy:        new URLSearchParams(search).get('heavy') === '0' ? 0 : 1,
+    lod:          d.lod ?? 1,
+    pointer:      d.pointer ? { x: d.pointer[0], y: d.pointer[1] } : { x: 0, y: 0 },
+    quality:      qualityForTier(d.tier ?? 2),
+    checkerboard: false,
+    pinned:       true,
   }
 }
 

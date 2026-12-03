@@ -60,6 +60,13 @@ export interface FrameUniforms<V = unknown> {
    */
   lod: number;
 
+  /**
+   * The quality ladder's rung below the resolution floor (𑁦/quality/governor):
+   * a raymarch that opted in marks half the pixels this frame and moves the
+   * rest from the last (𑁦/gl/checkerboard). Never on a pinned frame.
+   */
+  checkerboard: boolean;
+
   /** Simulation-driven uniforms; see CustomUniforms for the size dispatch. */
   custom?: CustomUniforms;
 

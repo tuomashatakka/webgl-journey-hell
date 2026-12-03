@@ -287,7 +287,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
     }
 
     void main() {
-        vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
+        vec2 uv = (WJH_FRAGCOORD - 0.5 * iResolution.xy) / iResolution.y;
 
         // Synchronize camera track
         float camZ = uPlayerZ;
@@ -370,6 +370,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
         float focalLength = max(f, 0.22);
 
         vec3 rd = normalize(uv.x * cu + uv.y * cv + focalLength * cw);
+        WJH_CAMERA(ro, cu, cv, cw, focalLength);
 
         // --- PRIMARY RAYMARCH ---
         float matID = 0.0;
@@ -603,6 +604,6 @@ export const shadingGlsl = `    // Standard Normal Calculation
 
         // Where the device has no float targets the scene is 8-bit and encoded.
         if (uEncode > 0.5) col = postEncode(col);
-        gl_FragColor = vec4(col, t);
+        gl_FragColor = vec4(col, WJH_ALPHA(t, t));
     }
 `

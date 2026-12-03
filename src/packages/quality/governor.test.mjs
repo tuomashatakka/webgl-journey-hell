@@ -54,4 +54,41 @@ describe('resolution governor', () => {
     expect(g.lod).toBe(1)
     expect(g.scale).toBeGreaterThan(0.4)
   })
+
+  test('with a checkerboard, takes that rung first below the floor, and gives it back after lod and before the scale', () => {
+    const g = createGovernor({ min: 0.4, max: 0.8, start: 0.4, targetFps: 60, checkerboard: true })
+    expect(g.checker).toBe(false)
+    feed(g, 1 / 20, 24)
+    expect(g.checker).toBe(true)
+    expect(g.lod).toBe(1)
+    feed(g, 1 / 20, 24)
+    expect(g.lod).toBeCloseTo(0.75, 5)
+
+    // Back up: lod to the top, then the checkerboard, with the scale still at the floor, then the scale.
+    for (let i = 0; i < 24 * 200 && g.lod < 1; i++)
+      g.sample(1 / 120)
+    expect(g.checker).toBe(true)
+    for (let i = 0; i < 24 * 200 && g.checker; i++)
+      g.sample(1 / 120)
+    expect(g.scale).toBeCloseTo(0.4, 5)
+    feed(g, 1 / 120, 24 * 200)
+    expect(g.scale).toBeGreaterThan(0.4)
+  })
+
+  test('a checkerboard probe that costs too much goes back on', () => {
+    const g = createGovernor({ min: 0.4, max: 0.8, start: 0.4, targetFps: 60, checkerboard: true })
+    feed(g, 1 / 20, 24)
+    expect(g.checker).toBe(true)
+    for (let i = 0; i < 24 * 100 && g.checker; i++)
+      g.sample(1 / 70)
+    expect(g.checker).toBe(false)
+    feed(g, 1 / 20, 24)
+    expect(g.checker).toBe(true)
+  })
+
+  test('without one, the checkerboard never engages', () => {
+    const g = createGovernor({ min: 0.4, max: 0.8, start: 0.4, targetFps: 60 })
+    feed(g, 1 / 20, 24 * 3)
+    expect(g.checker).toBe(false)
+  })
 })

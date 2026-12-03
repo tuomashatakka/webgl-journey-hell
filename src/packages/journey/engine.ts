@@ -238,6 +238,11 @@ function lodOf (d: DebugParams, s: GraphicsSettings, governed: number): number {
   return d.lod ?? (s.resolution === CONFIG.settings.autoResolution && d.res === null && !(d.w && d.h) ? governed : 1)
 }
 
+/** The checkerboard rung: held by `?checker=`, the governor's while resolution is AUTO, else off. */
+function checkerOf (d: DebugParams, s: GraphicsSettings, governed: boolean): boolean {
+  return d.checker ?? (s.resolution === CONFIG.settings.autoResolution && d.res === null && !(d.w && d.h) && governed)
+}
+
 /** What the transport bar shows for one live frame. */
 function transportView (ts: TransportState, m: JourneyMarks, now: Pick<TransportView, 'paused' | 'time' | 'label'>): TransportView {
   return {
@@ -283,7 +288,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
   // `?tier=` renders as another device; a frozen frame is tier 2 unless told,
   // so the same URL is the same pixels on a phone and on a desktop.
   const qualityOf          = (d: DebugParams): QualityHints => qualityForTier(d.tier ?? (d.t === null ? detectDevice().tier : 2))
-  const governor: Governor = createGovernor({ ...scaleRange(detectDevice()), targetFps: host.settings().maxFrameRate || 60 })
+  const governor: Governor = createGovernor({ ...scaleRange(detectDevice()), targetFps: host.settings().maxFrameRate || 60, checkerboard: definition.render.checkerboard })
 
   // --- transport -------------------------------------------------------------
   const transport: JourneyTransport = createJourneyTransport({
@@ -550,7 +555,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     if (d.pointer)
       host.pan.hold(d.pointer[0], d.pointer[1])
 
-    const frame = buildFrame(run, t, { pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, quality: qualityOf(d), pinned: true })
+    const frame = buildFrame(run, t, { pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: d.lod ?? 1, quality: qualityOf(d), checkerboard: false, pinned: true })
     r.draw(frame, { scene: size, crt: crtOptions(t, 0, 0, frame.signal, true) })
     frames.notify(t, true, frame)
 
@@ -638,7 +643,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     if (governs(d, s) && governor.sample(deltaTime))
       fitScene()
 
-    const frame = buildFrame(run, iTime, { pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: lodOf(d, s, governor.lod), quality: qualityOf(d), pinned: false })
+    const frame = buildFrame(run, iTime, { pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: lodOf(d, s, governor.lod), quality: qualityOf(d), checkerboard: checkerOf(d, s, governor.checker), pinned: false })
 
     // A tape has no audio at speed, and a rewound clock makes a graph click.
     if (ts.mode === 'play' && !paused)

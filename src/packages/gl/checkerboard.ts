@@ -1,0 +1,301 @@
+// Checkerboard rendering of a raymarch: half the pixels each frame (docs/pipeline.md).
+//
+// The expensive part of a raymarched frame is the march, and the picture changes
+// little between two frames. Each frame the shader (built with WJH_CHECKER,
+// 𑁦/glsl/checker) marches one colour of a checkerboard, into a target half as
+// wide (so half the fragments run; a discard would leave the other half of every
+// 2x2 quad idling in its lane and save nothing), and this module composes the
+// whole frame:
+//
+//   a marched pixel        is its colour and its hit distance, as drawn
+//   the pixel beside it    is the last frame's picture moved to where the camera
+//                          now sees it: its four neighbours were marched this
+//                          frame, so their median distance says where the surface
+//                          is; that point, seen from the previous camera, is a
+//                          pixel of the previous composed frame. It is kept if the
+//                          distance stored there agrees (anything else is a surface
+//                          that moved into view, or left the screen) and then held
+//                          to the range of the four fresh neighbours' colours, so
+//                          a stale pixel can be wrong by no more than its
+//                          surroundings are. Otherwise it is the neighbours'
+//                          average, weighted by how near their distance is.
+//
+// The camera is read back from the shader itself, never rebuilt on the CPU: a
+// 4x1 float target the program draws (mode 2) in front of each frame, kept for
+// the next. Everything the effects and the film see is the composed frame.
+
+import { withDefines } from '𑁦/glsl/program'
+import { createGlProgram, startGlProgram, takeGlFailure } from './program'
+import type { GlProgram, GlProgramJob } from './program'
+import { QUAD_VS_300, createFullscreenQuad } from './quad'
+import { createRenderTarget } from './targets'
+import type { ColorFormat, RenderTarget } from './targets'
+import type { SceneTarget } from './scene'
+import type { FrameUniforms } from './uniforms'
+
+
+/** A pixel of the previous frame is kept if its distance is within this share of the expected one, plus the slack (metres). */
+const DEPTH_TOLERANCE = 0.05
+const DEPTH_SLACK     = 0.05
+
+/** A step of the clock longer than this (seconds) is a jump, and the history is not carried across it. */
+const LONGEST_STEP = 0.25
+
+/** The shader's modes (`uCheckerMode`, 𑁦/glsl/checker). */
+const FULL   = 0
+const HALF   = 1
+const CAMERA = 2
+
+const COMPOSE = /* glsl */`#version 300 es
+precision highp float;
+precision highp sampler2D;
+
+uniform sampler2D uMarch;
+uniform sampler2D uHist;
+uniform sampler2D uCamNow;
+uniform sampler2D uCamPrev;
+uniform vec2 iResolution;
+uniform float uCheckerParity;
+uniform vec2 uTolerance;
+out vec4 fragColor;
+
+ivec2 size;
+
+vec4 marched (ivec2 p) {
+  return texelFetch(uMarch, ivec2(p.x >> 1, p.y), 0);
+}
+
+// The neighbour a step away, mirrored at the frame's edge so that it keeps its parity.
+ivec2 beside (ivec2 p, ivec2 step) {
+  ivec2 q = p + step;
+  return any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, size)) ? p - step : q;
+}
+
+void main () {
+  size = ivec2(iResolution + 0.5);
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  if (((p.x + p.y) & 1) == int(uCheckerParity)) {
+    fragColor = marched(p);
+    return;
+  }
+
+  vec4 a = marched(beside(p, ivec2(-1, 0)));
+  vec4 b = marched(beside(p, ivec2(1, 0)));
+  vec4 c = marched(beside(p, ivec2(0, -1)));
+  vec4 d = marched(beside(p, ivec2(0, 1)));
+
+  // Where the surface is: the median of the four distances (the mean of the middle two).
+  float lo = min(min(a.a, b.a), min(c.a, d.a));
+  float hi = max(max(a.a, b.a), max(c.a, d.a));
+  float t  = (a.a + b.a + c.a + d.a - lo - hi) * 0.5;
+
+  // The ray through this pixel now, and the eye the last frame looked from.
+  vec4 eyeN = texelFetch(uCamNow, ivec2(0, 0), 0);
+  vec3 rtN  = texelFetch(uCamNow, ivec2(1, 0), 0).xyz;
+  vec3 upN  = texelFetch(uCamNow, ivec2(2, 0), 0).xyz;
+  vec3 fwN  = texelFetch(uCamNow, ivec2(3, 0), 0).xyz;
+  vec4 eyeP = texelFetch(uCamPrev, ivec2(0, 0), 0);
+  vec3 rtP  = texelFetch(uCamPrev, ivec2(1, 0), 0).xyz;
+  vec3 upP  = texelFetch(uCamPrev, ivec2(2, 0), 0).xyz;
+  vec3 fwP  = texelFetch(uCamPrev, ivec2(3, 0), 0).xyz;
+
+  vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution) / iResolution.y;
+  vec3 rd = normalize(uv.x * rtN + uv.y * upN + eyeN.w * fwN);
+  vec3 v  = rd * t + (eyeN.xyz - eyeP.xyz);
+  float z = dot(v, fwP);
+
+  vec3 kept = vec3(0.0);
+  bool ok   = false;
+  if (z > 1e-3) {
+    vec2 at = vec2(dot(v, rtP), dot(v, upP)) * eyeP.w / z * iResolution.y + 0.5 * iResolution;
+    ivec2 q = ivec2(floor(at));
+    if (all(greaterThanEqual(q, ivec2(0))) && all(lessThan(q, size))) {
+      vec4 h  = texelFetch(uHist, q, 0);
+      float e = length(v);
+      ok      = abs(h.a - e) < uTolerance.x * e + uTolerance.y;
+      kept    = clamp(h.rgb, min(min(a.rgb, b.rgb), min(c.rgb, d.rgb)), max(max(a.rgb, b.rgb), max(c.rgb, d.rgb)));
+    }
+  }
+
+  if (!ok) {
+    vec4 w = exp(-8.0 / (t + 0.05) * abs(vec4(a.a, b.a, c.a, d.a) - t)) + 1e-4;
+    kept   = (a.rgb * w.x + b.rgb * w.y + c.rgb * w.z + d.rgb * w.w) / (w.x + w.y + w.z + w.w);
+  }
+  fragColor = vec4(kept, t);
+}
+`
+
+export interface Checkerboard {
+
+  /**
+   * Draw this frame as a checkerboard into `target` and say so, or draw
+   * nothing and say false: the frame is pinned or was not asked for, the
+   * program is still linking (or will not link), or the target is not
+   * half-float. The caller then draws it whole. `bind` readies what the quad
+   * keeps in its own draw (its textures, `uEnvLoaded`, `uEncode`) for the
+   * program about to draw.
+   */
+  draw(frame: FrameUniforms, target: SceneTarget, bind: (program: GlProgram) => void): boolean;
+  dispose(): void;
+}
+
+/** What the checkerboard keeps at one size. */
+interface Buffers {
+  w:      number;
+  h:      number;
+  march:  RenderTarget;
+  full:   RenderTarget[];
+  camera: RenderTarget[];
+}
+
+/**
+ * The checkerboard of `source`, a build of a shader that has the hooks of
+ * 𑁦/glsl/checker. The program is built (as `source` with WJH_CHECKER) when a
+ * frame first asks for it, and until it has linked the frames are the caller's.
+ */
+export function createCheckerboard (gl: WebGL2RenderingContext, source: string, tag: string): Checkerboard {
+  const quad                = createFullscreenQuad(gl)
+  const colour: ColorFormat = { internal: gl.RGBA16F, format: gl.RGBA, type: gl.HALF_FLOAT, hdr: true }
+  const eye: ColorFormat    = { internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT, hdr: true }
+
+  let job: GlProgramJob | null  = null
+  let march: GlProgram | null   = null
+  let compose: GlProgram | null = null
+  let failed                    = false
+  let buffers: Buffers | null   = null
+  let parity                    = 0
+  let now                       = 0
+  let history                   = false
+  let last                      = -Infinity
+
+  const release = () => {
+    if (!buffers)
+      return
+    buffers.march.dispose()
+    buffers.full.forEach(t => t.dispose())
+    buffers.camera.forEach(t => t.dispose())
+    buffers = null
+  }
+
+  const fit = (w: number, h: number): Buffers => {
+    if (buffers && buffers.w === w && buffers.h === h)
+      return buffers
+
+    release()
+    history = false
+
+    const near = { filter: gl.NEAREST }
+    return buffers = {
+      w,
+      h,
+      march:  createRenderTarget(gl, Math.ceil(w / 2), h, colour, near),
+      full:   [ createRenderTarget(gl, w, h, colour, near), createRenderTarget(gl, w, h, colour, near) ],
+      camera: [ createRenderTarget(gl, 4, 1, eye, near), createRenderTarget(gl, 4, 1, eye, near) ],
+    }
+  }
+
+  /** The programs, once the driver has them; false while they are still linking, or for good if they will not. */
+  const linked = (): boolean => {
+    if (failed)
+      return false
+    if (march)
+      return true
+
+    job ??= startGlProgram(gl, QUAD_VS_300, withDefines(source, [[ 'WJH_CHECKER' ]]), `${tag} checkerboard`)
+    if (!job || !job.ready())
+      return false
+
+    const built = job.finish()
+    job         = null
+
+    const second = built && createGlProgram(gl, QUAD_VS_300, COMPOSE, `${tag} compose`)
+    if (!built || !second) {
+      built?.dispose()
+      failed = true
+      takeGlFailure()
+      return false
+    }
+    march   = built
+    compose = second
+    return true
+  }
+
+  const drawMarch = (to: RenderTarget, frame: FrameUniforms, size: Buffers, mode: number, bind: (p: GlProgram) => void) => {
+    to.bind()
+    march!.use()
+    bind(march!)
+    march!.frame(frame, size.w, size.h)
+    march!.uniform1f('uCheckerMode', mode)
+    march!.uniform1f('uCheckerParity', parity)
+    quad.draw()
+  }
+
+  const copy = (from: RenderTarget, to: SceneTarget) => {
+    to.bind()
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.fbo)
+    gl.blitFramebuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, gl.COLOR_BUFFER_BIT, gl.NEAREST)
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null)
+    to.bind()
+  }
+
+  return {
+    draw (frame, target, bind) {
+      if (frame.pinned || !frame.checkerboard || !target.hdr || target.encoded || !linked()) {
+        history = false
+        return false
+      }
+
+      const buf  = fit(target.width, target.height)
+      const prev = now
+      now        = 1 - now
+      parity     = 1 - parity
+
+      // A history is the frame before, in order: a rewound or a jumped clock starts it again.
+      const jump = !(frame.time > last && frame.time - last < LONGEST_STEP)
+      last       = frame.time
+
+      drawMarch(buf.camera[now], frame, buf, CAMERA, bind)
+
+      if (!history || jump) {
+        drawMarch(buf.full[now], frame, buf, FULL, bind)
+        history = true
+        copy(buf.full[now], target)
+        return true
+      }
+
+      drawMarch(buf.march, frame, buf, HALF, bind)
+
+      const out = buf.full[now]
+      out.bind()
+      compose!.use()
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, buf.march.tex)
+      gl.activeTexture(gl.TEXTURE1)
+      gl.bindTexture(gl.TEXTURE_2D, buf.full[prev].tex)
+      gl.activeTexture(gl.TEXTURE2)
+      gl.bindTexture(gl.TEXTURE_2D, buf.camera[now].tex)
+      gl.activeTexture(gl.TEXTURE3)
+      gl.bindTexture(gl.TEXTURE_2D, buf.camera[prev].tex)
+      gl.activeTexture(gl.TEXTURE0)
+      compose!.uniform1i('uMarch', 0)
+      compose!.uniform1i('uHist', 1)
+      compose!.uniform1i('uCamNow', 2)
+      compose!.uniform1i('uCamPrev', 3)
+      compose!.uniform2f('iResolution', buf.w, buf.h)
+      compose!.uniform1f('uCheckerParity', parity)
+      compose!.uniform2f('uTolerance', DEPTH_TOLERANCE, DEPTH_SLACK)
+      quad.draw()
+
+      copy(out, target)
+      return true
+    },
+
+    dispose () {
+      job?.cancel()
+      march?.dispose()
+      compose?.dispose()
+      release()
+      quad.dispose()
+    },
+  }
+}

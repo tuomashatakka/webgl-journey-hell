@@ -16,9 +16,10 @@ const continuity = {
 const liminal = defineJourney({
   meta,
   render: raymarch(LIMINAL_BUILDS[0], {
-    lite:    LIMINAL_BUILDS.slice(1),
-    effects: [ liminalLens, liminalScreen ],
-    look:    liminalLook,
+    lite:         LIMINAL_BUILDS.slice(1),
+    checkerboard: true,
+    effects:      [ liminalLens, liminalScreen ],
+    look:         liminalLook,
   }),
   createAudio:      createLiminalAudio,
   createSimulation: createLiminalSimulation,

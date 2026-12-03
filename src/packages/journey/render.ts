@@ -54,6 +54,13 @@ export interface RenderSpec<V = unknown> {
   /** A depth buffer in the scene target (and `uSceneDepth` for the effects). */
   depth?: boolean;
 
+  /**
+   * The renderer can draw a live frame as a checkerboard (`raymarch`'s option of
+   * the same name): the governor may then take that rung, below the resolution
+   * floor and before `lod` (𑁦/quality/governor).
+   */
+  checkerboard?: boolean;
+
   /** Builds the renderer; `debug` is the query's debug parameters, handed in by the engine or the harness. */
   create(gl: WebGL2RenderingContext, debug: DebugParams, build?: string, tag?: string): SceneRenderer<V> | null;
   effects?: readonly EffectSpec<V>[];
@@ -87,6 +94,13 @@ export interface RaymarchOptions<V = unknown> extends RenderOptions<V> {
   /** Named builds compiled only on `?diag=1`. */
   probe?: readonly (readonly [string, string])[];
 
+  /**
+   * Half the pixels each frame, the rest moved from the last (𑁦/gl/checkerboard),
+   * when the governor asks for it: the shader has the three hooks of 𑁦/glsl/checker.
+   * A camera that moves smoothly gains most; not with `variants`.
+   */
+  checkerboard?: boolean;
+
   /** The shader as several programs, one drawn per frame (𑁦/gl/shaderQuad): `fragment` and each build are the source they are made from. */
   variants?: QuadVariants;
 }
@@ -97,16 +111,17 @@ export interface RaymarchOptions<V = unknown> extends RenderOptions<V> {
  * line) and reads what 𑁦/gl/shaderQuad lists.
  */
 export function raymarch<V = unknown> (fragment: string, options: RaymarchOptions<V> = {}): RenderSpec<V> {
-  const { envMapUrl, lite, mobileFrom, probe, variants, ...rest } = options
+  const { checkerboard, envMapUrl, lite, mobileFrom, probe, variants, ...rest } = options
   return {
     ...rest,
     builds:     lite?.length ? [ fragment, ...lite ] : undefined,
     // The full build is never a phone's: `mobileFrom` counts in `lite`.
     mobileFrom: lite?.length ? (mobileFrom ?? 0) + 1 : undefined,
     probe,
+    checkerboard,
     create:     (gl, _debug, build = fragment, tag) => variants
       ? createShaderQuad(gl, variants.source(build, variants.first), { envUrl: envMapUrl, tag, variants: { build, ...variants }})
-      : createShaderQuad(gl, build, { envUrl: envMapUrl, tag }),
+      : createShaderQuad(gl, build, { envUrl: envMapUrl, tag, checkerboard }),
   }
 }
 

@@ -25,6 +25,9 @@ export interface FrameInputs {
 
   quality: QualityHints;
 
+  /** The governor's checkerboard rung is engaged (`FrameUniforms.checkerboard`); false when the frame is pinned. */
+  checkerboard: boolean;
+
   /** The instant is fixed by the caller (`?t=`, the harness): draw everything every frame, cache nothing across frames. */
   pinned: boolean;
 }

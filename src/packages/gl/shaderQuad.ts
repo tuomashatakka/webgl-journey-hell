@@ -15,6 +15,7 @@
 // so the first frames fall back to a procedural environment. `ready()` says
 // whether it has arrived, so a frozen `?t=` frame is never of the fallback.
 
+import { createCheckerboard } from './checkerboard'
 import { createGlProgram, startGlProgram, takeGlFailure } from './program'
 import type { GlProgram, GlProgramJob } from './program'
 import { QUAD_VS_100, QUAD_VS_300, createFullscreenQuad } from './quad'
@@ -58,6 +59,13 @@ export interface ShaderQuadOptions {
 
   /** Draw with a program picked each frame; `fragmentSource` is then the variant `first` of this build. */
   variants?: { build: string } & QuadVariants;
+
+  /**
+   * The shader has the hooks of 𑁦/glsl/checker, and a live frame that asks for
+   * it (`FrameUniforms.checkerboard`) marks half the pixels (𑁦/gl/checkerboard).
+   * Not with `variants`.
+   */
+  checkerboard?: boolean;
 }
 
 /** A scene renderer that is one quad; `ready()` is false while the env map loads. */
@@ -152,22 +160,30 @@ export function createShaderQuad (gl: WebGL2RenderingContext, fragmentSource: st
   const programs: QuadPrograms = options.variants
     ? variantPrograms(gl, vertex, tag, options.variants, prog)
     : { pick: () => prog, dispose: () => prog.dispose() }
-  const quad = createFullscreenQuad(gl)
-  const env  = options.envUrl ? loadImageTexture(gl, options.envUrl) : null
+  const quad    = createFullscreenQuad(gl)
+  const env     = options.envUrl ? loadImageTexture(gl, options.envUrl) : null
+  const checker = options.checkerboard && !options.variants ? createCheckerboard(gl, fragmentSource, tag) : null
 
   return {
     draw (frame, target) {
+      // What a program of this quad reads besides the frame.
+      const inputs = (program: GlProgram) => {
+        if (env) {
+          gl.activeTexture(gl.TEXTURE0)
+          gl.bindTexture(gl.TEXTURE_2D, env.tex)
+          program.uniform1i('uEnv', 0)
+        }
+        program.uniform1f('uEnvLoaded', env?.loaded() ? 1 : 0)
+        program.uniform1f('uEncode', target.encoded ? 1 : 0)
+      }
+      if (checker?.draw(frame, target, inputs))
+        return
+
       target.bind()
 
       const program = programs.pick(frame)
       program.use()
-      if (env) {
-        gl.activeTexture(gl.TEXTURE0)
-        gl.bindTexture(gl.TEXTURE_2D, env.tex)
-        program.uniform1i('uEnv', 0)
-      }
-      program.uniform1f('uEnvLoaded', env?.loaded() ? 1 : 0)
-      program.uniform1f('uEncode', target.encoded ? 1 : 0)
+      inputs(program)
       program.frame(frame, target.width, target.height)
       quad.draw()
     },
@@ -176,6 +192,7 @@ export function createShaderQuad (gl: WebGL2RenderingContext, fragmentSource: st
 
     dispose () {
       quad.dispose()
+      checker?.dispose()
       programs.dispose()
       env?.dispose()
     },

@@ -29,7 +29,7 @@ export const cameraGlsl = /* glsl */`
     setupBlast();
     setupLight();
 
-    vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
+    vec2 uv = (WJH_FRAGCOORD - 0.5 * iResolution.xy) / iResolution.y;
     float z = gZL;
 
     // The shockfront reaches the runner: one shove, then a hard ring-down.
@@ -70,6 +70,7 @@ export const cameraGlsl = /* glsl */`
       + shove * 0.10 + ringDown * 0.04;               // the wave takes the runner off their feet
 
     ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: '1.25', up: 'upv', indent: 4 })}
+    WJH_CAMERA(ro, rgt, upv, fwd, 1.25);
     vec3 rdW = toWorld(rd);
     gViewSea = rdW.y < 0.0 ? cloudSeaView(rdW, ro.y) : vec3(0.0);
     #if defined(PROBE_NO_VIEW)
@@ -175,6 +176,6 @@ export const cameraGlsl = /* glsl */`
     // Where the device has no float targets the scene is 8-bit and encoded.
     if (uEncode > 0.5) col = postEncode(col);
     #endif
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(col, WJH_ALPHA(t, 1.0));
   }
 `
