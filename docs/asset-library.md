@@ -54,6 +54,18 @@ for WebGL2.
     the JPEG path spends 85 to 95 ms in `texSubImage3D`; the compressed path spends
     about 130 ms transcoding the six pages on the main thread and 25 ms in
     `compressedTexImage3D`.
+  * **The transcode runs in a worker** (`compressed.worker.ts`, one per page, on
+    `𑁦/web/workerJobs`). The worker runs the same `transcodeArray` the main thread
+    would, and returns each level as a transferred buffer, so the main thread only
+    uploads. Where the worker cannot start or fails, the transcode runs on the main
+    thread, and a failed worker is not tried again. Its bytes, and so its frames,
+    are the main thread's: `?ktx2=worker` against `?ktx2=main` is byte-identical in
+    decoded RGBA (loop-line at t = 4, 44 and 84, 320×200). Main-thread time, loop-line
+    at t = 4, headless Chromium on SwiftShader, five fresh loads each (the
+    `Δ ktx2 transcode` performance measure, which is the synchronous work of a
+    transcode): worker 0 ms; main thread a median of 196 ms (156 to 336 ms), six
+    pages. The URL asks for `?ktx2=worker|main|0`, or the flag is taken from
+    `CONFIG.quality.compressedMaterials` (`off` by default).
   * **Visual change, small but present.** Probe mean luminance moves by at most 0.9
     of 255 per instant, and rows change in loop-line (10 of 16), stairwell (13),
     foundry (16), scenic-route (5) and stillwater-service (6). Contact sheets of
@@ -63,8 +75,7 @@ for WebGL2.
   * **Why it is off.** The encoder runs in this container and every format was
     checked in Chromium on SwiftShader, which exposes all of them, so the
     fallbacks were exercised only by forcing an error. No real GPU or phone has
-    run it, the transcode still runs on the main thread (a worker is the next
-    step), and turning it on changes every probe baseline. Turn it on after a
+    run it, and turning it on changes every probe baseline. Turn it on after a
     device check: the flag is the only switch. A GPU with no matching block format
     takes the JPEG path by itself.
   * **UASTC was rejected for the data maps.** A UASTC normal page is 4.5 MB

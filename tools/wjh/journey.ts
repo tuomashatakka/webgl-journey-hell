@@ -47,8 +47,8 @@ export function journeyUrl (base: string, slug: string, opts: Opts, t: number, e
   if (opts.heavy !== undefined)
     q.set('heavy', flag(opts.heavy, true) ? '1' : '0')
   // --tier=0: the phone's budgets and its lite builds; --lod=0: the bottom of
-  // the quality ladder (web/debugParams).
-  for (const k of [ 'tier', 'lod' ] as const)
+  // the quality ladder; --ktx2=worker|main|0: the compressed materials (web/debugParams).
+  for (const k of [ 'tier', 'lod', 'ktx2' ] as const)
     if (opts[k] !== undefined)
       q.set(k, String(opts[k]))
   // --build=N: the Nth of the renderer's builds (the dev panel's build select).

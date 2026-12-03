@@ -24,6 +24,7 @@ const ENTRY = path.join(ROOT, 'tools/harness/entry.ts')
 const TYPES = {
   '.html': 'text/html',
   '.js':   'text/javascript',
+  '.ts':   'text/javascript',
   '.jpg':  'image/jpeg',
   '.png':  'image/png',
   '.json': 'application/json',

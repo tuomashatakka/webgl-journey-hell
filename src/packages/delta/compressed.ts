@@ -7,10 +7,16 @@
 // sRGB or ASTC; the data maps to BC7, ETC2 RGBA or ASTC. gl.ts uploads the result.
 // A GPU with none of them, or a layer that is not full size (tier 0 is half), is
 // answered with null, and the caller keeps the decoded JPEG path.
+//
+// The transcode runs in a worker (compressed.worker.ts) so the main thread only
+// uploads: the worker runs transcodeArray itself and returns each level as a
+// transferred buffer. Where no worker can be made, or it fails, the same
+// transcodeArray runs on the main thread, and the bytes are the same either way.
 
 import { MATERIALS } from './manifest'
 import { TARGET, transcoder } from './basis/transcoder'
 import { staticUrl } from '𑁦/web/assetUrl'
+import { workerJobs } from '𑁦/web/workerJobs'
 
 
 /** The block formats each map may be transcoded to, best first. */
@@ -26,6 +32,12 @@ const CHOICES: Record<MapKind, readonly Choice[]> = {
     { ext: 'WEBGL_compressed_texture_astc', target: TARGET.ASTC_4x4, internal: 0x93B0 },
   ],
 }
+
+/** The performance measure of each transcode's synchronous work: what it costs the thread it runs on. */
+const TRANSCODE_MEASURE = 'Δ ktx2 transcode'
+
+/** The transcode, on the worker: one job per map, answered by its levels. */
+const transcodeOnWorker = workerJobs<TranscodeJob, TranscodeReply>(() => new Worker(new URL('./compressed.worker.ts', import.meta.url), { type: 'module' }))
 
 /** Colour is sRGB; the data maps are linear. */
 export type MapKind = 'colour' | 'data'
@@ -43,6 +55,20 @@ export interface BlockFormat {
 export interface TranscodedArray {
   readonly layers: number;
   readonly levels: Uint8Array[];
+}
+
+/** One map's pages into one block format. */
+export interface TranscodeJob {
+  readonly urls:   readonly string[];
+  readonly size:   number;
+  readonly target: number;
+}
+
+/** The levels, or null for a page that is not `size` square; `error` when the transcode failed. */
+export interface TranscodeReply {
+  readonly id:     number;
+  readonly array:  TranscodedArray | null;
+  readonly error?: string;
 }
 
 interface Choice extends BlockFormat {
@@ -66,18 +92,19 @@ export function blockFormat (gl: WebGL2RenderingContext, kind: MapKind): BlockFo
 /**
  * Fetch and transcode a map's KTX2 pages into `target`, in layer order, capped at
  * the table's material count. Returns null for a page that is not `size` square.
- * Throws on a corrupt file.
+ * Throws on a corrupt file. Runs wherever it is called: the worker or the main thread.
  */
 export async function transcodeArray (urls: readonly string[], size: number, target: number): Promise<TranscodedArray | null> {
   const basis                  = await transcoder()
   const levels: Uint8Array[][] = []
-  let layers                        = 0
+  let layers                   = 0
 
   for (const url of urls) {
     if (layers >= MATERIALS.length)
       break
 
     const bytes = new Uint8Array(await (await fetch(staticUrl(url))).arrayBuffer())
+    const start = performance.now()
     const file  = new basis.KTX2File(bytes)
     try {
       if (!file.isValid())
@@ -102,10 +129,28 @@ export async function transcodeArray (urls: readonly string[], size: number, tar
     finally {
       file.close()
       file.delete()
+      performance.measure(TRANSCODE_MEASURE, { start, end: performance.now() })
     }
   }
 
   return { layers, levels: levels.map(join) }
+}
+
+/**
+ * transcodeArray, on a worker when one can be made: the same pages and block
+ * format, the levels returned as transferred buffers. A worker that cannot start,
+ * or fails, hands the transcode back to this thread, so the answer does not
+ * depend on where it ran.
+ */
+export async function transcodeInWorker (urls: readonly string[], size: number, target: number): Promise<TranscodedArray | null> {
+  try {
+    const reply = await transcodeOnWorker({ urls, size, target })
+    return reply.array
+  }
+  catch (err) {
+    console.warn('[Δ] transcode worker unavailable, transcoding on the main thread', err)
+    return transcodeArray(urls, size, target)
+  }
 }
 
 function join (chunks: Uint8Array[]): Uint8Array {

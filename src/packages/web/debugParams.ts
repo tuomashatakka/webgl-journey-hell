@@ -26,6 +26,9 @@
 //                    governor move it; a frozen frame is 1 unless this says
 //   ?checker=1       hold the checkerboard rung on (0 off) instead of letting the
 //                    governor engage it; only a live frame, never a frozen one
+//   ?ktx2=1          the material library from its KTX2 pages, transcoded in a
+//                    worker (?ktx2=main: on the main thread; ?ktx2=0: off), whatever
+//                    CONFIG.quality.compressedMaterials says (𑁦/delta/gl)
 //
 // The fixed timestep is the load-bearing part. A journey that integrates
 // (natatorium advances `dist += speed * dt`, and speed depends on where you
@@ -48,6 +51,7 @@ export const NO_DEBUG: DebugParams = {
   tier:    null,
   lod:     null,
   checker: null,
+  ktx2:    null,
   diag:    false,
   graph:   null,
 }
@@ -84,6 +88,9 @@ export interface DebugParams {
 
   /** The checkerboard rung, held on or off (journeys that have it, live frames only). */
   checker: boolean | null;
+
+  /** The compressed material path: on in a worker, on on the main thread, or off; null leaves CONFIG to say. */
+  ktx2: 'worker' | 'main' | 'off' | null;
 
   /** The raw `graph` parameter (𑁦/devtools/filter reads it); null when absent. */
   graph: string | null;
@@ -124,6 +131,14 @@ function tierOf (raw: string | null): 0 | 1 | 2 | null {
   return raw === '0' || raw === '1' || raw === '2' ? Number(raw) as 0 | 1 | 2 : null
 }
 
+function ktx2Of (raw: string | null): DebugParams['ktx2'] {
+  if (raw === '1' || raw === 'worker')
+    return 'worker'
+  if (raw === 'main')
+    return 'main'
+  return raw === '0' ? 'off' : null
+}
+
 function bool (raw: string | null, fallback: boolean): boolean {
   if (raw === null)
     return fallback
@@ -161,6 +176,7 @@ export function readDebugParams (search: string | URLSearchParams): DebugParams 
     tier:    tierOf(q.get('tier')),
     lod:     num(q.get('lod'), 0, 1),
     checker: q.has('checker') ? bool(q.get('checker'), false) : null,
+    ktx2:    ktx2Of(q.get('ktx2')),
     diag:    q.get('diag') === '1',
     graph:   q.get('graph'),
   }

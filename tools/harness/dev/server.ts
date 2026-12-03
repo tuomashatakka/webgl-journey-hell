@@ -33,6 +33,7 @@ const DEBOUNCE_MS = 120
 const TYPES: Record<string, string> = {
   '.html': 'text/html',
   '.js':   'text/javascript',
+  '.ts':   'text/javascript',
   '.jpg':  'image/jpeg',
   '.png':  'image/png',
   '.css':  'text/css',

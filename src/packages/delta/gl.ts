@@ -26,7 +26,7 @@ import { detectDevice } from '𑁦/quality/device'
 import type { DebugParams } from '𑁦/web/debugParams'
 import { MATERIALS, MATERIAL_SIZE, skyAsset } from './manifest'
 import { MATERIAL_KTX2_URLS, MATERIAL_URLS, SKY_URLS } from './urls'
-import { blockFormat, transcodeArray } from './compressed'
+import { blockFormat, transcodeArray, transcodeInWorker } from './compressed'
 import type { BlockFormat, TranscodedArray } from './compressed'
 import type { GlProgram } from '𑁦/gl/program'
 
@@ -37,6 +37,9 @@ const ANISO = 0x84FE
 const RAW: ImageBitmapOptions = { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }
 
 type StripType = { data: Uint8Array; layers: number }
+
+/** Where the compressed pages are transcoded: in a worker, on the main thread, or not at all. */
+type Ktx2Mode = NonNullable<DebugParams['ktx2']>
 
 export interface MaterialArrays {
 
@@ -232,17 +235,19 @@ function uploadCompressed (
 
 /**
  * One map as a texture array, by the first path that works: the KTX2 pages
- * transcoded to this GPU's block format (when CONFIG allows it), then the
- * decoded JPEG strips off the main thread, then the canvas.
+ * transcoded to this GPU's block format (when the mode allows it: in a worker,
+ * or on the main thread for ?ktx2=main), then the decoded JPEG strips off the
+ * main thread, then the canvas.
  */
 async function loadArray (
-  gl: WebGL2RenderingContext, map: 'color' | 'normal' | 'detail', internal: number, size: number, aniso: number,
+  gl: WebGL2RenderingContext, map: 'color' | 'normal' | 'detail', internal: number, size: number, aniso: number, ktx2: Ktx2Mode,
 ): Promise<WebGLTexture> {
   // The KTX2 pages are MATERIAL_SIZE: a half-size tier has none, so it is not fetched.
-  if (CONFIG.quality.compressedMaterials && size === MATERIAL_SIZE) {
+  if (ktx2 !== 'off' && size === MATERIAL_SIZE) {
     const block = blockFormat(gl, map === 'color' ? 'colour' : 'data')
     try {
-      const array = block && await transcodeArray(MATERIAL_KTX2_URLS[map], size, block.target)
+      const transcode = ktx2 === 'main' ? transcodeArray : transcodeInWorker
+      const array     = block && await transcode(MATERIAL_KTX2_URLS[map], size, block.target)
       if (block && array)
         return uploadCompressed(gl, block, array, size, aniso)
     }
@@ -273,10 +278,11 @@ export function createMaterialArrays (gl: WebGL2RenderingContext, debug: DebugPa
 
   const aniso = anisotropy(gl)
   const size  = layerSize(debug)
+  const ktx2  = debug.ktx2 ?? (CONFIG.quality.compressedMaterials ? 'worker' : 'off')
   Promise.all([
-    loadArray(gl, 'color', gl.SRGB8_ALPHA8, size, aniso),
-    loadArray(gl, 'normal', gl.RGBA8, size, aniso),
-    loadArray(gl, 'detail', gl.RGBA8, size, aniso),
+    loadArray(gl, 'color', gl.SRGB8_ALPHA8, size, aniso, ktx2),
+    loadArray(gl, 'normal', gl.RGBA8, size, aniso, ktx2),
+    loadArray(gl, 'detail', gl.RGBA8, size, aniso, ktx2),
   ])
     .then(([ color, normal, detail ]) => {
       if (disposed || gl.isContextLost()) {
