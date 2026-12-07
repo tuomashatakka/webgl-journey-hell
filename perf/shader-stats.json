@@ -15,9 +15,9 @@
     {
       "id": "src/journeys/foundry/glsl/camera.ts#cameraGlsl",
       "journey": "foundry",
-      "bytes": 11604,
-      "lines": 249,
-      "loops": 4,
+      "bytes": 13099,
+      "lines": 289,
+      "loops": 5,
       "mapCallSites": 4,
       "raymarch": false
     },
@@ -51,18 +51,18 @@
     {
       "id": "src/journeys/foundry/shader.ts#FOUNDRY_BUILDS[0]",
       "journey": "foundry",
-      "bytes": 114287,
-      "lines": 2465,
-      "loops": 13,
+      "bytes": 116462,
+      "lines": 2518,
+      "loops": 14,
       "mapCallSites": 9,
       "raymarch": true
     },
     {
       "id": "src/journeys/foundry/shader.ts#FOUNDRY_BUILDS[1]",
       "journey": "foundry",
-      "bytes": 114299,
-      "lines": 2466,
-      "loops": 13,
+      "bytes": 116474,
+      "lines": 2519,
+      "loops": 14,
       "mapCallSites": 9,
       "raymarch": true
     },

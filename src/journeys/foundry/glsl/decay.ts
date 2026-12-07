@@ -145,4 +145,17 @@ export const decayGlsl = `  // ========================== THE DECAY ============
     return vec3(side * (W - 0.22), H - 0.62, lz);
   }
 
+  // A high-bay's beam: full inside HB_COS1 of straight down, gone outside
+  // HB_COS0, the reflector's spill (HB_SPILL) beyond. The floor's pools and
+  // the cone in the haze both read it, so the light in the air lands where
+  // the light on the floor does.
+  const float HB_COS0 = 0.74;
+  const float HB_COS1 = 0.94;
+  const float HB_SPILL = 0.34;
+  const float HB_R = 7.0;     // the beam's radius at the floor, and more
+  const float HB_HAZE = 0.7;  // the cone in the air, against the lamp's own glow
+
+  /** The beam's strength toward a point whose direction from the lens has a downward cosine of c. */
+  float highBayBeam(float c) { return smoothstep(HB_COS0, HB_COS1, c); }
+
 `

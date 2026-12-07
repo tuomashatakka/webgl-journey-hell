@@ -341,6 +341,18 @@ void, not as a building.
   1 straight down), so the floor gets pools and the walls a scallop under each
   lamp. the long run's mean luminance on the probe went from 25–34 to 42–53,
   level with its neighbours; every other hall is byte-identical.
+- **the beams**: each high-bay is a downlight (`highBayBeam`, `glsl/decay.ts`):
+  full inside `HB_COS1` = 0.94 of straight down, gone outside `HB_COS0` = 0.74,
+  the reflector's spill (`HB_SPILL` = 0.34) beyond, so the floor gets a pool
+  under each lamp at up to 1.6 against the walls' scallops. the same profile
+  stands in the haze (`coneOf`, `glsl/camera.ts`): the ray's stretch through
+  the cylinder of radius `HB_R` = 7 m under the lens, below it and short of the
+  hit, integrated at eight midpoints over the inverse square, at `HB_HAZE` =
+  0.7 of the lamp's glow. the hall used to read as a dark tank with a white
+  dot in its roof; now each lamp stands on a cone of cold light, and the air
+  says how far up the roof is. the light build has it too (it is in the glow,
+  not the march). the long run's frames on the probe rose by 1 to 15 of 255
+  (49 → 54 at 40 s); every other hall is byte-identical.
 
 ## the gearworks
 

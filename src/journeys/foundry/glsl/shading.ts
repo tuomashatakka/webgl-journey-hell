@@ -94,7 +94,7 @@ export const shadingGlsl = /* glsl */`
       float atten = smoothstep(0.15, 0.75, deployStation(lz)) / (1.0 + d2 * 0.030);
       // A high-bay's reflector throws its light down: pools on the floor, a
       // scallop down the wall under it, and the roof left to the bounce.
-      if (highBay) atten *= mix(0.30, 1.0, smoothstep(0.0, 0.55, l.y));
+      if (highBay) atten *= mix(HB_SPILL, 1.6, highBayBeam(l.y));
       acc += shadeBrdf(s, V, l) * rad * atten * PI;
     }
     return acc;

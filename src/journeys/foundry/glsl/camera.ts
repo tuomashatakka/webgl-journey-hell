@@ -30,17 +30,57 @@ export const cameraGlsl = /* glsl */`
     return (atan((tmax + b) / h) - atan(b / h)) / h;
   }
 
-  /** The glow of hall sec's lamps, five of them from world z0 on. */
+  /**
+   * A high-bay's beam in the haze: the ray's stretch through the cylinder that
+   * holds the cone under the lens at lp, below the lens and short of tmax,
+   * integrated at eight midpoints. The beam's own profile (highBayBeam) over
+   * the inverse square, so the cone is bright under the lamp and fades out
+   * toward the floor, and its edge is where the floor's pool ends.
+   */
+  float coneOf(vec3 ro, vec3 rd, vec3 lp, float tmax) {
+    vec2 o = ro.xz - lp.xz;
+    float a = dot(rd.xz, rd.xz);
+    float b = dot(o, rd.xz);
+    float c = dot(o, o) - HB_R * HB_R;
+    float t0 = 0.0, t1 = tmax;
+    if (a > 1e-5) {
+      float disc = b * b - a * c;
+      if (disc < 0.0) return 0.0;
+      float sq = sqrt(disc);
+      t0 = max((-b - sq) / a, 0.0);
+      t1 = min((-b + sq) / a, tmax);
+    } else if (c > 0.0) return 0.0;
+    if (abs(rd.y) > 1e-5) {
+      float tl = (lp.y - ro.y) / rd.y;
+      if (rd.y > 0.0) t1 = min(t1, tl);
+      else t0 = max(t0, tl);
+    } else if (ro.y > lp.y) return 0.0;
+    if (t1 <= t0) return 0.0;
+    float dt = (t1 - t0) * 0.125;
+    float s = 0.0;
+    for (int i = 0; i < 8; i++) {
+      vec3 q = ro + rd * (t0 + (float(i) + 0.5) * dt) - lp;
+      float r2 = dot(q, q);
+      s += highBayBeam(-q.y * inversesqrt(max(r2, 1e-4))) / (1.0 + r2 * 0.05);
+    }
+    return s * dt;
+  }
+
+  /** The glow of hall sec's lamps, five of them from world z0 on; a high-bay's beam as well. */
   vec3 hallGlow(vec3 ro, vec3 rd, float tmax, float sec, float z0) {
     vec2 pr = secProfile(sec) * (1.0 - decay() * 0.18);
     float sp = secLampSpacing(sec);
     float band = floor(z0 / sp);
+    bool highBay = abs(sec - 2.0) < 0.5;
     float g = 0.0;
     for (int k = 0; k < 5; k++) {
       float bi = band + float(k);
       float lz = (bi + 0.5) * sp;
       if (abs(secIndexAt(cyc(lz)) - sec) > 0.5 || lampDead(bi)) continue;
-      g += glowOf(ro, rd, lampAt(bi, sec, pr.x, pr.y), tmax) * smoothstep(0.15, 0.75, deployStation(lz));
+      vec3 lp = lampAt(bi, sec, pr.x, pr.y);
+      float lit = glowOf(ro, rd, lp, tmax);
+      if (highBay) lit += coneOf(ro, rd, lp, tmax) * HB_HAZE;
+      g += lit * smoothstep(0.15, 0.75, deployStation(lz));
     }
     return lampRadiance(sec) * g;
   }
