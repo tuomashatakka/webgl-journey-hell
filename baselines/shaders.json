@@ -1,8 +1,8 @@
 {
   "src/journeys/foundry/glsl/camera.ts#cameraGlsl": {
-    "raw": "e53b57347af5092e",
-    "norm": "39c9576acaa992c1",
-    "bytes": 11602
+    "raw": "11030af8460a9188",
+    "norm": "a7f79c3142ae648c",
+    "bytes": 13097
   },
   "src/journeys/foundry/look.ts#foundryEffects[0].fragment": {
     "raw": "4b4c69491dacde6c",
@@ -20,14 +20,14 @@
     "bytes": 16406
   },
   "src/journeys/foundry/shader.ts#FOUNDRY_BUILDS[0]": {
-    "raw": "69ee962a1430dc85",
-    "norm": "9576765c4a774795",
-    "bytes": 114191
+    "raw": "e12e99ee99f2ff74",
+    "norm": "40b50fa3e2ecfb68",
+    "bytes": 116366
   },
   "src/journeys/foundry/shader.ts#FOUNDRY_BUILDS[1]": {
-    "raw": "8b35e60c8a6dd3a1",
-    "norm": "36361c05609c2040",
-    "bytes": 114203
+    "raw": "123d0a1318a3a624",
+    "norm": "2612394350d7d9d1",
+    "bytes": 116378
   },
   "src/journeys/hollow-orchard/preview.ts#hollowOrchardPreviewFrag": {
     "raw": "9f130a76b990c6af",
@@ -35,14 +35,14 @@
     "bytes": 3467
   },
   "src/journeys/hollow-orchard/shader.ts#HOLLOW_ORCHARD_BUILDS[0]": {
-    "raw": "2dd006ecb1a80e2c",
-    "norm": "5bc4cbdf830f38da",
-    "bytes": 78641
+    "raw": "db422220984fb894",
+    "norm": "07f24c1f7920b622",
+    "bytes": 86209
   },
   "src/journeys/hollow-orchard/shader.ts#HOLLOW_ORCHARD_BUILDS[1]": {
-    "raw": "f96cd055dfce0cf6",
-    "norm": "c6ef342c1eff2947",
-    "bytes": 78652
+    "raw": "522992b7a22af370",
+    "norm": "5554da967d44b6f5",
+    "bytes": 86220
   },
   "src/journeys/liminal/glsl/shading.ts#shadingGlsl": {
     "raw": "0ea2aeb60f6f41b8",
@@ -110,14 +110,14 @@
     "bytes": 385
   },
   "src/journeys/natatorium/shader.ts#NATATORIUM_BUILDS[0]": {
-    "raw": "7be93767a447cb4c",
-    "norm": "dde2a0eeb7a07959",
-    "bytes": 124455
+    "raw": "f9f39ac262ee6e15",
+    "norm": "b7b2625d1c57e4c7",
+    "bytes": 125765
   },
   "src/journeys/natatorium/shader.ts#NATATORIUM_BUILDS[1]": {
-    "raw": "2868d7df61157a95",
-    "norm": "e3079bc59a83dbff",
-    "bytes": 124469
+    "raw": "02a32363cacf47f0",
+    "norm": "ad5aa406d7769db6",
+    "bytes": 125779
   },
   "src/journeys/scenic-route/look.ts#scenicDashboard.fragment": {
     "raw": "9efaf03040b4d6b1",

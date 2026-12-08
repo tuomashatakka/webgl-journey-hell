@@ -210,30 +210,143 @@ export const stagesDeepGlsl = `#if STAGE_HAS(6)
 #endif
 
 #if STAGE_HAS(9)
-  // 9 · THE HARVEST — fruiting bodies hung on cords.
+  // 9 · THE HARVEST — fruiting bodies hung on cords in a torn shaft.
+  //
+  // The shaft is a wall of earth and flesh round an axis 2 up, displaced, and
+  // torn: long gashes run down it, cut back HARV_GASH into the wall, with
+  // ragged lips and fibres still strung across them. The fruit hangs from its
+  // roof, one per cell of HARV_CX by HARV_CZ on 70 % of cells, the cell's hash
+  // and its repetition on the same grid. A fruiting body is a pear of a
+  // peridium tapering into the neck its cord grew from; the ripe ones have torn
+  // at the foot and show the dark spore mass inside, some carry a bud higher on
+  // the cord, and the rest drip. Over the walked line a body hangs clear of the
+  // aisle, so the carve never takes a bite out of one.
+  const float HARV_R    = 7.0;    // the shaft's radius, centred 2 up
+  const float HARV_CX   = 2.4;    // a fruit's cell across the shaft
+  const float HARV_CZ   = 3.2;    // and down it
+  const float HARV_SECT = 7.0;    // sectors round the wall a gash can open in
+  const float HARV_TEAR = 9.0;    // metres of wall down z per gash cell
+  const float HARV_GASH = 0.7;    // how far back into the wall a gash is cut
+
+  // One fruiting body, local to its centre, s its scale. x: the distance,
+  // y: the material (3 the peridium, 3.3 the spore mass of a torn one).
+  vec2 sdFruitBody(vec3 o, float s, bool open) {
+    vec3  r    = vec3(0.40, 0.56, 0.40) * s;
+    float k    = clamp(o.y / r.y, -1.0, 1.0);
+    float body = sdEllipsoid(o, r * vec3(1.0 - 0.2 * k, 1.0, 1.0 - 0.2 * k));
+    float neck = sdCapsule(o, vec3(0.0, 0.35 * r.y, 0.0), vec3(0.0, 1.3 * r.y, 0.0), 0.07 * s);
+    float a    = atan(o.z, o.x);
+    float rho  = length(o.xz);
+    // Six lobes down the body, faded out toward the axis and up the neck.
+    float d    = smin(body, neck, 0.22 * s)
+               - 0.03 * s * cos(6.0 * a) * min(rho / (0.25 * s), 1.0) * smoothstep(0.6, -0.2, k);
+    if (!open) return vec2(d, 3.0);
+
+    // Ripe: the peridium is a rind, torn below the waist into five lobes along
+    // tears that widen to the foot, and the foot itself is gone.
+    float rind = abs(d + 0.035 * s) - 0.035 * s;
+    float u    = clamp(-o.y / r.y, 0.0, 1.0);
+    float tear = 0.34 * s * u * u - 0.02 * s - gillFamily(a + 0.3, rho, 5.0, 0.0);
+    rind       = smax(rind, max(tear, -o.y - 0.78 * r.y), 0.02 * s);
+    float mass = sdEllipsoid(o - vec3(0.0, -0.12 * r.y, 0.0), r * 0.74);
+    return mass < rind ? vec2(mass, 3.3) : vec2(rind, 3.0);
+  }
+
   float sdHarvest(vec3 p) {
-    // The shaft is displaced, not a smooth cylinder — a clean tube reads as a
-    // flat wall the moment the camera finds a gap between the fruiting bodies.
-    float rad = 7.0 - rotDisp(p * 0.45, 0.40) * 2.2;
-    float d   = rad - length(p.xy - vec2(0.0, 2.0));
+    vec2  o    = p.xy - vec2(0.0, 2.0);
+    float rr   = length(o);
+    float wall = HARV_R - rotDisp(p * 0.45, 0.40) * 2.2 - rr;   // off the wall, into the lumen
+    float d    = wall;
     gMat = 2.0; gWet = 0.4; gGlow = 0.1;
 
-    vec3 q    = p;
-    float row = floor(p.z / 5.5);
-    q.z       = repS(q.z, 5.5);
-    q.x       = repS(q.x, 3.4);
-    float rnd = hash21(vec2(row, floor(p.x / 3.4)));
+    // The gashes, in the wall's own frame: a lens down z in each cell of a
+    // sector, its line wandering and its lips ragged, on 55 % of cells.
+    float af = atan(o.y, o.x) / TAU * HARV_SECT;
+    float ka = floor(af);
+    float zt = p.z - ka * 3.7;
+    float kz = floor(zt / HARV_TEAR);
+    float ht = hash21(vec2(ka, kz) + 61.0);
+    if (ht > 0.45 && wall < 1.2) {
+      float zc = zt - (kz + 0.5) * HARV_TEAR;
+      float zz = zc / (0.42 * HARV_TEAR);
+      // Slanted across the shaft and wandering, so no lip runs straight down it.
+      float u  = (af - ka - 0.5 - 0.1 * (fract(ht * 7.1) - 0.5)) * TAU / HARV_SECT * HARV_R
+               + (fract(ht * 3.3) - 0.5) * 0.36 * zc
+               + 0.3 * sin(p.z * 0.7 + ht * 20.0) + 0.1 * sin(p.z * 2.1 + ht * 7.0);
+      // The lens closes at its tips, and past them the field stands off the
+      // line by more than the blend, or the blend leaves a ridge down it.
+      float ls = max(1.0 - zz * zz, 0.0);
+      float w  = ls * (mix(0.35, 0.8, fract(ht * 13.3)) + 0.12 * (vnoise3(p * 2.5) - 0.5) * lodAt(p));
+      float g  = abs(u) - w + 0.4 * (1.0 - ls);
+      d = smax(wall, min(-g, wall + HARV_GASH), 0.3);
+      // A few fibres still strung across it, each at its own slant, depth and
+      // gauge, a little behind the lips.
+      float fk  = floor(p.z / 1.1 + 0.5);
+      float fh  = hash21(vec2(fk, ka) + 5.0);
+      float fz  = p.z - (fk + 0.3 * (fract(fh * 9.7) - 0.5)) * 1.1 - 0.35 * (fract(fh * 4.3) - 0.5) * u;
+      float fib = max(length(vec2(fz, wall + 0.2 + 0.4 * fract(fh * 6.1))) - mix(0.012, 0.035, fract(fh * 2.9)),
+                      abs(u) - w - 0.1) * 0.85;
+      if (fh > 0.62 && fib < d) { d = fib; gMat = 1.0; gWet = 0.6; }
+    }
 
-    float drop  = mix(1.5, 5.0, rnd);
-    float sway  = sin(iTime * 0.5 + rnd * 6.2) * 0.18;
-    vec3  hang  = vec3(sway * drop, 7.0 - drop, 0.0);
-    float cord  = sdCapsule(q, vec3(0.0, 7.2, 0.0), hang, 0.035);
-    float fruit = sdEllipsoid(q - hang, vec3(0.42, 0.62, 0.42) * mix(0.7, 1.4, rnd));
-    fruit      -= breathe(p) * 0.25;
+    // The fruit: one cell of the grid. Jitter, sway and the widest body keep it
+    // 0.2 inside the cell across and 0.3 along, so a neighbour's is no nearer
+    // than that past the cell's edge. Nothing hangs lower than 0.2 down, and
+    // over the walked line nothing lower than 2.6, while what hangs beside it
+    // keeps 1.6 off it (both further by the breach's warp): down the corridor the march takes long steps.
+    float cx = floor(p.x / HARV_CX + 0.5);
+    float cz = floor(p.z / HARV_CZ + 0.5);
+    vec3  q  = vec3(p.x - cx * HARV_CX, p.y, p.z - cz * HARV_CZ);
+    float nb = max(min(0.5 * HARV_CX - abs(q.x) + 0.2, 0.5 * HARV_CZ - abs(q.z) + 0.3),
+                   max(-0.2 - p.y, min(2.6 + 0.6 * uRift.y - p.y, 1.4 + uRift.y - abs(p.x - trackX(p.z)))));
+    float h1 = hash21(vec2(cx, cz) + 7.0);
+    float fx = cx * HARV_CX;
+    if (h1 < 0.3 || abs(fx) > 5.6) return min(d, nb);
 
-    if (cord < d)  { d = cord;  gMat = 1.0; gWet = 0.2; gGlow = 0.0; }
-    if (fruit < d) { d = fruit; gMat = 3.0; gWet = 1.0; gGlow = 0.55 + 0.4 * rnd; }
-    return d;
+    float s   = mix(0.75, 1.3, fract(h1 * 11.7));
+    vec2  jit = (vec2(fract(h1 * 7.3), fract(h1 * 3.9)) - 0.5) * vec2(0.4, 1.0);
+    float top = 2.0 + sqrt(HARV_R * HARV_R - fx * fx) - 0.6;   // where its cord is rooted
+    // Over the walked line it hangs clear of the aisle, and clear of it by the
+    // breach's writhing too (it moves the fruit, not the aisle); to the side,
+    // down to the walker's knees.
+    float lane = abs(fx + jit.x - trackX(cz * HARV_CZ + jit.y));
+    float low  = (lane < 2.3 + uRift.y ? 3.2 + 0.6 * uRift.y : 0.4) + 0.6 * s;
+    float yc   = mix(low, max(top - 1.3 - 0.6 * s, low), fract(h1 * 5.3));
+    float ph   = iTime * 0.5 + h1 * 6.2;
+    vec3  c    = vec3(jit.x + 0.1 * sin(ph), yc, jit.y + 0.1 * cos(ph * 0.8));
+    vec3  neck = c + vec3(0.0, 0.7 * s, 0.0);
+    float cord = sdCapsule(q, vec3(jit.x, top + 1.0, jit.y), neck, 0.03);
+    if (cord < d) { d = cord; gMat = 1.0; gWet = 0.2; gGlow = 0.0; }
+
+    float h2  = fract(h1 * 29.3);
+    float bnd = length(q - c) - 1.15 * s;
+    float bud = h2 < 0.33 ? length(q - mix(c, vec3(jit.x, top, jit.y), 0.45)) - 0.5 * s : 1e4;
+    if (bnd > 0.3 && bud > 0.3) return min(d, max(nb, min(bnd, bud)));
+
+    bool  open = h2 > 0.55;
+    vec2  f    = sdFruitBody(q - c, s, open);
+    // A bud higher on the cord on a third of them, and a thread of exudate
+    // under each one that has not torn.
+    if (h2 < 0.33) {
+      vec3 b  = mix(c, vec3(jit.x, top, jit.y), 0.45) + vec3(0.14 * s, -0.05, 0.0);
+      vec2 fb = sdFruitBody(q - b, 0.38 * s, false);
+      if (fb.x < f.x) f = fb;
+    }
+    f.x -= breathe(p) * 0.08;
+    if (!open) {
+      float foot = c.y - 0.55 * s;
+      float len  = mix(0.12, 0.45, fract(h1 * 17.9));
+      float drip = min(sdVertCone(vec3(q.x - c.x, foot - q.y, q.z - c.z), len, 0.035 * s, 0.006),
+                       sdSphere(q - vec3(c.x, foot - len - 0.02, c.z), 0.03 * s));
+      if (drip < f.x) f = vec2(drip, 3.0);
+    }
+    if (f.x < d) {
+      d     = f.x;
+      gMat  = f.y;
+      gWet  = f.y > 3.2 ? 0.5 : 0.95;
+      gGlow = f.y > 3.2 ? 0.55 + 0.3 * uPulse.x : 0.2 + 0.25 * h1;
+    }
+    return min(d, nb);
   }
 #endif
 

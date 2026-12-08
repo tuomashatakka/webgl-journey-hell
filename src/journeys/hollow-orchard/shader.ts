@@ -82,6 +82,8 @@ const SCENE = chunk('hollow-orchard/scene', `
     float nave  = stageOn(2.0);
     // SEED VAULT is seed cases in a wall of flesh, and what is curled in them.
     float vault = stageOn(11.0);
+    // THE HARVEST is fruiting bodies on cords in a torn shaft of earth.
+    float harvest = stageOn(9.0);
 
     vec3 base;
     if (mat < 0.5) {                                                    // flesh / fungus
@@ -131,6 +133,9 @@ const SCENE = chunk('hollow-orchard/scene', `
         coat       = mix(coat, vec3(0.13, 0.08, 0.08), smoothstep(1.1, 1.3, mat) * 0.8);
         base       = mix(base, coat, vault);
       }
+      // The cords and the fibres across the gashes: dun, stringy.
+      if (harvest > 0.0)
+        base = mix(base, vec3(0.46, 0.38, 0.28) * (0.7 + 0.5 * vnoise3(p * vec3(30.0, 3.0, 30.0))), harvest);
     }
     else if (mat < 2.5) {                                               // soil, and root bark at 2.4
       base = vec3(0.20, 0.15, 0.11);
@@ -141,6 +146,9 @@ const SCENE = chunk('hollow-orchard/scene', `
         vec3 bark = vec3(0.30, 0.19, 0.11) * (0.7 + 0.6 * vnoise3(p * vec3(9.0, 9.0, 1.2)));
         base      = mix(base, bark, smoothstep(2.0, 2.4, mat) * lamp);
       }
+      // The shaft is torn earth and tissue, its grain running down the shaft.
+      if (harvest > 0.0)
+        base = mix(base, vec3(0.25, 0.17, 0.11) * (0.65 + 0.6 * vnoise3(p * vec3(5.0, 5.0, 0.7))), harvest);
     }
     else if (mat < 3.5) {                                               // wet fruit
       base = uTint * 0.85 + vec3(0.12, 0.02, 0.04);
@@ -151,6 +159,15 @@ const SCENE = chunk('hollow-orchard/scene', `
         vn *= vn; vn *= vn; vn *= vn;
         em   = mix(em, vec3(0.48, 0.16, 0.22), vn * 0.6);
         base = mix(base, em, vault);
+      }
+      // The harvest's fruit: an ochre peridium going to bruise, warted, and
+      // the spore mass of a torn one (mat 3.3) olive-black and speckled.
+      if (harvest > 0.0) {
+        float wart  = smoothstep(0.58, 0.8, vnoise3(p * 14.0));
+        vec3  skin  = mix(vec3(0.74, 0.50, 0.27), vec3(0.50, 0.26, 0.20), vnoise3(p * 2.1 + 9.0)) * (0.85 + 0.2 * vnoise3(p * 5.0));
+        skin        = mix(skin, vec3(0.88, 0.78, 0.56), wart * 0.5);
+        vec3  gleba = vec3(0.13, 0.11, 0.05) * (0.5 + vnoise3(p * 30.0));
+        base        = mix(base, mix(skin, gleba, smoothstep(3.1, 3.3, mat)), harvest);
       }
     }
     else {                                                              // spore crust

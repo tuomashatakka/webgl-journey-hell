@@ -229,6 +229,31 @@ three ramps carry the arc, all continuous in distance walked, none table-driven.
   the plate, shadowed in the trough, spore-dark at the free edge (`gMat` 0 in
   the trough to 0.4 at the edge), darkening down the funnel; the filament
   tracery and the shading-only gill stripes are off.
+- **the harvest** is a shaft (`HARV_R` 7, centred 2 up, displaced) with fruit
+  hung from its roof. the fruit is one per cell of `HARV_CX` (2.4) across by
+  `HARV_CZ` (3.2) down, on 70 % of cells, the cell's hash on the same grid as
+  its repetition (they were half a cell apart, and every body was sliced flat
+  where the hash changed). a cord is rooted a metre into the roof over its
+  cell; a body over the walked line (centre within 2.3 of it, more by the
+  breach's warp) hangs with its foot above 2.7, so the aisle never bites one,
+  and to the side it hangs down to the knees. a body is a pear 0.8 by 1.12 by
+  0.8 (times 0.75 to 1.3), fuller at the foot, tapering into the neck the cord
+  grew from, with six lobes down it; 45 % are ripe: the peridium is a rind
+  0.07 thick, torn below the waist into five lobes along tears that widen to
+  the foot, the foot gone, and the gleba (`gMat` 3.3), a dark spore mass,
+  inside. a third carry a bud higher on the cord, and the unripe drip a short
+  tapering thread of exudate. the walls are torn: on 55 % of the cells of 7
+  sectors by `HARV_TEAR` (9) a lens-shaped gash, up to 0.8 wide, slanted and
+  wandering and ragged at the lips, is cut `HARV_GASH` (0.7) back into the
+  wall, with a few fibres strung across it (cut 2.4 back, a gash seen from
+  inside was a flat plate). the neighbour bound is the cell's edge plus 0.2
+  across and 0.3 along, the height under 0.2 down, and down the corridor
+  2.6 up or 1.4 off the walked line, whichever is nearer. shading while the
+  stage is on screen (`stageOn(9.)`): an ochre peridium going to bruise,
+  warted; the gleba olive-black and speckled; the cords dun and stringy; the
+  shaft torn earth with its grain down the shaft. scene evaluations per pixel
+  rose from 44 to 51 (p95 79 to 92) for more and truer silhouettes; still
+  below the open scapes.
 - **the seed vault** is a shaft (`VAULT_R` 4.6, centred 1.6 up, breathing)
   whose wall is a honeycomb of locules, authored in the wall's own frame as the
   host is. one cell per `VAULT_SECT` (10) sectors (edges on the atan seam) by
