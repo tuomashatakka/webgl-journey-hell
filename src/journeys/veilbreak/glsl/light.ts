@@ -120,7 +120,7 @@ export const lightGlsl = /* glsl */`
     float top  = hall ? 9.8 : 8.6;
     vec2  q    = p.xz + r.xz * ((top - p.y) / r.y);
     float open = hall ? hallSky(q) : broodSky(q);
-    return mix(dark, uAir.rgb * 2.0 + uSun * 0.35, open);
+    return mix(dark, uAir.rgb * 2.0 + uSun * 0.12, open);
   }
 
   // --- a surface -------------------------------------------------------------------------
@@ -163,7 +163,7 @@ export const lightGlsl = /* glsl */`
       float rim = 1.0 - sat(dot(n, -rd));
       base  = vec3(0.01, 0.03, 0.025);
       gloss = 0.9;
-      glow += GEL * (0.1 + 0.9 * rim * rim) * (0.65 + 0.35 * sin(gT * 1.1 + tag.x * 31.0)) * (0.55 + 0.5 * rot);
+      glow += GEL * (0.035 + 0.8 * rim * rim * rim) * (0.65 + 0.35 * sin(gT * 1.1 + tag.x * 31.0)) * (0.55 + 0.5 * rot);
     }
     else if (mat > 6.5) {
       base  = vec3(0.0);
@@ -181,24 +181,29 @@ export const lightGlsl = /* glsl */`
             * (0.04 + 0.26 * rot + 0.6 * uPulse.y) * (0.6 + 0.4 * sin(gT * 0.9 + tag.x * 0.15));
     }
     else {
-      // A facade: darker concrete, and its windows. Which face decides which way they run.
+      // A facade: darker concrete, a ledge at every floor, and its windows: two
+      // panes and a mullion. Which face decides which way they run.
       base *= 0.62;
       if (abs(n.y) < 0.5) {
-        vec2  g    = (abs(n.x) > abs(n.z) ? vec2(p.z, p.y) : vec2(p.x, p.y)) / vec2(1.9, 3.1);
+        vec2  g    = (abs(n.x) > abs(n.z) ? vec2(p.z, p.y) : vec2(p.x, p.y)) / vec2(2.5, 3.1);
         vec2  id   = floor(g);
         vec2  f    = fract(g);
-        float pane = smoothstep(0.14, 0.2, f.x) * smoothstep(0.86, 0.8, f.x) * smoothstep(0.24, 0.3, f.y) * smoothstep(0.84, 0.78, f.y);
+        float far  = smoothstep(50.0, 120.0, t);
+        base *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.07, f.y)) * (1.0 - far);
+        float pane = smoothstep(0.12, 0.16, f.x) * smoothstep(0.88, 0.84, f.x) * smoothstep(0.34, 0.38, f.y) * smoothstep(0.8, 0.76, f.y)
+                   * smoothstep(0.012, 0.03, abs(f.x - 0.5));
         float h    = hash21(id + tag.x * 53.0);
         // A floor is lit or it is not, most of it: then a window here and there. Fewer every lap, and the sheds have theirs high up only.
         float flr  = hash11(id.y * 7.0 + tag.x * 131.0);
-        float on   = step(0.8 + 0.19 * rot - 0.3 * step(0.7, flr), h) * (tag.x > 2.5 ? step(9.5, p.y) : 1.0);
+        float on   = step(0.82 + 0.17 * rot - 0.3 * step(0.72, flr), h) * (tag.x > 2.5 ? step(9.5, p.y) : 1.0);
         on *= 1.0 - 0.7 * step(0.965, h) * step(0.5, hash11(floor(gT * 9.0) + h * 91.0));
-        // What is in the room: a blind half down, something standing at the glass.
-        float room = (0.35 + 0.65 * smoothstep(0.3, 0.75, f.y + 0.3 * hash21(id + 5.0))) * (0.55 + 0.45 * hash21(id + 9.0));
+        // What is in the room: a blind part way down, a lamp that is strong or is not.
+        float lamp = hash21(id + 9.0);
+        float room = smoothstep(0.0, 0.5, f.y - 0.34 + 0.4 * hash21(id + 5.0)) * (0.12 + 0.88 * lamp * lamp);
         // A pane far off is less than a pixel: it goes to its mean before it can crawl.
-        float far = smoothstep(50.0, 120.0, t);
-        glow += mix(TEAL, RED, step(0.985, h)) * mix(pane * on * room, 0.035 * (1.0 - rot), far) * 0.9;
-        base  = mix(base, vec3(0.015), pane * (1.0 - far));
+        vec3 hueW = mix(mix(TEAL, vec3(0.3, 0.9, 0.95), lamp), RED, step(0.985, h));
+        glow += hueW * mix(pane * on * room, 0.018 * (1.0 - rot), far) * 0.75;
+        base  = mix(base, vec3(0.012), pane * (1.0 - far));
         gloss = mix(gloss, 0.9, pane * (1.0 - far));
       }
     }
@@ -210,7 +215,7 @@ export const lightGlsl = /* glsl */`
       float creep = fbm3(p * vec3(0.33, 0.21, 0.33) + 3.0) + 0.16 * (1.0 - smoothstep(0.0, 3.0 + 16.0 * rot, p.y));
       float edge  = 0.76 - 0.64 * rot;
       float taken = smoothstep(edge - 0.035, edge + 0.035, creep);
-      glow += VIOLET * exp(-abs(creep - edge) * 90.0) * (0.015 + 0.3 * rot) * (1.0 + 2.5 * uPulse.y) * (0.6 + 0.4 * sin(gT * 1.7 + creep * 40.0));
+      glow += VIOLET * exp(-abs(creep - edge) * 45.0) * (0.006 + 0.2 * rot) * (1.0 + 2.5 * uPulse.y) * (0.6 + 0.4 * sin(gT * 1.7 + creep * 40.0));
       base  = mix(base, vec3(0.007, 0.007, 0.01), taken);
       gloss = mix(gloss, 0.93, taken);
     }
@@ -220,6 +225,10 @@ export const lightGlsl = /* glsl */`
       float relief = fbm2(p.xz * 0.42 + 7.0);
       float lip    = mix(0.36, 0.96, uRot.z);
       float pool   = 1.0 - smoothstep(lip - 0.03, lip + 0.03, relief);
+      // A joint every three metres, where it is a floor that was laid.
+      vec2  slab   = abs(fract(p.xz / 3.0) - 0.5) * 3.0;
+      float joint  = (1.0 - smoothstep(0.012, 0.03 + 0.0012 * t, min(slab.x, slab.y))) * (1.0 - smoothstep(25.0, 60.0, t));
+      base  *= 1.0 - 0.55 * joint * step(mat, 0.5) * (ch > 2.5 && ch < 3.5 ? 0.0 : 1.0);
       base  *= 1.0 - 0.6 * pool;
       gloss  = mix(max(gloss, 0.5), 0.985, pool);
       vec3 rip = tideNormal(p.xz * 2.2, t);
@@ -248,24 +257,31 @@ export const lightGlsl = /* glsl */`
     // The strips.
     vec4 sa, sb;
     stripsOf(ch, sa, sb);
-    float rough = 0.012 + 0.2 * (1.0 - gloss) * (1.0 - gloss);
+    float rough = (mat > 5.5 ? 0.16 : 0.035) + 0.25 * (1.0 - gloss) * (1.0 - gloss);
     float gw    = 0.05 + 0.0013 * t;
     vec3 strip  = stripAt(p, n, r, sa, zw, 1.0, rough, gw) + stripAt(p, n, r, sb, zw, 2.0, rough, gw);
     float dim   = 1.0 - 0.45 * rot;
 
     // The clutches, in the hall: the bay the point is in and the two either side of it.
     vec3 clutch = vec3(0.0);
+    vec3 glint  = vec3(0.0);
     if (ch > 2.5 && ch < 3.5) {
       float zb = zw - Z3;
       float b0 = floor(zb / 6.0);
       for (int i = -1; i <= 1; i++) {
         vec4 c = clutchAt(b0 + float(i));
         if (c.w <= 0.0) continue;
-        vec3  v  = vec3(c.x - p.x, 1.1 * c.w - p.y, c.z - zb);
-        float d2 = dot(v, v);
-        clutch += GEL * c.w * max(dot(n, v) / sqrt(d2), 0.0) / (1.0 + 0.5 * d2) * (0.65 + 0.35 * sin(gT * 1.1 + fract(c.z * 0.37) * 31.0));
+        vec3  v    = vec3(c.x - p.x, 1.1 * c.w - p.y, c.z - zb);
+        float d2   = dot(v, v);
+        vec3  l    = v / sqrt(d2);
+        float beat = c.w * (0.65 + 0.35 * sin(gT * 1.1 + fract(c.z * 0.37) * 31.0)) / (1.0 + 0.3 * d2);
+        clutch += GEL * beat * max(dot(n, l), 0.0);
+        glint  += GEL * beat * pow(max(dot(n, normalize(l - rd)), 0.0), 36.0);
       }
-      clutch *= 2.4 * (0.55 + 0.5 * rot);
+      clutch *= 2.0 * (0.55 + 0.5 * rot);
+      glint  *= 1.6 * (0.55 + 0.5 * rot);
+      // The hall's own walls are wet.
+      if (mat < 0.5) gloss = max(gloss, 0.62);
     }
 
     vec3 hue = stripHue(ch);
@@ -276,7 +292,7 @@ export const lightGlsl = /* glsl */`
     float shin = mix(10.0, 260.0, gloss * gloss);
     col += sun * pow(max(dot(n, h), 0.0), shin) * (0.03 + 2.2 * gloss * gloss) * step(0.0, ndl);
     col += envAt(p, r, zw) * (0.03 + 0.97 * fre) * gloss * gloss * (0.4 + 0.6 * ao);
-    col += hue * strip.y * gloss * gloss * 1.3 * dim;
+    col += hue * strip.y * gloss * gloss * (mat > 5.5 ? 0.3 : 1.3) * dim + glint * gloss * ao;
 
     // --- what it gives off ---
     if (mat < 0.5 || abs(mat - M_TOWER) < 0.5) glow += hue * strip.z * 2.6 * dim;
@@ -293,27 +309,185 @@ export const lightGlsl = /* glsl */`
 
   // --- the air ---------------------------------------------------------------------------
 
+  // Narrows [ta, tb] to where lo <= o + t * v <= hi; empty is tb < ta.
+  void slab (inout float ta, inout float tb, float lo, float hi, float o, float v) {
+    if (abs(v) < 1e-5) {
+      if (o < lo || o > hi) tb = -1.0;
+      return;
+    }
+    float t0 = (lo - o) / v, t1 = (hi - o) / v;
+    ta = max(ta, min(t0, t1));
+    tb = min(tb, max(t0, t1));
+  }
+
+  // The mean of cos(k x + ph) for x between xa and xb.
+  float cosMean (float xa, float xb, float k, float ph) {
+    float h = 0.5 * (xb - xa) * k;
+    return cos(0.5 * (xa + xb) * k + ph) * (abs(h) < 1e-3 ? 1.0 : sin(h) / h);
+  }
+
+  // The light down through the openings a roof has of its own: the concourse's
+  // seven skylights and the three rips in the brood hall's crown. In the frame
+  // the light falls straight down in, each is a box from its roof to the floor,
+  // and the ray is still a straight line: what it scatters is the ray's length
+  // in each box, weighed by the air it is seen through and by the mean of the
+  // joists' slots along it, all in closed form. No sample, so no grain: these
+  // are the shafts the walk goes under, and a ray that runs with a slot sees
+  // it as a beam.
+  float roofShafts (vec3 ro, vec3 rd, float T) {
+    vec2  K   = SUN.xz / SUN.y;
+    vec2  rv  = rd.xz - K * rd.y;
+    float s   = uAir.a * 0.7;
+    float acc = 0.0;
+
+    // The concourse, from either side of its first gate.
+    float zh = gCamZ > 0.5 * LAP ? gCamZ - LAP : gCamZ;
+    if (zh > -200.0 && zh < Z1) {
+      vec2  r0 = vec2(ro.x, zh) + K * (9.8 - ro.y);
+      float ta = 0.0, tb = T;
+      slab(ta, tb, -6.85, 6.85, r0.x, rv.x);
+      slab(ta, tb, 0.0, 9.8, ro.y, rd.y);
+      if (tb > ta) {
+        for (int i = 0; i < 7; i++) {
+          float c = (float(i) + 0.5) * CELL;
+          float a = ta, b = tb;
+          slab(a, b, c - 2.5, c + 2.5, r0.y, rv.y);
+          if (b > a) {
+            // The middle of the ray's run in the box is as deep in it as the ray gets: a shaft has no hard side.
+            vec2  mid   = r0 + rv * (0.5 * (a + b));
+            float deep  = min(6.85 - abs(mid.x), 2.5 - abs(mid.y - c));
+            float share = 0.2 + 0.8 * hash11(float(i) + 5.0);
+            float xa    = r0.x + rv.x * a, xb = r0.x + rv.x * b;
+            float slots = 0.5 - 0.4 * cosMean(xa, xb, SLOT_K, 0.0) + 0.1 * cosMean(xa, xb, 0.882, float(i) * 1.7);
+            acc += share * share * slots * (exp(-s * a) - exp(-s * b)) * smoothstep(0.0, 1.6, deep) * (0.75 + 0.5 * vnoise(mid * 1.7 + gT * 0.03));
+          }
+        }
+      }
+    }
+
+    // The brood hall.
+    float zb = gCamZ - Z3;
+    if (zb > -160.0 && zb < Z4 - Z3) {
+      vec2 r0 = vec2(ro.x, zb) + K * (8.6 - ro.y);
+      for (int i = 0; i < 3; i++) {
+        float l  = float(i);
+        vec2  c  = vec2(1.2 * sin(l * 2.4), (l + 0.5) * 2.0 * CELL);
+        float a  = 0.0, b = T;
+        slab(a, b, c.x - 1.4, c.x + 1.4, r0.x, rv.x);
+        slab(a, b, 0.0, 8.6, ro.y, rd.y);
+        slab(a, b, c.y - 2.2, c.y + 2.2, r0.y, rv.y);
+        if (b > a) {
+          vec2  mid  = r0 + rv * (0.5 * (a + b));
+          float deep = min(1.4 - abs(mid.x - c.x), 2.2 - abs(mid.y - c.y));
+          acc += 0.35 * (exp(-s * a) - exp(-s * b)) * smoothstep(0.0, 1.0, deep) * (0.75 + 0.5 * vnoise(mid * 1.7 + gT * 0.03));
+        }
+      }
+    }
+    return acc / s;
+  }
+
+  // The clutches' light in the hall's air, each of them a point: the integral
+  // of one over the square of the distance to it along the ray, in closed form.
+  vec3 clutchHaze (vec3 ro, vec3 rd, float T) {
+    float zb = gCamZ - Z3;
+    if (zb < -60.0 || zb > Z4 - Z3 + 6.0) return vec3(0.0);
+    vec3  o     = vec3(ro.x, ro.y, zb);
+    float first = max(floor(zb / 6.0) - 1.0, 0.0);
+    float acc   = 0.0;
+    for (int i = 0; i < 12; i++) {
+      vec4 c = clutchAt(first + float(i));
+      if (c.w <= 0.0) continue;
+      vec3  v = vec3(c.x, 1.1 * c.w, c.z) - o;
+      float a = dot(v, rd);
+      float k = sqrt(max(dot(v, v) - a * a, 0.09));
+      acc += c.w * (0.65 + 0.35 * sin(gT * 1.1 + fract(c.z * 0.37) * 31.0)) * (atan((T - a) / k) + atan(a / k)) / k;
+    }
+    return GEL * acc * uAir.a * 0.7 * (0.55 + 0.5 * uRot.x);
+  }
+
+  // erf, near enough: the area under a shaft's own bell.
+  float erfA (float x) {
+    float a = abs(x);
+    return a < 0.06 ? 1.1284 * x : sign(x) * sqrt(1.0 - exp(-1.2732 * a * a));
+  }
+
+  // The run of a ray that is under a roof, x where it goes under and y where
+  // it comes out: nothing if y < x. Only one roof is ever within a ray's reach.
+  vec2 underRoof (vec3 ro, vec3 rd, float T) {
+    float a = 0.0, b = T;
+    slab(a, b, 0.0, Z1, gCamZ > 0.5 * LAP ? gCamZ - LAP : gCamZ, rd.z);
+    slab(a, b, -1e3, 9.8, ro.y, rd.y);
+    slab(a, b, -27.0, 27.0, ro.x, rd.x);
+    if (b > a) return vec2(a, b);
+    a = 0.0;
+    b = T;
+    slab(a, b, 0.0, Z4 - Z3, gCamZ - Z3, rd.z);
+    slab(a, b, -1e3, 8.6, ro.y, rd.y);
+    slab(a, b, -7.0, 7.0, ro.x, rd.x);
+    return vec2(a, b);
+  }
+
+  // What one cell's tear puts into the air along a ray, in closed form. In the
+  // frame the light falls straight down in, the shaft is a bell about the
+  // tear's own line and the ray is still a straight line: the bell at the
+  // ray's nearest to that line, times the area of the bell it runs through.
+  // 'run' is the ray's two lit runs, (from, to, from, to). Seen where the ray
+  // is nearest: the air it is seen through, how thick it hangs there, and the
+  // fibres a ragged lip combs the light into.
+  float tearShaft (vec2 id, vec2 q0, vec2 qv, vec4 run, vec3 ro, vec3 rd) {
+    vec2 c, dir, size;
+    float a = tearOf(id, c, dir, size);
+    if (a <= 0.0) return 0.0;
+    vec2  d0   = q0 - id * TEAR - c;
+    vec2  n0   = vec2(dot(d0, dir), dir.x * d0.y - dir.y * d0.x) / size;
+    vec2  nv   = vec2(dot(qv, dir), dir.x * qv.y - dir.y * qv.x) / size;
+    float l    = max(length(nv), 1e-4);
+    float miss = (n0.x * nv.y - n0.y * nv.x) / l;
+    float bell = exp(-2.6 * miss * miss);
+    if (bell < 0.004) return 0.0;
+    float ts   = -dot(n0, nv) / (l * l);
+    float k    = 1.6125 * l;
+    float area = erfA(k * (run.y - ts)) - erfA(k * (run.x - ts)) + erfA(k * (run.w - ts)) - erfA(k * (run.z - ts));
+    if (area < 1e-4) return 0.0;
+    float tm   = clamp(ts, run.x, run.w);
+    vec3  pm   = ro + rd * tm;
+    float den  = exp(-max(pm.y, 0.0) * 0.014 - tm * uAir.a * 0.7);
+    den *= 0.45 + 1.1 * vnoise(vec2((n0.x + nv.x * ts) * 9.0 + id.x * 13.0, id.y * 7.0 + gT * 0.03));
+#ifndef LITE
+    if (uHeavy > 0.5) den *= 0.6 + 0.8 * vnoise3(pm * 0.13 + vec3(gT * 0.05, -gT * 0.02, 0.0));
+#endif
+    return a * bell * area * (0.5497 / l) * den;
+  }
+
   // The shafts: what the air between the eye and what it sees scatters of the
-  // light through the tears. A fixed step with its start jittered, the last
-  // sample faded in, and no map: 'leak' is closed-form.
-  vec3 shafts (vec3 ro, vec3 rd, float tEnd, float seed) {
+  // light through the tears, a cell of the veil at a time along the ray's own
+  // shadow on the floor. No sample and no map, so no grain, and a shaft far
+  // off costs what a near one does. What comes down through a roof's own
+  // openings is added whole (roofShafts).
+  vec3 shafts (vec3 ro, vec3 rd, float tEnd) {
     float g     = max(dot(rd, SUN), 0.0);
     float phase = 0.34 + 1.5 * g * g * g;
-    float acc   = 0.0;
-    float t     = VOL_STEP * seed;
-    for (int i = 0; i < VOL_STEPS; i++) {
-      if (t >= tEnd) break;
-      vec3  p = ro + rd * t;
-      float w = sat((tEnd - t) / VOL_STEP);
-      // Thicker by the floor, and it hangs in drifts.
-      float den = exp(-max(p.y, 0.0) * 0.03);
-#ifndef LITE
-      if (uHeavy > 0.5) den *= 0.55 + 0.9 * vnoise3(p * 0.21 + vec3(gT * 0.05, -gT * 0.02, 0.0));
-#endif
-      acc += leak(p) * w * den * exp(-t * uAir.a * 0.7);
-      t += VOL_STEP;
+    float under = roofShafts(ro, rd, min(tEnd, T_MAX));
+    if (rd.y > 1e-4) tEnd = min(tEnd, (VEIL_Y - ro.y) / rd.y);
+    vec2  roof  = underRoof(ro, rd, tEnd);
+    vec4  run   = roof.y > roof.x ? vec4(0.0, roof.x, roof.y, tEnd) : vec4(0.0, tEnd, tEnd, tEnd);
+
+    vec2  K    = SUN.xz / SUN.y;
+    vec2  q0   = ro.xz - K * ro.y;
+    vec2  qv   = rd.xz - K * rd.y;
+    vec2  cell = q0 / TEAR;
+    vec2  id   = floor(cell);
+    vec2  sg   = vec2(qv.x < 0.0 ? -1.0 : 1.0, qv.y < 0.0 ? -1.0 : 1.0);
+    vec2  pace = TEAR / max(abs(qv), vec2(1e-5));
+    vec2  next = (0.5 + sg * (0.5 - (cell - id))) * pace;
+    float acc  = 0.0;
+    for (int i = 0; i < SHAFT_CELLS; i++) {
+      acc += tearShaft(id, q0, qv, run, ro, rd);
+      if (min(next.x, next.y) > tEnd) break;
+      if (next.x < next.y) { id.x += sg.x; next.x += pace.x; }
+      else                 { id.y += sg.y; next.y += pace.y; }
     }
-    return uSun * acc * VOL_STEP * uAir.a * phase * 1.5;
+    return uSun * (acc + 0.7 * under) * uAir.a * phase * 1.5;
   }
 
   // Ash, going up toward the tears. Screen-space and additive: at this size it

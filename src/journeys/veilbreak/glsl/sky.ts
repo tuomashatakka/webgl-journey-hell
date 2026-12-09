@@ -21,17 +21,19 @@ export const skyGlsl = /* glsl */`
     float s    = (VEIL_Y - ro.y) / rd.y;
     vec2  v    = ro.xz + rd.xz * s;
     // A tear is not a clean cut: its edge is pulled about.
-    vec2  w    = v + 8.0 * (vec2(vnoise(v * 0.07), vnoise(v * 0.07 + 31.0)) - 0.5);
+    vec2  w    = v + 7.0 * (vec2(vnoise(v * 0.028), vnoise(v * 0.028 + 31.0)) - 0.5);
     float m    = tears(w - SUN.xz * (VEIL_Y / SUN.y));
+    float halo = gHalo;
     float skin = fbm2(v * 0.011 + vec2(0.0, gT * 0.006));
     float vein = 1.0 - abs(2.0 * fbm2(v * 0.027 + 11.0) - 1.0);
     vein *= vein; vein *= vein; vein *= vein;
     vec3 under = uAir.rgb * (0.25 + 0.75 * skin);
     under += vec3(0.22, 0.09, 0.42) * vein * (0.04 + 0.4 * uRot.x + 2.0 * uPulse.y);
-    // The lips of a tear are lit by what is behind it.
-    under += uSun * 0.2 * smoothstep(0.0, 0.3, m);
-    under  = mix(under, uSun * 3.0, smoothstep(0.25, 0.8, m));
-    return mix(col, under, exp(-s * 0.004) * smoothstep(0.015, 0.11, rd.y));
+    // The skin round a tear is lit through, and its lips by what is behind it.
+    under += uSun * (0.05 + 0.3 * skin) * halo;
+    under += uSun * 0.22 * smoothstep(0.0, 0.4, m);
+    under  = mix(under, uSun * 2.2, smoothstep(0.3, 0.95, m));
+    return mix(col, under, exp(-s * 0.0055) * smoothstep(0.015, 0.11, rd.y));
   }
 
   // --- the black tide ----------------------------------------------------------------

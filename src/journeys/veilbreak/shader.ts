@@ -18,9 +18,9 @@
 //   glsl/far         the far city, the sea's own, the mourner
 //
 // What costs: the march (RM_STEPS, cut by the quality ladder), seven map taps
-// to shade a hit, the shadow toward the tears (heavy only, and only where a
-// tear lights the point), and the shafts, which are VOL_STEPS closed-form
-// samples and no map at all.
+// to shade a hit, and the shadow toward the tears (heavy only, and only where
+// a tear lights the point). The shafts are closed forms, a cell of the veil at
+// a time along the ray (SHAFT_CELLS), and no map at all.
 
 import { cameraRay } from '𑁦/glsl/camera'
 import { chunk } from '𑁦/glsl/chunk'
@@ -100,9 +100,8 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     col = mourner(col, ro, rd, hit ? t : tSea);
 
     // The air between: the shafts, the strips' haze, the ash.
-    float seed = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + gT * 7.31);
-    col += shafts(ro, rd, reach, seed);
-    col += stripHaze(ro, rd, reach);
+    col += shafts(ro, rd, hit ? t : min(tSea, SHAFT_REACH));
+    col += stripHaze(ro, rd, reach) + clutchHaze(ro, rd, reach);
     col += ash(uv);
 
     if (uEncode > 0.5) col = postEncode(col);
@@ -125,14 +124,14 @@ const CHUNKS = [
 // Heaviest first: the full build, then the light one a phone or a tier 0 GPU
 // starts at. The light build marches 64 steps for 96, takes the normal in a
 // loop and two occlusion taps for three, has no shadow toward the tears, two
-// octaves of noise, and half the shafts' samples at twice the stride.
+// octaves of noise, and shafts out to 260 m for 420.
 const FULL = [
   [ 'RM_STEPS', 96 ],
   [ 'AO_TAPS', 3 ],
   [ 'FBM_OCTAVES', 3 ],
   [ 'SHADOW_STEPS', 12 ],
-  [ 'VOL_STEPS', 32 ],
-  [ 'VOL_STEP', '3.5' ],
+  [ 'SHAFT_CELLS', 9 ],
+  [ 'SHAFT_REACH', '420.0' ],
   [ 'ASH_LAYERS', 6 ],
 ] as const
 
@@ -141,8 +140,8 @@ const LITE = [
   [ 'AO_TAPS', 2 ],
   [ 'FBM_OCTAVES', 2 ],
   [ 'SHADOW_STEPS', 0 ],
-  [ 'VOL_STEPS', 16 ],
-  [ 'VOL_STEP', '7.0' ],
+  [ 'SHAFT_CELLS', 6 ],
+  [ 'SHAFT_REACH', '260.0' ],
   [ 'ASH_LAYERS', 3 ],
   [ 'LITE' ],
 ] as const

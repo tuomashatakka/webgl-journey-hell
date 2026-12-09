@@ -169,35 +169,59 @@ ${LOD}
 
   // --- the light through the veil ------------------------------------------------
 
-  // The tears, as the light they let down: q is where the light through a
-  // point lands on the floor. One tear to a cell at most, long and narrow,
-  // kept inside its cell so no neighbour need be asked; more of them open,
-  // and wider, as the rot comes on. The cells divide the lap.
-  const float TEAR   = 43.0;
-  const float TEAR_N = 24.0;
-  float tears (vec2 q) {
-    vec2  g  = q / TEAR;
-    vec2  id = floor(g);
-    id.y     = mod(id.y, TEAR_N);
-    float h  = hash21(id + 3.7);
-    float a  = sat((h - 0.8 + 0.34 * uRot.x) * 6.0);
-    if (a <= 0.0) return 0.0;
-    vec2  c   = (vec2(hash21(id + 11.1), hash21(id + 27.3)) - 0.5) * 0.4;
+  // The tears are slashes in the veil, one to a cell at most and kept inside
+  // it so no neighbour need be asked: one cell in five has one at the start,
+  // and more of them open, and wider, as the rot comes on. The cells divide
+  // the lap.
+  const float TEAR   = 86.0;
+  const float TEAR_N = 12.0;
+
+  // The tear a cell has: how far open it is, 0..1 (0 is none), where in its
+  // cell, the way it runs, and its half-length and half-width. It breathes: a
+  // tear is a wound, and it works.
+  float tearOf (vec2 id, out vec2 c, out vec2 dir, out vec2 size) {
+    id.y      = mod(id.y, TEAR_N);
+    float h   = hash21(id + 3.7);
+    float a   = sat((h - 0.8 + 0.34 * uRot.x) * 6.0);
     float ang = hash21(id + 41.9) * PI;
-    vec2  d   = (fract(g) - 0.5 - c) * TEAR;
-    float cs  = cos(ang), sn = sin(ang);
-    d         = vec2(d.x * cs + d.y * sn, d.y * cs - d.x * sn);
-    // It breathes: a tear is a wound, and it works.
-    float w   = (2.0 + 2.8 * a) * (0.86 + 0.14 * sin(gT * 0.23 + h * 40.0));
-    float e   = length(d / vec2(10.5 * (0.45 + 0.55 * a), w));
-    return (1.0 - smoothstep(0.5, 1.0, e)) * a;
+    c    = (0.5 + (vec2(hash21(id + 11.1), hash21(id + 27.3)) - 0.5) * 0.22) * TEAR;
+    dir  = vec2(cos(ang), sin(ang));
+    size = vec2(26.0 * (0.45 + 0.55 * a), (1.6 + 2.8 * a) * (0.86 + 0.14 * sin(gT * 0.23 + h * 40.0)));
+    return a;
   }
 
-  // The concourse's roof from below, at a world place on it: 1 where a skylight is.
+  // The light a tear lets down, 0..1: q is where the light through a point
+  // lands on the floor. gHalo is left holding how near the tear is, for the
+  // veil's own skin round it.
+  float gHalo;
+  float tears (vec2 q) {
+    vec2 id = floor(q / TEAR);
+    vec2 c, dir, size;
+    float a = tearOf(id, c, dir, size);
+    gHalo   = 0.0;
+    if (a <= 0.0) return 0.0;
+    vec2  d   = q - id * TEAR - c;
+    d         = vec2(dot(d, dir), dir.x * d.y - dir.y * d.x);
+    float off = length(vec2(max(abs(d.x) - 0.8 * size.x, 0.0), d.y));
+    float hl  = 1.0 - smoothstep(0.0, 9.0, off);
+    gHalo     = a * hl * hl;
+    return (1.0 - smoothstep(0.35, 1.0, length(d / size))) * a;
+  }
+
+  // The joists across a skylight, as the light between them: dark under each
+  // (the city has them SLOT metres apart), and no two slots of one as bright.
+  const float SLOT   = 2.74;
+  const float SLOT_K = TAU / SLOT;
+  float hallSlots (float x, float cell) {
+    return 0.5 - 0.4 * cos(x * SLOT_K) + 0.1 * cos(x * 0.882 + cell * 1.7);
+  }
+
+  // The concourse's roof from below, at a world place on it: 1 where a skylight is open.
   float hallSky (vec2 r) {
     float zr = lapZ(r.y);
     float cz = mod(zr, CELL) - 0.5 * CELL;
-    return (1.0 - smoothstep(6.3, 7.4, abs(r.x))) * (1.0 - smoothstep(2.1, 2.9, abs(cz))) * step(EDGE, zr) * step(zr, Z1 - EDGE);
+    return (1.0 - smoothstep(6.3, 7.4, abs(r.x))) * (1.0 - smoothstep(2.1, 2.9, abs(cz))) * step(EDGE, zr) * step(zr, Z1 - EDGE)
+         * hallSlots(r.x, floor(zr / CELL));
   }
 
   // The brood hall's crown: 1 where it is torn through, in every other cell.
@@ -213,10 +237,10 @@ ${LOD}
     return step(zw, Z1) + step(Z3, zw) * step(zw, Z4);
   }
 
-  // The light that reaches a point, 0..1: through a tear in the open, and under
-  // a roof only through what the roof has had cut or torn in it, and by the
-  // mouth the route leaves by (the light leans back toward the camera, so it
-  // comes in at a far mouth and never at a near one).
+  // The light that reaches a surface, 0..1: through a tear in the open, and
+  // under a roof only through what the roof has had cut or torn in it, and by
+  // the mouth the route leaves by (the light leans back toward the camera, so
+  // it comes in at a far mouth and never at a near one).
   float leak (vec3 p) {
     float zw = lapZ(p.z);
     float k  = 1.0 / SUN.y;

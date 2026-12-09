@@ -74,6 +74,8 @@ export const cityGlsl = /* glsl */`
     d = min(d, sdBox2(vec2(ax - 26.0, p.y - 5.7), vec2(1.0, 5.7)));
     float roof = max(sdBox2(vec2(p.x, p.y - 10.6), vec2(27.0, 0.8)), -sdBox2(vec2(p.x, cz), vec2(7.0, 2.6)));
     d = min(d, roof);
+    // Joists across every skylight, running with the route: the light comes down between them.
+    d = min(d, max(sdBox2(vec2(repS(p.x, SLOT), p.y - 10.6), vec2(0.17, 0.5)), ax - 7.0));
     d = min(d, sdBox2(vec2(p.y - 9.3, abs(cz) - 8.0), vec2(0.5, 0.45)));
     d = min(d, sdBox2(vec2(ax - 10.5, abs(cz) - 8.0), vec2(0.75, 0.75)));
     d = min(d, sdBox2(vec2(ax - 21.5, p.y - 5.2), vec2(3.5, 0.3)));

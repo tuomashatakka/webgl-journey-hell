@@ -25,8 +25,8 @@ export const farGlsl = /* glsl */`
     if (q.y < uRot.y || q.y > VEIL_Y) return vec4(0.0);
 
     float zq = lapZ(q.x);
-    float ci = floor(zq / TEAR);
-    float lz = zq - (ci + 0.5) * TEAR;
+    float ci = floor(zq / 43.0);
+    float lz = zq - (ci + 0.5) * 43.0;
     float h  = hash21(vec2(ci, sx * seed));
 
     float fall = uRot.w * fract(h * 7.7);
@@ -121,7 +121,7 @@ export const farGlsl = /* glsl */`
     vec3  n    = normalize(vec3(grad * edge, 1.0 - 0.75 * edge));
     float pit  = fbm2(q * 0.9 + 3.0);
     vec3  col  = vec3(0.5, 0.48, 0.45) * (0.55 + 0.6 * pit);
-    col *= uAir.rgb * 3.2 + uSun * 0.05 * sat(0.45 + 0.75 * n.y) + RED * 0.03 * sat(-n.y);
+    col *= uAir.rgb * 7.0 + uSun * 0.11 * sat(0.45 + 0.75 * n.y) + RED * 0.05 * sat(-n.y);
     col *= 1.0 - 0.5 * smoothstep(0.55, 0.75, pit) * edge;
 
     // Nine eyes along it, the middle one the largest. They are barely open
@@ -134,7 +134,7 @@ export const farGlsl = /* glsl */`
       float lid = (0.22 + 0.78 * uEnd.y) * (1.0 - smoothstep(0.93, 0.97, sin(gT * (0.31 + 0.07 * k) + k * 2.1)));
       float iris  = 1.0 - smoothstep(-soft, soft, length(e * vec2(1.0, 1.0 / max(lid, 0.05))) - er);
       float pupil = 1.0 - smoothstep(0.0, 0.1 + soft, abs(e.x) - 0.12 * er);
-      col   = mix(col, TEAL * (1.0 - 0.92 * pupil) * (0.35 + 2.4 * uEnd.y), iris);
+      col   = mix(col, TEAL * (1.0 - 0.92 * pupil) * (0.5 + 2.4 * uEnd.y), iris);
       halo += TEAL * exp(-dot(e, e) / (er * er * 5.0)) * lid * (0.03 + 0.3 * uEnd.y);
     }
     return vec4(col, cover);
@@ -176,12 +176,13 @@ export const farGlsl = /* glsl */`
 
     // The head, and what hangs from it.
     float stoop = uEnd.x * uEnd.x * (3.0 - 2.0 * uEnd.x);
-    float tH    = mix(uBeast - 6.0, 22.0, stoop) / rd.z;
+    float tH    = mix(uBeast - 6.0, 30.0, stoop) / rd.z;
     if (tH < reach) {
-      vec2  q    = ro.xy + rd.xy * tH - vec2(0.0, mix(80.0, 13.5, stoop));
+      float hy   = mix(80.0, 7.5, stoop);
+      vec2  q    = ro.xy + rd.xy * tH - vec2(0.0, hy);
       float soft = 0.0012 * tH;
       float vis  = farVis(tH);
-      float tend = mournerTendrils(q, uRot.y - mix(80.0, 13.5, stoop), soft);
+      float tend = mournerTendrils(q, uRot.y - hy, soft);
       col = mix(col, uAir.rgb * 0.04, tend * vis);
       vec3 halo;
       vec4 head = mournerHead(q, soft, halo);
