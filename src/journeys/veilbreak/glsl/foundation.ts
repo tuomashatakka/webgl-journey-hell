@@ -63,6 +63,13 @@ ${LOD}
   // The veil: the height of the skin the tears are in.
   const float VEIL_Y = 110.0;
 
+  // The roofs the thing on the ring road lies along: three towers on the left,
+  // pressed level. Where it lies, metres into the ring road and off the
+  // route's own line, and how high: it hangs over the road's edge.
+  const float COLOSSUS_Z = 132.0;
+  const float COLOSSUS_X = -17.0;
+  const float COLOSSUS_Y = 24.0;
+
   // Materials. gMat is written by the map at the nearest surface and saved off
   // before the normal's and the occlusion's taps overwrite it.
   const float M_STONE  = 0.0;   // concrete, wet

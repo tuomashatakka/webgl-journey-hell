@@ -41,6 +41,7 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
   // What is past the march along a ray: the tide out to the horizon, the veil
   // over it, each already in its own air.
   vec3 beyond (vec3 ro, vec3 rd, float tSea) {
+    gFar = 1e5;
     vec3 col = tSea < 1e4 ? mix(airAt(rd), tideAt(ro, rd, tSea), exp(-tSea * uAir.a)) : veilAt(ro, rd);
     vec4 f   = farSide(ro, rd, 260.0, 1.0);
     col      = mix(col, f.rgb, f.a);
@@ -94,15 +95,27 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     }
     else {
       col   = beyond(ro, rd, tSea);
-      reach = min(tSea, T_MAX);
+      reach = min(tSea, gFar);
     }
     // The mourner keeps ahead of the walk, and stands in front of whatever is further off than it is.
-    col = mourner(col, ro, rd, hit ? t : tSea);
+    col = mourner(col, ro, rd, reach);
 
-    // The air between: the shafts, the strips' haze, the ash.
-    col += shafts(ro, rd, hit ? t : min(tSea, SHAFT_REACH));
-    col += stripHaze(ro, rd, reach) + clutchHaze(ro, rd, reach);
+    // The air between, as far as the nearest thing seen: the shafts, the strips' haze, the ash.
+    col += shafts(ro, rd, min(reach, SHAFT_REACH));
+    reach = min(reach, T_MAX);
+    col  += stripHaze(ro, rd, reach) + clutchHaze(ro, rd, reach);
     col += ash(uv);
+
+    // The tide at the lens. The lens is a hand across, so the water takes it
+    // from the bottom of the picture up: a line, wet and lit, and under it the
+    // black, which lets through only what is brightest.
+    float wet = (tide - ro.y) / 0.2 - uv.y + 0.012 * sin(uv.x * 9.0 + gT * 1.3) + 0.006 * sin(uv.x * 23.0 - gT * 2.1);
+    if (wet > -0.06) {
+      float sunk = smoothstep(-0.004, 0.004, wet);
+      vec3  deep = vec3(0.0025, 0.002, 0.004) + col * col * 0.5;
+      col = mix(col, deep, sunk);
+      col += (uAir.rgb * 3.0 + uSun * 0.02) * exp(-abs(wet) * 90.0) * (1.0 - 0.6 * sunk);
+    }
 
     if (uEncode > 0.5) col = postEncode(col);
     gl_FragColor = vec4(col, 1.0);

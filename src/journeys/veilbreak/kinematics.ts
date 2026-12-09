@@ -39,8 +39,8 @@ const TAU = Math.PI * 2
 const GLANCES: readonly (readonly [ number, number, number, number ])[] = [
   [ 62, 30, 0, 0.13 ], // the concourse's skylights, and what hangs through them
   [ 118, 26, 0.2, 0.02 ], // the red stair
-  [ 226, 34, 0.05, 0.2 ], // the coil over the ring road
-  [ 304, 40, -0.42, 0.07 ], // the thing draped over the skyline
+  [ 222, 36, -0.2, 0.24 ], // the coil over the ring road, and what lies along the roofs past it
+  [ 300, 34, -0.3, 0.3 ], // its eye, come down over the road
   [ 432, 52, -0.5, 0.03 ], // the sea
   [ 492, 30, 0.1, 0.26 ], // the arch out of it
   [ 610, 30, 0.24, -0.06 ], // the clutch
@@ -320,7 +320,7 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       const shake = view.footfall
       const stoop = view.stoop
       yaw        *= 1 - 0.8 * stoop
-      pitch      += 0.3 * smoothstep(1, 10, view.ended) - 0.2 * smoothstep(13, 27, view.ended)
+      pitch      += 0.3 * smoothstep(1, 10, view.ended) - 0.07 * smoothstep(13, 27, view.ended)
       pitch      += shake * 0.011 * Math.sin(clock * 31)
 
       const roll = 0.006 * Math.sin(clock * 0.23) + 0.004 * Math.sin(clock * 0.61 + 0.7) + shake * 0.009 * Math.sin(clock * 27 + 1)

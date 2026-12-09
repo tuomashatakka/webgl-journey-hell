@@ -91,19 +91,21 @@ export const cityGlsl = /* glsl */`
 
   // One tower: sx is its side. It leans toward the road and sinks as the city
   // comes down, and is bitten through. Its lean is a shear, so the distance is
-  // divided by the shear's own bound.
+  // divided by the shear's own bound. Three on the left are held: something
+  // lies along their roofs (the brood's), and they go nowhere.
   float sdTower (vec3 p, float cz, float ci, float sx) {
     float h1   = hash21(vec2(ci, sx + 2.0));
     float h2   = hash21(vec2(ci + 31.0, sx));
     float h3   = hash21(vec2(ci, sx + 77.0));
-    float hw   = 5.0 + 2.5 * h3;
-    float cx   = 20.0 + 9.0 * h1;
-    float top  = 26.0 + 62.0 * h2 - uRot.w * 26.0 * h3;
-    float lean = min(uRot.w * max(h3 - 0.3, 0.0) * 0.5, (cx - hw - 1.5) / (top + 10.0));
+    bool  held = sx < 0.0 && abs(ci - 5.0) < 1.5;
+    float hw   = held ? 6.5 : 5.0 + 2.5 * h3;
+    float cx   = held ? 21.5 : 20.0 + 9.0 * h1;
+    float top  = held ? COLOSSUS_Y : 26.0 + 62.0 * h2 - uRot.w * 26.0 * h3;
+    float lean = held ? 0.0 : min(uRot.w * max(h3 - 0.3, 0.0) * 0.5, (cx - hw - 1.5) / (top + 10.0));
     vec3  q    = vec3(p.x * sx - cx + lean * (p.y + 10.0), p.y, cz);
     float d    = sdBox(vec3(q.x, q.y - 0.5 * (top - 80.0), q.z), vec3(hw, 0.5 * (top + 80.0), 7.5 + 2.5 * h1));
     // The bite: out of the face that looks at the road.
-    float rb = (3.5 + 6.0 * h2) * smoothstep(0.15 + 0.5 * h1, 1.0, uRot.w);
+    float rb = held ? 0.0 : (3.5 + 6.0 * h2) * smoothstep(0.15 + 0.5 * h1, 1.0, uRot.w);
     if (rb > 0.2)
       d = max(d, rb - length(vec3(q.x + hw, q.y - (6.0 + 0.5 * top * h3), q.z - 4.0 * (h1 - 0.5))));
     if (d < gTag.y) gTag = vec2(h1 + sx, d);

@@ -13,6 +13,10 @@ export const farGlsl = /* glsl */`
     return exp(-dist * 0.0036);
   }
 
+  // How far off the nearest of these figures along the ray stands: the air is
+  // seen as far as that and no further, so a shaft behind a tower is behind it.
+  float gFar;
+
   // One of the far planes beside the route, X metres out on the side the ray
   // looks to: towers, which lean and sink as the city comes down and whose
   // windows go out, and between them what has come up and stands swaying.
@@ -53,6 +57,7 @@ export const farGlsl = /* glsl */`
       col      = mix(col, uAir.rgb * 0.06, st * (1.0 - cover));
       cover    = max(cover, st);
     }
+    if (cover > 0.5) gFar = min(gFar, t);
     return vec4(col, cover * farVis(t));
   }
 
@@ -77,6 +82,7 @@ export const farGlsl = /* glsl */`
     float plate = smoothstep(0.15, 0.4, (r - R) / w) * smoothstep(0.15, 0.3, rib);
     vec3  col   = mix(uAir.rgb * 0.05, vec3(0.2, 0.19, 0.18) * (uAir.rgb * 9.0 + uSun * 0.03), plate);
     col += VIOLET * (1.0 - smoothstep(0.0, 0.12, rib)) * (0.02 + 0.1 * uRot.x + 0.3 * uPulse.y);
+    if (cover > 0.5) gFar = min(gFar, t);
     return vec4(col, cover * farVis(t));
   }
 
@@ -106,38 +112,86 @@ export const farGlsl = /* glsl */`
 
   // Its head: a pale crescent, horns down, on the end of what comes down out of
   // the veil. q is from the crescent's own centre. Returns its colour and
-  // cover, and in 'halo' the light its eyes put into the air round them.
+  // cover, and in 'halo' the light its eyes put into the air round them. It
+  // is drawn to be stood under: plated, pitted, black running off its lip, and
+  // every eye an eye.
   vec4 mournerHead (vec2 q, float soft, out vec3 halo) {
     halo = vec3(0.0);
+    vec2  qi    = q + vec2(0.0, 4.5);
     float outer = length(q) - 13.0;
-    float inner = length(q + vec2(0.0, 4.5)) - 12.4;
+    float inner = length(qi) - 12.4;
     float sd    = max(outer, -inner);
-    float cover = 1.0 - smoothstep(-soft, soft, sd);
     if (sd > 9.0) return vec4(0.0);
+    float cover = 1.0 - smoothstep(-soft, soft, sd);
 
     // A round bone: its face turns away toward both its edges.
-    vec2  grad = outer > -inner ? normalize(q) : -normalize(q + vec2(0.0, 4.5));
+    vec2  grad = outer > -inner ? normalize(q) : -normalize(qi);
     float edge = 1.0 - sat(-sd / 1.9);
     vec3  n    = normalize(vec3(grad * edge, 1.0 - 0.75 * edge));
     float pit  = fbm2(q * 0.9 + 3.0);
-    vec3  col  = vec3(0.5, 0.48, 0.45) * (0.55 + 0.6 * pit);
-    col *= uAir.rgb * 7.0 + uSun * 0.11 * sat(0.45 + 0.75 * n.y) + RED * 0.05 * sat(-n.y);
+    float fine = fbm2(q * 5.5 + 9.0);
+    // Plates, grown round the crescent, and the sutures between them.
+    float ang   = atan(qi.x, qi.y);
+    float plate = ang * 9.0 + 0.6 * pit;
+    float sut   = smoothstep(0.0, 0.03 + 2.0 * soft, abs(fract(plate) - 0.5) - 0.47);
+    float ring  = 0.5 + 0.5 * sin(length(qi) * 5.0 + 2.0 * pit + hash11(floor(plate)) * 9.0);
+    vec3  col   = vec3(0.5, 0.48, 0.45) * (0.5 + 0.5 * pit + 0.2 * fine) * (0.86 + 0.14 * ring);
+    // Lit by the air and from above, and by its own eyes, more as they open.
+    vec3  bone  = col;
+    col *= uAir.rgb * 9.0 + uSun * 0.13 * sat(0.45 + 0.75 * n.y) + RED * 0.05 * sat(-n.y);
     col *= 1.0 - 0.5 * smoothstep(0.55, 0.75, pit) * edge;
+    col *= 1.0 - 0.8 * sut;
+    // What it is turning into has got into it from its lip.
+    float low  = sat(inner * 0.5);
+    float rotn = (1.0 - smoothstep(0.4, 0.52, fbm2(q * vec2(1.3, 0.5) + 21.0) + 0.5 * low)) * (1.0 - smoothstep(1.2, 3.2, inner));
+    col  = mix(col, uAir.rgb * 0.05, rotn);
+    bone = mix(bone, vec3(0.015), rotn);
 
     // Nine eyes along it, the middle one the largest. They are barely open
-    // until the end, and no two blink together.
+    // until the end, no two blink together, and every one of them is on the
+    // camera.
     for (int i = 0; i < 9; i++) {
       float k   = float(i) - 4.0;
       float ex  = k * 2.35;
       float er  = abs(k) < 0.5 ? 0.95 : 0.62 - 0.04 * abs(k);
       vec2  e   = q - vec2(ex, 0.5 * (sqrt(169.0 - ex * ex) - 4.5 + sqrt(153.76 - ex * ex)));
-      float lid = (0.22 + 0.78 * uEnd.y) * (1.0 - smoothstep(0.93, 0.97, sin(gT * (0.31 + 0.07 * k) + k * 2.1)));
-      float iris  = 1.0 - smoothstep(-soft, soft, length(e * vec2(1.0, 1.0 / max(lid, 0.05))) - er);
-      float pupil = 1.0 - smoothstep(0.0, 0.1 + soft, abs(e.x) - 0.12 * er);
-      col   = mix(col, TEAL * (1.0 - 0.92 * pupil) * (0.5 + 2.4 * uEnd.y), iris);
+      float lid = (0.2 + 0.46 * uEnd.y) * (1.0 - smoothstep(0.93, 0.97, sin(gT * (0.31 + 0.07 * k) + k * 2.1)));
+      float rr  = length(e) / er;
+      // The socket: bone goes dark round it, and past that the eye lights it.
+      col *= 1.0 - 0.6 * (1.0 - smoothstep(0.9, 1.5, rr));
+      col += bone * TEAL * lid * (0.05 + 0.6 * uEnd.y) * (1.0 - 0.8 * sut) / (1.0 + 0.9 * rr * rr) * smoothstep(1.0, 1.6, rr);
+      float open = 1.0 - smoothstep(-soft, soft, length(e * vec2(1.0, 1.0 / max(lid, 0.05))) - er);
+      if (open <= 0.0) continue;
+      // Where it looks: at the lens, and down at it.
+      vec2  look  = vec2(clamp((gRo.x - ex) * 0.04, -0.3, 0.3), -0.16) * er;
+      vec2  ep    = e - look;
+      float fib   = 0.6 + 0.4 * sin(atan(ep.y, ep.x) * 17.0 + k * 3.0);
+      float pr    = length(ep) / er;
+      vec3  iris  = TEAL * (0.35 + 0.65 * fib) * (1.0 - 0.6 * smoothstep(0.55, 0.95, pr)) + vec3(0.5, 0.9, 0.8) * exp(-pr * pr * 9.0) * 0.5;
+      float pupil = 1.0 - smoothstep(0.0, 0.05 * er + soft, abs(ep.x) - (0.05 + 0.1 * (1.0 - uEnd.y)) * er * sqrt(max(1.0 - pr * pr * 1.3, 0.0)));
+      iris  = mix(iris, vec3(0.0), pupil * step(pr, 0.86));
+      // Wet: one light on each.
+      iris += vec3(0.9, 1.0, 0.95) * (1.0 - smoothstep(0.0, 0.1 * er + soft, length(e - vec2(-0.3, 0.33 * lid) * er)));
+      col   = mix(col, iris * (0.5 + 2.4 * uEnd.y), open);
       halo += TEAL * exp(-dot(e, e) / (er * er * 5.0)) * lid * (0.03 + 0.3 * uEnd.y);
     }
     return vec4(col, cover);
+  }
+
+  // What runs off the head's lip: threads of it, a column a hand wide, no two
+  // a length. q is from the crescent's centre. Returns the cover.
+  float mournerDrips (vec2 q, float soft) {
+    float cx  = floor(q.x / 0.55);
+    float h   = hash11(cx + 71.0);
+    if (h < 0.45) return 0.0;
+    float x0  = (cx + 0.25 + 0.5 * hash11(cx + 3.0)) * 0.55;
+    if (abs(x0) > 12.2) return 0.0;
+    float lip = sqrt(153.76 - x0 * x0) - 4.5;
+    float len = (0.3 + 3.6 * (h - 0.45) * (h - 0.45) * 3.3) * (0.7 + 0.3 * sin(gT * 0.4 + h * 30.0));
+    float u   = (lip - q.y) / len;
+    if (u < -0.1 || u > 1.0) return 0.0;
+    float w   = mix(0.09, 0.025, sat(u)) + 0.05 * smoothstep(0.82, 1.0, u);
+    return 1.0 - smoothstep(-soft, soft, abs(q.x - x0) - w);
   }
 
   // What hangs from the head: seven of them, swaying more the lower they are.
@@ -158,10 +212,13 @@ export const farGlsl = /* glsl */`
     return cover;
   }
 
-  // The mourner over what the march found. 'reach' is how far that is, and the
-  // mourner goes over it only where it is nearer. The head comes down and comes
-  // close as it stoops (uEnd.x).
-  vec3 mourner (vec3 col, vec3 ro, vec3 rd, float reach) {
+  // The mourner over what the march found. 'reach' is how far that is: the
+  // mourner goes over it only where it is nearer, and then the air is seen
+  // only as far as the mourner. As it stoops (uEnd.x) the
+  // head comes forward first, over the gate while it is still high, and then
+  // down in front of it: it is never seen coming through the wall, and what
+  // hangs from it is let down only once it is on this side.
+  vec3 mourner (vec3 col, vec3 ro, vec3 rd, inout float reach) {
     if (rd.z < 0.04) return col;
 
     // The legs.
@@ -171,22 +228,24 @@ export const farGlsl = /* glsl */`
       if (q.y > uRot.y && q.y < VEIL_Y) {
         float legs = mournerLegs(q, 0.0012 * tL);
         col = mix(col, uAir.rgb * 0.05, legs * farVis(tL));
+        if (legs > 0.5) reach = tL;
       }
     }
 
     // The head, and what hangs from it.
-    float stoop = uEnd.x * uEnd.x * (3.0 - 2.0 * uEnd.x);
-    float tH    = mix(uBeast - 6.0, 30.0, stoop) / rd.z;
+    float tH = mix(uBeast - 6.0, 15.0, smoothstep(0.0, 0.75, uEnd.x)) / rd.z;
     if (tH < reach) {
-      float hy   = mix(80.0, 7.5, stoop);
+      float hy   = mix(80.0, 0.5, smoothstep(0.1, 1.0, uEnd.x));
       vec2  q    = ro.xy + rd.xy * tH - vec2(0.0, hy);
       float soft = 0.0012 * tH;
       float vis  = farVis(tH);
-      float tend = mournerTendrils(q, uRot.y - hy, soft);
+      float foot = mix(13.5, uRot.y, smoothstep(0.6, 0.9, uEnd.x));
+      float tend = max(mournerTendrils(q, foot - hy, soft), mournerDrips(q, soft) * step(uRot.y - hy, q.y));
       col = mix(col, uAir.rgb * 0.04, tend * vis);
       vec3 halo;
       vec4 head = mournerHead(q, soft, halo);
       col = mix(col, head.rgb, head.a * vis) + halo * vis;
+      if (max(tend, head.a) > 0.5) reach = tH;
     }
     return col;
   }

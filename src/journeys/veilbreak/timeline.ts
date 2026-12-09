@@ -71,7 +71,7 @@ export function collapseAt (laps: number): number {
   return u * u
 }
 
-/** Metres from the lap's seam to the mourner. It comes closer every lap, and stands over the concourse at the end. */
+/** Metres the mourner keeps ahead of the walk. It lets the walk come closer every lap, and at the end it is standing over the concourse the walk stops in front of. */
 export function beastAt (laps: number): number {
   const u = rotAt(laps)
   return 420 - 330 * u * u * (3 - 2 * u)

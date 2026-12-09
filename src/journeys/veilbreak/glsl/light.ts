@@ -149,10 +149,17 @@ export const lightGlsl = /* glsl */`
       gloss = 0.93;
     }
     else if (mat < 2.5) {
-      base  = mix(vec3(0.045, 0.055, 0.03), vec3(0.17, 0.14, 0.075), smoothstep(0.35, 0.7, grime)) * (0.7 + 0.5 * fine);
+      // A slug, and the one the size of a street (tag.y): the same skin, grown.
+      float big  = step(0.5, tag.y);
+      float skin = big > 0.5 ? fbm3(p * 0.17 + 5.0) : grime;
+      base  = mix(vec3(0.045, 0.055, 0.03), vec3(0.17, 0.14, 0.075), smoothstep(0.35, 0.7, skin)) * (0.7 + 0.5 * fine);
+      // The big one is banded along its length, and pale underneath: its foot is what the road sees of it.
+      base *= 1.0 - 0.35 * big * (0.5 + 0.5 * sin(p.z * 2.3 + 6.0 * skin));
+      base  = mix(base, vec3(0.34, 0.3, 0.24) * (0.55 + 0.6 * skin), big * (1.0 - smoothstep(-0.5, 0.1, n.y)));
       gloss = 0.78;
-      // Nodules down its back, lit.
-      glow += TEAL * smoothstep(0.7, 0.8, vnoise3(p * 4.6 + tag.x * 30.0)) * sat(n.y * 2.0) * (0.25 + 0.2 * sin(gT * 1.3 + tag.x * 40.0));
+      // Nodules, lit: down the back of a small one, and in the big one's flanks.
+      glow += TEAL * smoothstep(0.7, 0.8, vnoise3(p * mix(4.6, 0.6, big) + tag.x * 30.0)) * sat(mix(n.y * 2.0, 1.0 - 1.2 * abs(n.y), big))
+            * (0.25 + 0.2 * sin(gT * 1.3 + tag.x * 40.0)) * (1.0 + 1.2 * big);
     }
     else if (mat < 3.5) {
       base  = vec3(0.62, 0.6, 0.55) * (0.72 + 0.36 * grime);
@@ -166,9 +173,22 @@ export const lightGlsl = /* glsl */`
       glow += GEL * (0.035 + 0.8 * rim * rim * rim) * (0.65 + 0.35 * sin(gT * 1.1 + tag.x * 31.0)) * (0.55 + 0.5 * rot);
     }
     else if (mat > 6.5) {
+      // An eye. One big enough to be seen as one is a wet black ball with its
+      // iris on the camera, wherever the camera is, and the pupil in it a slit.
+      float lit = 1.0;
       base  = vec3(0.0);
       gloss = 0.95;
-      glow += TEAL * tag.x * (1.5 + 3.0 * uEnd.y);
+      if (tag.y > 1.5) {
+        float at   = sat(dot(n, -rd));
+        vec3  side = normalize(cross(vec3(0.0, 1.0, 0.0), rd));
+        vec2  e    = vec2(dot(n, side), dot(n, cross(rd, side)));
+        float slit = (1.0 - smoothstep(0.02, 0.05, abs(e.x) - 0.05 * (1.0 - e.y * e.y * 6.0))) * (1.0 - smoothstep(0.34, 0.4, abs(e.y)));
+        float fib  = 0.55 + 0.45 * sin(atan(e.y, e.x) * 19.0 + 3.0 * vnoise(e * 9.0));
+        lit   = smoothstep(0.8, 0.84, at) * (1.0 - slit) * fib * (0.35 + 0.65 * smoothstep(0.84, 0.97, at));
+        // Round the iris it is veined.
+        base  = vec3(0.05, 0.012, 0.012) * smoothstep(0.55, 0.75, vnoise3(p * 2.6)) * (1.0 - smoothstep(0.8, 0.84, at));
+      }
+      glow += TEAL * tag.x * lit * (1.5 + 3.0 * uEnd.y);
     }
     else if (mat > 5.5) {
       // A coil: black, wet, ribbed. Where it is old enough it is plated down its
@@ -190,7 +210,7 @@ export const lightGlsl = /* glsl */`
         vec2  f    = fract(g);
         float far  = smoothstep(50.0, 120.0, t);
         base *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.07, f.y)) * (1.0 - far);
-        float pane = smoothstep(0.12, 0.16, f.x) * smoothstep(0.88, 0.84, f.x) * smoothstep(0.34, 0.38, f.y) * smoothstep(0.8, 0.76, f.y)
+        float pane = smoothstep(0.12, 0.16, f.x) * (1.0 - smoothstep(0.84, 0.88, f.x)) * smoothstep(0.34, 0.38, f.y) * (1.0 - smoothstep(0.76, 0.8, f.y))
                    * smoothstep(0.012, 0.03, abs(f.x - 0.5));
         float h    = hash21(id + tag.x * 53.0);
         // A floor is lit or it is not, most of it: then a window here and there. Fewer every lap, and the sheds have theirs high up only.
@@ -206,6 +226,16 @@ export const lightGlsl = /* glsl */`
         base  = mix(base, vec3(0.012), pane * (1.0 - far));
         gloss = mix(gloss, 0.9, pane * (1.0 - far));
       }
+    }
+
+    // What lies along three of the ring road's roofs has run down them.
+    if (abs(mat - M_TOWER) < 0.5 && ch > 0.5 && ch < 1.5 && p.x < 0.0 && abs(zw - Z1 - COLOSSUS_Z) < 37.0) {
+      float along = abs(n.x) > abs(n.z) ? p.z : p.x;
+      float run   = (2.0 + 26.0 * vnoise(vec2(along * 0.8, 3.0)) * vnoise(vec2(along * 0.21, 9.0))) * (0.45 + 0.55 * rot);
+      float slime = 1.0 - smoothstep(run - 1.2, run, COLOSSUS_Y - p.y);
+      base  = mix(base, vec3(0.007, 0.007, 0.01), slime);
+      gloss = mix(gloss, 0.93, slime);
+      glow *= 1.0 - slime;
     }
 
     // --- the rot ---
@@ -487,7 +517,7 @@ export const lightGlsl = /* glsl */`
       if (next.x < next.y) { id.x += sg.x; next.x += pace.x; }
       else                 { id.y += sg.y; next.y += pace.y; }
     }
-    return uSun * (acc + 0.7 * under) * uAir.a * phase * 1.5;
+    return uSun * (acc + 0.5 * under) * uAir.a * phase * 1.5;
   }
 
   // Ash, going up toward the tears. Screen-space and additive: at this size it
@@ -502,7 +532,7 @@ export const lightGlsl = /* glsl */`
       float rnd   = hash21(id + fi * 17.0);
       if (rnd < 0.82 - 0.2 * uRot.x) continue;
       vec2  off   = vec2(sin(gT * 0.5 + rnd * 30.0), cos(gT * 0.4 + rnd * 21.0)) * 0.3;
-      float m     = smoothstep(0.045, 0.0, length(fract(g) - 0.5 - off));
+      float m     = 1.0 - smoothstep(0.0, 0.045, length(fract(g) - 0.5 - off));
       acc += (uAir.rgb * 3.0 + uSun * 0.012) * m * (0.6 / depth) * (0.3 + 0.7 * rnd);
     }
     return acc;

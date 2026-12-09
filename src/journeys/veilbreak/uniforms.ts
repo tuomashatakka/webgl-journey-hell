@@ -6,7 +6,7 @@
 //   uRot    (rot 0..1, tide height in metres, seepage 0..1, collapse 0..1)
 //   uAir    (the air's colour, linear; its density per metre)
 //   uSun    the colour of the light through the tears, linear, with its strength
-//   uBeast  metres from the lap's seam to the mourner
+//   uBeast  metres the mourner keeps ahead of the walk
 //   uPulse  (footfall 0..1, lightning 0..1, heartbeat 0..1)
 //   uEnd    (stoop 0..1, eyes open 0..1): the ending, zero until the walk stops
 

@@ -69,6 +69,30 @@ export const broodGlsl = /* glsl */`
     return d * 0.85;
   }
 
+  // The thing on the roofs: a slug the length of a street. q is from the middle
+  // of its foot, its head at +z, L half its length. It has two eyes on stalks:
+  // one comes down over the road to whoever is on it, the other keeps watch
+  // past them. 'eye' is where that is, in q's frame. gBulb again.
+  float sdColossus (vec3 q, float L, vec3 eye) {
+    float wave = 1.0 + 0.05 * sin(q.z * 5.0 / L - gT * 0.6);
+    float d    = sdEllipsoid(vec3(q.x, q.y - 0.12 * L, q.z), vec3(0.4 * L, 0.34 * L * wave, L));
+    d = smin(d, sdEllipsoid(vec3(q.x, q.y - 0.3 * L, q.z - 0.15 * L), vec3(0.3 * L, 0.26 * L, 0.5 * L)), 0.2 * L);
+    d = smin(d, length(q - vec3(0.0, 0.2 * L, 0.86 * L)) - 0.24 * L, 0.3 * L);
+    gBulb = 1e5;
+    for (int i = 0; i < 2; i++) {
+      float sx   = i == 0 ? 1.0 : -1.0;
+      vec3  root = vec3(sx * 0.1 * L, 0.36 * L, 0.98 * L);
+      vec3  aim  = eye + (i == 0 ? vec3(0.0, 5.0, -14.0) : vec3(-5.0, 24.0, -52.0)) - root;
+      float far  = length(aim);
+      float len  = min(0.9 * far, (i == 0 ? 1.15 : 0.7) * L);
+      vec3  tip  = root + aim * (len / far) + 0.02 * L * vec3(sin(gT * 0.7 + sx), cos(gT * 0.53), sin(gT * 0.41 + 2.0 * sx));
+      vec3  knee = 0.5 * (root + tip) + vec3(0.0, 0.16 * len, 0.0);
+      d = smin(d, min(sdCapsule(q, root, knee, 0.05 * L), sdCapsule(q, knee, tip, 0.038 * L)), 0.08 * L);
+      gBulb = min(gBulb, length(q - tip) - (i == 0 ? 0.075 : 0.042) * L);
+    }
+    return d * 0.8;
+  }
+
   // A watcher: something standing in a wet black shroud, too tall, with a pale
   // mask where a face would be. q is from its feet, and face is the way the
   // mask looks, a unit vector on the floor.
@@ -138,11 +162,21 @@ export const broodGlsl = /* glsl */`
   // --- II: THE RING ROAD -----------------------------------------------------------
 
   // The coil: one worm round the road, over it and under, thicker every lap,
-  // and it is going somewhere.
+  // and it is going somewhere. And the thing on the roofs, which is bigger
+  // every lap and is going nowhere: asked through a box round its body and a
+  // ball round all its eyes can reach.
   float broodRingRoad (vec3 p, float z, float d) {
     float taper = smoothstep(2.0, 30.0, z) * smoothstep(2.0, 30.0, Z2 - Z1 - z);
     float c     = sdCoil(vec2(p.x, p.y + 1.0), z, 10.4, 48.0, 0.75 + 1.55 * uRot.x, taper, 0.6 + gT * 0.035);
     pickT(d, c, M_COIL, gCoil);
+
+    float L  = 18.0 + 13.0 * uRot.x;
+    vec3  q  = vec3(p.x - COLOSSUS_X, p.y - COLOSSUS_Y, COLOSSUS_Z - z);
+    float bb = min(sdBox(q - vec3(0.0, 5.3, 1.6), vec3(15.0, 14.7, 35.2)), length(q - vec3(0.0, 0.36 * L, 0.98 * L)) - 1.4 * L - 1.5);
+    if (bb > 1.5) return min(d, bb);
+    float sl = sdColossus(q, L, vec3(gRo.x - COLOSSUS_X, gRo.y - COLOSSUS_Y, COLOSSUS_Z - (gCamZ - Z1)));
+    pickT(d, sl, M_SLUG, vec2(0.61, 1.0));
+    pickT(d, gBulb, M_EYE, vec2(0.5, 7.0));
     return d;
   }
 
@@ -241,7 +275,7 @@ export const broodGlsl = /* glsl */`
       pickT(d, st, M_COIL, gCoil);
     }
     if (abs(ci - 1.0) < 0.5 || abs(ci - 6.0) < 0.5) {
-      float taper = smoothstep(-26.0, -6.0, p.y) * smoothstep(40.0, 16.0, p.y);
+      float taper = smoothstep(-26.0, -6.0, p.y) * (1.0 - smoothstep(16.0, 40.0, p.y));
       float c     = sdCoil(vec2(p.x - (ci < 3.0 ? -9.0 : 9.0), cz), p.y, 2.2, 9.0, 0.55 + 0.6 * uRot.x, taper, gT * 0.05 + ci);
       pickT(d, c, M_COIL, gCoil);
     }
