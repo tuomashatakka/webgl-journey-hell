@@ -2,6 +2,7 @@
 
 import { defineJourney } from '𑁦/journey/definition'
 import { raymarch } from '𑁦/journey/render'
+import { createVeilbreakAudio } from './audio'
 import { createVeilbreakSimulation } from './kinematics'
 import { veilbreakLook } from './look'
 import meta from './meta'
@@ -19,6 +20,7 @@ const continuity = {
 const veilbreak = defineJourney({
   meta,
   render:           raymarch(VEILBREAK_BUILDS[0], { lite: VEILBREAK_BUILDS.slice(1), mobileFrom: 0, look: veilbreakLook }),
+  createAudio:      createVeilbreakAudio,
   createSimulation: createVeilbreakSimulation,
   timeline:         VEILBREAK_TIMELINE,
   continuity,

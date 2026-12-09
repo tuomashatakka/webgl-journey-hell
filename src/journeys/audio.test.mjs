@@ -384,6 +384,7 @@ describe('journey audio, gated as a recorded graph', () => {
       'stairwell',
       'stillwater-service',
       'switchback',
+      'veilbreak',
     ])
   })
 
