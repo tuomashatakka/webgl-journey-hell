@@ -22,7 +22,7 @@ export const VEILBREAK_CHAPTERS = [
 ] as const
 
 /** Three times round what is left of the ring. */
-export const VEILBREAK_LAPS = 3
+const VEILBREAK_LAPS = 3
 
 /** One lap, metres: 43 cells of 24 m, the pitch every repeated thing in the shader divides. */
 export const VEILBREAK_LAP = VEILBREAK_CHAPTERS.reduce((t, c) => t + c.length, 0)
