@@ -24,12 +24,12 @@ export const dispatchGlsl = /* glsl */`
     else if (ch < 3.5) { a = Z3; b = Z4;  d = sdBroodHall(p, zw - a); }
     else if (ch < 4.5) { a = Z4; b = Z5;  d = sdLongSpan(p, zw - a); }
     else               { a = Z5; b = LAP; d = sdMourning(p, zw - a); }
-    d = sdBrood(p, zw, ch, zw - a, d);
+    d = sdBrood(p, ch, zw - a, d);
 
     float toA = zw - a, toB = b - zw;
     d = max(d, EDGE - min(toA, toB));
     float g = toA < toB ? sdGate(p, toA, ch) : sdGate(p, -toB, mod(ch + 1.0, 6.0));
-    if (g < d) { d = g; gMat = M_STONE; gTag = vec2(0.0); }
+    if (g < d) { d = g; gMat = gGate; gTag = vec2(0.0); }
     return min(d, min(min(toA, toB) + EDGE, max(toA, toB) - 1.5));
   }
 

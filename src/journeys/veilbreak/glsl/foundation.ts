@@ -71,7 +71,11 @@ ${LOD}
   const float M_BONE   = 3.0;   // pale: plates, masks, teeth, the spire
   const float M_GEL    = 4.0;   // a clutch: lit from inside
   const float M_TOWER  = 5.0;   // a facade with windows
+  const float M_COIL   = 6.0;   // a stalk, a coil: black, ribbed, plated down its back
+  const float M_EYE    = 7.0;   // what looks back
   float gMat;
+  // What the nearest of a gate is made of: its concrete, or its teeth.
+  float gGate;
   // What the surface carries besides: x a per-thing random, y how far along or up it the point is.
   vec2  gTag;
 
@@ -176,7 +180,7 @@ ${LOD}
     vec2  id = floor(g);
     id.y     = mod(id.y, TEAR_N);
     float h  = hash21(id + 3.7);
-    float a  = sat((h - 0.62 + 0.47 * uRot.x) * 7.0);
+    float a  = sat((h - 0.8 + 0.34 * uRot.x) * 6.0);
     if (a <= 0.0) return 0.0;
     vec2  c   = (vec2(hash21(id + 11.1), hash21(id + 27.3)) - 0.5) * 0.4;
     float ang = hash21(id + 41.9) * PI;

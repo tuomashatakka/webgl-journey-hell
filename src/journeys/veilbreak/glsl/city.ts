@@ -28,9 +28,10 @@ export const cityGlsl = /* glsl */`
   // on its threshold. zg is metres past the boundary, k the chapter it opens.
   //   0, 1  the concourse's two faces, a mouth in each
   //   2, 5  an open frame: two piers and a lintel
-  //   3, 4  the brood hall's bulkheads, bored through
+  //   3, 4  the brood hall's bulkheads, bored through, and the bore has teeth
   float sdGate (vec3 p, float zg, float k) {
     float d = sdBox(vec3(p.x, p.y + 20.0, zg), vec3(64.0, 20.0, 1.5));
+    gGate = M_STONE;
     if (k < 1.5) {
       vec2  o    = k < 0.5 ? vec2(9.0, 7.0) : vec2(6.4, 8.0);
       float wall = sdBox(vec3(p.x, p.y - 6.4, zg), vec3(64.0, 6.4, 1.5));
@@ -43,8 +44,21 @@ export const cityGlsl = /* glsl */`
       d = min(d, min(pier, beam));
     }
     else {
+      vec2  o    = vec2(p.x, p.y - 1.6);
+      float r    = length(o);
       float wall = sdBox(vec3(p.x, p.y - 7.0, zg), vec3(64.0, 7.0, 1.5));
-      d = min(d, max(wall, 6.6 - length(vec2(p.x, p.y - 1.6))));
+      d = min(d, max(wall, 6.6 - r));
+      // Eighteen teeth round the bore, no two a length, each leaning in the way the hall lies.
+      float sect = TAU / 18.0;
+      float ang  = atan(o.y, o.x);
+      float ti   = floor(ang / sect);
+      float a    = ang - (ti + 0.5) * sect;
+      float len  = 1.3 + 2.0 * hash11(ti + 9.0 * k);
+      vec2  q    = vec2(r * cos(a), r * sin(a));
+      float h    = clamp((6.9 - q.x) / len, 0.0, 1.0);
+      float lean = (k < 3.5 ? 0.9 : -0.9) * h * h;
+      float tooth = (length(vec3(q.x - clamp(q.x, 6.9 - len, 6.9), q.y, zg - lean)) - 0.5 * (1.0 - h)) * 0.8;
+      if (tooth < d) { d = tooth; gGate = M_BONE; }
     }
     return d;
   }

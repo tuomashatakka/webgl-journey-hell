@@ -63,16 +63,16 @@ const AIR_EASE = 12
  * shows them.
  */
 const AIR: readonly (readonly [ number, number, number, number ])[] = [
-  [ 0.026, 0.03, 0.042, 0.017 ], // the concourse: dust in a closed hall
-  [ 0.056, 0.07, 0.092, 0.0125 ], // the ring road: open, cold
-  [ 0.044, 0.078, 0.084, 0.015 ], // the quay: sea mist, green in it
-  [ 0.018, 0.032, 0.028, 0.03 ], // the brood hall: thick, close
-  [ 0.07, 0.08, 0.102, 0.011 ], // the long span: the widest air
-  [ 0.064, 0.064, 0.092, 0.014 ], // the mourning: going violet
+  [ 0.009, 0.011, 0.016, 0.017 ], // the concourse: dust in a closed hall
+  [ 0.015, 0.021, 0.03, 0.0115 ], // the ring road: open, cold
+  [ 0.011, 0.023, 0.026, 0.014 ], // the quay: sea mist, green in it
+  [ 0.005, 0.011, 0.009, 0.028 ], // the brood hall: thick, close
+  [ 0.017, 0.022, 0.032, 0.0105 ], // the long span: the widest air
+  [ 0.016, 0.016, 0.028, 0.013 ], // the mourning: going violet
 ]
 
 /** What the rot turns every air toward, and the light through the tears from and to. */
-const AIR_ROT: RGB   = [ 0.074, 0.05, 0.1 ]
+const AIR_ROT: RGB   = [ 0.028, 0.014, 0.042 ]
 const SUN_CLEAN: RGB = [ 1.9, 2.4, 2.7 ]
 const SUN_ROT: RGB   = [ 2.9, 2.05, 3.5 ]
 

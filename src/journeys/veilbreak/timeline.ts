@@ -50,14 +50,14 @@ export function rotAt (laps: number): number {
 }
 
 /**
- * The black tide, metres against the route's floor. Thirty metres down at the
- * start, at the quay's lip by the end of the second lap, over the floor from
- * the middle of the third; then `ended` seconds of the ending bring it up the
- * lens.
+ * The black tide, metres against the route's floor. Fourteen metres down at
+ * the start, a little over a metre under the quay's lip by the end of the
+ * second lap, over the floor from the brood hall of the third; then `ended`
+ * seconds of the ending bring it up the lens.
  */
 export function tideAt (laps: number, ended: number): number {
   const u = rotAt(laps)
-  return -30 * (1 - u) ** 2.5 + 0.4 * u ** 8 + 1.75 * smoothstep(5, 36, ended) ** 2
+  return -14 * (1 - u) ** 2.2 + 0.4 * u ** 8 + 1.75 * smoothstep(5, 36, ended) ** 2
 }
 
 /** How much of every floor stands under seepage, 0..1: the puddles join before the tide arrives to cover them. */

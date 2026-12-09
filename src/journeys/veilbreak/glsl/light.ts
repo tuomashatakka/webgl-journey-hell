@@ -10,6 +10,7 @@ export const lightGlsl = /* glsl */`
   const vec3 RED    = vec3(1.0, 0.055, 0.045);
   const vec3 TEAL   = vec3(0.1, 0.85, 0.78);
   const vec3 VIOLET = vec3(0.5, 0.2, 1.0);
+  const vec3 GEL    = vec3(0.2, 0.95, 0.5);
 
   // --- the strips --------------------------------------------------------------------
 
@@ -68,20 +69,15 @@ export const lightGlsl = /* glsl */`
     return acc;
   }
 
-  // The inverse hyperbolic sine, in the form that keeps its digits for a large negative x.
-  float asinhOf (float x) {
-    return sign(x) * log(abs(x) + sqrt(x * x + 1.0));
-  }
-
-  // The red haze a line of light makes of the air along a ray, in closed form:
-  // the integral of one over the distance to the line, as far as T.
+  // The halo a line of light makes of the air along a ray, in closed form: the
+  // integral of one over the square of the distance to the line, as far as T.
   float lineHaze (vec3 ro, vec3 rd, vec2 at, float T) {
     vec2  c = ro.xy - at;
     vec2  v = rd.xy;
     float l = max(length(v), 1e-3);
-    float k = max(abs(c.x * v.y - c.y * v.x) / l, 0.12);
+    float k = max(abs(c.x * v.y - c.y * v.x) / l, 0.1);
     float a = dot(c, v) / l;
-    return (asinhOf((a + T * l) / k) - asinhOf(a / k)) / l;
+    return (atan((a + T * l) / k) - atan(a / k)) / (k * l);
   }
 
   // The strips' haze, for the chapter the camera is in: none at its gates,
@@ -102,7 +98,7 @@ export const lightGlsl = /* glsl */`
       if (b.z > 0.5) acc += lineHaze(ro, rd, vec2(-b.x, b.y), T) * b.w;
     }
     float e = smoothstep(0.0, 16.0, gCamZ - ab.x) * smoothstep(0.0, 16.0, ab.y - gCamZ);
-    return RED * acc * uAir.a * 0.3 * (1.0 - 0.6 * uRot.x) * e;
+    return RED * acc * uAir.a * 1.6 * (1.0 - 0.6 * uRot.x) * e;
   }
 
   // --- what a roof does to a reflection ------------------------------------------------
@@ -149,30 +145,53 @@ export const lightGlsl = /* glsl */`
     else if (mat < 2.5) {
       base  = mix(vec3(0.045, 0.055, 0.03), vec3(0.17, 0.14, 0.075), smoothstep(0.35, 0.7, grime)) * (0.7 + 0.5 * fine);
       gloss = 0.78;
+      // Nodules down its back, lit.
+      glow += TEAL * smoothstep(0.7, 0.8, vnoise3(p * 4.6 + tag.x * 30.0)) * sat(n.y * 2.0) * (0.25 + 0.2 * sin(gT * 1.3 + tag.x * 40.0));
     }
     else if (mat < 3.5) {
       base  = vec3(0.62, 0.6, 0.55) * (0.72 + 0.36 * grime);
       gloss = 0.42;
     }
     else if (mat < 4.5) {
-      base  = vec3(0.02, 0.06, 0.05);
-      gloss = 0.85;
+      // A clutch: lit from inside, and what is in each of them is dark.
+      float rim = 1.0 - sat(dot(n, -rd));
+      base  = vec3(0.01, 0.03, 0.025);
+      gloss = 0.9;
+      glow += GEL * (0.1 + 0.9 * rim * rim) * (0.65 + 0.35 * sin(gT * 1.1 + tag.x * 31.0)) * (0.55 + 0.5 * rot);
+    }
+    else if (mat > 6.5) {
+      base  = vec3(0.0);
+      gloss = 0.95;
+      glow += TEAL * tag.x * (1.5 + 3.0 * uEnd.y);
+    }
+    else if (mat > 5.5) {
+      // A coil: black, wet, ribbed. Where it is old enough it is plated down its
+      // back, and in the grooves between two ribs it is lit from inside.
+      float rib   = 0.5 + 0.5 * sin(tag.x);
+      float plate = smoothstep(0.25, 0.45, tag.y) * smoothstep(0.1, 0.3, rib);
+      base  = mix(vec3(0.012, 0.01, 0.017) * (0.5 + 0.8 * rib), vec3(0.5, 0.48, 0.43) * (0.7 + 0.4 * grime), plate);
+      gloss = mix(0.9, 0.6, plate);
+      glow += mix(VIOLET, TEAL, step(0.25, tag.y)) * (1.0 - smoothstep(0.0, 0.14, rib))
+            * (0.04 + 0.26 * rot + 0.6 * uPulse.y) * (0.6 + 0.4 * sin(gT * 0.9 + tag.x * 0.15));
     }
     else {
       // A facade: darker concrete, and its windows. Which face decides which way they run.
       base *= 0.62;
       if (abs(n.y) < 0.5) {
-        vec2  g    = (abs(n.x) > abs(n.z) ? vec2(p.z, p.y) : vec2(p.x, p.y)) / vec2(2.6, 3.4);
+        vec2  g    = (abs(n.x) > abs(n.z) ? vec2(p.z, p.y) : vec2(p.x, p.y)) / vec2(1.9, 3.1);
         vec2  id   = floor(g);
         vec2  f    = fract(g);
-        float pane = smoothstep(0.12, 0.2, f.x) * smoothstep(0.88, 0.8, f.x) * smoothstep(0.2, 0.3, f.y) * smoothstep(0.86, 0.76, f.y);
+        float pane = smoothstep(0.14, 0.2, f.x) * smoothstep(0.86, 0.8, f.x) * smoothstep(0.24, 0.3, f.y) * smoothstep(0.84, 0.78, f.y);
         float h    = hash21(id + tag.x * 53.0);
-        // Fewer are lit every lap, and the sheds have theirs high up only.
-        float on   = step(0.62 + 0.35 * rot, h) * (tag.x > 2.5 ? step(9.5, p.y) : 1.0);
-        on *= 1.0 - 0.6 * step(0.93, h) * step(0.5, hash11(floor(gT * 8.0) + h * 91.0));
+        // A floor is lit or it is not, most of it: then a window here and there. Fewer every lap, and the sheds have theirs high up only.
+        float flr  = hash11(id.y * 7.0 + tag.x * 131.0);
+        float on   = step(0.8 + 0.19 * rot - 0.3 * step(0.7, flr), h) * (tag.x > 2.5 ? step(9.5, p.y) : 1.0);
+        on *= 1.0 - 0.7 * step(0.965, h) * step(0.5, hash11(floor(gT * 9.0) + h * 91.0));
+        // What is in the room: a blind half down, something standing at the glass.
+        float room = (0.35 + 0.65 * smoothstep(0.3, 0.75, f.y + 0.3 * hash21(id + 5.0))) * (0.55 + 0.45 * hash21(id + 9.0));
         // A pane far off is less than a pixel: it goes to its mean before it can crawl.
-        float far = smoothstep(60.0, 130.0, t);
-        glow += mix(TEAL, RED, step(0.975, h)) * mix(pane * on, 0.09 * (1.0 - rot), far) * 1.5;
+        float far = smoothstep(50.0, 120.0, t);
+        glow += mix(TEAL, RED, step(0.985, h)) * mix(pane * on * room, 0.035 * (1.0 - rot), far) * 0.9;
         base  = mix(base, vec3(0.015), pane * (1.0 - far));
         gloss = mix(gloss, 0.9, pane * (1.0 - far));
       }
@@ -181,11 +200,11 @@ export const lightGlsl = /* glsl */`
     // --- the rot ---
     // It comes up from the foot of everything, in patches, and it is black. The
     // patches' edges are where it is still working: they are lit violet.
-    if (mat < 0.5 || mat > 4.5 || abs(mat - M_BONE) < 0.5) {
+    if (mat < 0.5 || abs(mat - M_TOWER) < 0.5 || abs(mat - M_BONE) < 0.5 && tag.y < 0.5) {
       float creep = fbm3(p * vec3(0.33, 0.21, 0.33) + 3.0) + 0.16 * (1.0 - smoothstep(0.0, 3.0 + 16.0 * rot, p.y));
-      float edge  = 0.7 - 0.6 * rot;
+      float edge  = 0.76 - 0.64 * rot;
       float taken = smoothstep(edge - 0.035, edge + 0.035, creep);
-      glow += VIOLET * exp(-abs(creep - edge) * 55.0) * (0.05 + 0.35 * rot + 0.8 * uPulse.y) * (0.6 + 0.4 * sin(gT * 1.7 + creep * 40.0));
+      glow += VIOLET * exp(-abs(creep - edge) * 90.0) * (0.015 + 0.3 * rot) * (1.0 + 2.5 * uPulse.y) * (0.6 + 0.4 * sin(gT * 1.7 + creep * 40.0));
       base  = mix(base, vec3(0.007, 0.007, 0.01), taken);
       gloss = mix(gloss, 0.93, taken);
     }
@@ -228,7 +247,22 @@ export const lightGlsl = /* glsl */`
     vec3 strip  = stripAt(p, n, r, sa, zw, 1.0, rough, gw) + stripAt(p, n, r, sb, zw, 2.0, rough, gw);
     float dim   = 1.0 - 0.45 * rot;
 
-    vec3 col = base * (amb * ao + sun * ndl + RED * strip.x * 1.7 * dim * ao);
+    // The clutches, in the hall: the bay the point is in and the two either side of it.
+    vec3 clutch = vec3(0.0);
+    if (ch > 2.5 && ch < 3.5) {
+      float zb = zw - Z3;
+      float b0 = floor(zb / 6.0);
+      for (int i = -1; i <= 1; i++) {
+        vec4 c = clutchAt(b0 + float(i));
+        if (c.w <= 0.0) continue;
+        vec3  v  = vec3(c.x - p.x, 1.1 * c.w - p.y, c.z - zb);
+        float d2 = dot(v, v);
+        clutch += GEL * c.w * max(dot(n, v) / sqrt(d2), 0.0) / (1.0 + 0.5 * d2) * (0.65 + 0.35 * sin(gT * 1.1 + fract(c.z * 0.37) * 31.0));
+      }
+      clutch *= 2.4 * (0.55 + 0.5 * rot);
+    }
+
+    vec3 col = base * (amb * ao + sun * ndl + (RED * strip.x * 1.7 * dim + clutch) * ao);
 
     // What is glossy shows the tear, the strips and the air itself.
     vec3  h    = normalize(SUN - rd);
@@ -281,14 +315,14 @@ export const lightGlsl = /* glsl */`
     vec3 acc = vec3(0.0);
     for (int i = 0; i < ASH_LAYERS; i++) {
       float fi    = float(i);
-      float depth = 0.4 + fi * 0.3;
-      vec2  g     = uv * (3.0 + fi * 2.2) + vec2(sin(gT * 0.09 + fi) * 0.5, -gT * 0.11 / depth) + fi * 3.1;
+      float depth = 0.5 + fi * 0.35;
+      vec2  g     = uv * (5.0 + fi * 3.4) + vec2(sin(gT * 0.09 + fi) * 0.5, -gT * 0.1 / depth) + fi * 3.1;
       vec2  id    = floor(g);
       float rnd   = hash21(id + fi * 17.0);
-      if (rnd < 0.7 - 0.25 * uRot.x) continue;
-      vec2  off   = vec2(sin(gT * 0.5 + rnd * 30.0), cos(gT * 0.4 + rnd * 21.0)) * 0.25;
-      float m     = smoothstep(0.1, 0.0, length(fract(g) - 0.5 - off));
-      acc += (uAir.rgb * 2.2 + uSun * 0.05) * m * (0.5 / depth) * (0.3 + 0.7 * rnd);
+      if (rnd < 0.82 - 0.2 * uRot.x) continue;
+      vec2  off   = vec2(sin(gT * 0.5 + rnd * 30.0), cos(gT * 0.4 + rnd * 21.0)) * 0.3;
+      float m     = smoothstep(0.045, 0.0, length(fract(g) - 0.5 - off));
+      acc += (uAir.rgb * 3.0 + uSun * 0.012) * m * (0.6 / depth) * (0.3 + 0.7 * rnd);
     }
     return acc;
   }
