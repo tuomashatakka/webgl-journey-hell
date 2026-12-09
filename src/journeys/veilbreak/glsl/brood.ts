@@ -218,7 +218,7 @@ export const broodGlsl = /* glsl */`
       // It is coming toward the walk: its head is at -z.
       float sl = sdSlug(vec3(p.x - side * 3.5, p.y, -sz), L, h);
       pickT(d, sl, M_SLUG, vec2(h, 0.0));
-      pickT(d, gBulb, M_EYE, vec2(0.3, h));
+      pickT(d, gBulb, M_EYE, vec2(0.07, h));
     }
     return min(d, 0.5 * CELL - abs(sz) + 8.0);
   }

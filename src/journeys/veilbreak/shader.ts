@@ -15,6 +15,7 @@
 //   glsl/dispatch    the map: one chapter per sample, and the normal, occlusion and shadow
 //   glsl/sky         the air, the veil, the black tide
 //   glsl/light       the strips, a surface, the shafts
+//   glsl/far         the far city, the sea's own, the mourner
 //
 // What costs: the march (RM_STEPS, cut by the quality ladder), seven map taps
 // to shade a hit, the shadow toward the tears (heavy only, and only where a
@@ -29,6 +30,7 @@ import { builds } from '𑁦/glsl/program'
 import { broodGlsl } from './glsl/brood'
 import { cityGlsl } from './glsl/city'
 import { dispatchGlsl } from './glsl/dispatch'
+import { farGlsl } from './glsl/far'
 import { foundationGlsl } from './glsl/foundation'
 import { lightGlsl } from './glsl/light'
 import { skyGlsl } from './glsl/sky'
@@ -39,9 +41,13 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
   // What is past the march along a ray: the tide out to the horizon, the veil
   // over it, each already in its own air.
   vec3 beyond (vec3 ro, vec3 rd, float tSea) {
-    if (tSea < 1e4)
-      return mix(airAt(rd), tideAt(ro, rd, tSea), exp(-tSea * uAir.a));
-    return veilAt(ro, rd);
+    vec3 col = tSea < 1e4 ? mix(airAt(rd), tideAt(ro, rd, tSea), exp(-tSea * uAir.a)) : veilAt(ro, rd);
+    vec4 f   = farSide(ro, rd, 260.0, 1.0);
+    col      = mix(col, f.rgb, f.a);
+    f        = farSide(ro, rd, 150.0, 2.0);
+    col      = mix(col, f.rgb, f.a);
+    f        = serpents(ro, rd);
+    return mix(col, f.rgb, f.a);
   }
 
   void main () {
@@ -90,6 +96,8 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
       col   = beyond(ro, rd, tSea);
       reach = min(tSea, T_MAX);
     }
+    // The mourner keeps ahead of the walk, and stands in front of whatever is further off than it is.
+    col = mourner(col, ro, rd, hit ? t : tSea);
 
     // The air between: the shafts, the strips' haze, the ash.
     float seed = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + gT * 7.31);
@@ -110,6 +118,7 @@ const CHUNKS = [
   chunk('veilbreak/dispatch', dispatchGlsl),
   chunk('veilbreak/sky', skyGlsl),
   chunk('veilbreak/light', lightGlsl),
+  chunk('veilbreak/far', farGlsl),
   SCENE,
 ]
 

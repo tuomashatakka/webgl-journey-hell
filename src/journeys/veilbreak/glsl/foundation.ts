@@ -61,7 +61,7 @@ ${LOD}
   const vec3 SUN = vec3(-0.3522, 0.7547, 0.5535);
 
   // The veil: the height of the skin the tears are in.
-  const float VEIL_Y = 240.0;
+  const float VEIL_Y = 110.0;
 
   // Materials. gMat is written by the map at the nearest surface and saved off
   // before the normal's and the occlusion's taps overwrite it.

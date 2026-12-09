@@ -26,6 +26,12 @@ export const lightGlsl = /* glsl */`
     else               { a = vec4(7.0, 0.0, 1.0, 0.9); }
   }
 
+  // The colour a chapter's strips are: red, but for the quay's, which are the
+  // harbour's green, and the mourning's, which are pale.
+  vec3 stripHue (float ch) {
+    return ch > 1.5 && ch < 2.5 ? vec3(0.1, 0.8, 0.62) : ch > 4.5 ? vec3(0.62, 0.56, 0.9) : RED;
+  }
+
   // Whether a strip's twelve-metre run is lit, 0..1. Runs die with the rot, and the ones about to, stutter.
   float stripOn (float zw, float side) {
     float seg  = floor(zw / 12.0);
@@ -98,7 +104,7 @@ export const lightGlsl = /* glsl */`
       if (b.z > 0.5) acc += lineHaze(ro, rd, vec2(-b.x, b.y), T) * b.w;
     }
     float e = smoothstep(0.0, 16.0, gCamZ - ab.x) * smoothstep(0.0, 16.0, ab.y - gCamZ);
-    return RED * acc * uAir.a * 1.6 * (1.0 - 0.6 * uRot.x) * e;
+    return stripHue(ch) * acc * uAir.a * 1.6 * (1.0 - 0.6 * uRot.x) * e;
   }
 
   // --- what a roof does to a reflection ------------------------------------------------
@@ -262,17 +268,18 @@ export const lightGlsl = /* glsl */`
       clutch *= 2.4 * (0.55 + 0.5 * rot);
     }
 
-    vec3 col = base * (amb * ao + sun * ndl + (RED * strip.x * 1.7 * dim + clutch) * ao);
+    vec3 hue = stripHue(ch);
+    vec3 col = base * (amb * ao + sun * ndl + (hue * strip.x * 1.7 * dim + clutch) * ao);
 
     // What is glossy shows the tear, the strips and the air itself.
     vec3  h    = normalize(SUN - rd);
     float shin = mix(10.0, 260.0, gloss * gloss);
     col += sun * pow(max(dot(n, h), 0.0), shin) * (0.03 + 2.2 * gloss * gloss) * step(0.0, ndl);
     col += envAt(p, r, zw) * (0.03 + 0.97 * fre) * gloss * gloss * (0.4 + 0.6 * ao);
-    col += RED * strip.y * gloss * gloss * 1.3 * dim;
+    col += hue * strip.y * gloss * gloss * 1.3 * dim;
 
     // --- what it gives off ---
-    glow += RED * strip.z * 2.6 * dim;
+    if (mat < 0.5 || abs(mat - M_TOWER) < 0.5) glow += hue * strip.z * 2.6 * dim;
     if (ch < 0.5) {
       // The concourse's stripe down the floor, and a line of light under every step of the stair.
       float stripe = (1.0 - smoothstep(0.07, 0.13, abs(p.x + 2.6))) * step(abs(p.y), 0.04) * stripOn(zw, 5.0);

@@ -193,7 +193,7 @@ export const cityGlsl = /* glsl */`
     gMat = M_STONE;
     vec2  sp    = vec2(p.x - 34.0, z - 96.0);
     float sr    = length(sp);
-    float spire = max(sr - max(2.8 - 0.014 * p.y, 0.5), p.y - 150.0);
+    float spire = max(sr - max(2.8 - 0.018 * p.y, 0.5), p.y - 116.0);
     spire = min(spire, max(sr - 7.0, abs(abs(p.y - 32.0) - 12.0) - 0.3));
     pick(d, spire, M_BONE);
     return min(d, 6.0 - abs(cz) + 4.0);
