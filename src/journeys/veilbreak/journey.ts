@@ -5,17 +5,24 @@ import { raymarch } from '𑁦/journey/render'
 import { createVeilbreakSimulation } from './kinematics'
 import { veilbreakLook } from './look'
 import meta from './meta'
-import { veilbreakFrag } from './shader'
+import { VEILBREAK_BUILDS } from './shader'
 import { VEILBREAK_TIMELINE } from './timeline'
 
 
+const continuity = {
+  uTrack: 'step', // metres into the lap and the chapter's index and progress: they wrap at the seam and at each chapter
+  uAir:   'C0', // each chapter's air, eased across its gates and all but flat between them
+  uPulse: 'step', // a footfall, a lightning strike, a heartbeat: impulses, flat between them (median step is zero)
+  uEnd:   'step', // the ending's stoop and eyes: zero until the walk stops (median step is zero)
+} as const
+
 const veilbreak = defineJourney({
   meta,
-  render:           raymarch(veilbreakFrag, { look: veilbreakLook }),
+  render:           raymarch(VEILBREAK_BUILDS[0], { lite: VEILBREAK_BUILDS.slice(1), mobileFrom: 0, look: veilbreakLook }),
   createSimulation: createVeilbreakSimulation,
   timeline:         VEILBREAK_TIMELINE,
-  continuity:       { uSection: 'step', uProgress: 'step' }, // indices and a wrap at the lap boundary: discrete by design
-  cues:             { entry: { lap: 1 }, exit: 'signal', seam: { colour: [ 0.02, 0.03, 0.05 ], fog: 0.6, shape: 'void' }}, // the late broadcast: tuned in at lap 1, offered when the signal goes, torn away to the sky's dark
+  continuity,
+  cues:             { entry: { lap: 1 }, exit: 'signal', seam: { colour: [ 0.01, 0.012, 0.02 ], fog: 0.75, shape: 'water' }}, // the late broadcast: tuned in with the rot a lap old, offered when the signal goes, and the tide comes over the lens
 })
 
 export default veilbreak

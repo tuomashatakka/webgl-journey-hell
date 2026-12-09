@@ -1,10 +1,26 @@
 // What the simulation emits and the shader declares, in the shader's order.
+//
+//   uTrack  (metres into the lap, chapter 0..5, progress through the chapter, laps walked 0..3)
+//   uEye    (x, eye height), metres
+//   uLook   (yaw, pitch, roll), radians: yaw 0 looks down the route, positive to the right
+//   uRot    (rot 0..1, tide height in metres, seepage 0..1, collapse 0..1)
+//   uAir    (the air's colour, linear; its density per metre)
+//   uSun    the colour of the light through the tears, linear, with its strength
+//   uBeast  metres from the lap's seam to the mourner
+//   uPulse  (footfall 0..1, lightning 0..1, heartbeat 0..1)
+//   uEnd    (stoop 0..1, eyes open 0..1): the ending, zero until the walk stops
 
-import { float, uniformBlock } from '𑁦/glsl/uniforms'
+import { float, uniformBlock, vec2, vec3, vec4 } from '𑁦/glsl/uniforms'
 
 
 export const VEILBREAK_UNIFORMS = uniformBlock({
-  uPosition: float(),
-  uProgress: float(),
-  uSection:  float(),
+  uTrack: vec4(),
+  uEye:   vec2(),
+  uLook:  vec3(),
+  uRot:   vec4(),
+  uAir:   vec4(),
+  uSun:   vec3(),
+  uBeast: float(),
+  uPulse: vec3(),
+  uEnd:   vec2(),
 })

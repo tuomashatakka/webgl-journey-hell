@@ -1,56 +1,388 @@
-// The simulation: the walk along the route. A position that only grows; the
-// engine folds it into laps and sections (𑁦/journey/timeline), so this only
-// keeps the uniforms the picture reads. Its state is one number, which is what
-// the snapshot carries: a seek through snapshots restores it bit for bit.
+// THE VEILBREAK — the walk round what is left of the ring.
+//
+// Three laps of six chapters at a glide, then the walk slows, stops in front of
+// the concourse it began at, and what has been standing over it stoops. The
+// shader owns geometry and light; everything that is paced lives here and is
+// uploaded: where the camera is and where it looks, how far the rot, the tide
+// and the collapse have come (timeline.ts), the mourner's footfalls, the
+// lightning, and the ending's own clock.
+//
+// Position is an integral (the speed is the chapter's, eased, and falls as the
+// tide comes over the floor), so nothing here is a function of time alone, and
+// the snapshot carries every number `step` does.
 
+import { set2, set3, set4 } from '𑁦/glsl/uniforms'
 import type { Uniforms } from '𑁦/glsl/uniforms'
 import { createTrack } from '𑁦/journey/timeline'
 import type { Place } from '𑁦/journey/timeline'
-import type { JourneySimulation, Writable } from '𑁦/journey/types'
-import { VEILBREAK_SPEED, VEILBREAK_TIMELINE } from './timeline'
+import type { JourneySimulation, SectionEvent, Writable } from '𑁦/journey/types'
+import { approach, flushTiny, hash1, mix, smoothstep } from '𑁦/math/scalar'
+import {
+  VEILBREAK_CHAPTERS, VEILBREAK_END, VEILBREAK_LAP, VEILBREAK_TIMELINE,
+  beastAt, collapseAt, rotAt, seepAt, tideAt,
+} from './timeline'
 import { VEILBREAK_UNIFORMS } from './uniforms'
 
+// ---- the camera -------------------------------------------------------------
+
+/** Eye height over the route's floor, metres. */
+const EYE = 1.72
+
+const TAU = Math.PI * 2
+
+/**
+ * Where the walk looks aside: [ metres into the lap, half-width in metres, yaw,
+ * pitch ]. Each is a Gaussian in distance, so the head turns as the thing comes
+ * up and turns back as it passes, and a look near the seam closes across it.
+ * Yaw is positive to the right.
+ */
+const GLANCES: readonly (readonly [ number, number, number, number ])[] = [
+  [ 62, 30, 0, 0.13 ], // the concourse's skylights, and what hangs through them
+  [ 118, 26, 0.2, 0.02 ], // the red stair
+  [ 226, 34, 0.05, 0.2 ], // the coil over the ring road
+  [ 304, 40, -0.42, 0.07 ], // the thing draped over the skyline
+  [ 432, 52, -0.5, 0.03 ], // the sea
+  [ 492, 30, 0.1, 0.26 ], // the arch out of it
+  [ 610, 30, 0.24, -0.06 ], // the clutch
+  [ 772, 40, 0.3, 0.09 ], // what climbs the long span
+  [ 846, 40, -0.12, 0.14 ], // the mourner, first seen whole
+  [ 962, 70, 0, 0.25 ], // and walked up to
+]
+
+// ---- the air -----------------------------------------------------------------
+
+/** How far past a chapter's start in the timeline its gate stands: the heading changes as the next place comes up, not as it is entered. */
+const GATE = 26
+
+/** Metres either side of a gate over which one chapter's air becomes the next's. */
+const AIR_EASE = 12
+
+/**
+ * Each chapter's air: its colour, linear, and its density per metre. Dim
+ * everywhere: the tears and the lamps are what is bright, and the air is what
+ * shows them.
+ */
+const AIR: readonly (readonly [ number, number, number, number ])[] = [
+  [ 0.026, 0.03, 0.042, 0.017 ], // the concourse: dust in a closed hall
+  [ 0.056, 0.07, 0.092, 0.0125 ], // the ring road: open, cold
+  [ 0.044, 0.078, 0.084, 0.015 ], // the quay: sea mist, green in it
+  [ 0.018, 0.032, 0.028, 0.03 ], // the brood hall: thick, close
+  [ 0.07, 0.08, 0.102, 0.011 ], // the long span: the widest air
+  [ 0.064, 0.064, 0.092, 0.014 ], // the mourning: going violet
+]
+
+/** What the rot turns every air toward, and the light through the tears from and to. */
+const AIR_ROT: RGB   = [ 0.074, 0.05, 0.1 ]
+const SUN_CLEAN: RGB = [ 1.9, 2.4, 2.7 ]
+const SUN_ROT: RGB   = [ 2.9, 2.05, 3.5 ]
+
+// ---- the mourner's tread, the storm, the heart --------------------------------
+
+/** Seconds between the mourner's footfalls: at the start, and with the rot complete. */
+const TREAD_SLOW = 11
+const TREAD_FAST = 6.2
+
+/** The share of a footfall's period its rise takes: about a quarter of a second. */
+const TREAD_RISE = 0.03
+
+/** Lightning strikes a second: at the start, and with the rot complete. */
+const STORM_SLOW = 0.034
+const STORM_FAST = 0.17
+
+/** A strike's afterglow, seconds, and when some strike again. */
+const FLASH_TAU = 0.2
+const RESTRIKE  = 0.13
+
+// ---- the state ----------------------------------------------------------------
+
+/** A colour, linear. */
+type RGB = [ number, number, number ]
+
 /** Everything `step` carries from one call to the next. */
-interface WalkState {
+interface VeilbreakState {
+
+  /** Metres walked, held at the stop. */
   distance: number;
+
+  /** Metres a second, eased. */
+  speed: number;
+
+  /** Seconds stepped: the phase of the sway and the breathing. */
+  clock: number;
+
+  /** The mourner's footfalls: whole per footfall. */
+  tread: number;
+
+  /** The storm's clock: whole per strike. */
+  storm: number;
+
+  /** Seconds since the last strike, and what is left of its light. */
+  struck: number;
+  flash:  number;
+
+  /** The heart's phase, and seconds since the walk stopped. */
+  beat:  number;
+  ended: number;
 }
 
-/** What the look and a soundtrack read of the walk (`JourneySimulation.state`): typed, filled in place. */
-export interface WalkView {
-  readonly distance: number;
+/** What the look and the soundtrack read of the walk (`JourneySimulation.state`): typed, filled in place. */
+export interface VeilbreakView {
+
+  /** The chapter under the camera, 0..5, and laps walked, 0..3. */
+  readonly chapter: number;
+  readonly laps:    number;
+
+  /** The escalation: rot 0..1, the tide in metres against the floor, the collapse 0..1. */
+  readonly rot:      number;
+  readonly tide:     number;
+  readonly collapse: number;
+
+  /** Metres a second. */
+  readonly speed: number;
+
+  /** 0..1, how far under a roof the camera is: the concourse and the brood hall. */
+  readonly covered: number;
+
+  /** The mourner's footfall, 0..1, and how many have landed. */
+  readonly footfall:  number;
+  readonly footfalls: number;
+
+  /** The lightning, 0..1, and how many strikes there have been. */
+  readonly lightning: number;
+  readonly strikes:   number;
+
+  /** The ending: the heart 0..1, the stoop 0..1, the eyes 0..1, and its seconds. */
+  readonly heartbeat: number;
+  readonly stoop:     number;
+  readonly eyes:      number;
+  readonly ended:     number;
 }
 
-export function createVeilbreakSimulation (): JourneySimulation<WalkState, WalkView> {
-  const track                    = createTrack(VEILBREAK_TIMELINE)
-  const place: Place             = { lap: 0, section: 0, progress: 0, within: 0, ending: false }
-  const out                      = VEILBREAK_UNIFORMS.create()
-  const view: Writable<WalkView> = { distance: 0 }
+/** How much of a glance is on at `z` metres into the lap: 1 at its centre, across the seam. */
+function glance (z: number, centre: number, width: number): number {
+  const d = ((z - centre) % VEILBREAK_LAP + VEILBREAK_LAP * 1.5) % VEILBREAK_LAP - VEILBREAK_LAP * 0.5
+  return Math.exp(-((d / width) ** 2))
+}
+
+/** Chapter `k`'s share of the air `zw` metres past the first gate, eased across both its gates and across the seam. */
+function airShare (zw: number, from: number, to: number): number {
+  let w = 0
+  for (const shift of [ -VEILBREAK_LAP, 0, VEILBREAK_LAP ]) {
+    const z = zw + shift
+    w      += smoothstep(from - AIR_EASE, from + AIR_EASE, z) * (1 - smoothstep(to - AIR_EASE, to + AIR_EASE, z))
+  }
+  return w
+}
+
+/** A footfall's envelope at phase 0..1 of its period: zero slope at zero, 1 at TREAD_RISE, gone long before the next. */
+function footfall (phase: number): number {
+  const x = phase / TREAD_RISE
+  return x * x * Math.exp(2 * (1 - x))
+}
+
+/** The heart's two thumps at phase 0..1, clear of the wrap. */
+function thump (phase: number): number {
+  return Math.exp(-(((phase - 0.22) * 9) ** 2)) + 0.6 * Math.exp(-(((phase - 0.44) * 9) ** 2))
+}
+
+/** 0..1, how far under a roof a place `z` metres into the lap is: between the gates of the concourse and of the brood hall. */
+function coveredAt (z: number): number {
+  const hall  = smoothstep(GATE - 4, GATE + 8, z) * (1 - smoothstep(GATE + 160, GATE + 172, z))
+  const brood = smoothstep(GATE + 524, GATE + 536, z) * (1 - smoothstep(GATE + 664, GATE + 676, z))
+  return Math.max(hall, brood)
+}
+
+export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, VeilbreakView> {
+  const track        = createTrack(VEILBREAK_TIMELINE)
+  const place: Place = { lap: 0, section: 0, progress: 0, within: 0, ending: false }
+  const out          = VEILBREAK_UNIFORMS.create()
+
+  const view: Writable<VeilbreakView> = {
+    chapter:   0,
+    laps:      0,
+    rot:       0,
+    tide:      tideAt(0, 0),
+    collapse:  0,
+    speed:     0,
+    covered:   0,
+    footfall:  0,
+    footfalls: 0,
+    lightning: 0,
+    strikes:   0,
+    heartbeat: 0,
+    stoop:     0,
+    eyes:      0,
+    ended:     0,
+  }
+
   let distance = 0
+  let speed    = 0
+  let clock    = 0
+  let tread    = 0
+  let storm    = 0
+  let struck   = 60
+  let flash    = 0
+  let beat     = 0
+  let ended    = 0
+
+  /** Everything the frame reads, from what `step` carries. Fills the view; `uniforms` packs it. */
+  const derive = (): void => {
+    const laps = distance / VEILBREAK_LAP
+    track.locate(distance, place)
+
+    const rot   = rotAt(laps)
+    const still = smoothstep(0, 5, ended)
+
+    view.chapter  = place.section
+    view.laps     = laps
+    view.rot      = rot
+    view.tide     = tideAt(laps, ended)
+    view.collapse = collapseAt(laps)
+    view.speed    = speed
+    view.covered  = coveredAt(place.within)
+    // It stands still at the end: the ground stops shaking, and the heart is what is left.
+    view.footfall  = footfall(tread % 1) * (0.3 + 0.7 * rot) * (1 - still)
+    view.footfalls = Math.floor(tread)
+    view.lightning = flash
+    view.strikes   = Math.floor(storm)
+    view.heartbeat = thump(beat % 1) * smoothstep(1, 9, ended)
+    view.stoop     = smoothstep(2, 17, ended)
+    view.eyes      = smoothstep(9, 21, ended)
+    view.ended     = ended
+  }
+
+  derive()
 
   return {
     step (dt) {
-      distance += VEILBREAK_SPEED * dt
+      // A long frame is walked as a short one: a tab that was away does not teleport.
+      const h    = Math.min(dt, 0.1)
+      const laps = distance / VEILBREAK_LAP
+      const rot  = rotAt(laps)
+      clock     += h
+
+      // The chapter's speed, breathing, slower as the tide comes over the floor;
+      // and in the last metres the walk creeps to its mark.
+      track.locate(distance, place)
+
+      const wade   = 1 - 0.2 * smoothstep(-0.05, 0.4, tideAt(laps, 0))
+      const breath = 1 + 0.035 * Math.sin(clock * 0.47) + 0.02 * Math.sin(clock * 0.19 + 1.3)
+      const cruise = VEILBREAK_CHAPTERS[place.section].speed * wade * breath
+      const target = Math.min(cruise, (VEILBREAK_END - distance) * 0.42 + 0.05)
+
+      if (distance < VEILBREAK_END) {
+        speed    = approach(speed, target, h, 0.9)
+        distance = Math.min(VEILBREAK_END, distance + speed * h)
+        if (VEILBREAK_END - distance < 0.02)
+          distance = VEILBREAK_END
+      }
+      else {
+        speed  = 0
+        ended += h
+        beat  += h * mix(0.85, 1.7, smoothstep(0, 30, ended))
+      }
+
+      tread += h / mix(TREAD_SLOW, TREAD_FAST, rot)
+
+      // A strike when the storm's clock passes a whole number; some strike twice.
+      const before = Math.floor(storm)
+      storm       += h * mix(STORM_SLOW, STORM_FAST, rot)
+      struck      += h
+      flash        = flushTiny(flash * Math.exp(-h / FLASH_TAU))
+
+      const strike = Math.floor(storm)
+      if (strike > before) {
+        struck = 0
+        flash  = Math.max(flash, 0.55 + 0.45 * hash1(strike))
+      }
+      else if (struck >= RESTRIKE && struck - h < RESTRIKE && hash1(strike + 0.5) > 0.45)
+        flash = Math.max(flash, 0.4 + 0.4 * hash1(strike + 0.25))
+
+      derive()
     },
 
     position: () => distance,
 
     uniforms (): Uniforms<typeof VEILBREAK_UNIFORMS> {
-      track.locate(distance, place)
-      out.uPosition = distance
-      out.uProgress = place.progress
-      out.uSection  = place.section
+      const z     = place.within
+      const local = z - track.starts[place.section]
+
+      // The look: the glances, a hand-held sway that never quite stops, the
+      // footfalls, and at the end the eyes go up to it and come down with it.
+      let yaw   = 0.012 * Math.sin(clock * 0.31) + 0.008 * Math.sin(clock * 0.83 + 2)
+      let pitch = 0.02 + 0.008 * Math.sin(clock * 0.27 + 1)
+      for (const [ centre, width, turn, lift ] of GLANCES) {
+        const g = glance(z, centre, width)
+        yaw    += turn * g
+        pitch  += lift * g
+      }
+
+      const shake = view.footfall
+      const stoop = view.stoop
+      yaw        *= 1 - 0.8 * stoop
+      pitch      += 0.3 * smoothstep(1, 10, view.ended) - 0.2 * smoothstep(13, 27, view.ended)
+      pitch      += shake * 0.011 * Math.sin(clock * 31)
+
+      const roll = 0.006 * Math.sin(clock * 0.23) + 0.004 * Math.sin(clock * 0.61 + 0.7) + shake * 0.009 * Math.sin(clock * 27 + 1)
+
+      set4(out.uTrack, z, place.section, local / VEILBREAK_CHAPTERS[place.section].length, view.laps)
+      set2(
+        out.uEye,
+        0.9 * Math.sin(TAU * 5 * z / VEILBREAK_LAP) + 0.45 * Math.sin(TAU * 13 * z / VEILBREAK_LAP + 1.1),
+        EYE + 0.03 * Math.sin(clock * 1.1) + 0.015 * Math.sin(clock * 0.37) + shake * 0.03 * Math.sin(clock * 37),
+      )
+      set3(out.uLook, yaw, pitch, roll)
+      set4(out.uRot, view.rot, view.tide, seepAt(view.laps), view.collapse)
+
+      // The air: each chapter's share of it where the camera is, then what the rot does to all of it.
+      const zw = (z - GATE + VEILBREAK_LAP) % VEILBREAK_LAP
+      let r   = 0
+      let g   = 0
+      let b   = 0
+      let den = 0
+      let sum = 0
+      for (let k = 0; k < AIR.length; k++) {
+        const w = airShare(zw, track.starts[k], track.starts[k] + VEILBREAK_CHAPTERS[k].length)
+        r      += AIR[k][0] * w
+        g      += AIR[k][1] * w
+        b      += AIR[k][2] * w
+        den    += AIR[k][3] * w
+        sum    += w
+      }
+
+      const sick = 0.5 * view.rot
+      set4(out.uAir, mix(r / sum, AIR_ROT[0], sick), mix(g / sum, AIR_ROT[1], sick), mix(b / sum, AIR_ROT[2], sick), den / sum * (1 + 0.45 * view.rot))
+      set3(out.uSun, mix(SUN_CLEAN[0], SUN_ROT[0], view.rot), mix(SUN_CLEAN[1], SUN_ROT[1], view.rot), mix(SUN_CLEAN[2], SUN_ROT[2], view.rot))
+      out.uBeast = beastAt(view.laps)
+      set3(out.uPulse, view.footfall, view.lightning, view.heartbeat)
+      set2(out.uEnd, stoop, view.eyes)
       return out
     },
 
-    state () {
-      view.distance = distance
-      return view
+    state: () => view,
+
+    event (): SectionEvent | undefined {
+      return ended > 0 ? 'THE MOURNER STOOPS' : undefined
     },
 
-    snapshot: () => ({ distance }),
+    detail () {
+      const tide = view.tide
+      return `TIDE ${tide < 0 ? '-' : '+'}${Math.abs(tide).toFixed(1)} M`
+    },
+
+    snapshot: () => ({ distance, speed, clock, tread, storm, struck, flash, beat, ended }),
 
     restore (saved) {
       distance = saved.distance
+      speed    = saved.speed
+      clock    = saved.clock
+      tread    = saved.tread
+      storm    = saved.storm
+      struck   = saved.struck
+      flash    = saved.flash
+      beat     = saved.beat
+      ended    = saved.ended
+      derive()
     },
   }
 }

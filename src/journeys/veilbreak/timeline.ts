@@ -1,18 +1,78 @@
-// The route's structure, declared once (𑁦/journey/timeline). Position is metres.
+// The route's structure, declared once (𑁦/journey/timeline), and the escalation
+// the three laps carry. Position is metres along the ring.
+//
+// Six chapters to a lap, three laps, and then the walk stops in front of what
+// it has been walking toward. Nothing here is a table the shader mirrors: the
+// simulation (kinematics.ts) evaluates these curves and uploads the answers.
+// Every curve is a function of the distance walked and strictly rising, so a
+// lap seam shows nothing: the world is periodic in the lap and only the rot
+// tells one lap from the next.
 
 import type { TimelineSpec } from '𑁦/journey/timeline'
+import { clamp01, smoothstep } from '𑁦/math/scalar'
 
-/** The walk's speed, metres per second of journey time. */
-export const VEILBREAK_SPEED = 1
+/** The chapters of a lap: their names, their lengths in metres, and the walk's speed through each, metres a second. */
+export const VEILBREAK_CHAPTERS = [
+  { name: 'THE RED CONCOURSE', length: 168, speed: 6.4 },
+  { name: 'THE RING ROAD', length: 192, speed: 7.6 },
+  { name: 'BLACKWATER QUAY', length: 168, speed: 7 },
+  { name: 'THE BROOD HALL', length: 144, speed: 5.6 },
+  { name: 'THE LONG SPAN', length: 192, speed: 8 },
+  { name: 'THE MOURNING', length: 168, speed: 6.2 },
+] as const
 
-/** One lap of two rooms; the signal goes after two laps. */
+/** Three times round what is left of the ring. */
+export const VEILBREAK_LAPS = 3
+
+/** One lap, metres: 43 cells of 24 m, the pitch every repeated thing in the shader divides. */
+export const VEILBREAK_LAP = VEILBREAK_CHAPTERS.reduce((t, c) => t + c.length, 0)
+
+/** Where the walk stops. */
+export const VEILBREAK_END = VEILBREAK_LAPS * VEILBREAK_LAP
+
+/**
+ * Seconds the ending plays at full picture before the signal's own clock
+ * starts: the stoop. The picture begins to fail `CONFIG.signal.graceSeconds`
+ * after that, with the eyes open and the tide at the lens.
+ */
+const VEILBREAK_HOLD = 12
+
 export const VEILBREAK_TIMELINE: TimelineSpec = {
-  lap: [
-    { name: 'THE FIRST ROOM', length: 20 },
-    { name: 'THE CORRIDOR', length: 20 },
-  ],
-  ending:    { kind: 'laps', laps: 2 },
-  word:      'LOOP',
-  bareFirst: true,
-  numbering: 'SECTION',
+  lap:       VEILBREAK_CHAPTERS.map(c => ({ name: c.name, length: c.length })),
+  ending:    { kind: 'laps', laps: VEILBREAK_LAPS, hold: VEILBREAK_HOLD, stops: true },
+  word:      'LAP',
+  numbering: 'ROMAN',
+}
+
+/** How far the rot has come, 0..1 over the three laps: linear in the distance walked. */
+export function rotAt (laps: number): number {
+  return clamp01(laps / VEILBREAK_LAPS)
+}
+
+/**
+ * The black tide, metres against the route's floor. Thirty metres down at the
+ * start, at the quay's lip by the end of the second lap, over the floor from
+ * the middle of the third; then `ended` seconds of the ending bring it up the
+ * lens.
+ */
+export function tideAt (laps: number, ended: number): number {
+  const u = rotAt(laps)
+  return -30 * (1 - u) ** 2.5 + 0.4 * u ** 8 + 1.75 * smoothstep(5, 36, ended) ** 2
+}
+
+/** How much of every floor stands under seepage, 0..1: the puddles join before the tide arrives to cover them. */
+export function seepAt (laps: number): number {
+  return 1 - Math.exp(-1.2 * laps)
+}
+
+/** How far the city has come down, 0..1: towers lean, sink and are bitten through. */
+export function collapseAt (laps: number): number {
+  const u = rotAt(laps)
+  return u * u
+}
+
+/** Metres from the lap's seam to the mourner. It comes closer every lap, and stands over the concourse at the end. */
+export function beastAt (laps: number): number {
+  const u = rotAt(laps)
+  return 420 - 330 * u * u * (3 - 2 * u)
 }
