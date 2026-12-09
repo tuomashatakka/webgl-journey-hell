@@ -166,11 +166,22 @@ export const lightGlsl = /* glsl */`
       gloss = 0.42;
     }
     else if (mat < 4.5) {
-      // A clutch: lit from inside, and what is in each of them is dark.
-      float rim = 1.0 - sat(dot(n, -rd));
-      base  = vec3(0.01, 0.03, 0.025);
+      // A clutch: lit from inside. It lets most through where the ray crosses
+      // most of it, and least at its edge, where the ray only grazes the skin.
+      // What is in each egg is dark and curled, and lies a way under the skin
+      // along the ray, so it slides against the skin as the walk goes by. The
+      // skin is veined.
+      float s     = tag.y;
+      float ndv0  = sat(dot(n, -rd));
+      float thick = ndv0 * ndv0 * (3.0 - 2.0 * ndv0);
+      float rim   = 1.0 - ndv0;
+      vec3  deep  = (p + rd * s * (0.25 + 0.5 * thick)) / s;
+      float young = smoothstep(0.4, 0.78, vnoise3(deep * 1.7 + tag.x * 40.0));
+      float vein  = 1.0 - smoothstep(0.0, 0.022, abs(vnoise3(p * 3.4 / s + tag.x * 17.0) - 0.5));
+      base  = mix(vec3(0.012, 0.035, 0.025), vec3(0.05, 0.08, 0.045), thick);
       gloss = 0.9;
-      glow += GEL * (0.035 + 0.8 * rim * rim * rim) * (0.65 + 0.35 * sin(gT * 1.1 + tag.x * 31.0)) * (0.55 + 0.5 * rot);
+      glow += GEL * ((0.05 + 0.62 * thick) * (1.0 - 0.68 * young) * (1.0 - 0.45 * vein) + 0.22 * rim * rim * rim)
+            * (0.65 + 0.35 * sin(gT * 1.1 + tag.x * 31.0)) * (0.55 + 0.5 * rot);
     }
     else if (mat > 6.5) {
       // An eye. One big enough to be seen as one is a wet black ball with its
@@ -304,11 +315,11 @@ export const lightGlsl = /* glsl */`
         vec3  v    = vec3(c.x - p.x, 1.1 * c.w - p.y, c.z - zb);
         float d2   = dot(v, v);
         vec3  l    = v / sqrt(d2);
-        float beat = c.w * (0.65 + 0.35 * sin(gT * 1.1 + fract(c.z * 0.37) * 31.0)) / (1.0 + 0.3 * d2);
+        float beat = c.w * (0.65 + 0.35 * sin(gT * 1.1 + fract(c.z * 0.37) * 31.0)) / (1.0 + 0.11 * d2);
         clutch += GEL * beat * max(dot(n, l), 0.0);
         glint  += GEL * beat * pow(max(dot(n, normalize(l - rd)), 0.0), 36.0);
       }
-      clutch *= 2.0 * (0.55 + 0.5 * rot);
+      clutch *= 1.4 * (0.55 + 0.5 * rot);
       glint  *= 1.6 * (0.55 + 0.5 * rot);
       // The hall's own walls are wet.
       if (mat < 0.5) gloss = max(gloss, 0.62);

@@ -512,7 +512,7 @@
   {
     "t": 80,
     "label": "LAP 1 · IV · THE BROOD HALL",
-    "mean": 18.8,
+    "mean": 21.1,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -563,7 +563,7 @@
   {
     "t": 88,
     "label": "LAP 1 · IV · THE BROOD HALL",
-    "mean": 17.5,
+    "mean": 19.9,
     "dark": 0.008,
     "blown": 0,
     "uniforms": {
@@ -614,7 +614,7 @@
   {
     "t": 96,
     "label": "LAP 1 · IV · THE BROOD HALL",
-    "mean": 20.5,
+    "mean": 23.8,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -665,8 +665,8 @@
   {
     "t": 104,
     "label": "LAP 1 · V · THE LONG SPAN",
-    "mean": 16.6,
-    "dark": 0.014,
+    "mean": 16.7,
+    "dark": 0.013,
     "blown": 0,
     "uniforms": {
       "uTrack": [

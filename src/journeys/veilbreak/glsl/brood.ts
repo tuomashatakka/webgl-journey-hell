@@ -232,8 +232,9 @@ export const broodGlsl = /* glsl */`
       float sd = sign(c.x);
       vec3  q  = vec3(p.x - c.x, p.y, z - c.z);
       float e  = length(q - vec3(0.0, 0.8 * s, 0.0)) - s;
-      e = min(e, length(q - vec3(sd * 0.75 * s, 1.75 * s, 0.55 * s)) - 0.68 * s);
-      e = min(e, length(q - vec3(-sd * 1.25 * s, 0.45 * s, -0.6 * s)) - 0.56 * s);
+      // Laid together: the eggs are webbed where they touch.
+      e = smin(e, length(q - vec3(sd * 0.75 * s, 1.75 * s, 0.55 * s)) - 0.68 * s, 0.18 * s);
+      e = smin(e, length(q - vec3(-sd * 1.25 * s, 0.45 * s, -0.6 * s)) - 0.56 * s, 0.18 * s);
       pickT(d, e, M_GEL, vec2(fract(c.z * 0.37), s));
     }
     d = min(d, max(eggs, reach));

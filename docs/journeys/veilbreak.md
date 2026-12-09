@@ -153,6 +153,13 @@ colour and the camera.
   harbour green and the mourning's pale;
   the brood hall has none and is lit by its clutches. A line light and its
   glint in something wet are both closed forms.
+* **The clutches** are three eggs webbed together (`smin`, 0.18 of the
+  clutch's size) and are the hall's only light: each lights a surface in its
+  own bay and the bays either side with a falloff of `1 / (1 + 0.11 d^2)`, so
+  the far wall of the bore and its ribs are read by them. An egg lets most
+  light through where the ray crosses most of it and least at its grazed edge;
+  what is in it is a dark mass a way under the skin along the ray, so it
+  slides against the skin as the walk passes, and the skin is veined.
 * **Eight materials** (`M_STONE` to `M_EYE`): wet concrete, the black, slug,
   bone, a clutch lit from inside, a facade with windows, a ribbed coil that is
   plated where it is old, and an eye, which is a wet black ball with its iris
