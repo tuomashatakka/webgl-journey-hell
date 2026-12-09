@@ -738,10 +738,11 @@ export const CONFIG = {
         { slug: 'switchback', section: 'THE BOARDING PLATFORM' },
         { slug: 'loop-line', section: 'THE VIADUCT', t: 87 },
         { slug: 'stillwater-service', section: 'THE LESSON POOL', t: 23.4 },
+        { slug: 'veilbreak', section: 'THE VEILBREAK' },
       ],
 
       /** Instants the bare harness shoots at, for the journeys it is used for. */
-      bare: { 'loop-line': 87, 'stairwell': 24, 'skybridges': 30, 'foundry': 140, 'stillwater-service': 23.4 },
+      bare: { 'loop-line': 87, 'stairwell': 24, 'skybridges': 30, 'foundry': 140, 'stillwater-service': 23.4, 'veilbreak': 10 },
 
       /** Seeded into localStorage: cheap settings, because software GL runs at ~1 fps. */
       settings: {
