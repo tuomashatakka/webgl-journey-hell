@@ -1,4 +1,4 @@
-// How a journey is drawn: one contract for all ten.
+// How a journey is drawn: one contract for all eleven.
 //
 // A journey's `render` declares what it needs of the engine's frame and gives a
 // `create` that builds a SceneRenderer; the pipeline (./pipeline) owns the rest:
