@@ -160,3 +160,10 @@ const LITE = [
 ] as const
 
 export const VEILBREAK_BUILDS = builds({ dialect: '300', stage: 'fragment', precision: 'highp', uniforms: VEILBREAK_UNIFORMS, chunks: CHUNKS }, [ FULL, LITE ])
+
+// perf: one draw a frame (the full-screen quad into the scene target), no
+// texture, no buffer but the quad's; nine uniforms from the simulation and the
+// engine's six. The fragment cost is the march: 28 to 42 map evaluations a pixel
+// in the mean over the whole walk (p95 49 to 85; at most 115, which is
+// 96 + 4 + 3 + 12), and 27 to 40 on the light build (at most 70). Everything
+// past the march is a closed form. `wjh probe veilbreak --evals` counts it.

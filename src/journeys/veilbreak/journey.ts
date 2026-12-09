@@ -28,3 +28,7 @@ const veilbreak = defineJourney({
 })
 
 export default veilbreak
+
+// perf: a declaration: nothing here runs per frame. Two builds are listed: a
+// phone or a tier 0 GPU starts at the light one, anything else at the full one.
+// The soundtrack is not built until the first unmute.

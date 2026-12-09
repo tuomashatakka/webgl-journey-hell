@@ -19,3 +19,6 @@ const meta: JourneyMeta = {
 }
 
 export default meta
+
+// perf: what the index loads of this journey: this object, the poster's URL and
+// the preview's source (12 KB). The journey's own shader is not imported here.

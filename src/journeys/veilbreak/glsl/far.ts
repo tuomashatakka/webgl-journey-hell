@@ -250,3 +250,8 @@ export const farGlsl = /* glsl */`
     return col;
   }
 `
+
+// perf: closed forms on planes the ray meets once, a pixel at a time and only
+// past what the march found: two far skylines at three hashes each, the sea's
+// loops at one, and the mourner (three legs a side, seven cords, nine
+// eyes) behind an early return nine metres off its head. No march.

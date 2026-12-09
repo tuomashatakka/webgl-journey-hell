@@ -47,3 +47,8 @@ export const dispatchGlsl = /* glsl */`
   ${softShadow({ map: 'mapScene', t0: '0.12', steps: 'SHADOW_STEPS', k: '9.0', hmin: '0.18', hmax: '3.5', hard: 'h < 0.004', after: 'res < 0.02 || t > 40.0' })}
 #endif
 `
+
+// perf: what a hit costs over the march: four map taps for the normal (one
+// inlined map in a loop on the light build), AO_TAPS for the occlusion (3,
+// light 2) and SHADOW_STEPS toward the tears (12, light none), which is taken
+// only under heavy effects and only where a tear lights the point.

@@ -1,5 +1,5 @@
-// The city: six chapters of architecture, the gates between them, and the map
-// that evaluates one chapter per sample.
+// The city: six chapters of architecture and the gates between them. The map
+// that asks one chapter per sample is dispatch.ts.
 //
 // Every chapter is authored about the +z axis with its floor at y = 0, takes
 // `z`, metres into its own band, and is built from exact primitives joined with
@@ -203,3 +203,8 @@ export const cityGlsl = /* glsl */`
     return min(d, 6.0 - abs(cz) + 4.0);
   }
 `
+
+// perf: map-side, so the cost of a march step. A sample pays for one chapter
+// (four to ten primitives, no loop and no noise; the ring road's two towers
+// are six hashes) and for the gate on its nearer boundary (three or four
+// boxes, and one atan where the gate is a toothed bore).

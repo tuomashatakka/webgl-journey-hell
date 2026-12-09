@@ -76,3 +76,6 @@ export function beastAt (laps: number): number {
   const u = rotAt(laps)
   return 420 - 330 * u * u * (3 - 2 * u)
 }
+
+// perf: no draw and no state: six small pure functions of the distance walked,
+// evaluated once a frame by the simulation. The shader mirrors none of them.

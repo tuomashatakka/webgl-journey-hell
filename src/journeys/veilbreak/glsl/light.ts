@@ -538,3 +538,11 @@ export const lightGlsl = /* glsl */`
     return acc;
   }
 `
+
+// perf: once a pixel. A hit is shaded with two or three fbm3 (the grime, the
+// rot's creep, the big skin), one `leak`, each strip as a closed-form line
+// light, and in the brood hall the three nearest clutches; the shadow march is
+// behind uHeavy and behind the tear. The air is closed form too: SHAFT_CELLS
+// cells of the veil along a ray (9, light 6), each one tear's bell and its erfs,
+// the roofs' openings as sheared boxes, the strips' haze as line integrals, and
+// ASH_LAYERS of ash (6, light 3). No march here and no texture.

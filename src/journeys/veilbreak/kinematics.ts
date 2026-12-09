@@ -167,8 +167,8 @@ function glance (z: number, centre: number, width: number): number {
 /** Chapter `k`'s share of the air `zw` metres past the first gate, eased across both its gates and across the seam. */
 function airShare (zw: number, from: number, to: number): number {
   let w = 0
-  for (const shift of [ -VEILBREAK_LAP, 0, VEILBREAK_LAP ]) {
-    const z = zw + shift
+  for (let lap = -1; lap <= 1; lap++) {
+    const z = zw + lap * VEILBREAK_LAP
     w      += smoothstep(from - AIR_EASE, from + AIR_EASE, z) * (1 - smoothstep(to - AIR_EASE, to + AIR_EASE, z))
   }
   return w
@@ -311,10 +311,11 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       // footfalls, and at the end the eyes go up to it and come down with it.
       let yaw   = 0.012 * Math.sin(clock * 0.31) + 0.008 * Math.sin(clock * 0.83 + 2)
       let pitch = 0.02 + 0.008 * Math.sin(clock * 0.27 + 1)
-      for (const [ centre, width, turn, lift ] of GLANCES) {
-        const g = glance(z, centre, width)
-        yaw    += turn * g
-        pitch  += lift * g
+      for (let i = 0; i < GLANCES.length; i++) {
+        const look = GLANCES[i]
+        const g    = glance(z, look[0], look[1])
+        yaw       += look[2] * g
+        pitch     += look[3] * g
       }
 
       const shake = view.footfall
@@ -386,3 +387,10 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
     },
   }
 }
+
+// perf: no draw. A step is O(1): one track lookup, a few dozen arithmetic and
+// transcendental calls and no allocation; `uniforms()` fills the block in place (ten glances, six
+// chapters' air), and `state()` hands back the one view. `snapshot()` is the
+// only thing here that allocates, and the seek cache asks it every thirty
+// seconds of journey time, not every frame. All of it is a pure function of the
+// steps taken: the strikes are hashes of their own count, nothing draws a random.

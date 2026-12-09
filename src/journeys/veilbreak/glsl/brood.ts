@@ -321,3 +321,10 @@ export const broodGlsl = /* glsl */`
     return broodMourning(p, z, d);
   }
 `
+
+// perf: map-side. A sample pays for at most one cell's creature, and only
+// inside its bound: outside it the bound itself is the distance. A stalk is
+// three sines and two lengths, a coil one atan, a watcher three primitives
+// inside a 1.7 m ball; the thing on the roofs is two ellipsoids, a ball and four
+// capsules behind one box and one ball, on one chapter. No loop runs past two
+// turns.

@@ -24,3 +24,6 @@ export const VEILBREAK_UNIFORMS = uniformBlock({
   uPulse: vec3(),
   uEnd:   vec2(),
 })
+
+// perf: one block of nine uniforms (26 floats), allocated once by the
+// simulation (`VEILBREAK_UNIFORMS.create()`) and filled in place every frame.

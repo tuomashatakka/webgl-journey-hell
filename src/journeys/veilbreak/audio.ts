@@ -353,3 +353,11 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
 export function createVeilbreakAudio (): VeilbreakAudioEngine {
   return new VeilbreakAudioEngine()
 }
+
+// perf: no draw. A standing graph of about three dozen nodes, built once on the
+// first unmute. A frame is eleven `glide`s, each a compare and at most one
+// `setTargetAtTime`, and no allocation; a blow (a footfall, a thunder, a thump,
+// a tick in the hall) makes its few nodes when it lands and lets them go when
+// it stops. The scatter of the ticks and the thunder's delay draw on
+// Math.random, as every soundtrack here does: the gate seeds it, the picture
+// never reads it.

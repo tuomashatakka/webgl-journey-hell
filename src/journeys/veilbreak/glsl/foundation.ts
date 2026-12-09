@@ -10,7 +10,7 @@
 // The chapters are bands of z. The timeline (timeline.ts) changes its heading
 // GATE metres before the walk reaches a band: the name comes up as the place
 // does. Each band's own geometry keeps EDGE metres clear of the band's ends,
-// and what stands on a boundary (a gate: `gates.ts`) is evaluated from both
+// and what stands on a boundary (a gate: `sdGate`, city.ts) is evaluated from both
 // sides, which is what lets the map evaluate one chapter per sample and hand
 // back the distance to the boundary for the rest (dispatch.ts).
 
@@ -271,3 +271,8 @@ ${LOD}
     return m;
   }
 `
+
+// perf: no draw of its own. What a pixel pays for here is `leak`: one tear's
+// cell (four hashes) and, under a roof, two box tests and a hash more. fbm3 is
+// eight hashes an octave, three octaves (two on the light build), and it is
+// asked only while shading, never by the map.

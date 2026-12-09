@@ -67,3 +67,8 @@ export const skyGlsl = /* glsl */`
     return col;
   }
 `
+
+// perf: closed forms, once a pixel and only where the march found nothing: the
+// veil is one tear's cell and eight noise taps (two for its warp, two fbm2; six
+// on the light build), the tide six for its normal and then a veil of its own,
+// mirrored. No march.
