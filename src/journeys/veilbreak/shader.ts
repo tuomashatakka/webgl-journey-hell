@@ -1,0 +1,169 @@
+// THE VEILBREAK: one raymarch of a city that is being taken.
+//
+// A single pass on 𑁦/gl/shaderQuad, driven by createVeilbreakSimulation
+// (kinematics.ts). Written as GLSL ES 1.00 and converted to 3.00 by es300:
+// constant loop bounds, no switch, no dynamic indexing.
+//
+// The shader owns geometry and light. Where the walk is, which lap, how far the
+// rot, the tide and the collapse have got, the air's colour and the camera all
+// arrive as uniforms (uniforms.ts), so there is no table here to keep in step
+// with the simulation.
+//
+//   glsl/foundation  the frame, the lap and its bands, noise, the light through the veil
+//   glsl/city        six chapters of architecture and the gates between them
+//   glsl/brood       what has come through
+//   glsl/dispatch    the map: one chapter per sample, and the normal, occlusion and shadow
+//   glsl/sky         the air, the veil, the black tide
+//   glsl/light       the strips, a surface, the shafts
+//   glsl/far         the far city, the sea's own, the mourner
+//
+// What costs: the march (RM_STEPS, cut by the quality ladder), seven map taps
+// to shade a hit, and the shadow toward the tears (heavy only, and only where
+// a tear lights the point). The shafts are closed forms, a cell of the veil at
+// a time along the ray (SHAFT_CELLS), and no map at all.
+
+import { cameraRay } from '𑁦/glsl/camera'
+import { chunk } from '𑁦/glsl/chunk'
+import { WJH_EVALS } from '𑁦/glsl/evals'
+import { march } from '𑁦/glsl/march'
+import { builds } from '𑁦/glsl/program'
+import { broodGlsl } from './glsl/brood'
+import { cityGlsl } from './glsl/city'
+import { dispatchGlsl } from './glsl/dispatch'
+import { farGlsl } from './glsl/far'
+import { foundationGlsl } from './glsl/foundation'
+import { lightGlsl } from './glsl/light'
+import { skyGlsl } from './glsl/sky'
+import { VEILBREAK_UNIFORMS } from './uniforms'
+
+
+const SCENE = chunk('veilbreak/scene', /* glsl */`
+  // What is past the march along a ray: the tide out to the horizon, the veil
+  // over it, each already in its own air.
+  vec3 beyond (vec3 ro, vec3 rd, float tSea) {
+    gFar = 1e5;
+    vec3 col = tSea < 1e4 ? mix(airAt(rd), tideAt(ro, rd, tSea), exp(-tSea * uAir.a)) : veilAt(ro, rd);
+    vec4 f   = farSide(ro, rd, 260.0, 1.0);
+    col      = mix(col, f.rgb, f.a);
+    f        = farSide(ro, rd, 150.0, 2.0);
+    col      = mix(col, f.rgb, f.a);
+    f        = serpents(ro, rd);
+    return mix(col, f.rgb, f.a);
+  }
+
+  void main () {
+    gT = mod(iTime, 3600.0);
+    vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
+
+    // The eye. Which lap it is on is the laps walked less the way round this
+    // one: a whole number, however the two were rounded.
+    float lap = floor(uTrack.w - uTrack.x / LAP + 0.5);
+    vec3  ro  = vec3(uEye.x, uEye.y, lap * LAP + uTrack.x);
+    gRo       = ro;
+    gCamZ     = lapZ(uTrack.x);
+
+    float yaw   = uLook.x + uPointer.x * 0.5;
+    float pitch = uLook.y + uPointer.y * 0.3;
+    float roll  = uLook.z;
+    ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: '0.9', indent: 4 })}
+
+    // The tide is a plane, and not in the map: a ray that reaches it stops there.
+    float tide = uRot.y;
+    float tSea = rd.y < -1e-4 && ro.y > tide ? (tide - ro.y) / rd.y : 1e5;
+    float tFar = min(T_MAX, tSea);
+
+    float t   = 0.05;
+    float d   = 0.0;
+    bool  hit = false;
+    ${march({ map: 'mapScene', steps: 'RM_STEPS', lod: 'lodSteps(float(RM_STEPS))', p: 'p', field: { declared: true }, eps: '0.0014 * t + 0.0012', hit: 'hit = true;', step: 'd * 0.92', tMax: 'tFar', indent: 4 })}
+    // Out of steps and close to something: it was crawling along it, and that is what is seen.
+    if (!hit && t < tFar && d < 0.02 * t + 0.05) hit = true;
+
+    vec3  col;
+    float reach;
+    if (hit) {
+      vec3  p   = ro + rd * t;
+      float mat = gMat;
+      vec2  tag = gTag;
+      vec3  n   = calcNormal(p, t);
+      col   = shade(p, rd, n, t, mat, tag);
+      col   = mix(airAt(rd), col, exp(-t * uAir.a));
+      // The last of the march's reach gives way to what is past it: nothing arrives at the far plane.
+      float gone = smoothstep(0.7 * T_MAX, T_MAX, t);
+      if (gone > 0.0) col = mix(col, beyond(ro, rd, tSea), gone);
+      reach = t;
+    }
+    else {
+      col   = beyond(ro, rd, tSea);
+      reach = min(tSea, gFar);
+    }
+    // The mourner keeps ahead of the walk, and stands in front of whatever is further off than it is.
+    col = mourner(col, ro, rd, reach);
+
+    // The air between, as far as the nearest thing seen: the shafts, the strips' haze, the ash.
+    col += shafts(ro, rd, min(reach, SHAFT_REACH));
+    reach = min(reach, T_MAX);
+    col  += stripHaze(ro, rd, reach) + clutchHaze(ro, rd, reach);
+    col += ash(uv);
+
+    // The tide at the lens. The lens is a hand across, so the water takes it
+    // from the bottom of the picture up: a line, wet and lit, and under it the
+    // black, which lets through only what is brightest.
+    float wet = (tide - ro.y) / 0.2 - uv.y + 0.012 * sin(uv.x * 9.0 + gT * 1.3) + 0.006 * sin(uv.x * 23.0 - gT * 2.1);
+    if (wet > -0.06) {
+      float sunk = smoothstep(-0.004, 0.004, wet);
+      vec3  deep = vec3(0.0025, 0.002, 0.004) + col * col * 0.5;
+      col = mix(col, deep, sunk);
+      col += (uAir.rgb * 3.0 + uSun * 0.02) * exp(-abs(wet) * 90.0) * (1.0 - 0.6 * sunk);
+    }
+
+    if (uEncode > 0.5) col = postEncode(col);
+    gl_FragColor = vec4(col, 1.0);
+  }
+`)
+
+const CHUNKS = [
+  WJH_EVALS,
+  chunk('veilbreak/foundation', foundationGlsl),
+  chunk('veilbreak/city', cityGlsl),
+  chunk('veilbreak/brood', broodGlsl),
+  chunk('veilbreak/dispatch', dispatchGlsl),
+  chunk('veilbreak/sky', skyGlsl),
+  chunk('veilbreak/light', lightGlsl),
+  chunk('veilbreak/far', farGlsl),
+  SCENE,
+]
+
+// Heaviest first: the full build, then the light one a phone or a tier 0 GPU
+// starts at. The light build marches 64 steps for 96, takes the normal in a
+// loop and two occlusion taps for three, has no shadow toward the tears, two
+// octaves of noise, and shafts out to 260 m for 420.
+const FULL = [
+  [ 'RM_STEPS', 96 ],
+  [ 'AO_TAPS', 3 ],
+  [ 'FBM_OCTAVES', 3 ],
+  [ 'SHADOW_STEPS', 12 ],
+  [ 'SHAFT_CELLS', 9 ],
+  [ 'SHAFT_REACH', '420.0' ],
+  [ 'ASH_LAYERS', 6 ],
+] as const
+
+const LITE = [
+  [ 'RM_STEPS', 64 ],
+  [ 'AO_TAPS', 2 ],
+  [ 'FBM_OCTAVES', 2 ],
+  [ 'SHADOW_STEPS', 0 ],
+  [ 'SHAFT_CELLS', 6 ],
+  [ 'SHAFT_REACH', '260.0' ],
+  [ 'ASH_LAYERS', 3 ],
+  [ 'LITE' ],
+] as const
+
+export const VEILBREAK_BUILDS = builds({ dialect: '300', stage: 'fragment', precision: 'highp', uniforms: VEILBREAK_UNIFORMS, chunks: CHUNKS }, [ FULL, LITE ])
+
+// perf: one draw a frame (the full-screen quad into the scene target), no
+// texture, no buffer but the quad's; nine uniforms from the simulation and the
+// engine's six. The fragment cost is the march: 28 to 42 map evaluations a pixel
+// in the mean over the whole walk (p95 49 to 85; at most 115, which is
+// 96 + 4 + 3 + 12), and 27 to 40 on the light build (at most 70). Everything
+// past the march is a closed form. `wjh probe veilbreak --evals` counts it.

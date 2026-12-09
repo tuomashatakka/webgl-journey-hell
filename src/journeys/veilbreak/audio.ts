@@ -1,0 +1,363 @@
+'use client'
+
+// THE VEILBREAK — soundtrack.
+//
+// Built lazily on the first unmute and fed the simulation's view of each frame
+// (kinematics.ts), so whatever lands, lands with the picture: the mourner's
+// footfalls are the ones that shake the camera, the thunder is the lightning's,
+// and the heart at the end is the one the vignette closes on.
+//
+// Layers: a sub drone that sinks and opens with the rot, the air over the city
+// (and the lack of it under a roof), the tide, the strips' hum, a wet chitter in
+// the brood hall, the congregation, and three kinds of blow: footfall, thunder,
+// heart. The whole mix goes through one lowpass, which is how the tide closes
+// over it when it closes over the lens.
+
+import { JourneyAudio } from '𑁦/audio/engine'
+import { bandpass, blip, driftingChord, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
+import { smoothstep } from '𑁦/math/scalar'
+import type { VeilbreakView } from './kinematics'
+
+
+/** Smoothing constant for the per-frame parameter ramps, in seconds. */
+const GLIDE = 0.6
+
+/** Don't re-target a cutoff for a move smaller than this, in Hz. */
+const EPS = 0.01
+
+/** The same threshold for gains, which are compared at 200x their scale. */
+const GAIN_EPS = EPS / 200
+
+/** The chapters the mix treats differently, as the timeline numbers them. */
+const QUAY     = 2
+const BROOD    = 3
+const MOURNING = 5
+
+/** The tide's height where it reaches the lens, metres: the mix is under between the two. */
+const LENS_DRY = 1.5
+const LENS_WET = 1.86
+
+/** A footfall is heard this long after it is counted: its envelope's rise (kinematics.ts). */
+const TREAD_LAG = 240
+
+export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
+  private droneLow:  OscillatorNode | null = null
+  private droneHigh: OscillatorNode | null = null
+  private droneFilt: BiquadFilterNode | null = null
+  private droneGain: GainNode | null = null
+  private airFilt:   BiquadFilterNode | null = null
+  private airGain:   GainNode | null = null
+  private tideGain:  GainNode | null = null
+  private humGain:   GainNode | null = null
+  private choirGain: GainNode | null = null
+  private wetBus:    GainNode | null = null
+
+  // How often the hall chitters, 0..1, set per frame and read by the timer.
+  private chitter = 0
+
+  // The counts last seen, so one footfall is one blow and one strike one thunder. -1 until the first frame.
+  private lastFootfalls = -1
+  private lastStrikes = -1
+
+  // The heart's envelope a frame ago and whether it was rising: a thump lands on each of its two crests.
+  private heartWas = 0
+  private heartRising = false
+
+  protected readonly name = 'Veilbreak'
+  protected readonly bus = true
+
+  /** A long wet room for everything struck: the city is hollow, and then it is under. */
+  private buildRoom (): void {
+    if (!this.ctx || !this.dry)
+      return
+
+    const delay = this.ctx.createDelay(1)
+    delay.delayTime.setValueAtTime(0.61, this.ctx.currentTime)
+
+    const feedback = gainAt(this.ctx, 0.38)
+    const damp     = lowpass(this.ctx, 1100)
+    this.wetBus    = gainAt(this.ctx, 0.9)
+
+    this.wetBus.connect(delay)
+    delay.connect(damp)
+    damp.connect(feedback)
+    feedback.connect(delay)
+    damp.connect(this.dry)
+    this.wetBus.connect(this.dry)
+  }
+
+  /** Two subs a beat apart, under a cutoff the rot opens. */
+  private buildDrone (): void {
+    if (!this.ctx || !this.dry)
+      return
+    this.droneLow  = osc(this.ctx, 'sine', 36.7)
+    this.droneHigh = osc(this.ctx, 'triangle', 37.4)
+    this.droneFilt = lowpass(this.ctx, 70, 4)
+    this.droneGain = gainAt(this.ctx, 0.17)
+
+    this.droneLow.connect(this.droneFilt)
+    this.droneHigh.connect(this.droneFilt)
+    this.droneFilt.connect(this.droneGain)
+    this.droneGain.connect(this.dry)
+    this.droneLow.start()
+    this.droneHigh.start()
+  }
+
+  /** The air over the city: brown noise behind a band that wanders. Under a roof it is nearly gone. */
+  private buildAir (): void {
+    if (!this.ctx || !this.dry)
+      return
+
+    const src = this.noiseSource(true)
+    if (!src)
+      return
+    this.airFilt = bandpass(this.ctx, 420, 0.8)
+    lfo(this.ctx, 0.07, 140, this.airFilt.frequency)
+    this.airGain = gainAt(this.ctx, 0)
+
+    src.connect(this.airFilt)
+    this.airFilt.connect(this.airGain)
+    this.airGain.connect(this.dry)
+    src.start()
+  }
+
+  /** The tide: the same noise, dark, on a swell of its own. */
+  private buildTide (): void {
+    if (!this.ctx || !this.dry)
+      return
+
+    const src = this.noiseSource(true)
+    if (!src)
+      return
+
+    const dark  = lowpass(this.ctx, 240, 1.2)
+    const swell = gainAt(this.ctx, 0.6)
+    lfo(this.ctx, 0.11, 0.4, swell.gain)
+    this.tideGain = gainAt(this.ctx, 0)
+
+    src.connect(dark)
+    dark.connect(swell)
+    swell.connect(this.tideGain)
+    this.tideGain.connect(this.dry)
+    src.start()
+  }
+
+  /** The strips: mains through a ballast, and a second one a little off it. */
+  private buildHum (): void {
+    if (!this.ctx || !this.dry)
+      return
+
+    const mains  = osc(this.ctx, 'sawtooth', 100)
+    const off    = osc(this.ctx, 'sawtooth', 100.7)
+    const band   = bandpass(this.ctx, 1500, 1.1)
+    this.humGain = gainAt(this.ctx, 0)
+
+    mains.connect(band)
+    off.connect(band)
+    band.connect(this.humGain)
+    this.humGain.connect(this.dry)
+    mains.start()
+    off.start()
+  }
+
+  /** The congregation: four voices that never agree, a long way down the room. */
+  private buildChoir (): void {
+    if (!this.ctx || !this.wetBus)
+      return
+    this.choirGain = gainAt(this.ctx, 0)
+    this.choirGain.connect(this.wetBus)
+    driftingChord(this.ctx, this.choirGain, {
+      voices:    [[ 146.83, -9 ], [ 174.61, 7 ], [ 220, -4 ], [ 233.08, 11 ]],
+      cutoff:    820,
+      voiceGain: 0.05,
+      wowRate:   0.11,
+      wowDepth:  16,
+    })
+  }
+
+  // ---- one-shots ----------------------------------------------------------
+
+  /** Something wet and jointed, close by: a tick through a narrow band, panned. */
+  private tick (): void {
+    if (!this.ctx || !this.wetBus)
+      return
+
+    const now = this.ctx.currentTime
+    const src = this.noiseSource(false)
+    if (!src)
+      return
+
+    const band = bandpass(this.ctx, 900 + Math.random() * 2600, 7)
+    const env  = gainAt(this.ctx, 0)
+    env.gain.linearRampToValueAtTime(0.05 + Math.random() * 0.05, now + 0.001)
+    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.02 + Math.random() * 0.04)
+
+    const pan = this.ctx.createStereoPanner()
+    pan.pan.setValueAtTime(Math.random() * 2 - 1, now)
+
+    src.connect(band)
+    band.connect(env)
+    env.connect(pan)
+    pan.connect(this.wetBus)
+    src.start(now)
+    src.stop(now + 0.09)
+  }
+
+  private scheduleChitter (): void {
+    this.every(() => 70 + Math.random() * 240, () => {
+      if (this.audible && Math.random() < this.chitter)
+        this.tick()
+    }, 1500)
+  }
+
+  /** The mourner puts a foot down somewhere in the city: felt more than heard, and the ground answers. */
+  private footfall (level: number): void {
+    if (!this.ctx || !this.dry || !this.wetBus || !this.audible)
+      return
+    blip(this.ctx, {
+      type:    'sine',
+      freq:    39,
+      sweep:   21,
+      sweepAt: 0.5,
+      peak:    0.5 * level,
+      attack:  0.02,
+      decay:   1.3,
+      stop:    1.4,
+      to:      [ this.dry, this.wetBus ],
+    })
+    this.noiseHit({
+      bands:  [{ f: 64, q: 0.7 }, { f: 170, q: 1.1 }],
+      peak:   0.34 * level,
+      attack: 0.012,
+      decay:  0.7,
+      stop:   0.8,
+      to:     [ this.wetBus ],
+    })
+  }
+
+  /** Thunder: the crack, and then the length of the sky under it. */
+  private thunder (level: number): void {
+    if (!this.ctx || !this.wetBus || !this.audible)
+      return
+    this.noiseHit({
+      bands:  [{ f: 1700, q: 0.8 }],
+      peak:   0.2 * level,
+      attack: 0.002,
+      decay:  0.2,
+      stop:   0.26,
+      to:     [ this.wetBus ],
+    })
+    this.noiseHit({
+      bands:  [{ f: 85, q: 0.5 }, { f: 230, q: 0.7 }],
+      peak:   0.55 * level,
+      attack: 0.05,
+      decay:  2.8,
+      stop:   3,
+      to:     [ this.wetBus ],
+    })
+  }
+
+  /** One half of a heartbeat. */
+  private thump (level: number, freq: number): void {
+    if (!this.ctx || !this.dry || !this.audible)
+      return
+    blip(this.ctx, {
+      type:    'sine',
+      freq,
+      sweep:   freq * 0.58,
+      sweepAt: 0.16,
+      peak:    0.55 * level,
+      attack:  0.012,
+      decay:   0.32,
+      stop:    0.36,
+      to:      [ this.dry ],
+    })
+  }
+
+  protected teardown (): void {
+    this.droneLow?.stop()
+    this.droneHigh?.stop()
+  }
+
+  // ---- construction -------------------------------------------------------
+
+  protected build (): void {
+    this.buildRoom()
+    this.buildDrone()
+    this.buildAir()
+    this.buildTide()
+    this.buildHum()
+    this.buildChoir()
+    this.scheduleChitter()
+  }
+
+  // ---- per-frame ----------------------------------------------------------
+
+  /**
+   * Called once per rendered frame with the simulation's view of it. The
+   * counts are followed whether or not anything is audible, so an unmute never
+   * plays what it missed; everything else is a `setTargetAtTime` glide guarded
+   * by an epsilon.
+   */
+  public update (_time: number, { chapter, rot, tide, covered, footfalls, strikes, lightning, heartbeat, stoop, ended }: VeilbreakView): void {
+    const stepped      = this.lastFootfalls >= 0 && footfalls !== this.lastFootfalls
+    const struck       = this.lastStrikes >= 0 && strikes !== this.lastStrikes
+    const crest        = this.heartRising && heartbeat < this.heartWas ? this.heartWas : 0
+    this.lastFootfalls = footfalls
+    this.lastStrikes   = strikes
+    this.heartRising   = heartbeat > this.heartWas
+    this.heartWas      = heartbeat
+
+    if (!this.ctx || this.isMuted)
+      return
+
+    // It stands still at the end: no footfall after the walk has stopped.
+    if (stepped && ended < 3) {
+      const level = 0.3 + 0.7 * rot
+      this.after(TREAD_LAG, () => this.footfall(level))
+    }
+    if (struck) {
+      const level = lightning
+      this.after(300 + Math.random() * 900, () => this.thunder(level))
+    }
+    // The first of a beat's two is the louder, and the higher.
+    if (crest > 0.06)
+      this.thump(crest, crest > 0.8 * smoothstep(1, 9, ended) ? 50 : 42)
+
+    const open = 1 - covered
+    const near = smoothstep(-14, 0.4, tide)
+    const sunk = smoothstep(LENS_DRY, LENS_WET, tide)
+
+    // The tide over the lens is the tide over the ears.
+    this.glide(this.masterLP?.frequency, 18000 * Math.pow(0.012, sunk), 0.3, 1)
+    this.glide(this.masterLP?.Q, 0.7 + 1.1 * sunk, 0.3, EPS)
+
+    // The drone sinks and opens as the rot comes on, and the stoop leans on it.
+    this.glide(this.droneLow?.frequency, 36.7 - 5 * rot, 1.5, EPS)
+    this.glide(this.droneHigh?.frequency, 37.4 - 5.6 * rot, 1.5, EPS)
+    this.glide(this.droneFilt?.frequency, 70 + 150 * rot + 70 * stoop, GLIDE, EPS)
+    this.glide(this.droneGain?.gain, 0.17 + 0.1 * rot + 0.1 * stoop, GLIDE, GAIN_EPS)
+
+    this.glide(this.airFilt?.frequency, 260 + 420 * open + 160 * rot, GLIDE, EPS)
+    this.glide(this.airGain?.gain, 0.03 + open * (0.07 + 0.07 * rot), GLIDE, GAIN_EPS)
+    this.glide(this.tideGain?.gain, (chapter === QUAY ? 0.1 : 0.02) * open + 0.13 * near * near, GLIDE, GAIN_EPS)
+
+    // The brood hall has no strips, and the rest have fewer every lap.
+    this.glide(this.humGain?.gain, chapter === BROOD ? 0 : 0.02 * (1 - 0.6 * rot) * (1 - stoop), GLIDE, GAIN_EPS)
+    this.glide(this.choirGain?.gain, (chapter === MOURNING ? 0.45 : 0.06 * rot) + 0.5 * stoop, 1.2, GAIN_EPS)
+
+    this.chitter = chapter === BROOD ? 0.35 + 0.4 * rot : 0.05 * rot
+  }
+}
+
+export function createVeilbreakAudio (): VeilbreakAudioEngine {
+  return new VeilbreakAudioEngine()
+}
+
+// perf: no draw. A standing graph of about three dozen nodes, built once on the
+// first unmute. A frame is eleven `glide`s, each a compare and at most one
+// `setTargetAtTime`, and no allocation; a blow (a footfall, a thunder, a thump,
+// a tick in the hall) makes its few nodes when it lands and lets them go when
+// it stops. The scatter of the ticks and the thunder's delay draw on
+// Math.random, as every soundtrack here does: the gate seeds it, the picture
+// never reads it.

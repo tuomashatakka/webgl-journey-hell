@@ -1,6 +1,6 @@
 # webgl-journey-hell
 
-An index of WebGL shader **journeys**: ten raymarched or rasterized descents, each a route you ride through rooms that should not connect, with a CPU simulation under it, a synthesised soundtrack, a tape-deck transport, and a signal that eventually fails. No three.js, no 3D dependencies: every pixel is a hand-written GLSL program.
+An index of WebGL shader **journeys**: eleven raymarched or rasterized descents, each a route you ride through rooms that should not connect, with a CPU simulation under it, a synthesised soundtrack, a tape-deck transport, and a signal that eventually fails. No three.js, no 3D dependencies: every pixel is a hand-written GLSL program.
 
 Next.js (App Router, static export), React 19, TypeScript, bun.
 
@@ -36,6 +36,7 @@ bun run check               # tsc, eslint, stylelint, GLSL lint, doc paths, knip
 | `loop-line` | a rasterized closed circuit, nine bays, lit by the asset library |
 | `scenic-route` | a rasterized coaster road with a cockpit and a mouth at the end |
 | `stillwater-service` | one water slide through six rooms standing in a sea that fades out in every direction, three laps, coming apart |
+| `veilbreak` | a walk three times round a city under a torn sky: six chapters, everything turning to black water, and something on the horizon that is walking too |
 
 `/` is the index (a CRT in a dark room: ◀ ▶ change the channel, MENU lists every journey, ENTER goes in), `/broadcast` is the whole night (every journey as one broadcast, channel 00 in the menu), `/assets` is the Δ asset library, `/journeys/<slug>` is a journey.
 

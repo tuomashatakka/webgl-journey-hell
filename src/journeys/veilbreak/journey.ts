@@ -1,0 +1,34 @@
+// The journey, declared once: its page and the bare harness both run this.
+
+import { defineJourney } from '𑁦/journey/definition'
+import { raymarch } from '𑁦/journey/render'
+import { createVeilbreakAudio } from './audio'
+import { createVeilbreakSimulation } from './kinematics'
+import { veilbreakLook } from './look'
+import meta from './meta'
+import { VEILBREAK_BUILDS } from './shader'
+import { VEILBREAK_TIMELINE } from './timeline'
+
+
+const continuity = {
+  uTrack: 'step', // metres into the lap and the chapter's index and progress: they wrap at the seam and at each chapter
+  uAir:   'C0', // each chapter's air, eased across its gates and all but flat between them
+  uPulse: 'step', // a footfall, a lightning strike, a heartbeat: impulses, flat between them (median step is zero)
+  uEnd:   'step', // the ending's stoop and eyes: zero until the walk stops (median step is zero)
+} as const
+
+const veilbreak = defineJourney({
+  meta,
+  render:           raymarch(VEILBREAK_BUILDS[0], { lite: VEILBREAK_BUILDS.slice(1), mobileFrom: 0, look: veilbreakLook }),
+  createAudio:      createVeilbreakAudio,
+  createSimulation: createVeilbreakSimulation,
+  timeline:         VEILBREAK_TIMELINE,
+  continuity,
+  cues:             { entry: { lap: 1 }, exit: 'signal', seam: { colour: [ 0.01, 0.012, 0.02 ], fog: 0.75, shape: 'water' }}, // the late broadcast: tuned in with the rot a lap old, offered when the signal goes, and the tide comes over the lens
+})
+
+export default veilbreak
+
+// perf: a declaration: nothing here runs per frame. Two builds are listed: a
+// phone or a tier 0 GPU starts at the light one, anything else at the full one.
+// The soundtrack is not built until the first unmute.

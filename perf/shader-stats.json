@@ -9,7 +9,8 @@
     "skybridges": true,
     "stairwell": false,
     "stillwater-service": false,
-    "switchback": true
+    "switchback": true,
+    "veilbreak": true
   },
   "programs": [
     {
@@ -928,6 +929,33 @@
       "lines": 3353,
       "loops": 15,
       "mapCallSites": 10,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/veilbreak/preview.ts#veilbreakPreview",
+      "journey": "veilbreak",
+      "bytes": 12500,
+      "lines": 270,
+      "loops": 4,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[0]",
+      "journey": "veilbreak",
+      "bytes": 81153,
+      "lines": 1832,
+      "loops": 18,
+      "mapCallSites": 8,
+      "raymarch": true
+    },
+    {
+      "id": "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[1]",
+      "journey": "veilbreak",
+      "bytes": 81165,
+      "lines": 1833,
+      "loops": 18,
+      "mapCallSites": 8,
       "raymarch": true
     },
     {

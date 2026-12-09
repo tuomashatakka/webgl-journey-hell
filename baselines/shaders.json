@@ -509,6 +509,21 @@
     "norm": "88b0f2a96f8b23a4",
     "bytes": 153399
   },
+  "src/journeys/veilbreak/preview.ts#veilbreakPreview": {
+    "raw": "a67687ff766be011",
+    "norm": "de4364ce029ae75e",
+    "bytes": 12500
+  },
+  "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[0]": {
+    "raw": "eac018f268852d96",
+    "norm": "278a3c5afc55b597",
+    "bytes": 81153
+  },
+  "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[1]": {
+    "raw": "cebfe90f0613f237",
+    "norm": "0ff29d4ab6637953",
+    "bytes": 81165
+  },
   "src/packages/delta/browserShader.ts#FRAG": {
     "raw": "df22794512011149",
     "norm": "d4a1a15ac3e7fb61",

@@ -212,7 +212,8 @@ export const CONFIG = {
 
     /**
      * The night's running order (docs/refactor-plan.md, "the late broadcast"):
-     * up through the surface to the sky, then down without stopping to the sea.
+     * up through the surface to the sky, then down without stopping to the sea,
+     * and out of the sea under a sky that has torn.
      * Only the order is here. Where each programme is tuned in, when its way on
      * is offered and how the seam out of it looks are the journey's own `cues`
      * (src/journeys/<slug>/journey.ts); about two to five minutes each.
@@ -228,6 +229,7 @@ export const CONFIG = {
       'hollow-orchard',
       'natatorium',
       'stillwater-service',
+      'veilbreak',
     ],
 
     /**
@@ -738,10 +740,11 @@ export const CONFIG = {
         { slug: 'switchback', section: 'THE BOARDING PLATFORM' },
         { slug: 'loop-line', section: 'THE VIADUCT', t: 87 },
         { slug: 'stillwater-service', section: 'THE LESSON POOL', t: 23.4 },
+        { slug: 'veilbreak', section: 'THE LONG SPAN', t: 262 },
       ],
 
       /** Instants the bare harness shoots at, for the journeys it is used for. */
-      bare: { 'loop-line': 87, 'stairwell': 24, 'skybridges': 30, 'foundry': 140, 'stillwater-service': 23.4 },
+      bare: { 'loop-line': 87, 'stairwell': 24, 'skybridges': 30, 'foundry': 140, 'stillwater-service': 23.4, 'veilbreak': 262 },
 
       /** Seeded into localStorage: cheap settings, because software GL runs at ~1 fps. */
       settings: {

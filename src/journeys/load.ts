@@ -15,6 +15,7 @@ const LOADERS: Record<string, Loader> = {
   'loop-line':          () => import('./loop-line/journey'),
   'scenic-route':       () => import('./scenic-route/journey'),
   'stillwater-service': () => import('./stillwater-service/journey'),
+  'veilbreak':          () => import('./veilbreak/journey'),
 }
 
 type Loader = () => Promise<{ default: JourneyDefinition }>

@@ -16,6 +16,7 @@ import hollowOrchard from './hollow-orchard/meta'
 import loopLine from './loop-line/meta'
 import scenicRoute from './scenic-route/meta'
 import stillwaterService from './stillwater-service/meta'
+import veilbreak from './veilbreak/meta'
 
 
 export const JOURNEYS: readonly JourneyMeta[] = [
@@ -29,6 +30,7 @@ export const JOURNEYS: readonly JourneyMeta[] = [
   loopLine,
   scenicRoute,
   stillwaterService,
+  veilbreak,
 ]
 
 export function journeyMeta (slug: string): JourneyMeta | undefined {
