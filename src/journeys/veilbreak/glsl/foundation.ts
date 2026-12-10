@@ -99,6 +99,10 @@ ${LOD}
   float gCamZ;
   // The clock, wrapped: a hash of an hour-old float is noise of the wrong kind.
   float gT;
+  // How wide a pixel is a metre off, in metres (main() sets it from the lens):
+  // what is finer than a pixel where it is seen goes to its mean, or it crawls
+  // as the walk moves, and more so in a picture the governor has made smaller.
+  float gPx;
   // How far the nearest thing has woken, 0..1: at 0 it is the post, the pipe,
   // the column or the marker it stood as, and at 1 it is what it was all along.
   float gLive;

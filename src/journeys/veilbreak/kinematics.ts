@@ -540,7 +540,7 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       pitch      += lost * 0.06 * Math.sin(clock * 0.21 + 2.2)
       pitch      += shake * 0.011 * Math.sin(clock * 31)
 
-      const tilt = lost * (0.24 * Math.sin(clock * 0.13 + 0.4) + 0.1 * Math.sin(clock * 0.31 + 2))
+      const tilt = lost * (0.12 * Math.sin(clock * 0.13 + 0.4) + 0.05 * Math.sin(clock * 0.31 + 2))
       const roll = 0.006 * Math.sin(clock * 0.23) + 0.004 * Math.sin(clock * 0.61 + 0.7) + shake * 0.009 * Math.sin(clock * 27 + 1) + tilt
 
       // Where the shelf took the road, the walk keeps to what is left of it.

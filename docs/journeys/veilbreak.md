@@ -281,13 +281,13 @@ the shader and in `kinematics.ts` alike.
 
 | what | size | where |
 | --- | --- | --- |
-| the horizon will not stay level | roll `lost (0.24 sin(0.13 t + 0.4) + 0.1 sin(0.31 t + 2))` rad: 0.18 at the end of lap 3, 0.34 at the most | `kinematics.ts` |
+| the horizon will not stay level | roll `lost (0.12 sin(0.13 t + 0.4) + 0.05 sin(0.31 t + 2))` rad: 0.09 at the end of lap 3, 0.17 at the most | `kinematics.ts` |
 | the look wanders off the road | yaw `lost (0.11 sin(0.17 t + 1) + 0.05 sin(0.43 t))` rad, pitch 0.06 `lost` | `kinematics.ts` |
-| the picture swims | the view is shifted by two slow sines in each axis, the larger of them `0.045 lost` of the picture's height, and `0.11 uEnd.x^2` more at the end | `main()`, `shader.ts` |
-| the lens will not hold its length | the focal length drifts by `lost (0.22 sin(0.19 t) + 0.1 sin(0.53 t + 1))`, to a third | `main()` |
-| a twitch | every 1.9 s there is a turn to twitch, taken with a chance of `1.1 uLost - 0.04`; it lasts 0.07 to 0.24 s and has a strength of 0.5 to 1 (`gJump`, `twitchAt`, `glsl/twitch.ts`) | the scene, and the glitch pass |
-| on a twitch: the view is mirrored | across, with a chance of `0.9 uLost - 0.05` | `main()` |
-| on a twitch: the view is upside down | from `uLost` 0.42, with a chance of `0.6 uLost - 0.25` | `main()` |
+| the picture swims | in spells (`spell`, a slow swell that is on about a third of the time), the view is shifted by two slow sines in each axis, the larger of them `0.012 lost` of the picture's height, and `0.11 uEnd.x^2` more at the end: a picture that wavers all the time shakes | `main()`, `shader.ts` |
+| the lens will not hold its length | the focal length drifts by `lost (0.07 sin(0.19 t) + 0.03 sin(0.53 t + 1))`, to a tenth | `main()` |
+| a twitch | every 3.1 s there is a turn to twitch, taken with a chance of `0.8 uLost - 0.06`; it lasts 0.07 to 0.24 s and has a strength of 0.5 to 1 (`gJump`, `twitchAt`, `glsl/twitch.ts`) | the scene, and the glitch pass |
+| on a twitch: the view is mirrored | across, with a chance of `0.55 uLost - 0.08` | `main()` |
+| on a twitch: the view is upside down | from `uLost` 0.49, with a chance of `0.45 uLost - 0.22` | `main()` |
 | on a twitch: the strips are lit in another place's colours | the strips' hue is read two chapters on (`gSwap`, `stripHue`), with a chance of `0.2 + 0.5 uLost` | `main()` |
 | on a twitch: everything that moves jumps | an arm 0.6 m, one of the standing 0.3 m, each by the strength and a hash of the twitch (`tentacleAt`, `addStanding`) | `glsl/brood.ts` |
 | whales | tracks 1 and 2 have a chance of a whale of at least `0.9 uLost` in every slot | `glsl/whale.ts` |
@@ -398,8 +398,9 @@ lists them): the frame and its noise (`foundation`, `twitch`); the black
   all of it by `rot` 0.985. One to an 11 cm cell and scattered off it, each a
   bent capsule that turns and bends in its own time, banded, the highest of
   the nine nearest on top; pale, lit by the air, the tears, the strips and
-  the arcs. Past where a pixel is a quarter of a cell they go to their mean,
-  which seethes fourteen times a second. And every 4.3 s, for 0.1 to 0.32 s
+  the arcs. Past where a pixel is a seventh of a cell they go to their mean,
+  which heaves in slow swells over the tide (two value noises in metres,
+  never a noise of the pixel's own, which made the whole floor boil). And every 4.3 s, for 0.1 to 0.32 s
   (and one time in three again 0.12 s after), there are no grubs: the tide
   they were on is the picture's own snow, in screen space, a pixel of a 540
   line picture high and two wide, new every thirtieth of a second. Their
@@ -487,6 +488,14 @@ lists them): the frame and its noise (`foundation`, `twitch`); the black
   every 1.3 s, stretching as the head reaches and bunching as the tail comes
   up) a third to two thirds of the picture's height, and then lets go: it drops,
   turning, or slides, and is out of the bottom before its cycle ends.
+* **Nothing finer than a pixel.** `main()` sets `gPx`, how wide a pixel is a
+  metre off (from the lens and the picture's own height, so the governor's
+  smaller picture counts). What is finer than that where it is seen goes to its
+  mean before it can crawl as the walk moves: the surfaces' fine grain
+  (`fine`, gone between 0.02 and 0.06 m a pixel), the wet floor's ripples (the
+  tide's normal at 0.9 of its scale, a fifth as steep, and flat by 0.12 m a
+  pixel), the grubs on the tide. A strip about to die stutters five times a
+  second and a window four: faster reads as a shimmer, not a flicker.
 * **Nine materials** (`M_STONE` to `M_LARVA`): wet concrete, the black, slug,
   bone, a clutch lit from inside, a facade with windows, a coil, stalk or limb
   (a coil is ribbed and plated where it is old; an arm is one dark wet skin

@@ -90,13 +90,17 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     float undo = uEnd.x * uEnd.x;
     gSwap = 0.0;
     if (gJump > 0.0) {
-      if (fract(gTwitch * 17.3) < 0.9 * uLost - 0.05) uv.x = -uv.x;
-      if (fract(gTwitch * 23.9) < 0.6 * uLost - 0.25) uv.y = -uv.y;
+      if (fract(gTwitch * 17.3) < 0.55 * uLost - 0.08) uv.x = -uv.x;
+      if (fract(gTwitch * 23.9) < 0.45 * uLost - 0.22) uv.y = -uv.y;
       if (fract(gTwitch * 31.7) < 0.2 + 0.5 * uLost) gSwap = 2.0;
     }
-    float swim  = 0.045 * lost + 0.11 * undo;
+    // It swims in spells, a few seconds of it now and then, and never much: a
+    // picture that wavers all the time is a picture that shakes.
+    float spell = smoothstep(0.35, 0.95, 0.5 + 0.5 * sin(gT * 0.13 + 1.3));
+    float swim  = 0.012 * lost * spell + 0.11 * undo;
     uv += swim * vec2(sin(uv.y * 3.1 + gT * 0.43) + 0.5 * sin(uv.y * 7.3 - gT * 0.71), sin(uv.x * 2.7 - gT * 0.37) + 0.5 * sin(uv.x * 6.1 + gT * 0.59));
-    float focal = 0.9 * (1.0 + lost * (0.22 * sin(gT * 0.19) + 0.1 * sin(gT * 0.53 + 1.0)) - 0.3 * undo * (0.5 + 0.5 * sin(gT * 0.6)));
+    float focal = 0.9 * (1.0 + lost * (0.07 * sin(gT * 0.19) + 0.03 * sin(gT * 0.53 + 1.0)) - 0.3 * undo * (0.5 + 0.5 * sin(gT * 0.6)));
+    gPx = 1.0 / (focal * iResolution.y);
     float band  = floor((uv0.y + 0.5 + 0.08 * sin(gT * 0.31)) * (5.0 + 9.0 * uEnd.x));
     float askew = undo * (hash11(band * 3.7 + 11.0 * floor(gT * 0.8)) - 0.5);
 

@@ -38,7 +38,7 @@ export const lightGlsl = /* glsl */`
     float seg  = floor(zw / 12.0);
     float h    = hash21(vec2(seg, side + 4.0));
     float dead = 0.8 * uRot.x - 0.08;
-    float stut = step(h, dead + 0.14) * step(0.35, hash11(floor(gT * 11.0) + seg * 7.0));
+    float stut = step(h, dead + 0.14) * step(0.35, hash11(floor(gT * 5.0) + seg * 7.0));
     return smoothstep(dead, dead + 0.02, h) * (1.0 - 0.7 * stut);
   }
 
@@ -216,8 +216,10 @@ export const lightGlsl = /* glsl */`
     vec3  pu  = p - n * coat;
 
     // --- what it is made of ---
+    // The fine grain goes to its mean before a pixel is wider than a fifth of it: it would crawl.
+    float px    = t * gPx;
     float grime = fbm3(p * 0.85);
-    float fine  = vnoise3(p * 6.5);
+    float fine  = mix(vnoise3(p * 6.5), 0.5, smoothstep(0.02, 0.06, px));
     vec3  base  = vec3(0.2, 0.205, 0.215) * (0.5 + 0.7 * grime) * (0.82 + 0.36 * fine);
     float gloss = 0.3;
     vec3  glow  = vec3(0.0);
@@ -236,7 +238,7 @@ export const lightGlsl = /* glsl */`
         if (tag.y > 1.5) {
           q     = shelfRest(q);
           grime = fbm3(q * 0.85);
-          fine  = vnoise3(q * 6.5);
+          fine  = mix(vnoise3(q * 6.5), 0.5, smoothstep(0.02, 0.06, px));
         }
         float bed = vnoise(vec2(q.y * 1.6 + 2.5 * grime, 0.3 * (q.x + q.z)));
         base = vec3(0.19, 0.175, 0.18) * (0.4 + 0.8 * bed) * (0.8 + 0.4 * fine);
@@ -379,7 +381,7 @@ export const lightGlsl = /* glsl */`
         // A floor is lit or it is not, most of it: then a window here and there. Fewer every lap, and the sheds have theirs high up only.
         float flr  = hash11(id.y * 7.0 + tag.x * 131.0);
         float on   = step(0.82 + 0.17 * rot - 0.3 * step(0.72, flr) - 0.42 * hung, h) * (tag.x > 2.5 ? step(9.5, p.y) : 1.0);
-        on *= 1.0 - 0.7 * step(0.965, h) * step(0.5, hash11(floor(gT * 9.0) + h * 91.0));
+        on *= 1.0 - 0.7 * step(0.965, h) * step(0.5, hash11(floor(gT * 4.0) + h * 91.0));
         // What is in the room: a blind part way down, a lamp that is strong or is not.
         float lamp = hash21(id + 9.0);
         float room = smoothstep(0.0, 0.5, f.y - 0.34 + 0.4 * hash21(id + 5.0)) * (0.12 + 0.88 * lamp * lamp);
@@ -459,8 +461,11 @@ export const lightGlsl = /* glsl */`
         glow += VIOLET * in_ * max(deep, brk) * torn * (0.2 + 0.6 * rot + 2.5 * uPulse.y + 9.0 * brk * exp(-1.4 * uBreak.z)) * (0.6 + 0.4 * sin(gT * 0.9 + 3.0 * relief + 0.2 * p.z));
       }
       gloss  = mix(max(gloss, 0.5), 0.985, pool);
-      vec3 rip = tideNormal(p.xz * 2.2, t);
-      n = normalize(mix(n, vec3(rip.x * 0.35, 1.0, rip.z * 0.35), pool));
+      // Heavy water, slow and long. A ripple finer than a few pixels is a
+      // shimmer, so the further off it is seen the flatter it lies.
+      vec3  rip  = tideNormal(p.xz * 0.9, t);
+      float calm = 0.2 * (1.0 - smoothstep(0.03, 0.12, px));
+      n = normalize(mix(n, vec3(rip.x * calm, 1.0, rip.z * calm), pool));
     }
 
     // --- the light it is in ---
@@ -486,7 +491,7 @@ export const lightGlsl = /* glsl */`
     // The strips.
     vec4 sa, sb;
     stripsOf(ch, sa, sb);
-    float rough = (mat > 5.5 ? 0.16 : 0.035) + 0.25 * (1.0 - gloss) * (1.0 - gloss);
+    float rough = (mat > 5.5 ? 0.16 : 0.05) + 0.25 * (1.0 - gloss) * (1.0 - gloss);
     float gw    = 0.05 + 0.0013 * t;
     vec3 strip  = stripAt(pu, n, r, sa, zw, 1.0, rough, gw) + stripAt(pu, n, r, sb, zw, 2.0, rough, gw);
     float dim   = 1.0 - 0.45 * rot;
