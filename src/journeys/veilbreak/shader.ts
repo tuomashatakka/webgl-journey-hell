@@ -27,9 +27,10 @@
 //   glsl/far         the far city, the sea's own
 //   glsl/whale       what swims over the city, and is not there
 //
-// What costs: the march (RM_STEPS, cut by the quality ladder), seven map taps
-// to shade a hit, and the shadow toward the tears (heavy only, and only where
-// a tear lights the point). The shafts are closed forms, a cell of the veil at
+// What costs: the march (RM_STEPS, cut by the quality ladder; near a surface
+// the black has taken, the swollen distance closes on it more slowly), seven
+// map taps to shade a hit, and the shadow toward the tears (heavy only, and
+// only where a tear lights the point). The shafts are closed forms, a cell of the veil at
 // a time along the ray (SHAFT_CELLS), and no map at all.
 
 import { cameraRay } from '𑁦/glsl/camera'
@@ -231,8 +232,9 @@ const LITE = [
 export const VEILBREAK_BUILDS = builds({ dialect: '300', stage: 'fragment', precision: 'highp', uniforms: VEILBREAK_UNIFORMS, chunks: CHUNKS }, [ FULL, LITE ])
 
 // perf: one draw a frame (the full-screen quad into the scene target), no
-// texture, no buffer but the quad's; nine uniforms from the simulation and the
-// engine's six. The fragment cost is the march: 28 to 42 map evaluations a pixel
-// in the mean over the whole walk (p95 49 to 85; at most 115, which is
-// 96 + 4 + 3 + 12), and 27 to 40 on the light build (at most 70). Everything
-// past the march is a closed form. `wjh probe veilbreak --evals` counts it.
+// texture, no buffer but the quad's; fifteen uniforms from the simulation and
+// the engine's six. The fragment cost is the march: 31 to 50 map evaluations a
+// pixel in the mean over the whole walk (40 over all of it; p95 60 to 95; at
+// most 115, which is 96 + 4 + 3 + 12), and 17 to 41 on the light build (at
+// most 70), which does not swell the city with the black. Everything past the
+// march is a closed form. `wjh probe veilbreak --evals` counts it.

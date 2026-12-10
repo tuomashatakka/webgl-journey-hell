@@ -932,10 +932,19 @@
       "raymarch": true
     },
     {
+      "id": "src/journeys/veilbreak/glitch.ts#veilbreakEffects[0].fragment",
+      "journey": "veilbreak",
+      "bytes": 4450,
+      "lines": 133,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
       "id": "src/journeys/veilbreak/preview.ts#veilbreakPreview",
       "journey": "veilbreak",
-      "bytes": 12500,
-      "lines": 270,
+      "bytes": 10622,
+      "lines": 238,
       "loops": 4,
       "mapCallSites": 0,
       "raymarch": false
@@ -943,18 +952,18 @@
     {
       "id": "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[0]",
       "journey": "veilbreak",
-      "bytes": 129300,
-      "lines": 2747,
-      "loops": 27,
+      "bytes": 199602,
+      "lines": 4097,
+      "loops": 30,
       "mapCallSites": 8,
       "raymarch": true
     },
     {
       "id": "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[1]",
       "journey": "veilbreak",
-      "bytes": 129312,
-      "lines": 2748,
-      "loops": 27,
+      "bytes": 199614,
+      "lines": 4098,
+      "loops": 30,
       "mapCallSites": 8,
       "raymarch": true
     },

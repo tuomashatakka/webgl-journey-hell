@@ -509,20 +509,25 @@
     "norm": "88b0f2a96f8b23a4",
     "bytes": 153399
   },
+  "src/journeys/veilbreak/glitch.ts#veilbreakEffects[0].fragment": {
+    "raw": "aefe2a3ccc4378f5",
+    "norm": "eb3095c6ffe40c04",
+    "bytes": 4450
+  },
   "src/journeys/veilbreak/preview.ts#veilbreakPreview": {
-    "raw": "a67687ff766be011",
-    "norm": "de4364ce029ae75e",
-    "bytes": 12500
+    "raw": "adeac4a7de75bf44",
+    "norm": "be9166566c83a3d5",
+    "bytes": 10622
   },
   "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[0]": {
-    "raw": "d86e2e273bdf1ceb",
-    "norm": "08ca24f065f87e85",
-    "bytes": 129300
+    "raw": "97e86145698692cc",
+    "norm": "d7a8601be3ac3977",
+    "bytes": 199602
   },
   "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[1]": {
-    "raw": "6444c7e5629b3759",
-    "norm": "8bd999b0396e31ab",
-    "bytes": 129312
+    "raw": "54368d053053dc74",
+    "norm": "40a007bf258ac3cc",
+    "bytes": 199614
   },
   "src/packages/delta/browserShader.ts#FRAG": {
     "raw": "df22794512011149",
