@@ -1,9 +1,9 @@
 import { brdfChunk, lightingChunk, noiseChunk, shadowChunk, skyLookupChunk } from './chunks'
 import { CHAMBER } from '../maw'
 import { PANEL } from '../rail'
-import { MATERIAL_GLSL, SAMPLE_TRIPLANAR } from '𑁦/delta/glsl'
-import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { MATERIAL_GLSL, SAMPLE_TRIPLANAR } from '𐕣/delta/glsl'
+import { chunk } from '𐕣/glsl/chunk'
+import { program } from '𐕣/glsl/program'
 
 /** Skin, flesh, teeth and the lights the fish carries, shared by every part of it. */
 const mawMaterialChunk = chunk('scenic/mawMaterialChunk', /* glsl */`

@@ -210,7 +210,7 @@ faded to their average before they can alias.
 
 ## the light build
 
-`FOUNDRY_BUILDS` (`shader.ts`, `𑁦/glsl/program` `builds`) is the full build and a
+`FOUNDRY_BUILDS` (`shader.ts`, `𐕣/glsl/program` `builds`) is the full build and a
 light one (`LITE`), which a phone or a tier 0 GPU starts at (`scene(..., { builds,
 mobileFrom: 1 })`; `?tier=0` asks for it, and `firstThatLinks` falls to it where
 the full build will not link). it marches 72 steps for 96, gathers no steam,

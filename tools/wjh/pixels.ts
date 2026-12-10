@@ -4,7 +4,7 @@
 // greyPlate is the node-side twin of the plate pixelStats publishes, for a frame
 // that arrived as bytes.
 
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 
 
 export interface PixelStats {

@@ -2,7 +2,7 @@
 // function returns a new tuple; the arithmetic is written out so that every
 // result is bit-identical to the inline form it replaces.
 
-import { mix } from '𑁦/math/scalar'
+import { mix } from '𐕣/math/scalar'
 
 
 export type V3 = [ number, number, number ]

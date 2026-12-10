@@ -1,7 +1,7 @@
 // The journey, declared once: its page and the bare harness both run this.
 
-import { defineJourney } from '𑁦/journey/definition'
-import { scene } from '𑁦/journey/render'
+import { defineJourney } from '𐕣/journey/definition'
+import { scene } from '𐕣/journey/render'
 import { createLoopLineAudio } from './audio'
 import { LOOP_LINE_TIMELINE, createLoopLineSimulation } from './kinematics'
 import { createLoopLineScene } from './scene'

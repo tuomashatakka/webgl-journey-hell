@@ -1,4 +1,4 @@
-import { valueNoise2 } from '𑁦/glsl/noise'
+import { valueNoise2 } from '𐕣/glsl/noise'
 // The breach: what the orchard is growing over, coming up through it from the
 // second loop on (see BREACH_* in kinematics.ts for the ramp).
 //

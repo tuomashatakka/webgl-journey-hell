@@ -20,16 +20,16 @@
 // (it came out of ACES straight into the 8-bit buffer, which is why it is as
 // dark as it is), so a last display effect takes the encode back off it.
 
-import { clamp } from '𑁦/math/scalar'
-import type { FrameUniforms } from '𑁦/gl/uniforms'
-import type { EffectSpec } from '𑁦/journey/render'
+import { clamp } from '𐕣/math/scalar'
+import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { EffectSpec } from '𐕣/journey/render'
 import { getRoute } from './course'
 import type { ScenicView } from './kinematics'
 import { buildFalls } from './maw'
 import { aimView, createView } from './scene/camera'
-import { chunk } from '𑁦/glsl/chunk'
-import { POST_LUMA } from '𑁦/glsl/post'
-import { program } from '𑁦/glsl/program'
+import { chunk } from '𐕣/glsl/chunk'
+import { POST_LUMA } from '𐕣/glsl/post'
+import { program } from '𐕣/glsl/program'
 
 
 /** Linear exposure at 0 EV. */

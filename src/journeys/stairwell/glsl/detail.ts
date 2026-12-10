@@ -1,4 +1,4 @@
-import { valueNoise2 } from '𑁦/glsl/noise'
+import { valueNoise2 } from '𐕣/glsl/noise'
 
 
 export const detailGlsl = `// --- surface detail --------------------------------------------------------------

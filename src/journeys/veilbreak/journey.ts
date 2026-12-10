@@ -1,7 +1,7 @@
 // The journey, declared once: its page and the bare harness both run this.
 
-import { defineJourney } from '𑁦/journey/definition'
-import { raymarch } from '𑁦/journey/render'
+import { defineJourney } from '𐕣/journey/definition'
+import { raymarch } from '𐕣/journey/render'
 import { createVeilbreakAudio } from './audio'
 import { createVeilbreakSimulation } from './kinematics'
 import { veilbreakLook } from './look'

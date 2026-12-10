@@ -1,4 +1,4 @@
-// The route's structure, declared once (𑁦/journey/timeline), and the escalation
+// The route's structure, declared once (𐕣/journey/timeline), and the escalation
 // the three laps carry. Position is metres along the ring.
 //
 // Six chapters to a lap, three laps, and then the walk stops in front of what
@@ -8,8 +8,8 @@
 // lap seam shows nothing: the world is periodic in the lap and only the rot
 // tells one lap from the next.
 
-import type { TimelineSpec } from '𑁦/journey/timeline'
-import { clamp01, smoothstep } from '𑁦/math/scalar'
+import type { TimelineSpec } from '𐕣/journey/timeline'
+import { clamp01, smoothstep } from '𐕣/math/scalar'
 
 /**
  * The chapters of a lap: what each place is (the name the code and the spec

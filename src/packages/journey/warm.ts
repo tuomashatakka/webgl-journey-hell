@@ -9,10 +9,10 @@
 // hint and never an error: a phone (`lite`) is not asked to hold a second
 // context, and anything that goes wrong is left to the real compile.
 
-import { createContext } from '𑁦/gl/context'
-import { qualityForTier } from '𑁦/quality/tiers'
-import { detectDevice } from '𑁦/quality/device'
-import { NO_DEBUG } from '𑁦/web/debugParams'
+import { createContext } from '𐕣/gl/context'
+import { qualityForTier } from '𐕣/quality/tiers'
+import { detectDevice } from '𐕣/quality/device'
+import { NO_DEBUG } from '𐕣/web/debugParams'
 import type { JourneyDefinition } from './definition'
 import { buildFrame } from './frame'
 import { createPipeline } from './pipeline'

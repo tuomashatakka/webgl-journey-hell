@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { levelFrame } from '𑁦/geometry/sweep'
-import { newFrame } from '𑁦/geometry/curve'
+import { levelFrame } from '𐕣/geometry/sweep'
+import { newFrame } from '𐕣/geometry/curve'
 import { getRoute } from './route'
 import { ACTS, LAP_SECONDS, momentAt, warpAt } from './timeline'
 

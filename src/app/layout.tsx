@@ -1,4 +1,4 @@
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import type { Metadata } from 'next'
 import './styles/base.css'
 import './styles/debug.css'
@@ -8,7 +8,7 @@ import './styles/toolbar.css'
 import './styles/transport.css'
 import './styles/broadcast.css'
 import './styles/assets.css'
-import { SettingsProvider } from '✦/components/SettingsProvider'
+import { SettingsProvider } from '𐔆/components/SettingsProvider'
 
 
 export const metadata: Metadata = {

@@ -8,7 +8,7 @@
 // skeleton lives here; an engine builds its graph in `build()` and modulates
 // it in `update()`.
 
-import type { JourneyAudioEngine } from '𑁦/journey/types'
+import type { JourneyAudioEngine } from '𐕣/journey/types'
 import { activeBroadcastBus } from './broadcastBus'
 import type { BusLane } from './broadcastBus'
 import { brownNoise, bufferSource, createAudioContext } from './nodes'

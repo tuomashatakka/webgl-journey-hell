@@ -1,7 +1,7 @@
 // The contracts every journey implements. Nothing here imports React: the
 // shell, the dev harness and the tests all build journeys from these.
 
-import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { CustomUniforms } from '𐕣/gl/uniforms'
 
 
 /**

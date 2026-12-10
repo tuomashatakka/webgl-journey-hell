@@ -15,8 +15,8 @@
 // The dial faces are drawn once on a Canvas2D and uploaded; the needles are
 // meshes rotated by uniform, so the only per-frame work is two angles.
 
-import { createMeshBuilder } from '𑁦/geometry/meshBuilder'
-import type { MeshBuilder } from '𑁦/geometry/meshBuilder'
+import { createMeshBuilder } from '𐕣/geometry/meshBuilder'
+import type { MeshBuilder } from '𐕣/geometry/meshBuilder'
 
 
 const TAG = {

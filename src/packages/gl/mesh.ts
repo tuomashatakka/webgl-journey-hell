@@ -11,10 +11,10 @@
 // the instance list grows incrementally (e.g. a train gaining cars each lap).
 
 
-import { STANDARD_LAYOUT, VERTEX_FLOATS } from '𑁦/geometry/meshBuilder'
-import type { AttribSpec, MeshBuilder } from '𑁦/geometry/meshBuilder'
-import { SWEEP_FLOATS, SWEEP_LAYOUT } from '𑁦/geometry/sweep'
-import type { SweepArrays } from '𑁦/geometry/sweep'
+import { STANDARD_LAYOUT, VERTEX_FLOATS } from '𐕣/geometry/meshBuilder'
+import type { AttribSpec, MeshBuilder } from '𐕣/geometry/meshBuilder'
+import { SWEEP_FLOATS, SWEEP_LAYOUT } from '𐕣/geometry/sweep'
+import type { SweepArrays } from '𐕣/geometry/sweep'
 
 
 export interface Mesh {

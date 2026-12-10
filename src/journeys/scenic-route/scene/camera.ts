@@ -1,5 +1,5 @@
-import { aimCamera, createCamera } from '𑁦/math/camera'
-import type { Camera } from '𑁦/math/camera'
+import { aimCamera, createCamera } from '𐕣/math/camera'
+import type { Camera } from '𐕣/math/camera'
 import type { ScenicView } from '../kinematics'
 
 

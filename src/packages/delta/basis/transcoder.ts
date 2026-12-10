@@ -11,7 +11,7 @@
 
 import transcoderGlue from './basis_transcoder.js.txt'
 import transcoderWasm from './basis_transcoder.wasm'
-import { staticUrl } from '𑁦/web/assetUrl'
+import { staticUrl } from '𐕣/web/assetUrl'
 
 
 /** The transcoder's target ids, as basis_transcoder.js numbers them (three's KTX2Loader.TranscoderFormat). */

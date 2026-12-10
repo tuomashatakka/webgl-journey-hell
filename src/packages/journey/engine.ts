@@ -34,20 +34,20 @@
 // The clock holds at zero until the last of those, so a journey starts when it
 // can be seen rather than wherever it had got to behind the bar.
 
-import { CONFIG } from '𑁦/config/config'
-import type { CrtDrawOptions } from '𑁦/gl/outputPass'
-import { createContext, isSoftwareContext } from '𑁦/gl/context'
-import { takeGlFailure } from '𑁦/gl/program'
-import type { CustomUniforms, QualityHints } from '𑁦/gl/uniforms'
-import { createGovernor } from '𑁦/quality/governor'
-import type { Governor } from '𑁦/quality/governor'
-import { detectDevice, markSoftware } from '𑁦/quality/device'
-import type { GraphicsSettings } from '𑁦/quality/settings'
-import { qualityForTier, scaleRange } from '𑁦/quality/tiers'
-import { publishDebugState } from '𑁦/web/debugParams'
-import type { DebugParams, JourneyDebugState } from '𑁦/web/debugParams'
-import type { PanVector } from '𑁦/web/panControl'
-import type { FrameLoopManager } from '𑁦/web/frameLoopManager'
+import { CONFIG } from '𐕣/config/config'
+import type { CrtDrawOptions } from '𐕣/gl/outputPass'
+import { createContext, isSoftwareContext } from '𐕣/gl/context'
+import { takeGlFailure } from '𐕣/gl/program'
+import type { CustomUniforms, QualityHints } from '𐕣/gl/uniforms'
+import { createGovernor } from '𐕣/quality/governor'
+import type { Governor } from '𐕣/quality/governor'
+import { detectDevice, markSoftware } from '𐕣/quality/device'
+import type { GraphicsSettings } from '𐕣/quality/settings'
+import { qualityForTier, scaleRange } from '𐕣/quality/tiers'
+import { publishDebugState } from '𐕣/web/debugParams'
+import type { DebugParams, JourneyDebugState } from '𐕣/web/debugParams'
+import type { PanVector } from '𐕣/web/panControl'
+import type { FrameLoopManager } from '𐕣/web/frameLoopManager'
 import type { JourneyDefinition } from './definition'
 import { createFrameListeners } from './frameListeners'
 import type { FrameListener } from './frameListeners'
@@ -153,7 +153,7 @@ export interface EngineHost {
   seam?(): SeamLook | null;
 
   /**
-   * How worn the tape is, 0..1, for the journey time `time` (𑁦/journey/tape):
+   * How worn the tape is, 0..1, for the journey time `time` (𐕣/journey/tape):
    * the broadcast's, across the night. Absent outside it, where the tape is fresh.
    */
   wear?(time: number): number;
@@ -169,7 +169,7 @@ export interface EngineHost {
 export interface EngineOptions {
 
   /**
-   * The simulation and the time to start from (𑁦/journey/tuneIn). Called
+   * The simulation and the time to start from (𐕣/journey/tuneIn). Called
    * once when the engine is built, and again whenever it is re-attached, which
    * restarts it as a remount always has. Never under `?t=`: a frozen frame
    * replays its own simulation from zero.
@@ -202,7 +202,7 @@ export interface JourneyEngine {
   /** Snapshot for the debug panel and `window.__journeyDebug`. */
   debugState(): JourneyDebugState;
 
-  /** Called once per drawn frame (𑁦/journey/frameListeners). Returns the unsubscribe. */
+  /** Called once per drawn frame (𐕣/journey/frameListeners). Returns the unsubscribe. */
   onFrame(listener: FrameListener): () => void;
 }
 
@@ -624,7 +624,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     publishDebugState({ ...debugState(), seeking: true, ready: r.ready() })
   }
 
-  // The frame listeners, told after each draw (𑁦/journey/frameListeners).
+  // The frame listeners, told after each draw (𐕣/journey/frameListeners).
   const frames = createFrameListeners()
 
   /** The transport, the pan and the clock, before a frame is drawn. */

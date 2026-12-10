@@ -16,16 +16,16 @@
 // so the JSON carries the method on every row. Each row also carries `luma`, the
 // mean of one frame read back, so a black frame cannot pass for a fast one.
 
-import { CONFIG } from '𑁦/config/config'
-import { createContext } from '𑁦/gl/context'
-import { buildFrame } from '𑁦/journey/frame'
-import type { JourneyDefinition } from '𑁦/journey/definition'
-import { createPipeline } from '𑁦/journey/pipeline'
-import type { Pipeline } from '𑁦/journey/pipeline'
-import { detectDevice } from '𑁦/quality/device'
-import { readDebugParams } from '𑁦/web/debugParams'
-import { JOURNEYS } from '✦/journeys/catalog'
-import { loadJourney } from '✦/journeys/load'
+import { CONFIG } from '𐕣/config/config'
+import { createContext } from '𐕣/gl/context'
+import { buildFrame } from '𐕣/journey/frame'
+import type { JourneyDefinition } from '𐕣/journey/definition'
+import { createPipeline } from '𐕣/journey/pipeline'
+import type { Pipeline } from '𐕣/journey/pipeline'
+import { detectDevice } from '𐕣/quality/device'
+import { readDebugParams } from '𐕣/web/debugParams'
+import { JOURNEYS } from '𐔆/journeys/catalog'
+import { loadJourney } from '𐔆/journeys/load'
 import { instantOf } from '../places'
 import { frameInputs, seededRun } from '../shared'
 

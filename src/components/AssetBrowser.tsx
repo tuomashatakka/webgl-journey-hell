@@ -16,10 +16,10 @@
 
 import { Suspense, useCallback } from 'react'
 import Link from 'next/link'
-import { MATERIALS, SKIES } from '𑁦/delta/manifest'
-import type { AssetSlot } from '𑁦/delta/browser'
-import { MAP_MODES } from '𑁦/delta/browserShader'
-import { useAssetBrowser } from '✦/hooks/use-asset-browser'
+import { MATERIALS, SKIES } from '𐕣/delta/manifest'
+import type { AssetSlot } from '𐕣/delta/browser'
+import { MAP_MODES } from '𐕣/delta/browserShader'
+import { useAssetBrowser } from '𐔆/hooks/use-asset-browser'
 import QueryLink from './QueryLink'
 
 

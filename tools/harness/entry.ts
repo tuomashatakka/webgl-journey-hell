@@ -13,39 +13,39 @@
 // Every journey is here, because every journey is a definition
 // (src/journeys/<slug>/journey.ts, loaded by slug through src/journeys/load)
 // and the harness runs definitions exactly as the shell does: same context,
-// same renderer factory, same seek, same frame evaluation (𑁦/journey). A
+// same renderer factory, same seek, same frame evaluation (𐕣/journey). A
 // harness that disagreed with the shell would lie.
 //
 // /journeys/previews compiles every index channel's preview shader in one WebGL 1
 // context, and the CRT room they play in, and reports any that fail.
 
-import { loadJourney } from '✦/journeys/load'
+import { loadJourney } from '𐔆/journeys/load'
 
-import { JOURNEYS } from '✦/journeys/catalog'
+import { JOURNEYS } from '𐔆/journeys/catalog'
 
-import { publishDebugState, readDebugParams } from '𑁦/web/debugParams'
+import { publishDebugState, readDebugParams } from '𐕣/web/debugParams'
 
-import { createContext } from '𑁦/gl/context'
+import { createContext } from '𐕣/gl/context'
 
-import { createShaderQuad } from '𑁦/gl/shaderQuad'
+import { createShaderQuad } from '𐕣/gl/shaderQuad'
 
-import { createPipeline } from '𑁦/journey/pipeline'
+import { createPipeline } from '𐕣/journey/pipeline'
 
-import { withEvals } from '𑁦/glsl/evals'
+import { withEvals } from '𐕣/glsl/evals'
 
-import type { Pipeline } from '𑁦/journey/pipeline'
+import type { Pipeline } from '𐕣/journey/pipeline'
 
-import { createCrtRoom } from '𑁦/web/crtRoom'
+import { createCrtRoom } from '𐕣/web/crtRoom'
 
-import { buildFrame } from '𑁦/journey/frame'
+import { buildFrame } from '𐕣/journey/frame'
 
-import { labelText } from '𑁦/journey/label'
+import { labelText } from '𐕣/journey/label'
 
-import { createRun } from '𑁦/journey/run'
+import { createRun } from '𐕣/journey/run'
 
-import { createSnapshotCache, seekSimulation } from '𑁦/journey/seek'
+import { createSnapshotCache, seekSimulation } from '𐕣/journey/seek'
 
-import { qualityForTier } from '𑁦/quality/tiers'
+import { qualityForTier } from '𐕣/quality/tiers'
 
 import { linkOnDemand, measureChecker } from './checker'
 
@@ -99,7 +99,7 @@ declare global {
     /**
      * `wjh checker`: `frames` live frames (unpinned, `step` seconds apart from
      * `from`) drawn whole and again as a checkerboard on the one pipeline, and how
-     * far the second run is from the first, per frame (𑁦/gl/checkerboard).
+     * far the second run is from the first, per frame (𐕣/gl/checkerboard).
      */
     __harnessChecker?: (from: number, step: number, frames: number) => CheckerReport;
 
@@ -181,7 +181,7 @@ function checkPreviews (): void {
 //
 // /**
 // ?evals=1: every fragment program that has a scene-evaluation tick is
-// compiled as its counting twin (𑁦/glsl/evals), and frames are read from the
+// compiled as its counting twin (𐕣/glsl/evals), and frames are read from the
 // scene target before the film, so the colour is the count and nothing else.
 //
 function countEvals (gl: WebGL2RenderingContext): void {

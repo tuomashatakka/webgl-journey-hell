@@ -18,32 +18,32 @@
 //
 // The targets are allocated once, at the largest size the display can ask for,
 // and a frame is drawn into the rectangle (0, 0, w, h) of them: the governor
-// moves w and h as often as it likes and nothing is reallocated (𑁦/gl/viewRect
+// moves w and h as often as it likes and nothing is reallocated (𐕣/gl/viewRect
 // is how every pass that samples the picture knows the rectangle). The canvas
 // is the display. Nothing here or in a renderer reads the default framebuffer.
 
-import { createFilmPass } from '𑁦/gl/filmPass'
-import type { FilmPass } from '𑁦/gl/filmPass'
-import { resolveLook, lookIsIdentity } from '𑁦/gl/look'
-import { createOutputPass } from '𑁦/gl/outputPass'
-import type { CrtDrawOptions, OutputPass, Upscale } from '𑁦/gl/outputPass'
-import { createGlProgram, noteGlFailure } from '𑁦/gl/program'
-import type { GlProgram } from '𑁦/gl/program'
-import { QUAD_UV_VS_300, createFullscreenQuad } from '𑁦/gl/quad'
-import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
-import { createMsaaTarget, createRenderTarget, maxSamples, rgba8, sceneFormat } from '𑁦/gl/targets'
-import type { ColorFormat, MsaaTarget, RenderTarget } from '𑁦/gl/targets'
-import type { FrameUniforms } from '𑁦/gl/uniforms'
-import { VIEW_UV, viewRect } from '𑁦/gl/viewRect'
-import { CONFIG } from '𑁦/config/config'
-import type { DebugParams } from '𑁦/web/debugParams'
+import { createFilmPass } from '𐕣/gl/filmPass'
+import type { FilmPass } from '𐕣/gl/filmPass'
+import { resolveLook, lookIsIdentity } from '𐕣/gl/look'
+import { createOutputPass } from '𐕣/gl/outputPass'
+import type { CrtDrawOptions, OutputPass, Upscale } from '𐕣/gl/outputPass'
+import { createGlProgram, noteGlFailure } from '𐕣/gl/program'
+import type { GlProgram } from '𐕣/gl/program'
+import { QUAD_UV_VS_300, createFullscreenQuad } from '𐕣/gl/quad'
+import type { SceneRenderer, SceneTarget } from '𐕣/gl/scene'
+import { createMsaaTarget, createRenderTarget, maxSamples, rgba8, sceneFormat } from '𐕣/gl/targets'
+import type { ColorFormat, MsaaTarget, RenderTarget } from '𐕣/gl/targets'
+import type { FrameUniforms } from '𐕣/gl/uniforms'
+import { VIEW_UV, viewRect } from '𐕣/gl/viewRect'
+import { CONFIG } from '𐕣/config/config'
+import type { DebugParams } from '𐕣/web/debugParams'
 import { firstThatLinks, probeBuilds } from './builds'
 import type { EffectSpec, RenderSpec } from './render'
 
 
 /**
  * What an effect's `texture(uScene, uv)` becomes: `uv` is over the picture, and
- * the picture is the corner of the texture (`uSceneView`, 𑁦/gl/viewRect). An effect
+ * the picture is the corner of the texture (`uSceneView`, 𐕣/gl/viewRect). An effect
  * samples the scene and its depth and nothing else, both of them through
  * this, so a journey writes its passes as though the texture were the frame.
  */
@@ -118,7 +118,7 @@ interface Targets {
   dping: RenderTarget[];
 }
 
-/** The renderer, or null with the failure noted (𑁦/gl/program's takeGlFailure). */
+/** The renderer, or null with the failure noted (𐕣/gl/program's takeGlFailure). */
 function buildRenderer (gl: WebGL2RenderingContext, spec: RenderSpec, debug: DebugParams): SceneRenderer | null {
   if (spec.probe && debug.diag) {
     probeBuilds(gl, spec.probe, (source, tag) => spec.create(gl, debug, source, tag))

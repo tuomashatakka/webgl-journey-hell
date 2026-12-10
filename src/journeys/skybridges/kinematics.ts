@@ -1,5 +1,5 @@
-import { CONFIG } from '𑁦/config/config'
-import type { TimelineSpec } from '𑁦/journey/timeline'
+import { CONFIG } from '𐕣/config/config'
+import type { TimelineSpec } from '𐕣/journey/timeline'
 
 // Twelve seconds per section at default speed gives each place room to land.
 // The shader is built from these (shader.ts), so they are the one source.

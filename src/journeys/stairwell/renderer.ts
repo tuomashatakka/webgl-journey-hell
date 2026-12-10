@@ -11,13 +11,13 @@
 // sitting behind the camera. The current act's sky and the next act's are both
 // bound, because the next act is visible through the portal at the far seam.
 
-import type { SceneRenderer } from '𑁦/gl/scene'
-import { QUAD_VS_300, createFullscreenQuad } from '𑁦/gl/quad'
-import { createGlProgram } from '𑁦/gl/program'
-import { createMaterialArrays, createSkyTexture } from '𑁦/delta/gl'
-import type { SkyTexture } from '𑁦/delta/gl'
-import type { DebugParams } from '𑁦/web/debugParams'
-import { skyAsset, sunDirection } from '𑁦/delta/manifest'
+import type { SceneRenderer } from '𐕣/gl/scene'
+import { QUAD_VS_300, createFullscreenQuad } from '𐕣/gl/quad'
+import { createGlProgram } from '𐕣/gl/program'
+import { createMaterialArrays, createSkyTexture } from '𐕣/delta/gl'
+import type { SkyTexture } from '𐕣/delta/gl'
+import type { DebugParams } from '𐕣/web/debugParams'
+import { skyAsset, sunDirection } from '𐕣/delta/manifest'
 import { STAIRWELL_BUILDS } from './shaders'
 import { ACTS, actsAt } from './acts'
 import type { ActLight } from './acts'

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { createSnapshotCache, seekSimulation } from './seek'
 
 

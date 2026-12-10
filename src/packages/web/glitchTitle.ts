@@ -11,9 +11,9 @@
 // frame while the title holds, so nothing in the card ever stalls a frame;
 // the tear-out then draws displaced slices from them.
 
-import { CONFIG } from '𑁦/config/config'
-import { clamp01, smoothstep } from '𑁦/math/scalar'
-import { mulberry32 } from '𑁦/math/rng'
+import { CONFIG } from '𐕣/config/config'
+import { clamp01, smoothstep } from '𐕣/math/scalar'
+import { mulberry32 } from '𐕣/math/rng'
 import { spacedText, spacedWidth } from './canvasText'
 
 
@@ -254,7 +254,7 @@ export function createGlitchTitle (canvas: HTMLCanvasElement, opts: GlitchTitleO
     b.fillStyle    = '#f4f4f4'
     b.textBaseline = 'middle'
     b.font         = face(size)
-    spacedText(b, title, w / 2, midY, size * 0.62)
+    spacedText(b, title, w / 2, midY - size * 0.25, size * 0.62)
 
     let bottom = midY + size * 0.75
     if (opts.subtitle) {
@@ -269,7 +269,7 @@ export function createGlitchTitle (canvas: HTMLCanvasElement, opts: GlitchTitleO
 
       b.globalAlpha = 0.62
       b.font        = face(sub)
-      lines.forEach((line, i) => spacedText(b, line, w / 2, midY + size * 1.15 + i * sub * 1.6, sub * 0.8))
+      lines.forEach((line, i) => spacedText(b, line, w / 2, midY + size * 1.3 + i * sub * 1.6, sub * 0.8))
       bottom = midY + size * 1.15 + (lines.length - 1) * sub * 1.6 + sub
       b.globalAlpha = 1
     }

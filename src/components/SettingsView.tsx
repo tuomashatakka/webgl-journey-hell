@@ -9,11 +9,11 @@
 
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { X as CloseIcon } from 'lucide-react'
-import { GraphicsSettings, resolutionLabel, frameRateLabel } from '𑁦/quality/settings'
-import { requestGyroscopePermission } from '𑁦/web/panControl'
-import { useDialogFocus } from '✦/hooks/use-dialog-focus'
+import { GraphicsSettings, resolutionLabel, frameRateLabel } from '𐕣/quality/settings'
+import { requestGyroscopePermission } from '𐕣/web/panControl'
+import { useDialogFocus } from '𐔆/hooks/use-dialog-focus'
 
 
 interface SettingsViewProps {

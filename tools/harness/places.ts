@@ -7,10 +7,10 @@
 // at the place or past it. The dev panel's section and lap jumps and the perf
 // lab's representative instants both come from here.
 
-import type { JourneyDefinition } from '𑁦/journey/definition'
-import { createRun } from '𑁦/journey/run'
-import type { JourneyMarks } from '𑁦/journey/types'
-import { CONFIG } from '𑁦/config/config'
+import type { JourneyDefinition } from '𐕣/journey/definition'
+import { createRun } from '𐕣/journey/run'
+import type { JourneyMarks } from '𐕣/journey/types'
+import { CONFIG } from '𐕣/config/config'
 
 
 /** A lap and a section of it, and how far through that section (0..1). */

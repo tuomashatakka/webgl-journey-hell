@@ -1,7 +1,7 @@
-import { ACES } from '𑁦/glsl/color'
-import { HASH21 } from '𑁦/glsl/hash'
-import { POST_GRAIN, POST_VIGNETTE } from '𑁦/glsl/post'
-import { valueNoise2 } from '𑁦/glsl/noise'
+import { ACES } from '𐕣/glsl/color'
+import { HASH21 } from '𐕣/glsl/hash'
+import { POST_GRAIN, POST_VIGNETTE } from '𐕣/glsl/post'
+import { valueNoise2 } from '𐕣/glsl/noise'
 
 
 // The index-card preview: one flooded bay of THE LANE POOL, drifting down the

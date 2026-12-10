@@ -1,4 +1,4 @@
-// Every repo path the docs name must exist, and so must every `𑁦/<pkg>/<module>` alias.
+// Every repo path the docs name must exist, and so must every `𐕣/<pkg>/<module>` alias.
 //
 //   bun tools/docs-paths.ts      prints each missing path (file:line) and exits 1
 //
@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 const ROOT   = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const EXTS   = [ '', '.ts', '.tsx', '.mjs', '.js', '.css', '.json', '.md', '.txt', '.mts' ]
 const PATH   = /(?<![\w./@-])((?:src|tools|docs|baselines|assets|perf)\/[\w.@/-]*)(\*?)/g
-const ALIAS  = /𑁦\/([\w-]+)\/([\w-]+)/g
+const ALIAS  = /𐕣\/([\w-]+)\/([\w-]+)/g
 const SCRIPT = /(?<![\w./@-])(?:node|bun)\s+(?:run\s+)?(\.?\/?[\w@][\w.@/-]*\.(?:mjs|mts|cjs|tsx|ts|js))(?![\w/])/g
 const TOP    = [ 'README.md', 'AGENTS.md', 'gotchas.md' ]
 
@@ -44,7 +44,7 @@ async function main (): Promise<void> {
       for (const m of line.matchAll(ALIAS)) {
         const rel = `src/packages/${m[1]}/${m[2]}`
         if (!exists(rel, false))
-          found.add(`${file}:${i + 1}: 𑁦/${m[1]}/${m[2]}`)
+          found.add(`${file}:${i + 1}: 𐕣/${m[1]}/${m[2]}`)
       }
     })
   }

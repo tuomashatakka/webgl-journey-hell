@@ -2,8 +2,8 @@
 // alone (the index attaches no simulation). Kept apart from the journey's own
 // shader so the index never has to load that.
 
-import { HASH21 } from '𑁦/glsl/hash'
-import { LOOK_REINHARD_WHITE, POST_GRAIN, POST_REINHARD, POST_VIGNETTE } from '𑁦/glsl/post'
+import { HASH21 } from '𐕣/glsl/hash'
+import { LOOK_REINHARD_WHITE, POST_GRAIN, POST_REINHARD, POST_VIGNETTE } from '𐕣/glsl/post'
 
 
 // Hover preview. Self-driving from iTime alone: the index's CRT attaches no

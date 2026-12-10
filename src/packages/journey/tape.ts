@@ -5,9 +5,9 @@
 // the same tape every time. Each of the CRT's idle tape parameters is a curve
 // from fresh to worn over it (`CONFIG.broadcast.tape`).
 
-import { CONFIG } from '𑁦/config/config'
-import type { TapeLook } from '𑁦/gl/outputPass'
-import { clamp01 } from '𑁦/math/scalar'
+import { CONFIG } from '𐕣/config/config'
+import type { TapeLook } from '𐕣/gl/outputPass'
+import { clamp01 } from '𐕣/math/scalar'
 
 
 const { tape } = CONFIG.broadcast

@@ -1,6 +1,6 @@
-import { SMIN } from '𑁦/glsl/sdf'
-import { LOD } from '𑁦/glsl/lod'
-import { POST_ENCODE, POST_LUMA } from '𑁦/glsl/post'
+import { SMIN } from '𐕣/glsl/sdf'
+import { LOD } from '𐕣/glsl/lod'
+import { POST_ENCODE, POST_LUMA } from '𐕣/glsl/post'
 import { LIMINAL_UNIFORMS } from '../uniforms'
 
 

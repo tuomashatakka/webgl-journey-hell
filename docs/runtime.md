@@ -58,12 +58,12 @@ scale is not a constant (`src/packages/quality`):
   is off and the bloom chain is three levels deep; heavy effects default off, and
   so does the 60 fps cap (tier 0 is capped at 30, so the governor keeps more
   resolution and frames arrive evenly). The tier is the CPU's and the browser's
-  verdict capped by **the GPU's own name** (`𑁦/quality/gpu`, patterns in
+  verdict capped by **the GPU's own name** (`𐕣/quality/gpu`, patterns in
   `CONFIG.quality.gpu`), read once from a throwaway context: a Mali-G52 or an
   Adreno 610 is tier 0 however many cores the phone has, an Intel HD 4000 laptop
   is tier 0 and starts at the lite builds, a software rasterizer is tier 0 (by its
   name, or because the browser would make the context only without the
-  performance caveat: `𑁦/gl/context` asks for `failIfMajorPerformanceCaveat`
+  performance caveat: `𐕣/gl/context` asks for `failIfMajorPerformanceCaveat`
   first and makes it again without if that fails, marking the context
   `isSoftwareContext`; the engine then takes the device for tier 0 with the lite
   builds, `markSoftware`, and `debugState().governor.software` says so). The
@@ -89,7 +89,7 @@ scale is not a constant (`src/packages/quality`):
   `lod` (0..1, a rung of `CONFIG.governor.lodStep` per window); once frames hold it
   climbs back, `lod` first, then the checkerboard, then the scale. A probe that
   costs too much is reverted, whichever rung it was. Every frame carries it (`FrameUniforms.lod`, the
-  `uLod` uniform, `𑁦/glsl/lod`): each raymarcher spends it on its march
+  `uLod` uniform, `𐕣/glsl/lod`): each raymarcher spends it on its march
   budget (`lodSteps`, under half the steps at 0; liminal and the orchard, which
   step short, keep more with `lodShare`), and liminal on its shadow and its two
   reflection marches, which a cut makes a miss rather than a surface. At 1 the
@@ -185,7 +185,7 @@ A journey's page opens in three beats, none of them under `?t=` or `?hud=0`:
 
 ## Keyboard
 
-Bound on `window` by `JourneyKeys` (`src/hooks/use-journey-keys.ts`) while the journey is live (not under `?t=`, and not during the opening). The key map is `CONFIG.keys` (physical key codes); what a press means is `𑁦/web/keymap`. A key whose target is a field, a slider or an open dialog is left alone; every key that is handled is `preventDefault`-ed.
+Bound on `window` by `JourneyKeys` (`src/hooks/use-journey-keys.ts`) while the journey is live (not under `?t=`, and not during the opening). The key map is `CONFIG.keys` (physical key codes); what a press means is `𐕣/web/keymap`. A key whose target is a field, a slider or an open dialog is left alone; every key that is handled is `preventDefault`-ed.
 
 | key | does |
 | --- | --- |
@@ -362,7 +362,7 @@ one comes back.
   (where it is tuned in), `exit` (`'signal'`, or `{ section }`) and `seam: { colour,
   fog, shape }`; the broadcast reads them from the programme on air.
 * **Tuned in late.** Each programme starts at the beginning of lap `cues.entry.lap`
-  (`𑁦/journey/tuneIn` walks a fresh simulation there and hands the engine
+  (`𐕣/journey/tuneIn` walks a fresh simulation there and hands the engine
   the simulation itself, so nothing is replayed twice), with the wear its laps
   have built up already on screen, and runs into its ending: two to five minutes
   each.
@@ -372,12 +372,12 @@ one comes back.
   section) the engine's marks say so (`EngineHost.onMarks`, every live frame), and the way on is offered: a button naming
   the next programme. The programme runs on, failing, for as long as the viewer
   leaves it. The offer also fetches the next programme's code and tunes it in,
-  so the click costs only the swap: `𑁦/journey/warm` also builds its whole
+  so the click costs only the swap: `𐕣/journey/warm` also builds its whole
   pipeline in a throwaway 16-pixel context (never on a phone) and draws one frame, so
   the real engine's compile finds its programs in the driver's cache. The button
   is not `.hud`: it stays in fullscreen, because nothing moves on without it.
-* **The seam.** Taking the offer runs the CRT pass's seam (`𑁦/journey/seam`,
-  `EngineHost.seam`, drawn by `𑁦/gl/outputPass` on the GPU over the same snow
+* **The seam.** Taking the offer runs the CRT pass's seam (`𐕣/journey/seam`,
+  `EngineHost.seam`, drawn by `𐕣/gl/outputPass` on the GPU over the same snow
   and tube; nothing in the DOM) in the shape of the outgoing programme's
   `cues.seam`, coloured and fogged by it, for `CONFIG.broadcast.seam` (ms):
   `horizon` and `water` are a **tear** (`tearMs`): a band of torn lines rolls through
@@ -391,7 +391,7 @@ one comes back.
   next programme is not ready by the seam's end the snow holds. `?seam=` slows
   the seam by a factor, for the tools.
 * **The tape wears.** Across the night the CRT's idle tape parameters ramp
-  from fresh to worn (`𑁦/journey/tape`, `CONFIG.broadcast.tape`): snow (`noise`),
+  from fresh to worn (`𐕣/journey/tape`, `CONFIG.broadcast.tape`): snow (`noise`),
   tracking `wobble` (lines swaying, the foot of the frame jittering), chroma
   `bleed`, the `headSwitch` strip torn along the foot of the frame, and `dropouts`
   (short white dashes lost from a line). `wear` is (programme index + seconds
@@ -404,13 +404,13 @@ one comes back.
   listening to starts with its sound on (the click that took the offer is the
   gesture an AudioContext needs); a programme without a soundtrack passes the
   setting through untouched.
-* **One audio bus for the night** (`𑁦/audio/broadcastBus`, `CONFIG.broadcast.audio`).
+* **One audio bus for the night** (`𐕣/audio/broadcastBus`, `CONFIG.broadcast.audio`).
   The broadcast installs it for as long as the page is up; `JourneyAudio` then
   sends its master into a *lane* instead of the speakers (the programme's own
   context writes into a MediaStream, the bus's long-lived context carries it in).
   A journey's own graph is not changed (without a bus the master goes to
   `ctx.destination` as ever, and the audio gate's logs are identical). The
-  lanes sum into one master, beside one shared reverb (`𑁦/audio/room`) that sits
+  lanes sum into one master, beside one shared reverb (`𐕣/audio/room`) that sits
   at `rest`. At a seam the programme on air is thinned (to `seamLevel`) over the
   seam and the reverb is retuned to the room of the seam's shape
   (`audio.rooms.<shape>`, over `retuneMs`); when the next programme's lane
@@ -426,4 +426,3 @@ One programme is on the canvas at a time, in one context: a phone that can
 hardly hold one journey's targets and textures is not asked to hold two. What
 the plan called the second deck is the prefetch: the next programme's chunk is
 loaded and its simulation walked while the offer is up.
-

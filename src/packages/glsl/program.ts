@@ -6,7 +6,7 @@
 // The output is, in order: `#version 300 es` (a '300' program only, and always
 // the first line), the defines, the precision, the uniforms, every chunk (dependencies first,
 // each id once, depth first, in the order given) and `main`. A '300' program
-// passes through `es300` (𑁦/glsl/dialect), so its chunks may be written in
+// passes through `es300` (𐕣/glsl/dialect), so its chunks may be written in
 // ES 1.00 (`gl_FragColor`, `varying`, `texture2D`) or in 3.00; a '100' program
 // is emitted as it is and must not pull a '300' chunk.
 

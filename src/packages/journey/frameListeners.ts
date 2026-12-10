@@ -3,7 +3,7 @@
 // with `add` and gets back the unsubscribe. Nothing is built for a frame that
 // nobody listens to, and the one tick object is rewritten each frame.
 
-import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { CustomUniforms } from '𐕣/gl/uniforms'
 import type { JourneyMarks } from './types'
 
 

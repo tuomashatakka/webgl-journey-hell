@@ -1,4 +1,4 @@
-import { float, uniformBlock } from '𑁦/glsl/uniforms'
+import { float, uniformBlock } from '𐕣/glsl/uniforms'
 
 
 /** What the simulation emits and the shader declares: how far along the walk, and the eased traversal counter the corridor decays by. */

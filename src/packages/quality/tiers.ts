@@ -1,8 +1,8 @@
 // How much a frame may cost on this device, and the knobs that follow from it.
 // The numbers are config (CONFIG.quality); this is the lookup.
 
-import { CONFIG } from '𑁦/config/config'
-import type { QualityHints } from '𑁦/gl/uniforms'
+import { CONFIG } from '𐕣/config/config'
+import type { QualityHints } from '𐕣/gl/uniforms'
 import type { DeviceProfile } from './device'
 import { detectDevice } from './device'
 

@@ -1,7 +1,7 @@
 // The journey, declared once: its page and the bare harness both run this.
 
-import { defineJourney } from '𑁦/journey/definition'
-import { raymarch } from '𑁦/journey/render'
+import { defineJourney } from '𐕣/journey/definition'
+import { raymarch } from '𐕣/journey/render'
 import { createLiminalAudio } from './audio'
 import { LIMINAL_TIMELINE, createLiminalSimulation } from './kinematics'
 import { liminalLens, liminalLook, liminalScreen } from './look'

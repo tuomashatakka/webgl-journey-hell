@@ -1,5 +1,5 @@
-import type { GlProgram } from '𑁦/gl/program'
-import type { Mat4 } from '𑁦/math/mat4'
+import type { GlProgram } from '𐕣/gl/program'
+import type { Mat4 } from '𐕣/math/mat4'
 import { DIAL, SPEEDO, TACHO, needleAngle } from '../cockpit'
 
 import type { CockpitRig } from './rig'

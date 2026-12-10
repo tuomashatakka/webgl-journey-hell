@@ -13,7 +13,7 @@
 //   uSpot   (x, y, metres past the first gate, size): where the slip is, in the lap's own frame
 //   uCrawl  how far round the coil has screwed, radians: it does not move until it wakes
 
-import { float, uniformBlock, vec2, vec3, vec4 } from '𑁦/glsl/uniforms'
+import { float, uniformBlock, vec2, vec3, vec4 } from '𐕣/glsl/uniforms'
 
 
 export const VEILBREAK_UNIFORMS = uniformBlock({

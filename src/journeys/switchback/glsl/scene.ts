@@ -1,4 +1,4 @@
-import { normalLoop, normalTetra, occlusion, softShadow } from '𑁦/glsl/march'
+import { normalLoop, normalTetra, occlusion, softShadow } from '𐕣/glsl/march'
 
 
 export const sceneGlsl = `  // ---- the scene -----------------------------------------------------------

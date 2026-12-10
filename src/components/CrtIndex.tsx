@@ -10,17 +10,17 @@
 
 import Image from 'next/image'
 
-import type { CrtChannel } from '𑁦/web/crtRoom'
+import type { CrtChannel } from '𐕣/web/crtRoom'
 
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 
-import { JOURNEYS } from '✦/journeys/catalog'
+import { JOURNEYS } from '𐔆/journeys/catalog'
 
-import type { JourneyMeta } from '𑁦/journey/definition'
+import type { JourneyMeta } from '𐕣/journey/definition'
 
-import { useCrtControls, useCrtRoom } from '✦/hooks/use-crt-room'
+import { useCrtControls, useCrtRoom } from '𐔆/hooks/use-crt-room'
 
-import { useQueryNavigate } from '✦/hooks/use-query-navigate'
+import { useQueryNavigate } from '𐔆/hooks/use-query-navigate'
 
 
 /** The night's opening channel: the room tunes to it as it dollies in. */

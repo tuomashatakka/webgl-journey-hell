@@ -9,11 +9,11 @@
 // recomputed here, the way blast.ts and camera.ts compute them. The index's
 // preview (preview.ts) draws its own picture and is never given this pass.
 
-import type { EffectSpec } from '𑁦/journey/render'
+import type { EffectSpec } from '𐕣/journey/render'
 import { ROUTE_GLSL } from './glsl/route'
 import { SKYBRIDGES_BLAST_T, SKYBRIDGES_LOOP_Z, SKYBRIDGES_SPEED } from './kinematics'
-import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { chunk } from '𐕣/glsl/chunk'
+import { program } from '𐕣/glsl/program'
 
 
 const f = (n: number) => n.toFixed(3)

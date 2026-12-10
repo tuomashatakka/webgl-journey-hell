@@ -9,7 +9,7 @@
 // them. The live frame, a frozen `?t=` frame, the transport's replays, the
 // broadcast's tuning in and the harness all make a run and read it.
 
-import type { CustomUniforms } from '𑁦/gl/uniforms'
+import type { CustomUniforms } from '𐕣/gl/uniforms'
 import type { JourneyDefinition } from './definition'
 import { createEndingClock } from './ending'
 import type { EndingState } from './ending'

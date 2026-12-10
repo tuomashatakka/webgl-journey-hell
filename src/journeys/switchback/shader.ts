@@ -1,6 +1,6 @@
 // THE SWITCHBACK — six rooms seen from a mine cart that never stops.
 //
-// Single pass via 𑁦/gl/shaderQuad, driven by createSwitchbackSimulation in
+// Single pass via 𐕣/gl/shaderQuad, driven by createSwitchbackSimulation in
 // kinematics.ts. WebGL 1.0 / GLSL ES 1.00: constant loop bounds only, no switch,
 // no `tanh` (that is ES 3.00 — there is a two-line one below), and uniform arrays
 // may only be indexed by a *constant-index-expression*. That last one is why no
@@ -71,9 +71,9 @@
 //   uSun     (sun direction in the track's frame, intensity)
 //   uUp      (world up in the track's frame, sky of the current room)
 
-import { HASH21 } from '𑁦/glsl/hash'
-import { chunk } from '𑁦/glsl/chunk'
-import { builds } from '𑁦/glsl/program'
+import { HASH21 } from '𐕣/glsl/hash'
+import { chunk } from '𐕣/glsl/chunk'
+import { builds } from '𐕣/glsl/program'
 import { foundationGlsl } from './glsl/foundation'
 import { roomsGlsl } from './glsl/rooms'
 import { sceneGlsl } from './glsl/scene'
@@ -84,7 +84,7 @@ import { driftGlsl } from './glsl/drift'
 import { surfacesGlsl } from './glsl/surfaces'
 import { lightingGlsl } from './glsl/lighting'
 import { mainGlsl } from './glsl/main'
-import { WJH_EVALS } from '𑁦/glsl/evals'
+import { WJH_EVALS } from '𐕣/glsl/evals'
 
 
 /**

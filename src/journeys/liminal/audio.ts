@@ -4,9 +4,9 @@
 // dripping in the flooded sectors and glitch clicks once the loops start to
 // break. Driven by uPlayerZ, the same distance the corridor is drawn at.
 
-import type { JourneyAudioEngine } from '𑁦/journey/types'
-import { JourneyAudio } from '𑁦/audio/engine'
-import { gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
+import type { JourneyAudioEngine } from '𐕣/journey/types'
+import { JourneyAudio } from '𐕣/audio/engine'
+import { gainAt, lfo, lowpass, osc } from '𐕣/audio/nodes'
 import type { LiminalView } from './kinematics'
 
 

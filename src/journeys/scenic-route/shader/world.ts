@@ -1,8 +1,8 @@
 import { brdfChunk, lightingChunk, noiseChunk, shadowChunk, skyLookupChunk } from './chunks'
 import { fieldsChunk } from '../fields'
-import { MATERIAL_GLSL, SAMPLE_TRIPLANAR } from '𑁦/delta/glsl'
-import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { MATERIAL_GLSL, SAMPLE_TRIPLANAR } from '𐕣/delta/glsl'
+import { chunk } from '𐕣/glsl/chunk'
+import { program } from '𐕣/glsl/program'
 
 // ---------------------------------------------------------------------------
 // the swept road
@@ -85,7 +85,7 @@ export const depthFrag = program({
   ],
 })
 
-/** The standard interleaved layout (𑁦/gl/mesh), un-instanced: terrain, the sea. */
+/** The standard interleaved layout (𐕣/gl/mesh), un-instanced: terrain, the sea. */
 export const meshVert = program({
   dialect:   '300',
   stage:     'vertex',

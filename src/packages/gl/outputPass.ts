@@ -31,7 +31,7 @@ const OUTPUT_FS = `#version 300 es
 
   uniform sampler2D uTex;
 
-  /** The picture's rectangle in its texture (𑁦/gl/viewRect). */
+  /** The picture's rectangle in its texture (𐕣/gl/viewRect). */
   uniform vec4  uView;
 
   /** The picture's size in texels, and the canvas's in pixels. */
@@ -61,19 +61,19 @@ const OUTPUT_FS = `#version 300 es
   /** The reception failing. x: 0..1 level, y: 1 when an overlay is bound. */
   uniform vec2 uSignal;
 
-  /** The wearing tape (𑁦/journey/tape). x snow, y tracking wobble, z head-switch strip, w dropouts. */
+  /** The wearing tape (𐕣/journey/tape). x snow, y tracking wobble, z head-switch strip, w dropouts. */
   uniform vec4  uTape;
 
   /** The tape's chroma bleed, sideways. */
   uniform float uBleed;
 
-  /** The seam between programmes (𑁦/journey/seam). x progress, 0 when none; y shape: 0 void, 1 doorway, 2 horizon, 3 water; z the cue's fog. */
+  /** The seam between programmes (𐕣/journey/seam). x progress, 0 when none; y shape: 0 void, 1 doorway, 2 horizon, 3 water; z the cue's fog. */
   uniform vec3  uSeam;
 
   /** The seam's colour, in display space. */
   uniform vec3  uSeamColour;
 
-  /** The signal-loss caption, drawn on the CPU (𑁦/journey/signalOverlay). Unit 1. */
+  /** The signal-loss caption, drawn on the CPU (𐕣/journey/signalOverlay). Unit 1. */
   uniform sampler2D uOverlay;
 
   /** The part of the caption texture in use, from its origin: the texture is kept at the largest caption so far. */
@@ -572,7 +572,7 @@ export interface CrtDrawOptions {
   scrub:    number;
   scrubMix: number;
 
-  /** 0..1 how far the reception has failed. See 𑁦/journey/signalLoss. */
+  /** 0..1 how far the reception has failed. See 𐕣/journey/signalLoss. */
   signal: number;
 
   /** Display brightness and contrast, CSS filter semantics. Default 1, 1. */
@@ -586,7 +586,7 @@ export interface CrtDrawOptions {
   seam?: SeamDraw | null;
 }
 
-/** The CRT's idle tape parameters, fresh at 0 (𑁦/journey/tape). */
+/** The CRT's idle tape parameters, fresh at 0 (𐕣/journey/tape). */
 export interface TapeLook {
   noise:      number;
   wobble:     number;
@@ -627,7 +627,7 @@ export interface OutputPass {
 
   /**
    * Upload the signal-loss caption, or clear it with null. The overlay only
-   * redraws a few times a second (𑁦/journey/signalOverlay), so callers should
+   * redraws a few times a second (𐕣/journey/signalOverlay), so callers should
    * only call this when it reports that it changed.
    */
   setOverlay(source: HTMLCanvasElement | null): void;

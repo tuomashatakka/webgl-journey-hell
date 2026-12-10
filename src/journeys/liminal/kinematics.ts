@@ -1,7 +1,7 @@
-import type { JourneySimulation, SectionEvent, Writable } from '𑁦/journey/types'
-import type { TimelineSpec } from '𑁦/journey/timeline'
+import type { JourneySimulation, SectionEvent, Writable } from '𐕣/journey/types'
+import type { TimelineSpec } from '𐕣/journey/timeline'
 import { LIMINAL_UNIFORMS } from './uniforms'
-import { mix, smoothstep } from '𑁦/math/scalar'
+import { mix, smoothstep } from '𐕣/math/scalar'
 
 /** One traversal. The literals below predate this constant; it is not a rename. */
 const LIMINAL_LOOP_Z = 500

@@ -14,11 +14,11 @@
 // sides, which is what lets the map evaluate one chapter per sample and hand
 // back the distance to the boundary for the rest (dispatch.ts).
 
-import { HASH11, HASH21 } from '𑁦/glsl/hash'
-import { LOD } from '𑁦/glsl/lod'
-import { valueNoise2 } from '𑁦/glsl/noise'
-import { POST_ENCODE } from '𑁦/glsl/post'
-import { ROT, SD_BOX, SD_BOX2, SMIN } from '𑁦/glsl/sdf'
+import { HASH11, HASH21 } from '𐕣/glsl/hash'
+import { LOD } from '𐕣/glsl/lod'
+import { valueNoise2 } from '𐕣/glsl/noise'
+import { POST_ENCODE } from '𐕣/glsl/post'
+import { ROT, SD_BOX, SD_BOX2, SMIN } from '𐕣/glsl/sdf'
 import { VEILBREAK_CHAPTERS, VEILBREAK_LAP } from '../timeline'
 
 

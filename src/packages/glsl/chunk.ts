@@ -1,4 +1,4 @@
-// A piece of GLSL that knows what it needs: the unit `𑁦/glsl/program` assembles.
+// A piece of GLSL that knows what it needs: the unit `𐕣/glsl/program` assembles.
 //
 //   export const HASH21 = chunk('hash/hash21', `float hash21 (vec2 p) { ... }`)
 //   export const POST   = chunk('post/post', `...postGrain (...) uses hash21...`, [ HASH21 ])

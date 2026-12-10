@@ -21,15 +21,15 @@
 // for, the strips go through a 2D canvas and getImageData instead: the one path
 // that is well trodden everywhere, and JPEG has no alpha for it to premultiply.
 
-import { CONFIG } from '𑁦/config/config'
-import { detectDevice } from '𑁦/quality/device'
-import type { DebugParams } from '𑁦/web/debugParams'
+import { CONFIG } from '𐕣/config/config'
+import { detectDevice } from '𐕣/quality/device'
+import type { DebugParams } from '𐕣/web/debugParams'
 import { MATERIALS, MATERIAL_SIZE, skyAsset } from './manifest'
 import { MATERIAL_KTX2_URLS, MATERIAL_URLS, SKY_URLS } from './urls'
 import { blockFormat, transcodeArray } from './compressed'
 import type { BlockFormat, TranscodedArray } from './compressed'
 import { transcodeInWorker } from './transcodeWorker'
-import type { GlProgram } from '𑁦/gl/program'
+import type { GlProgram } from '𐕣/gl/program'
 
 
 const ANISO = 0x84FE

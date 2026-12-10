@@ -5,8 +5,8 @@
 // It rejects where no worker can run, and the transport then replays on the main
 // thread, so a browser without workers loses nothing but the wait.
 
-import { workerJobs } from '𑁦/web/workerJobs'
-import type { ReplayAnswer, ReplayJob, ReplayRequest, ReplayResult } from '𑁦/journey/replay'
+import { workerJobs } from '𐕣/web/workerJobs'
+import type { ReplayAnswer, ReplayJob, ReplayRequest, ReplayResult } from '𐕣/journey/replay'
 
 
 const onWorker = workerJobs<ReplayJob, ReplayAnswer>(() => new Worker(new URL('./replay.worker.ts', import.meta.url), { type: 'module' }))

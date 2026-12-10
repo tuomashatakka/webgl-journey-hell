@@ -3,15 +3,15 @@
 // replay is the state the main thread's walk reaches, the snapshots it leaves
 // are the walk's own, and the frame it shows is the same frame.
 //
-// The worker runs 𑁦/journey/replay in a browser; here the same function runs
+// The worker runs 𐕣/journey/replay in a browser; here the same function runs
 // under bun, and the state takes the structured clone a message would give it.
 
 import { describe, expect, test } from 'bun:test'
-import { CONFIG } from '𑁦/config/config'
-import { labelText } from '𑁦/journey/label'
-import { replay } from '𑁦/journey/replay'
-import { createRun } from '𑁦/journey/run'
-import { createSnapshotCache, seekPlan, seekSimulation } from '𑁦/journey/seek'
+import { CONFIG } from '𐕣/config/config'
+import { labelText } from '𐕣/journey/label'
+import { replay } from '𐕣/journey/replay'
+import { createRun } from '𐕣/journey/run'
+import { createSnapshotCache, seekPlan, seekSimulation } from '𐕣/journey/seek'
 import { JOURNEYS } from './catalog'
 import { loadJourney } from './load'
 

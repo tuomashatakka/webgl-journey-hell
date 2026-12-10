@@ -17,7 +17,7 @@
 
 import { MATERIALS } from './manifest'
 import { TARGET, transcoder } from './basis/transcoder'
-import { staticUrl } from '𑁦/web/assetUrl'
+import { staticUrl } from '𐕣/web/assetUrl'
 
 
 /** The block formats each map may be transcoded to, best first. */

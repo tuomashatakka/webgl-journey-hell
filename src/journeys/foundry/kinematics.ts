@@ -7,10 +7,10 @@
 // foot, of how far you have actually walked, so a slow-motion run reports the
 // same sections in the same order.
 
-import type { JourneySimulation, Writable } from '𑁦/journey/types'
-import type { TimelineSpec } from '𑁦/journey/timeline'
-import { set4 } from '𑁦/glsl/uniforms'
-import type { Uniforms } from '𑁦/glsl/uniforms'
+import type { JourneySimulation, Writable } from '𐕣/journey/types'
+import type { TimelineSpec } from '𐕣/journey/timeline'
+import { set4 } from '𐕣/glsl/uniforms'
+import type { Uniforms } from '𐕣/glsl/uniforms'
 import { FOUNDRY_UNIFORMS } from './uniforms'
 import { advance, createFoundryState, MODE_BOARD, pistonExtension } from './physics'
 import { CYCLE_LEN, decayFor, LAP_ARC, SECTION_LEN, SPAN_ARC, SPAN_TILES, tileArc } from './physics/route'

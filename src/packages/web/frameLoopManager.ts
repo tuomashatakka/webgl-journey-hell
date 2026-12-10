@@ -24,7 +24,7 @@
 //   • the cap tolerates rAF jitter. A 60 cap on a 60 Hz display used to skip
 //     any frame that arrived 0.1 ms early — a dropped frame every few seconds.
 
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 
 
 class FrameLoopManager {

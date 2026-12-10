@@ -15,7 +15,7 @@
 // right/up about the tangent, and only then adds r·right + u·up. The mesh never
 // changes; the road rolls for the price of a uniform.
 //
-// Sixteen floats a vertex, four vec4 attributes (the `SWEEP_LAYOUT` below, read by 𑁦/gl/mesh):
+// Sixteen floats a vertex, four vec4 attributes (the `SWEEP_LAYOUT` below, read by 𐕣/gl/mesh):
 //
 //   a0  spine.xyz, s        a1  right.xyz, r
 //   a2  up.xyz,    u        a3  normal2d.ru, edge param, section id
@@ -24,11 +24,11 @@
 // each point; rotated by the same bank it is the world normal, so shading stays
 // smooth without a second pass.
 
-import { zeros } from '𑁦/math/arrays'
+import { zeros } from '𐕣/math/arrays'
 import { newFrame } from './curve'
 import type { ClosedCurve, Frame } from './curve'
 import type { AttribSpec } from './meshBuilder'
-import { grownTo } from '𑁦/math/arrays'
+import { grownTo } from '𐕣/math/arrays'
 
 
 export const SWEEP_FLOATS = 16

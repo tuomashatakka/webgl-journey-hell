@@ -139,7 +139,7 @@ bun run wjh new     <slug> --title="NAME"         # a whole scaffold journey (do
 `node tools/journey.mjs <same arguments>` still works: it forwards to `wjh`.
 
 **`--bare` needs no dev server.** `tools/harness/serve.mjs` bundles the
-journey's own renderer and simulation with bun (the `✦` and `𑁦` aliases resolve, Δ's images go through bun's file loader) and serves them on a plain
+journey's own renderer and simulation with bun (the `𐔆` and `𐕣` aliases resolve, Δ's images go through bun's file loader) and serves them on a plain
 canvas that speaks the same protocol — `?t=&w=&h=&pointer=&dt=`, `window.__journeyDebug`,
 `data-journey-ready` — so every command works against it unchanged. It starts
 in about a second where a Next dev server compiles for a minute, and the bundle
@@ -165,7 +165,7 @@ The page is held for the whole run, and each further instant is asked of it
   the number says so long before the eye admits it. `--check` compares against
   `baselines/probe/<slug>.json` over `CONFIG.tools.probe` (0–120 s every 8 s).
   **`probe --evals`** counts instead: every raymarcher puts `EVAL_TICK`
-  (`𑁦/glsl/evals`) first in its map, the harness (`?evals=1`) compiles the
+  (`𐕣/glsl/evals`) first in its map, the harness (`?evals=1`) compiles the
   counting twin of each program and reads the scene target raw, before the
   effects and the film (`raw` in the pipeline's view), and each pixel's
   R * 256 + G is how many times it evaluated the scene. It prints the mean, p95

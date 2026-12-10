@@ -1,4 +1,4 @@
-import { uniformBlock, vec3, vec4 } from '𑁦/glsl/uniforms'
+import { uniformBlock, vec3, vec4 } from '𐕣/glsl/uniforms'
 
 
 /**

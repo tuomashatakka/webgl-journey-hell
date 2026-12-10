@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { FALL_BLOCK, FALL_LAPS, FALL_START, LAP_LEN, PITCH_LAPS, SECTIONS, SWITCHBACK_TIMELINE, gradeAt, lapFAt, pitchAt } from './kinematics/route'
 import { assertRouteSane } from './kinematics/check'
-import { createRun } from '𑁦/journey/run'
-import { labelText } from '𑁦/journey/label'
+import { createRun } from '𐕣/journey/run'
+import { labelText } from '𐕣/journey/label'
 import { createSwitchbackSimulation } from './kinematics'
 
 

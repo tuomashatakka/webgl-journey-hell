@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { startPerfLab } from '../../harness/perf/server'
 import { flag, num, str, UsageError } from '../args'
 import type { Cli } from '../args'
