@@ -329,7 +329,7 @@ off. The setting governs a display treatment; this is a story beat.
 Which journeys, and when: each declares its `ending` in its timeline. A `section` ending (stairwell, switchback, liminal) triggers on entering the section it never leaves; an `event` ending (foundry, the orchard) when the simulation says `ended()`; a `laps` ending on a per-journey lap count in
 `CONFIG.signal.lossLaps` (loop line 5, skybridges 2 after a 40 s hold, scenic route 3, natatorium 5, stillwater 3)
 standing in for an ending they do not have. The veilbreak's is a `laps` ending too, three with a 12 s hold, declared in its own
-timeline with `stops: true`: the walk stops where the third lap ends, and the hold is the mourner's stoop.
+timeline with `stops: true`: the walk stops where the third lap ends, and the hold is the unravelling: the picture coming apart before the signal's clock starts.
 
 One trap, already paid for: anything that hashes on time must wrap the clock
 first (`tickAt` in `src/packages/gl/outputPass.ts`). These journeys run for an hour, and `hash()` takes

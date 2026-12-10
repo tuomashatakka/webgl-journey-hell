@@ -1,7 +1,7 @@
 // Where the ground let go: the left of the ring road's first four cells. A
 // wall of the ground on edge, as tall as the towers, and on it a shelf: a
 // slab the size of a city block, flat on top, hung with spikes underneath,
-// out over half the road. On the second lap it lets go (uFall), comes down as
+// out over the road's left edge. On the second lap it lets go (uFall), comes down as
 // one piece beside the walk and takes the left of the road with it; and what
 // was under the road comes up through the gap.
 //
@@ -47,11 +47,12 @@ export const cliffGlsl = /* glsl */`
 
   // The shelf juts from the wall from z 27 to 86, its top at 62 m and its sole
   // at about 42, from inside the wall out to a ragged lip over the road's left
-  // half. uFall is the seconds since it let go: it cracks for FALL_CRACK of
+  // edge. uFall is the seconds since it let go: it cracks for FALL_CRACK of
   // them and shudders, and then it falls as something that size does
   // (FALL_G, half of 7.24 m/s2: slowly, to the eye), turning a little about
-  // the line it hung by, and its longest spike is through the road at
-  // FALL_LANDS. A while after that it is too far down to ask.
+  // the line it hung by: its longest spikes are down at the road's level at
+  // FALL_LANDS, which is when the road goes, and the slab itself is through
+  // it half a second later. A while after that it is too far down to ask.
   const float SHELF_TOP  = 62.0;
   const float SHELF_SOLE = 42.0;
   const float FALL_CRACK = 0.8;

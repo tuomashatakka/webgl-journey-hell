@@ -51,8 +51,8 @@ export const glassGlsl = /* glsl */`
   // follows it. After its climb it lets go: it drops fast, turning, or slides
   // down the glass, and is out of the bottom before the cycle ends.
   vec3 lensGrubs (vec3 col, vec2 uv) {
-    // None in the first lap; a single one now and then from the second lap's
-    // end; several at once on the tide; nearly every slot at the ending.
+    // None in the first lap; a single one now and then from early in the
+    // second; several at once on the tide; nearly every slot at the ending.
     float dens = max(0.03 * step(0.4, uRot.x), max(0.3 * step(0.905, uRot.x), 0.95 * step(0.001, uEnd.x)));
     if (dens <= 0.0) return col;
     float aa = 1.0 / iResolution.y;
