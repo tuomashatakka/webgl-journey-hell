@@ -142,6 +142,7 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
 
     // A slip: something on the glass, in front of all of it.
     if (abs(uGlitch.x - 4.0) < 0.5) col = crawler(col, uv);
+    col = lensGrubs(col, uv);
 
     if (uEncode > 0.5) col = postEncode(col);
     gl_FragColor = vec4(col, 1.0);
