@@ -19,8 +19,12 @@ export const farGlsl = /* glsl */`
 
   // One of the far planes beside the route, X metres out on the side the ray
   // looks to: towers, which lean and sink as the city comes down and whose
-  // windows go out, and between them what has come up and stands swaying.
-  // 43 m to a tower, twenty-four of them to the lap.
+  // windows go out. Four in ten of them are not towers: such a one sways as it
+  // wakes, more the higher, thins to its top and stands taller, and the only
+  // windows it keeps lit are the ones at its head. Between them, what has come
+  // up and stands swaying, and what is let down from the veil: nothing of
+  // either in the first lap but a thread or two. 43 m to a tower, twenty-four
+  // of them to the lap.
   vec4 farSide (vec3 ro, vec3 rd, float X, float seed) {
     if (abs(rd.x) < 1e-3) return vec4(0.0);
     float sx = rd.x < 0.0 ? -1.0 : 1.0;
@@ -33,10 +37,15 @@ export const farGlsl = /* glsl */`
     float lz = zq - (ci + 0.5) * 43.0;
     float h  = hash21(vec2(ci, sx * seed));
 
+    float live = step(fract(h * 13.7), 0.4) * wakeOf(fract(h * 29.1));
     float fall = uRot.w * fract(h * 7.7);
-    float top  = (22.0 + 70.0 * fract(h * 3.3)) * (1.0 - 0.55 * fall);
-    float hw   = 4.0 + 6.0 * fract(h * 5.1);
+    float fl   = fleshOf(live);
+    float top  = (22.0 + 70.0 * fract(h * 3.3)) * (1.0 - 0.55 * fall) * (1.0 + 0.22 * fl);
+    float u    = sat(q.y / top);
+    float hw   = (4.0 + 6.0 * fract(h * 5.1)) * (1.0 - 0.62 * fl * u);
     float x    = lz - (h - 0.5) * 6.0 - (fract(h * 9.3) - 0.5) * 0.36 * fall * q.y;
+    if (live > 0.0)
+      x -= smoothstep(0.0, 0.6, live) * u * u * (4.0 + 7.0 * fract(h * 2.3)) * (0.3 + sin(gT * 0.17 + h * 50.0 + 2.2 * u) * unseen(vec3(sx * X, 20.0, q.x - x)));
     float soft = 0.0012 * t;
     float cover = 1.0 - smoothstep(-soft, soft, max(abs(x) - hw, q.y - top));
 
@@ -44,16 +53,29 @@ export const farGlsl = /* glsl */`
     vec2  g   = vec2(x, q.y) / vec2(3.1, 4.3);
     vec2  f   = fract(g);
     float lit = step(0.9 + 0.095 * uRot.x, hash21(floor(g) + h * 91.0)) * step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.7);
-    vec3  col = uAir.rgb * 0.1 + TEAL * lit * cover * 0.55;
+    lit       = mix(lit, step(0.86, u) * step(0.5, hash21(floor(g) + h * 91.0)) * step(0.3, f.x) * step(f.x, 0.7) * step(0.3, f.y) * step(f.y, 0.7), fl);
+    vec3  col = uAir.rgb * 0.1 + TEAL * lit * cover * (0.55 + 0.5 * fl);
 
     // What stands between the towers.
     float hs   = hash21(vec2(ci + 51.0, sx * seed));
-    float grow = smoothstep(0.0, 0.25, uRot.x + 0.3 - 0.75 * hs);
+    float grow = smoothstep(0.0, 0.25, 1.25 * uRot.x - 0.2 - 0.6 * hs);
     if (grow > 0.0) {
       float H  = (40.0 + 62.0 * fract(hs * 3.9)) * grow;
-      float u  = sat(q.y / H);
-      float zc = (fract(hs * 6.1) - 0.5) * 8.0 + 6.0 * u * u * sin(u * 3.0 + hs * 40.0 + gT * 0.21);
-      float st = 1.0 - smoothstep(-soft, soft, max(abs(lz - zc) - mix(3.2, 0.5, u), q.y - H));
+      float v  = sat(q.y / H);
+      float zc = (fract(hs * 6.1) - 0.5) * 8.0 + 6.0 * v * v * sin(v * 3.0 + hs * 40.0 + gT * 0.21);
+      float st = 1.0 - smoothstep(-soft, soft, max(abs(lz - zc) - mix(3.2, 0.5, v), q.y - H));
+      col      = mix(col, uAir.rgb * 0.06, st * (1.0 - cover));
+      cover    = max(cover, st);
+    }
+
+    // What is let down from the veil.
+    float hd   = hash21(vec2(ci + 97.0, sx * seed));
+    float down = smoothstep(0.0, 0.3, 1.25 * uRot.x - 0.06 - 0.7 * hd);
+    if (down > 0.0) {
+      float H  = (26.0 + 66.0 * fract(hd * 3.9)) * down;
+      float v  = sat((VEIL_Y - q.y) / H);
+      float zc = (fract(hd * 6.1) - 0.5) * 30.0 + 7.0 * v * v * sin(v * 2.6 + hd * 40.0 + gT * 0.19);
+      float st = 1.0 - smoothstep(-soft, soft, max(abs(lz - zc) - mix(2.6, 0.35, v), VEIL_Y - H - q.y));
       col      = mix(col, uAir.rgb * 0.06, st * (1.0 - cover));
       cover    = max(cover, st);
     }
@@ -73,7 +95,9 @@ export const farGlsl = /* glsl */`
     float ci = floor(zq / 100.0);
     float h  = hash11(ci + 5.0);
     float R  = 20.0 + 12.0 * h + 6.0 * uRot.x;
-    vec2  v  = vec2(zq - (ci + 0.5) * 100.0 - (h - 0.5) * 8.0, q.y - uRot.y + R * (0.25 + 0.3 * sin(gT * 0.13 + h * 20.0)));
+    // They keep under in the first lap: a back now and then, and that is all.
+    float deep = 1.0 - smoothstep(0.16, 0.5, uRot.x);
+    vec2  v  = vec2(zq - (ci + 0.5) * 100.0 - (h - 0.5) * 8.0, q.y - uRot.y + R * (0.25 + 0.72 * deep + 0.3 * sin(gT * 0.13 + h * 20.0)));
     float r  = length(v);
     float w  = 3.2 + 1.5 * uRot.x;
     float soft  = 0.0012 * t;

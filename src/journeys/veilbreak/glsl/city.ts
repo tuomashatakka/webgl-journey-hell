@@ -65,6 +65,28 @@ export const cityGlsl = /* glsl */`
 
   // --- I: THE RED CONCOURSE --------------------------------------------------------
 
+  // One of the concourse's columns, four to a cell: the one in p's quarter of
+  // it. A third of them are not columns. Such a one bows as it wakes, between
+  // the floor and the roof it has hold of, rounds, and works: 'live' is how far
+  // it has woken, 0 for a column that is one. In a slip the one at the spot
+  // stands nearer the way than it did.
+  float sdColumn (vec3 p, float z, float cz, out float live) {
+    float ci = floor(z / CELL);
+    float sx = p.x < 0.0 ? -1.0 : 1.0;
+    float sz = cz < 0.0 ? -1.0 : 1.0;
+    float h  = hash21(vec2(ci * 4.0 + sx + 0.5 * sz, 71.0));
+    vec2  q  = vec2(abs(p.x) - 10.5, abs(cz) - 8.0);
+    live     = step(h, 0.34) * wakeOf(fract(h * 23.0));
+    if (slip(2.0) > 0.5 && uSpot.z < Z1 && abs(lapDz(z - cz + sz * 8.0, uSpot.z)) < 1.0 && sx * uSpot.x > 0.0)
+      q.x += uSpot.w;
+    if (live <= 0.0) return sdBox2(q, vec2(0.75));
+    float work = 0.6 + 0.4 * sin(gT * 0.37 + h * 40.0) * unseen(vec3(sx * 10.5, 1.7, p.z - cz + sz * 8.0));
+    float bow  = live * (0.5 + 0.9 * fract(h * 7.0)) * work * sin(PI * sat(p.y / 9.3));
+    q -= bow * vec2(cos(h * 50.0), sin(h * 50.0));
+    // The bow's own slope bounds it: 1.4 m in 9.3, a half turn.
+    return mix(sdBox2(q, vec2(0.75)), length(q) - 0.8, fleshOf(live)) * 0.9;
+  }
+
   // A hall: two walls, a roof with a skylight to a cell, beams and columns under
   // it, a gallery along each wall.
   float sdConcourse (vec3 p, float z) {
@@ -77,13 +99,18 @@ export const cityGlsl = /* glsl */`
     // Joists across every skylight, running with the route: the light comes down between them.
     d = min(d, max(sdBox2(vec2(repS(p.x, SLOT), p.y - 10.6), vec2(0.17, 0.5)), ax - 7.0));
     d = min(d, sdBox2(vec2(p.y - 9.3, abs(cz) - 8.0), vec2(0.5, 0.45)));
-    d = min(d, sdBox2(vec2(ax - 10.5, abs(cz) - 8.0), vec2(0.75, 0.75)));
     d = min(d, sdBox2(vec2(ax - 21.5, p.y - 5.2), vec2(3.5, 0.3)));
     // The stair: a ramp of steps up to the right-hand gallery, in the fourth and fifth cells.
     float sz  = z - 104.0;
     float run = clamp(sz * 0.325 + 2.6, 0.0, 5.2);
     d = min(d, max(sdBox(vec3(p.x - 18.0, p.y - 2.6, sz), vec3(3.0, 2.6, 8.0)), (p.y - run) * 0.95));
     gMat = M_STONE;
+    float live;
+    float col = sdColumn(p, z, cz, live);
+    if (col < d) {
+      d = col;
+      if (live > 0.0) { gMat = M_COIL; gTag = vec2(p.y * 6.0, -2.0); gLive = live; }
+    }
     return d;
   }
 
@@ -185,16 +212,34 @@ export const cityGlsl = /* glsl */`
   // --- VI: THE MOURNING ------------------------------------------------------------
 
   // A plaza, an avenue of stelae two rows a side, and the spire: the one pale
-  // thing in the city, ringed twice.
+  // thing in the city, ringed twice. Four stelae in ten are not stelae: such a
+  // one sways as it wakes, across the route and more the higher, thins toward
+  // its top and stands taller. It keeps a metre clear of the line between its
+  // row and the next, which is what stands in for the other row.
   float sdMourning (vec3 p, float z) {
     float ci = floor(z / 12.0);
     float cz = z - (ci + 0.5) * 12.0;
     float ax = abs(p.x);
     float d  = sdGround(p);
-    float row = step(13.5, ax);
-    float hs  = 2.6 + 2.4 * hash21(vec2(ci, row + 2.0 * step(0.0, p.x)));
-    d = min(d, sdBox(vec3(abs(ax - 13.5) - 3.5, p.y - hs, cz), vec3(0.45, hs, 1.3)));
     gMat = M_STONE;
+    float row  = step(13.5, ax);
+    float hh   = hash21(vec2(ci, row + 2.0 * step(0.0, p.x)));
+    float live = step(fract(hh * 31.7), 0.4) * wakeOf(fract(hh * 17.3));
+    float fl   = fleshOf(live);
+    float hs   = (2.6 + 2.4 * hh) * (1.0 + 0.35 * fl);
+    vec3  q    = vec3(abs(ax - 13.5) - 3.5, p.y - hs, cz);
+    float st;
+    if (live > 0.0) {
+      float u    = sat(0.5 * p.y / hs);
+      vec3  at   = vec3((p.x < 0.0 ? -1.0 : 1.0) * (10.0 + 7.0 * row), 1.7, p.z - cz);
+      float sway = smoothstep(0.0, 0.6, live) * (0.5 + 1.1 * fract(hh * 5.3)) * (0.35 + sin(gT * (0.33 + 0.2 * fract(hh * 9.1)) + hh * 40.0) * unseen(at));
+      q.x -= sway * u * u;
+      float r    = 0.15 * fl * u;
+      st = (sdBox(q, vec3(0.45 * (1.0 - 0.5 * fl * u) - r, hs, 1.3 * (1.0 - 0.75 * fl * u) - r)) - r) * 0.8;
+      st = min(st, abs(ax - 13.5) + 1.0);
+      if (st < d) { d = st; gMat = M_COIL; gTag = vec2(p.y * 5.0, -2.0); gLive = live; }
+    }
+    else d = min(d, min(sdBox(q, vec3(0.45, hs, 1.3)), abs(ax - 13.5) + 1.0));
     vec2  sp    = vec2(p.x - 34.0, z - 96.0);
     float sr    = length(sp);
     float spire = max(sr - max(2.8 - 0.018 * p.y, 0.5), p.y - 116.0);

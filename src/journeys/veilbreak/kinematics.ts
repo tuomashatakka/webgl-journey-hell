@@ -5,7 +5,7 @@
 // shader owns geometry and light; everything that is paced lives here and is
 // uploaded: where the camera is and where it looks, how far the rot, the tide
 // and the collapse have come (timeline.ts), the mourner's footfalls, the
-// lightning, and the ending's own clock.
+// lightning, the slips, and the ending's own clock.
 //
 // Position is an integral (the speed is the chapter's, eased, and falls as the
 // tide comes over the floor), so nothing here is a function of time alone, and
@@ -93,6 +93,41 @@ const STORM_FAST = 0.17
 const FLASH_TAU = 0.2
 const RESTRIKE  = 0.13
 
+// ---- the slips ------------------------------------------------------------------
+
+/** What a slip is: the shader's `uGlitch.x`. */
+const WALL_EYE = 1 // an eye opens in a wall
+const JUMP     = 2 // something that was standing still is somewhere else, and then is not
+const LENS     = 4 // something small walks on the glass
+const TURN     = 5 // everything standing in the mourning is turned to the lens
+
+/**
+ * The slips: [ lap, metres into the lap the walk is at when it begins, kind,
+ * seconds, x, y, metres ahead of the walk, size, number ]. Each begins when
+ * the walk passes its mark, lasts its seconds and leaves nothing: the next
+ * frame is the city as it was. Where it is, is fixed when it begins.
+ *
+ *   WALL_EYE  (x, y, ahead) is a place on a wall, size the eye's half-width in metres, number 0 for a wall that faces the route
+ *   JUMP      (x, ahead) is what jumps, size how far toward the route, number how many times
+ *   LENS      (x, y) is where on the glass it starts, in heights of the picture from its middle; size how far it walks; number its heading, radians
+ *   TURN      nothing: all of them
+ */
+const SLIPS: readonly (readonly [ number, number, number, number, number, number, number, number, number ])[] = [
+  [ 0, 470, WALL_EYE, 0.13, 14, 8.4, 30, 2, 0 ], // the quay: over a shed's door
+  [ 0, 978, JUMP, 0.1, -4.8, 0, 9.5, 1.5, 1 ], // the mourning: one of the markers
+  [ 1, 104, JUMP, 0.1, 10.5, 0, 22, 1.1, 1 ], // the concourse: a column
+  [ 1, 614, WALL_EYE, 0.13, -7, 2.6, 13, 1.3, 0 ], // the brood hall: in the bore's wall, close
+  [ 1, 760, LENS, 2.3, 0.52, -0.17, 0, 0.21, 2.5 ], // the long span: on the glass
+  [ 1, 992, JUMP, 0.26, 4.8, 0, 8, 1.7, 2 ], // the mourning: another, twice
+  [ 2, 128, WALL_EYE, 0.16, 25, 7.8, 38, 2.6, 0 ], // the concourse: over the gallery
+  [ 2, 314, WALL_EYE, 0.16, -17, 13, 36, 4.2, 0 ], // the ring road: on a tower's face
+  [ 2, 800, LENS, 1.9, -0.6, 0.2, 0, 0.17, -0.5 ], // the long span: on the glass again
+  [ 2, 1002, TURN, 0.2, 0, 0, 0, 0, 0 ], // the mourning: all of them
+]
+
+/** How fast the coil screws round the ring road once it is awake, radians a second. */
+const CRAWL = 0.035
+
 // ---- the state ----------------------------------------------------------------
 
 /** A colour, linear. */
@@ -123,6 +158,13 @@ interface VeilbreakState {
   /** The heart's phase, and seconds since the walk stopped. */
   beat:  number;
   ended: number;
+
+  /** How many slips have begun, and seconds since the last did. */
+  slips:   number;
+  slipAge: number;
+
+  /** How far the coil has screwed round, radians. */
+  crawl: number;
 }
 
 /** What the look and the soundtrack read of the walk (`JourneySimulation.state`): typed, filled in place. */
@@ -156,6 +198,10 @@ export interface VeilbreakView {
   readonly stoop:     number;
   readonly eyes:      number;
   readonly ended:     number;
+
+  /** The slip that is on, 0 for none, and how many have begun. */
+  readonly slip:  number;
+  readonly slips: number;
 }
 
 /** How much of a glance is on at `z` metres into the lap: 1 at its centre, across the seam. */
@@ -172,6 +218,20 @@ function airShare (zw: number, from: number, to: number): number {
     w      += smoothstep(from - AIR_EASE, from + AIR_EASE, z) * (1 - smoothstep(to - AIR_EASE, to + AIR_EASE, z))
   }
   return w
+}
+
+/** How much of a slip is on, `age` seconds after it began: a jump that jumps twice is back between the two. */
+function slipOn (slip: typeof SLIPS[number], age: number): number {
+  if (age >= slip[3])
+    return 0
+  if (slip[2] === LENS)
+    return age / slip[3]
+  // An eye's lids: open in a frame, shut in one.
+  if (slip[2] === WALL_EYE)
+    return Math.min(1, (age + 0.012) / 0.03, (slip[3] - age) / 0.03)
+  if (slip[2] === JUMP && slip[8] > 1)
+    return Math.floor(age / slip[3] * (2 * slip[8] - 1)) % 2 === 0 ? 1 : 0
+  return 1
 }
 
 /** A footfall's envelope at phase 0..1 of its period: zero slope at zero, 1 at TREAD_RISE, gone long before the next. */
@@ -213,6 +273,8 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
     stoop:     0,
     eyes:      0,
     ended:     0,
+    slip:      0,
+    slips:     0,
   }
 
   let distance = 0
@@ -224,6 +286,12 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
   let flash    = 0
   let beat     = 0
   let ended    = 0
+  let slips    = 0
+  let slipAge  = 60
+  let crawl    = 0
+
+  /** Where the last slip is, in the lap's own frame (uSpot). */
+  const spot: [ number, number, number, number ] = [ 0, 0, 0, 0 ]
 
   /** Everything the frame reads, from what `step` carries. Fills the view; `uniforms` packs it. */
   const derive = (): void => {
@@ -249,6 +317,18 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
     view.stoop     = smoothstep(2, 17, ended)
     view.eyes      = smoothstep(9, 21, ended)
     view.ended     = ended
+
+    // The last slip: its place is its mark's, so it is the same from every frame of it.
+    view.slips = slips
+    view.slip  = 0
+    if (slips > 0) {
+      const slip = SLIPS[slips - 1]
+      spot[0]    = slip[4]
+      spot[1]    = slip[5]
+      spot[2]    = slip[2] === LENS ? slip[8] : (slip[1] + slip[6] - GATE + VEILBREAK_LAP) % VEILBREAK_LAP
+      spot[3]    = slip[7]
+      view.slip  = slipAge < slip[3] ? slip[2] : 0
+    }
   }
 
   derive()
@@ -283,6 +363,14 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       }
 
       tread += h / mix(TREAD_SLOW, TREAD_FAST, rot)
+      crawl  = (crawl + h * CRAWL * smoothstep(0.3, 0.66, rot)) % TAU
+
+      // A slip begins as the walk passes its mark.
+      slipAge = Math.min(slipAge + h, 60)
+      if (slips < SLIPS.length && distance >= SLIPS[slips][0] * VEILBREAK_LAP + SLIPS[slips][1]) {
+        slips  += 1
+        slipAge = 0
+      }
 
       // A strike when the storm's clock passes a whole number; some strike twice.
       const before = Math.floor(storm)
@@ -357,6 +445,12 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       out.uBeast = beastAt(view.laps)
       set3(out.uPulse, view.footfall, view.lightning, view.heartbeat)
       set2(out.uEnd, stoop, view.eyes)
+
+      const slip = slips > 0 ? SLIPS[slips - 1] : undefined
+      const on   = slip ? slipOn(slip, slipAge) : 0
+      set4(out.uGlitch, view.slip, on, slip && view.slip > 0 ? slip[8] : 0, view.slip > 0 ? slipAge : 0)
+      set4(out.uSpot, spot[0], spot[1], spot[2], spot[3])
+      out.uCrawl = crawl
       return out
     },
 
@@ -371,7 +465,7 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       return `TIDE ${tide < 0 ? '-' : '+'}${Math.abs(tide).toFixed(1)} M`
     },
 
-    snapshot: () => ({ distance, speed, clock, tread, storm, struck, flash, beat, ended }),
+    snapshot: () => ({ distance, speed, clock, tread, storm, struck, flash, beat, ended, slips, slipAge, crawl }),
 
     restore (saved) {
       distance = saved.distance
@@ -383,6 +477,9 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       flash    = saved.flash
       beat     = saved.beat
       ended    = saved.ended
+      slips    = saved.slips
+      slipAge  = saved.slipAge
+      crawl    = saved.crawl
       derive()
     },
   }

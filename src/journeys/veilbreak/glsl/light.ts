@@ -123,9 +123,67 @@ export const lightGlsl = /* glsl */`
     return mix(dark, uAir.rgb * 2.0 + uSun * 0.12, open);
   }
 
+  // --- the slips' own pictures ------------------------------------------------------------
+
+  // An eye in a wall: e is across the wall and up it, in half-widths of the
+  // eye, 'open' its lids and 'look' where its iris has gone to. Its light in
+  // rgb, and in a how much of the wall it has taken. The mourner's eye, near
+  // enough: fibred, slit, wet.
+  vec4 wallEye (vec2 e, float open, vec2 look) {
+    float lid   = 0.52 * open * (1.0 - e.x * e.x);
+    float cover = (1.0 - smoothstep(-0.03, 0.03, abs(e.y) - lid)) * step(abs(e.x), 1.0);
+    vec2  ip    = e - look;
+    float pr    = length(ip) / 0.46;
+    float fib   = 0.6 + 0.4 * sin(atan(ip.y, ip.x) * 17.0 + 3.0 * vnoise(ip * 9.0));
+    vec3  iris  = TEAL * (0.35 + 0.65 * fib) * (1.0 - 0.6 * smoothstep(0.55, 0.95, pr)) + TEAL * exp(-pr * pr * 9.0) * 0.6;
+    iris *= 1.0 - smoothstep(0.94, 1.04, pr);
+    float pupil = 1.0 - smoothstep(0.0, 0.05, abs(ip.x) - 0.075 * sqrt(max(1.0 - pr * pr * 1.3, 0.0)));
+    iris  = mix(iris, vec3(0.0), pupil * step(pr, 0.86));
+    iris += vec3(0.9, 1.0, 0.95) * (1.0 - smoothstep(0.0, 0.05, length(e - vec2(-0.2, 0.2 * open))));
+    return vec4(iris, cover);
+  }
+
+  float sdSeg2 (vec2 p, vec2 a, vec2 b) {
+    vec2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+  }
+
+  // Something small on the glass, between the picture and whoever is looking
+  // at it. It walks in four darts, stops, and then it is not there. uGlitch.y
+  // is how far through its time it is; uSpot is where it starts (xy, in
+  // heights of the picture from its middle), its heading (z) and how far it
+  // goes (w). A body in three parts and six legs, a hundredth of the picture
+  // long: it is on the glass, so it is sharp, black, and has a little of its
+  // own shadow.
+  vec3 crawler (vec3 col, vec2 uv) {
+    float k    = min(uGlitch.y * 1.25, 1.0) * 4.0;
+    float go   = (floor(k) + smoothstep(0.0, 0.45, fract(k))) * 0.25;
+    float busy = step(0.02, fract(k)) * step(fract(k), 0.45) * step(k, 3.99);
+    vec2  dir  = vec2(cos(uSpot.z), sin(uSpot.z));
+    vec2  at   = uSpot.xy + dir * go * uSpot.w + vec2(-dir.y, dir.x) * 0.012 * sin(go * 11.0);
+    vec2  q    = uv - at;
+    q = vec2(dot(q, dir), dir.x * q.y - dir.y * q.x) / 0.0105;
+    if (dot(q, q) > 9.0) return col;
+    float d = length((q - vec2(-0.3, 0.0)) * vec2(1.0, 1.8)) - 0.72;
+    d = min(d, length(q - vec2(0.55, 0.0)) - 0.3);
+    d = min(d, length(q - vec2(0.93, 0.0)) - 0.2);
+    vec2 m = vec2(q.x, abs(q.y));
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      float x0 = 0.6 - 0.42 * fi;
+      float sw = 0.2 * busy * sin(gT * 55.0 + fi * PI + (q.y < 0.0 ? PI : 0.0));
+      vec2  kn = vec2(x0 + 0.3 * (1.0 - fi) + 0.5 * sw, 0.72);
+      vec2  ft = vec2(kn.x + 0.16 * (1.0 - fi) + sw, 1.3);
+      d = min(d, min(sdSeg2(m, vec2(x0, 0.2), kn) - 0.055, sdSeg2(m, kn, ft) - 0.035));
+    }
+    col *= 1.0 - 0.3 * exp(-max(d, 0.0) * 2.2);
+    return mix(col, vec3(0.0015), 1.0 - smoothstep(-0.09, 0.09, d));
+  }
+
   // --- a surface -------------------------------------------------------------------------
 
-  vec3 shade (vec3 p, vec3 rd, vec3 n, float t, float mat, vec2 tag) {
+  // 'live' is how far the thing has woken (gLive at the hit).
+  vec3 shade (vec3 p, vec3 rd, vec3 n, float t, float mat, vec2 tag, float live) {
     float zw  = lapZ(p.z);
     float ch  = chapterAt(zw);
     float rot = uRot.x;
@@ -145,8 +203,10 @@ export const lightGlsl = /* glsl */`
       base *= 1.0 - 0.35 * up * smoothstep(0.45, 0.8, vnoise(vec2((p.x + p.z) * 1.1, p.y * 0.12)));
     }
     else if (mat < 1.5) {
-      base  = vec3(0.007, 0.007, 0.01);
-      gloss = 0.93;
+      // The black: and one of the standing that has not woken is the stone it stood as.
+      float fl = fleshOf(live);
+      base  = mix(base * 1.15, vec3(0.007, 0.007, 0.01), fl);
+      gloss = mix(0.3, 0.93, fl);
     }
     else if (mat < 2.5) {
       // A slug, and the one the size of a street (tag.y): the same skin, grown.
@@ -156,10 +216,12 @@ export const lightGlsl = /* glsl */`
       // The big one is banded along its length, and pale underneath: its foot is what the road sees of it.
       base *= 1.0 - 0.35 * big * (0.5 + 0.5 * sin(p.z * 2.3 + 6.0 * skin));
       base  = mix(base, vec3(0.34, 0.3, 0.24) * (0.55 + 0.6 * skin), big * (1.0 - smoothstep(-0.5, 0.1, n.y)));
-      gloss = 0.78;
+      // Asleep, the big one is dull and dark: a length of something along the roofs.
+      base *= 0.45 + 0.55 * live;
+      gloss = mix(0.3, 0.78, live);
       // Nodules, lit: down the back of a small one, and in the big one's flanks.
       glow += TEAL * smoothstep(0.7, 0.8, vnoise3(p * mix(4.6, 0.6, big) + tag.x * 30.0)) * sat(mix(n.y * 2.0, 1.0 - 1.2 * abs(n.y), big))
-            * (0.25 + 0.2 * sin(gT * 1.3 + tag.x * 40.0)) * (1.0 + 1.2 * big);
+            * (0.25 + 0.2 * sin(gT * 1.3 + tag.x * 40.0)) * (1.0 + 1.2 * big) * live;
     }
     else if (mat < 3.5) {
       base  = vec3(0.62, 0.6, 0.55) * (0.72 + 0.36 * grime);
@@ -204,11 +266,18 @@ export const lightGlsl = /* glsl */`
     else if (mat > 5.5) {
       // A coil: black, wet, ribbed. Where it is old enough it is plated down its
       // back, and in the grooves between two ribs it is lit from inside.
+      // Until it wakes it is what it stood as: a post, a pipe, a cable, of
+      // painted steel gone dull, with a band at every joint.
       float rib   = 0.5 + 0.5 * sin(tag.x);
       float plate = smoothstep(0.25, 0.45, tag.y) * smoothstep(0.1, 0.3, rib);
-      base  = mix(vec3(0.012, 0.01, 0.017) * (0.5 + 0.8 * rib), vec3(0.5, 0.48, 0.43) * (0.7 + 0.4 * grime), plate);
-      gloss = mix(0.9, 0.6, plate);
-      glow += mix(VIOLET, TEAL, step(0.25, tag.y)) * (1.0 - smoothstep(0.0, 0.14, rib))
+      vec3  steel = base * (0.8 - 0.25 * smoothstep(0.96, 0.99, sin(tag.x * 0.11)));
+      vec3  skin  = mix(vec3(0.012, 0.01, 0.017) * (0.5 + 0.8 * rib), vec3(0.5, 0.48, 0.43) * (0.7 + 0.4 * grime), plate);
+      // It goes dark and wet from wherever it began to: in patches, not all at once.
+      float fl    = fleshOf(live);
+      float turn  = smoothstep(0.0, 0.3, fl * 1.3 - 0.6 * fbm3(p * 0.6 + 11.0) * (1.0 - fl));
+      base  = mix(steel, skin, turn);
+      gloss = mix(0.34, mix(0.9, 0.6, plate), turn);
+      glow += mix(VIOLET, TEAL, step(0.25, tag.y)) * (1.0 - smoothstep(0.0, 0.14, rib)) * turn * fl
             * (0.04 + 0.26 * rot + 0.6 * uPulse.y) * (0.6 + 0.4 * sin(gT * 0.9 + tag.x * 0.15));
     }
     else {
@@ -259,6 +328,36 @@ export const lightGlsl = /* glsl */`
       glow += VIOLET * exp(-abs(creep - edge) * 45.0) * (0.006 + 0.2 * rot) * (1.0 + 2.5 * uPulse.y) * (0.6 + 0.4 * sin(gT * 1.7 + creep * 40.0));
       base  = mix(base, vec3(0.007, 0.007, 0.01), taken);
       gloss = mix(gloss, 0.93, taken);
+    }
+
+    // It runs down every upright face as well, from wherever it has got in: a
+    // thread here and there, then streaks, then curtains of it, and it is moving.
+    if ((mat < 0.5 || abs(mat - M_TOWER) < 0.5) && abs(n.y) < 0.5) {
+      float along = abs(n.x) > abs(n.z) ? p.z : p.x;
+      float run   = 0.75 * vnoise(vec2(along * 2.3, p.y * 0.05 + gT * 0.005)) + 0.25 * vnoise(vec2(along * 9.0, p.y * 0.3 + gT * 0.02));
+      float edge  = 0.93 - 0.5 * rot;
+      float ooze  = smoothstep(edge, edge + 0.05, run);
+      base  = mix(base, vec3(0.007, 0.007, 0.01), ooze);
+      gloss = mix(gloss, 0.93, ooze);
+      glow *= 1.0 - ooze;
+    }
+
+    // --- a slip: an eye, in whatever upright face is nearest the spot ---
+    float lids = step(abs(uGlitch.x - 1.0), 0.5) * uGlitch.y;
+    if (lids > 0.0 && abs(n.y) < 0.4 && (uGlitch.z < 0.5 ? abs(n.x) : abs(n.z)) > 0.7 && (mat < 0.5 || abs(mat - M_TOWER) < 0.5)) {
+      vec3  v   = vec3(p.x - uSpot.x, p.y - uSpot.y, lapDz(zw, uSpot.z));
+      float off = dot(v, n);
+      vec3  tx  = normalize(cross(vec3(0.0, 1.0, 0.0), n));
+      vec2  e   = vec2(dot(v, tx), v.y) / uSpot.w;
+      if (abs(off) < 7.0 && dot(e, e) < 3.0) {
+        vec3 toC = gRo - p + v;
+        vec4 eye = wallEye(e, lids, clamp(vec2(dot(toC, tx), toC.y) * 0.03, -0.3, 0.3));
+        // The wall is drawn back from it, and lit by it.
+        float lip = exp(-max(abs(e.y) - 0.52 * lids * (1.0 - e.x * e.x), 0.0) * 7.0) * step(abs(e.x), 1.15);
+        base  = mix(base * (1.0 - 0.75 * lip), vec3(0.003, 0.002, 0.005), eye.a);
+        gloss = mix(gloss, 0.95, eye.a);
+        glow  = glow * (1.0 - eye.a) + eye.rgb * eye.a * 2.4 + TEAL * 0.12 * lids * exp(-dot(e, e) * 1.3) * (1.0 - eye.a);
+      }
     }
 
     // --- the floor is wet, and then it is under ---
