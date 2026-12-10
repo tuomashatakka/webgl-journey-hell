@@ -34,7 +34,9 @@ float hh (float a, float b) {
   return hash11(a * 0.7311 + b * 13.17 + 5.0);
 }
 
-// The scene's colour at pixel p: x wraps (a slid row comes round), y holds.
+// The scene's colour at pixel p of the picture: x wraps (a slid row comes
+// round), y holds. The picture is the corner of its texture (uSceneView), so
+// gSize is the picture's own size and a fetch never leaves it.
 vec3 grab (vec2 p) {
   p.x = mod(p.x, gSize.x);
   return texelFetch(uScene, ivec2(floor(clamp(p, vec2(0.0), gSize - 1.0))), 0).rgb;
@@ -56,7 +58,7 @@ void main () {
     return;
   }
 
-  gSize = vec2(textureSize(uScene, 0));
+  gSize = floor(vec2(textureSize(uScene, 0)) * uSceneView.xy + 0.5);
   gTick = mod(floor(t * 24.0), 4096.0);
   float E  = gE;
   float bs = max(6.0, floor(gSize.y / 38.0));
