@@ -129,7 +129,7 @@ simulation as `uCrawl`).
 
 ### The slips
 
-Ten times the picture is wrong for a few frames and then is as it was
+Eleven times the picture is wrong for a few frames and then is as it was
 (`SLIPS`, `kinematics.ts`). Each begins when the walk passes a mark, so a seek
 lands on it; where it is, is fixed when it begins (`uGlitch`: which, how much
 of it is on, its number, its age; `uSpot`: where).
@@ -144,8 +144,14 @@ of it is on, its number, its age; `uSpot`: where).
 | 4:59 | the mourning, lap 2 | a marker 1.7 m nearer, twice | 0.26 s |
 | 5:25 | the concourse, lap 3 | an eye in the wall over the gallery | 0.16 s |
 | 5:51 | the ring road, lap 3 | an eye 8 m across on a tower's face | 0.16 s |
+| 6:34 | the brood hall, lap 3 | the attendant, in the road, 10 m ahead | 0.13 s |
 | 7:03 | the long span, lap 3 | the thing on the glass again | 1.9 s |
 | 7:39 | the mourning, lap 3 | every one of the standing is turned to the lens | 0.2 s |
+
+The attendant (`docs/the-attendant.md`) is in this journey once a lap: on the
+red stair until the walk is 19 m off, far down the long span until it is 28 m
+off, and then as a slip (`STAND`): in the road of the brood hall, 10 m ahead,
+for 0.13 s at 6:34 on the third lap.
 
 An eye is drawn in the wall's own plane by `shade` (`wallEye`: lids, a fibred
 teal iris, a slit, its gaze on the camera) on whatever upright face of stone

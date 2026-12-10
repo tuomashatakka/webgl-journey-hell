@@ -1,6 +1,6 @@
 import { CONFIG } from '𑁦/config/config'
 import { describe, expect, test } from 'bun:test'
-import { dbAt, signalLossAt } from './signalLoss'
+import { attendantAt, dbAt, signalLossAt } from './signalLoss'
 
 
 describe('signal loss timeline', () => {
@@ -94,5 +94,43 @@ describe('signal loss timeline', () => {
       const b = signalLossAt(t)
       expect(a).toEqual(b)
     }
+  })
+})
+
+describe('the attendant in the lost picture', () => {
+  const hz = CONFIG.signal.overlay.tickHz
+
+  test('is there three times as the signal goes, each time nearer', () => {
+    const seen = []
+    for (let tick = 0; tick < 20 * hz; tick++) {
+      const who = attendantAt((tick + 0.5) / hz)
+      if (who && who.tall !== seen.at(-1))
+        seen.push(who.tall)
+    }
+    expect(seen.length).toBe(3)
+    expect(seen[0]).toBeLessThan(seen[1])
+    expect(seen[1]).toBeLessThan(seen[2])
+    expect(attendantAt(0.1)).toBe(null)
+  })
+
+  test('never stays longer than a quarter of a second', () => {
+    let run = 0
+    for (let tick = 0; tick < 600 * hz; tick++) {
+      run = attendantAt((tick + 0.5) / hz) ? run + 1 : 0
+      expect(run).toBeLessThanOrEqual(0.25 * hz)
+    }
+  })
+
+  test('comes back now and then for as long as the set is left on, and a seek finds him where he was', () => {
+    let late = 0
+    for (let tick = 20 * hz; tick < 620 * hz; tick++) {
+      const age = (tick + 0.5) / hz
+      const who = attendantAt(age)
+      expect(attendantAt(age)).toEqual(who)
+      if (who)
+        late++
+    }
+    expect(late).toBeGreaterThan(8)
+    expect(late).toBeLessThan(90)
   })
 })

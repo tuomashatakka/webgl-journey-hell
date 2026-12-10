@@ -6,6 +6,9 @@
 // lamps, which are lines and so are closed forms. Nothing here is tone mapped:
 // the film has the curve (look.ts).
 
+import { ATTENDANT } from '𑁦/glsl/attendant'
+
+
 export const lightGlsl = /* glsl */`
   const vec3 RED    = vec3(1.0, 0.055, 0.045);
   const vec3 TEAL   = vec3(0.1, 0.85, 0.78);
@@ -377,6 +380,42 @@ export const lightGlsl = /* glsl */`
     vec3  light = uAir.rgb * (6.0 + 6.0 * n.y) + uSun * leak(p) * sat(dot(n, SUN)) + stripHue(ch) * strip.x * 1.7 * (1.0 - 0.45 * uRot.x) + arcLight(p, n);
     vec3  wet   = (uSun * leak(p) * pow(max(dot(r, SUN), 0.0), 40.0) + stripHue(ch) * strip.y + uAir.rgb * 14.0 * pow(clamp(r.y, 0.0, 1.0), 6.0)) * 0.5;
     return mix(col, m.rgb * light + wet, mat * m.a);
+  }
+
+  // --- the attendant ---------------------------------------------------------------------
+
+  ${ATTENDANT}
+
+  // The man who is in every journey (docs/the-attendant.md), in front of what
+  // the march found. He is in this one three times, once a lap, each time
+  // nearer, never where he was, and always with a light behind him:
+  //   the first lap   on the red stair, against its lit steps, until the walk is 19 m off
+  //   the second      in the road, far down the long span, against where its strips meet, until it is 28 m off
+  //   the third       in the road, in the brood hall, ten metres ahead, for a slip's few frames
+  // Black: he is lit by nothing. The air is seen only as far as he stands.
+  vec3 attendant (vec3 col, vec3 ro, vec3 rd, inout float reach) {
+    vec3  at   = vec3(0.0);
+    float near = 0.0;
+    float tall = 1.0;
+    if (slip(3.0) > 0.5) {
+      at   = vec3(uSpot.x, max(uRot.y, 0.0) - 0.02, nearZ(uSpot.z));
+      tall = uSpot.w;
+    }
+    else if (uRot.x < 0.3) {
+      at   = vec3(18.0, 3.25, nearZ(106.0));
+      near = 19.0;
+    }
+    else if (uRot.x < 0.62) {
+      at   = vec3(0.3, 0.0, nearZ(Z4 + 150.0));
+      near = 28.0;
+    }
+    else return col;
+    vec3 off = at - ro;
+    if (dot(off, off) < near * near || dot(off, off) > 160.0 * 160.0) return col;
+    float far;
+    float cover = attendantOn(ro, rd, at, tall, reach, 1.0 / (0.9 * iResolution.y), far);
+    if (cover > 0.5) reach = far;
+    return mix(col, mix(airAt(rd), vec3(0.003, 0.003, 0.004), exp(-far * uAir.a)), cover);
   }
 
   // --- the slips' own pictures ------------------------------------------------------------

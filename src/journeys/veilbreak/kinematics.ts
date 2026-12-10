@@ -99,6 +99,7 @@ const RESTRIKE  = 0.13
 /** What a slip is: the shader's `uGlitch.x`. */
 const WALL_EYE = 1 // an eye opens in a wall
 const JUMP     = 2 // something that was standing still is somewhere else, and then is not
+const STAND    = 3 // the attendant is in the road
 const LENS     = 4 // something small walks on the glass
 const TURN     = 5 // everything standing in the mourning is turned to the lens
 
@@ -110,6 +111,7 @@ const TURN     = 5 // everything standing in the mourning is turned to the lens
  *
  *   WALL_EYE  (x, y, ahead) is a place on a wall, size the eye's half-width in metres, number 0 for a wall that faces the route
  *   JUMP      (x, ahead) is what jumps, size how far toward the route, number how many times
+ *   STAND     (x, ahead) is where he stands, size how tall he is, in his own heights
  *   LENS      (x, y) is where on the glass it starts, in heights of the picture from its middle; size how far it walks; number its heading, radians
  *   TURN      nothing: all of them
  */
@@ -122,6 +124,7 @@ const SLIPS: readonly (readonly [ number, number, number, number, number, number
   [ 1, 992, JUMP, 0.26, 4.8, 0, 8, 1.7, 2 ], // the mourning: another, twice
   [ 2, 128, WALL_EYE, 0.16, 25, 7.8, 38, 2.6, 0 ], // the concourse: over the gallery
   [ 2, 314, WALL_EYE, 0.16, -17, 13, 36, 4.2, 0 ], // the ring road: on a tower's face
+  [ 2, 606, STAND, 0.13, 0.5, 0, 10, 1.12, 0 ], // the brood hall: the attendant, in the road
   [ 2, 800, LENS, 1.9, -0.6, 0.2, 0, 0.17, -0.5 ], // the long span: on the glass again
   [ 2, 1002, TURN, 0.2, 0, 0, 0, 0, 0 ], // the mourning: all of them
 ]

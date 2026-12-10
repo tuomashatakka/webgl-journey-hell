@@ -105,6 +105,7 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     // The mourner keeps ahead of the walk, and stands in front of whatever is further off than it is.
     col = mourner(col, ro, rd, reach);
     col += arcs(ro, rd, reach);
+    col = attendant(col, ro, rd, reach);
 
     // The air between, as far as the nearest thing seen: the shafts, the strips' haze, the ash.
     col += shafts(ro, rd, min(reach, SHAFT_REACH));
