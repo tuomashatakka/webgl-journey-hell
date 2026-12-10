@@ -17,7 +17,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - uses: actions/cache@v4
         with:
@@ -39,7 +39,7 @@ jobs:
       journeys: ${{ steps.list.outputs.journeys }}
       shaders:  ${{ steps.list.outputs.shaders }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: list
         run: |
           journeys=$(for dir in src/journeys/*/; do
@@ -66,7 +66,7 @@ jobs:
       JOURNEY_GL: swiftshader
       SLUG: ${{ matrix.slug }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - uses: actions/cache@v4
         with:
@@ -94,7 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - uses: actions/cache@v4
         with:
@@ -123,7 +123,7 @@ jobs:
       JOURNEY_GL: swiftshader
       SLUG: ${{ matrix.slug }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
