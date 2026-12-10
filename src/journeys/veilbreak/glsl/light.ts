@@ -446,12 +446,6 @@ export const lightGlsl = /* glsl */`
     return GEL * acc * uAir.a * 0.7 * (0.55 + 0.5 * uRot.x);
   }
 
-  // erf, near enough: the area under a shaft's own bell.
-  float erfA (float x) {
-    float a = abs(x);
-    return a < 0.06 ? 1.1284 * x : sign(x) * sqrt(1.0 - exp(-1.2732 * a * a));
-  }
-
   // The run of a ray that is under a roof, x where it goes under and y where
   // it comes out: nothing if y < x. Only one roof is ever within a ray's reach.
   vec2 underRoof (vec3 ro, vec3 rd, float T) {
@@ -468,13 +462,28 @@ export const lightGlsl = /* glsl */`
     return vec2(a, b);
   }
 
+  // A shaft's own bell, across it and along it: (1 - r^2 / SHAFT_R2)^4 in the
+  // tear's frame, where r = 1 is the tear's lip. It is the Gaussian
+  // exp(-2.6 r^2) to within a few hundredths, and it is nothing at 1.28 tear
+  // lengths: 33.3 m at the most, and a tear keeps 33.5 m clear of its cell's
+  // ends. So a tear lights no ray that does not cross its own cell, and the
+  // walk below, which asks only the cells a ray crosses, leaves no edge in the
+  // veil where it steps from one to the next.
+  const float SHAFT_R2 = 1.64;
+
+  // The integral of (c - s^2)^4 from 0 to s: a chord of the bell, c = SHAFT_R2 less the miss squared.
+  float chord (float c, float s) {
+    float s2 = s * s;
+    return s * (c * c * c * c + s2 * (-1.3333 * c * c * c + s2 * (1.2 * c * c + s2 * (-0.5714 * c + s2 * 0.1111))));
+  }
+
   // What one cell's tear puts into the air along a ray, in closed form. In the
   // frame the light falls straight down in, the shaft is a bell about the
-  // tear's own line and the ray is still a straight line: the bell at the
-  // ray's nearest to that line, times the area of the bell it runs through.
-  // 'run' is the ray's two lit runs, (from, to, from, to). Seen where the ray
-  // is nearest: the air it is seen through, how thick it hangs there, and the
-  // fibres a ragged lip combs the light into.
+  // tear's own line and the ray is still a straight line: the area of the
+  // bell's chord the ray runs through. 'run' is the ray's two lit runs,
+  // (from, to, from, to). Seen where the ray is nearest: the air it is seen
+  // through, how thick it hangs there, and the fibres a ragged lip combs the
+  // light into.
   float tearShaft (vec2 id, vec2 q0, vec2 qv, vec4 run, vec3 ro, vec3 rd) {
     vec2 c, dir, size;
     float a = tearOf(id, c, dir, size);
@@ -484,11 +493,13 @@ export const lightGlsl = /* glsl */`
     vec2  nv   = vec2(dot(qv, dir), dir.x * qv.y - dir.y * qv.x) / size;
     float l    = max(length(nv), 1e-4);
     float miss = (n0.x * nv.y - n0.y * nv.x) / l;
-    float bell = exp(-2.6 * miss * miss);
-    if (bell < 0.004) return 0.0;
+    float cc   = SHAFT_R2 - miss * miss;
+    if (cc <= 0.0) return 0.0;
     float ts   = -dot(n0, nv) / (l * l);
-    float k    = 1.6125 * l;
-    float area = erfA(k * (run.y - ts)) - erfA(k * (run.x - ts)) + erfA(k * (run.w - ts)) - erfA(k * (run.z - ts));
+    float hc   = sqrt(cc);
+    vec4  s    = clamp((run - ts) * l, -hc, hc);
+    // Over SHAFT_R2^4, and 1.057 so a ray through the middle of a tear takes what the Gaussian gave it.
+    float area = (chord(cc, s.y) - chord(cc, s.x) + chord(cc, s.w) - chord(cc, s.z)) * 0.1461;
     if (area < 1e-4) return 0.0;
     float tm   = clamp(ts, run.x, run.w);
     vec3  pm   = ro + rd * tm;
@@ -497,7 +508,7 @@ export const lightGlsl = /* glsl */`
 #ifndef LITE
     if (uHeavy > 0.5) den *= 0.6 + 0.8 * vnoise3(pm * 0.13 + vec3(gT * 0.05, -gT * 0.02, 0.0));
 #endif
-    return a * bell * area * (0.5497 / l) * den;
+    return a * area / l * den;
   }
 
   // The shafts: what the air between the eye and what it sees scatters of the
@@ -554,6 +565,6 @@ export const lightGlsl = /* glsl */`
 // rot's creep, the big skin), one `leak`, each strip as a closed-form line
 // light, and in the brood hall the three nearest clutches; the shadow march is
 // behind uHeavy and behind the tear. The air is closed form too: SHAFT_CELLS
-// cells of the veil along a ray (9, light 6), each one tear's bell and its erfs,
+// cells of the veil along a ray (9, light 6), each one tear's bell as a polynomial chord,
 // the roofs' openings as sheared boxes, the strips' haze as line integrals, and
 // ASH_LAYERS of ash (6, light 3). No march here and no texture.
