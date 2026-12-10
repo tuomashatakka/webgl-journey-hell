@@ -318,14 +318,24 @@ or a tier 0 GPU starts at (`?tier=0`, the tools' `--build=1`).
 ### The cost
 
 Counted by `wjh probe veilbreak --evals` over the whole walk (0 to 496 s every
-16 s): 28 to 42 map evaluations a pixel in the mean (34 over all of it), 49 to
-85 at the 95th percentile, 115 at most (96 + 4 + 3 + 12). The light build: 27
-to 40, 70 at most. The other raymarched journeys stand at 36 (foundry), 39
+16 s): 28 to 46 map evaluations a pixel in the mean (36 over all of it), 49 to
+95 at the 95th percentile, 115 at most (96 + 4 + 3 + 12). The light build: 26
+to 44, 70 at most. The other raymarched journeys stand at 36 (foundry), 39
 (natatorium), 55 (the hollow orchard) and 56 (the switchback) over their own
-probes. The program is 81 KB with eight call sites of the map (`wjh stats`).
-On the software rasteriser the tools run on, at 640 x 360, it draws 5.7 to 7.0
-frames a second where the hollow orchard draws 1.8, the switchback 2.7 and the
-foundry 1.2. That is a ratio and not a frame rate: no GPU was measured.
+probes. The program is 129 KB with eight call sites of the map (`wjh stats`).
+On the software rasteriser the tools run on, at 640 x 360 and back to back on
+one machine, it draws 2.4 to 2.8 frames a second where the hollow orchard
+draws 0.9, the switchback 2.2 and the foundry 1.0. That is a ratio and not a
+frame rate: no GPU was measured.
+
+What wakes has a price. Against the build before the city woke the count of
+evaluations is up a twentieth, but each costs more (what stands in a cell is
+asked how far it has woken, the span has a hanger a side, the ring road a
+cliff), and a frame on that rasteriser takes from a tenth longer (the brood
+hall) to a third longer (the long span). What has not woken is asked as what
+it stands as: a limb asleep is a capsule (`sdLimb`), a marker a box
+(`addStanding`), the span's two cables one shape until the first of them
+stirs, and an arc that is not struck is not worked out (`arcsNow`).
 
 ### Continuity
 

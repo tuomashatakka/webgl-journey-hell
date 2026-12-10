@@ -155,8 +155,17 @@ export const lightGlsl = /* glsl */`
       float age = fract(ph) * per;
       float h   = hash21(vec2(ev, fk + 3.0));
       float h2  = fract(h * 7.3), h3 = fract(h * 13.7), h4 = fract(h * 29.1), h5 = fract(h * 53.3);
-      float dur = 0.16 + 0.34 * h2;
-      vec3  a, b;
+      // A pylon's rung of light between its legs takes its time; the others are a crack.
+      bool  rung = k == 2 && h4 < 0.55;
+      float dur  = rung ? 1.1 + 0.8 * h2 : 0.16 + 0.34 * h2;
+      // It takes one turn in three at the start and most of them by the end, and any turn the storm strikes in.
+      float p = step(age, dur) * step(fract(h * 71.9), 0.3 + 0.55 * uRot.x);
+      p = max(p * (0.55 + 0.45 * hash11(floor(gT * 24.0) + fk * 7.0)), step(0.35, uPulse.y) * uPulse.y);
+      gArcP[k] = 0.0;
+      // Most of the time it is not struck, and where it would go is not worked out.
+      if (p <= 0.0) continue;
+
+      vec3 a, b;
       if (k < 2) {
         // A tower's spire, to the cliff's top or to one of the road's parapets.
         float ci = 2.0 * fk + 1.0;
@@ -170,8 +179,7 @@ export const lightGlsl = /* glsl */`
       else if (k == 2) {
         // A pylon: a rung of light between its legs, climbing; or off its top to the deck.
         float zc = nearZ(Z4 + (h5 < 0.5 ? 1.5 : 6.5) * CELL);
-        if (h4 < 0.55) {
-          dur = 1.1 + 0.8 * h2;
+        if (rung) {
           float y = mix(24.0, 58.0, sat(age / dur));
           a = vec3(-8.1, y, zc);
           b = vec3(8.1, y + 4.0 * (h3 - 0.5), zc);
@@ -192,9 +200,6 @@ export const lightGlsl = /* glsl */`
         else if (h4 < 0.75) b = vec3(10.0 + 7.0 * step(0.5, h3), 6.0 + 3.0 * h5, zc + (h3 - 0.5) * 60.0);
         else                b = vec3(-10.0 - 7.0 * step(0.5, h3), 6.0 + 3.0 * h5, zc + (h5 - 0.5) * 50.0);
       }
-      // It takes one turn in three at the start and most of them by the end, and any turn the storm strikes in.
-      float p = step(age, dur) * step(fract(h * 71.9), 0.3 + 0.55 * uRot.x);
-      p = max(p * (0.55 + 0.45 * hash11(floor(gT * 24.0) + fk * 7.0)), step(0.35, uPulse.y) * uPulse.y);
       gArcA[k] = a;
       gArcB[k] = b;
       gArcP[k] = p * step(length(0.5 * (a + b) - gRo), 230.0);

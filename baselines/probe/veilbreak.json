@@ -1,10 +1,10 @@
 [
   {
     "t": 0,
-    "label": "LAP 1 · I · THE RED CONCOURSE",
-    "mean": 42.9,
+    "label": "VI · A RED ROOM HOLDING ITS BREATH",
+    "mean": 39.9,
     "dark": 0,
-    "blown": 0.0001,
+    "blown": 0,
     "uniforms": {
       "uTrack": [
         0,
@@ -17,8 +17,8 @@
         1.72
       ],
       "uLook": [
-        0.007274379592552835,
-        0.12051724159157799,
+        0.00727437959255283,
+        0.120517241591578,
         0.002576870748950764
       ],
       "uRot": [
@@ -47,12 +47,25 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 8,
-    "label": "LAP 1 · I · THE RED CONCOURSE",
+    "label": "VI · A RED ROOM HOLDING ITS BREATH",
     "mean": 29.4,
     "dark": 0,
     "blown": 0,
@@ -68,8 +81,8 @@
         1.740256459805167
       ],
       "uLook": [
-        0.013145346423262292,
-        0.1368405959801398,
+        0.013145346396429084,
+        0.1368405960352924,
         0.00319729528788992
       ],
       "uRot": [
@@ -98,12 +111,25 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 16,
-    "label": "LAP 1 · I · THE RED CONCOURSE",
+    "label": "VI · A RED ROOM HOLDING ITS BREATH",
     "mean": 31.8,
     "dark": 0,
     "blown": 0,
@@ -119,8 +145,8 @@
         1.6862058616632503
       ],
       "uLook": [
-        0.09843022284369714,
-        0.057236011300785816,
+        0.0984264032280212,
+        0.0572436390580004,
         -0.006516518612475575
       ],
       "uRot": [
@@ -149,13 +175,26 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 24,
-    "label": "LAP 1 · I · THE RED CONCOURSE",
-    "mean": 29,
+    "label": "VI · A RED ROOM HOLDING ITS BREATH",
+    "mean": 29.6,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -170,8 +209,8 @@
         1.7564056298601585
       ],
       "uLook": [
-        0.06123252163339697,
-        0.03628631037231648,
+        0.0552464921114113,
+        0.04882356536344896,
         -0.002707290700781646
       ],
       "uRot": [
@@ -200,13 +239,26 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 32,
-    "label": "LAP 1 · II · THE RING ROAD",
-    "mean": 36.3,
+    "label": "VII · THE GROUND FORGETS ITS WEIGHT",
+    "mean": 35.7,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -221,8 +273,8 @@
         1.6920620856707826
       ],
       "uLook": [
-        -0.16562651587599597,
-        0.20747679768185232,
+        -0.22202254069926944,
+        0.39059527092343094,
         0.009202698201714325
       ],
       "uRot": [
@@ -251,15 +303,28 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 40,
-    "label": "LAP 1 · II · THE RING ROAD",
-    "mean": 41.2,
+    "label": "VII · THE GROUND FORGETS ITS WEIGHT",
+    "mean": 42.1,
     "dark": 0,
-    "blown": 0,
+    "blown": 0.0002,
     "uniforms": {
       "uTrack": [
         265.5664938559224,
@@ -272,8 +337,8 @@
         1.7323548387637633
       ],
       "uLook": [
-        -0.16060312820946301,
-        0.17750489814865694,
+        -0.28875440727916,
+        0.30551061908547766,
         0.0012063979672770097
       ],
       "uRot": [
@@ -302,13 +367,26 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 48,
-    "label": "LAP 1 · II · THE RING ROAD",
-    "mean": 42,
+    "label": "VII · THE GROUND FORGETS ITS WEIGHT",
+    "mean": 41.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -323,8 +401,8 @@
         1.7238177072997891
       ],
       "uLook": [
-        -0.16421176917882988,
-        0.186063832582047,
+        -0.16454273937458241,
+        0.18638779746690157,
         -0.00995775543260992
       ],
       "uRot": [
@@ -353,13 +431,26 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 56,
-    "label": "LAP 1 · III · BLACKWATER QUAY",
-    "mean": 33.9,
+    "label": "VIII · A TIDE WITH NO MOON TO ANSWER",
+    "mean": 31.7,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -374,8 +465,8 @@
         1.706037095248645
       ],
       "uLook": [
-        -0.23791840831539912,
-        0.03046653430116711,
+        -0.23791840869985376,
+        0.030466534630128328,
         0.0006591437128717674
       ],
       "uRot": [
@@ -404,13 +495,26 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 64,
-    "label": "LAP 1 · III · BLACKWATER QUAY",
-    "mean": 48.1,
+    "label": "VIII · A TIDE WITH NO MOON TO ANSWER",
+    "mean": 47.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -426,7 +530,7 @@
       ],
       "uLook": [
         -0.47776400589323464,
-        0.05917812731130268,
+        0.059178127311302654,
         0.008575547050016358
       ],
       "uRot": [
@@ -455,13 +559,26 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 72,
-    "label": "LAP 1 · III · BLACKWATER QUAY",
-    "mean": 36.3,
+    "label": "VIII · A TIDE WITH NO MOON TO ANSWER",
+    "mean": 35.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -506,13 +623,26 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        14,
+        8.4,
+        474,
+        2
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 80,
-    "label": "LAP 1 · IV · THE BROOD HALL",
-    "mean": 21.1,
+    "label": "IX · A LULLABY FOR THE UNBORN",
+    "mean": 21.2,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -557,12 +687,25 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        14,
+        8.4,
+        474,
+        2
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 88,
-    "label": "LAP 1 · IV · THE BROOD HALL",
+    "label": "IX · A LULLABY FOR THE UNBORN",
     "mean": 19.9,
     "dark": 0.008,
     "blown": 0,
@@ -608,12 +751,25 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        14,
+        8.4,
+        474,
+        2
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 96,
-    "label": "LAP 1 · IV · THE BROOD HALL",
+    "label": "IX · A LULLABY FOR THE UNBORN",
     "mean": 23.8,
     "dark": 0,
     "blown": 0,
@@ -659,13 +815,26 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        14,
+        8.4,
+        474,
+        2
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 104,
-    "label": "LAP 1 · V · THE LONG SPAN",
-    "mean": 16.7,
+    "label": "X · THE LONG WAY OVER NOTHING",
+    "mean": 16.6,
     "dark": 0.013,
     "blown": 0,
     "uniforms": {
@@ -710,13 +879,26 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        14,
+        8.4,
+        474,
+        2
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 112,
-    "label": "LAP 1 · V · THE LONG SPAN",
-    "mean": 45.5,
+    "label": "X · THE LONG WAY OVER NOTHING",
+    "mean": 46.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -761,12 +943,25 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        14,
+        8.4,
+        474,
+        2
+      ],
+      "uCrawl": 0
     }
   },
   {
     "t": 120,
-    "label": "LAP 1 · V · THE LONG SPAN",
+    "label": "X · THE LONG WAY OVER NOTHING",
     "mean": 43,
     "dark": 0,
     "blown": 0,
@@ -812,7 +1007,20 @@
       "uEnd": [
         0,
         0
-      ]
+      ],
+      "uGlitch": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "uSpot": [
+        14,
+        8.4,
+        474,
+        2
+      ],
+      "uCrawl": 0
     }
   }
 ]

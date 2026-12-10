@@ -53,6 +53,11 @@ export const broodGlsl = /* glsl */`
   // (fleshOf). 'held' is how much of it is still made fast at its tip: such a
   // one bows in the middle and its ends stay where they are. amp as a stalk's.
   float sdLimb (vec3 p, vec2 base, float yRoot, float yTip, float r0, float amp, float seed, float live, float held, vec3 at) {
+    // Asleep it is the post, and costs what a post does.
+    if (live <= 0.0) {
+      gCoil = vec2(p.y * 5.0 / r0, -2.0);
+      return length(vec2(length(p.xz - base), p.y - clamp(p.y, min(yRoot, yTip), max(yRoot, yTip)))) - r0;
+    }
     float h     = clamp((p.y - yRoot) / (yTip - yRoot), 0.0, 1.0);
     float ph    = seed * 37.0 + gT * 0.31;
     float flesh = fleshOf(live);
@@ -156,10 +161,17 @@ export const broodGlsl = /* glsl */`
   // tip and are something else. All of them sway from the foot, each to its
   // own time, lurching and coming back, and bend to the walk as it passes
   // ('look': the way to it, and in z how near). q is from its foot. It keeps
-  // inside 0.95 m of its place, whatever it does.
-  void addStanding (inout float d, vec3 q, vec3 look, float seed, float live, vec3 at) {
-    float reed = step(0.7, fract(seed * 11.3));
+  // inside 0.95 m of its place, whatever it does. 'foot' is where it stands
+  // and 'near' how close the walk comes before it bends to it (watching).
+  void addStanding (inout float d, vec3 q, vec2 foot, float near, float seed, float live, vec3 at) {
     float t0   = 1.2 + 0.55 * fract(seed * 3.3);
+    // Asleep it is the stone, and costs what a stone does.
+    if (live <= 0.0) {
+      pickL(d, sdBox(q - vec3(0.0, 0.5 * t0, 0.0), vec3(0.27, 0.5 * t0, 0.16)) - 0.03, M_GOO, vec2(seed, 0.0), 0.0);
+      return;
+    }
+    vec3  look = watching(foot, near);
+    float reed = step(0.7, fract(seed * 11.3));
     float tall = mix(t0, mix(2.25 + 0.7 * fract(seed * 3.3), 3.0 + 0.5 * fract(seed * 5.9), reed), 0.15 * live + 0.85 * fleshOf(live));
     float u    = sat(q.y / tall);
     float th   = gT * (0.55 + 0.5 * fract(seed * 7.7)) + seed * 40.0;
@@ -193,12 +205,14 @@ export const broodGlsl = /* glsl */`
   // a slot's width and reach the longest thread. A thread keeps a hand clear
   // of its slot's sides, and that stands in for the next one.
   float sdDrips (vec3 q, float wide, float pitch, float reach, float seed) {
+    // Nothing drips yet: no slot has filled.
+    if (uRot.x < 0.2) return 1e5;
     float slab = max(max(abs(q.z) - 0.14, abs(q.x) - wide), max(-reach - 0.2 - q.y, q.y - 0.1));
     if (slab > 0.3) return slab;
     float xi  = floor(q.x / pitch);
     float xl  = q.x - (xi + 0.5) * pitch;
     float h   = hash11(xi * 3.7 + seed);
-    float on  = smoothstep(0.0, 0.25, 0.9 * uRot.x - 0.12 - h);
+    float on  = smoothstep(0.0, 0.25, 0.9 * uRot.x - 0.18 - h);
     float gap = 0.5 * pitch - abs(xl) + 0.06;
     if (on <= 0.0) return gap;
     float len = reach * (0.12 + 0.88 * fract(h * 7.1) * fract(h * 7.1)) * on * (0.9 + 0.1 * sin(gT * 0.5 + h * 40.0));
@@ -384,6 +398,17 @@ export const broodGlsl = /* glsl */`
 
   // --- V: THE LONG SPAN ------------------------------------------------------------
 
+  // One of the span's hangers, the one on 'side' of cell ci: how far off, and
+  // in 'live' how far it has woken.
+  float sdHanger (vec3 p, float cz, float ci, float side, out float live) {
+    float hh = hash21(vec2(ci, side + 9.0));
+    live     = wakeOf(fract(hh * 6.7));
+    float fl = fleshOf(live);
+    vec2  base = vec2(side * 8.1, 0.0);
+    float tip  = mix(-1.6, 2.5 + 11.0 * fract(hh * 3.1), fl);
+    return sdLimb(vec3(p.x, p.y, cz), base, VEIL_Y + 4.0, tip, mix(0.2, 1.1 + 0.7 * hh, fl), 5.5, hh, live, 1.0 - smoothstep(0.0, 0.5, fl), vec3(base.x, 6.0, p.z - cz));
+  }
+
   // The span's hangers: a cable from the deck's edge up into the veil, one to
   // a cell on each side. Each wakes: it lets go of the deck, it thickens from
   // the veil down, and it hangs there and looks for the road. What stands up
@@ -392,15 +417,23 @@ export const broodGlsl = /* glsl */`
   float broodSpan (vec3 p, float z, float d) {
     float ci   = floor(z / CELL);
     float cz   = z - (ci + 0.5) * CELL;
-    for (int i = 0; i < 2; i++) {
-      float side = i == 0 ? -1.0 : 1.0;
-      float hh   = hash21(vec2(ci, side + 9.0));
-      float live = wakeOf(fract(hh * 6.7));
-      float fl   = fleshOf(live);
-      vec2  base = vec2(side * 8.1, 0.0);
-      float tip  = mix(-1.6, 2.5 + 11.0 * fract(hh * 3.1), fl);
-      float hang = sdLimb(vec3(p.x, p.y, cz), base, VEIL_Y + 4.0, tip, mix(0.2, 1.1 + 0.7 * hh, fl), 5.5, hh, live, 1.0 - smoothstep(0.0, 0.5, fl), vec3(base.x, 6.0, p.z - cz));
-      pickL(d, hang, M_COIL, gCoil, live);
+    float ax = abs(p.x);
+    if (uRot.x < 0.3) {
+      // Nothing on the span has stirred yet: a cable a side, and the two are one shape.
+      float cab = length(vec2(length(vec2(ax - 8.1, cz)), max(-1.6 - p.y, 0.0))) - 0.2;
+      pickL(d, cab, M_COIL, vec2(p.y * 25.0, -2.0), 0.0);
+    }
+    else {
+      // The sample's own side's is asked. The other side's is asked only where
+      // it can have strayed to within a metre of here; otherwise how far it
+      // can have strayed stands in for it.
+      float side = p.x < 0.0 ? -1.0 : 1.0;
+      float live;
+      pickL(d, sdHanger(p, cz, ci, side, live), M_COIL, gCoil, live);
+      float lo  = wakeOf(fract(hash21(vec2(ci, 9.0 - side)) * 6.7));
+      float far = ax + 8.1 - 7.2 * smoothstep(0.0, 0.6, lo) - mix(0.2, 1.8, fleshOf(lo));
+      if (far < 1.0) pickL(d, sdHanger(p, cz, ci, -side, live), M_COIL, gCoil, live);
+      else d = min(d, far);
     }
 
     float sx   = p.x < 0.0 ? -1.0 : 1.0;
@@ -440,7 +473,7 @@ export const broodGlsl = /* glsl */`
       vec2  jit = (vec2(fract(th * 7.1), fract(th * 13.3)) - 0.5) * 0.5;
       vec3  q   = vec3(p.x - tsx * (3.5 + 2.6 * (gone.y + 0.5) - uSpot.w) - jit.x, p.y, z - (gone.x + 0.5) * 2.8 - jit.y);
       float bb  = length(q - vec3(0.0, 1.7, 0.0)) - 2.3;
-      if (bb < 0.4) addStanding(d, q, watching(p.xz - q.xz, 1e4), th, max(wakeOf(fract(th * 13.7)), 0.25), vec3(p.x - q.x, 1.7, p.z - q.z));
+      if (bb < 0.4) addStanding(d, q, p.xz - q.xz, 1e4, th, max(wakeOf(fract(th * 13.7)), 0.25), vec3(p.x - q.x, 1.7, p.z - q.z));
       else d = min(d, bb);
     }
 
@@ -460,7 +493,7 @@ export const broodGlsl = /* glsl */`
     if (here) {
       vec2 jit = (vec2(fract(h * 7.1), fract(h * 13.3)) - 0.5) * 0.5;
       vec3 q   = vec3(lx * sx - jit.x, p.y, wz - jit.y);
-      addStanding(d, q, watching(p.xz - q.xz, mix(6.0 + 12.0 * uRot.x, 1e4, turn)), h, wakeOf(fract(h * 13.7)), vec3(p.x - q.x, 1.7, p.z - q.z));
+      addStanding(d, q, p.xz - q.xz, mix(6.0 + 12.0 * uRot.x, 1e4, turn), h, wakeOf(fract(h * 13.7)), vec3(p.x - q.x, 1.7, p.z - q.z));
     }
     return min(d, min(1.3 - abs(lx), 1.4 - abs(wz)) + 0.35);
   }

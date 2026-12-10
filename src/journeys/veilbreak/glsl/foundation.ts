@@ -184,6 +184,7 @@ ${LOD}
   // 1 where a thing may move: at the edge of what the camera sees. While it
   // still hides, what is looked at stands still.
   float unseen (vec3 at) {
+    if (gShy <= 0.0) return 1.0;
     return 1.0 - gShy * smoothstep(0.8, 0.94, dot(gFwd, normalize(at - gRo)));
   }
 
