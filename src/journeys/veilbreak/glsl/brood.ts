@@ -6,7 +6,8 @@
 // neighbours. A thing that is one of a kind is asked through a sphere round it.
 //
 // Nothing here is exact, so each returns its distance scaled by the bound of
-// what bends it: a stalk by its wander, a coil by its pitch.
+// what bends it: a stalk or a limb (an arm: it sways, waves, leans toward the
+// route and away from the walk, and drips if it hangs) by half, a coil by its pitch.
 //
 // Everything comes on with the rot (uRot.x), and little of it is there to be
 // seen as what it is in the first lap. What stands in the city then is posts,
@@ -23,52 +24,137 @@ export const broodGlsl = /* glsl */`
     if (dn < d) { d = dn; gMat = m; gTag = tag; }
   }
 
-  // What the last stalk or coil carries: x the phase of its ribs, y how far out
-  // on it the point is (a coil is plated down its back; -2 for a stalk, which is not).
+  // What the last stalk, limb or coil carries: x the phase of its ribs (of a
+  // stalk's or a limb's suckers: how far down it, counted in the width it has
+  // there), y how far out on it the point is. A coil is plated down its back,
+  // so it carries (r - R) / tube, within -1.1 and 1.1. A stalk or a limb is
+  // not: it carries -2 plus half the cosine of the angle round it from the side
+  // that faces the route, so -2.5 to -1.5 (-2 where it is a post or a column).
   vec2 gCoil;
 
-  // A stalk: a tube about a line that wanders more the further it is from its
-  // root, tapering to its tip and ribbed all the way. yRoot may be above yTip: a
-  // stalk hangs as well as it stands. amp is how far the tip strays, and stays
-  // under a fifth of the length, which is what the bound allows.
-  float sdStalk (vec3 p, vec2 base, float yRoot, float yTip, float r0, float amp, float seed) {
-    float h   = clamp((p.y - yRoot) / (yTip - yRoot), 0.0, 1.0);
-    float ph  = seed * 37.0 + gT * 0.31;
-    vec2  off = amp * h * h * vec2(sin(h * 2.9 + ph), cos(h * 2.2 + ph * 0.83 + seed * 9.0));
-    gCoil     = vec2(p.y * 5.0 / r0, -2.0);
-    float r   = r0 * (1.0 - 0.8 * h) * (1.0 + 0.055 * sin(gCoil.x));
-    float dy  = p.y - clamp(p.y, min(yRoot, yTip), max(yRoot, yTip));
-    return (length(vec2(length(p.xz - base - off), dy)) - r) * 0.62;
-  }
+  // How far off the last hanging tentacle's drop is: a lower bound where it is not near.
+  float gDrip;
 
   // The nearer of two surfaces, with how far it has woken as well.
   void pickL (inout float d, float dn, float m, vec2 tag, float live) {
     if (dn < d) { d = dn; gMat = m; gTag = tag; gLive = live; }
   }
 
-  // A limb: a stalk that may not have woken. At live 0 it is a straight post
-  // of radius r0 from yRoot to yTip. As it wakes it wanders as a stalk does
-  // (only where 'at', its place in the world, is not looked at, while it
-  // hides) and keeps a lean it does not hide; then it tapers and ribs
-  // (fleshOf). 'held' is how much of it is still made fast at its tip: such a
-  // one bows in the middle and its ends stay where they are. amp as a stalk's.
-  float sdLimb (vec3 p, vec2 base, float yRoot, float yTip, float r0, float amp, float seed, float live, float held, vec3 at) {
+  // The drop on the end of a hanging tentacle. q is from the tip and y is up;
+  // tipR is the tip's radius and fall how far a drop may go. A thread hangs
+  // from the tip and swells a drop on its end, which lets go, falls and is
+  // gone, on a clock of its own (three and a half to six seconds); the thread
+  // snaps back to a bead. It keeps inside a cylinder of 0.4 m about the tip's
+  // line, and that is what is handed back from anywhere else.
+  float sdDrip (vec3 q, float tipR, float seed, float on, float fall) {
+    float b = max(length(q.xz) - 0.4, max(q.y - 0.4, -fall - 0.4 - q.y));
+    if (b > 0.25) return b;
+    float per = 3.4 + 2.6 * hash11(seed * 7.3 + 1.0);
+    float ph  = fract(gT / per + hash11(seed * 3.1 + 5.0));
+    float sw  = sat(ph / 0.68);
+    float tau = max(ph - 0.68, 0.0) * per;
+    float rd  = on * min(0.1 + 0.25 * tipR, 0.26) * (0.5 + 0.5 * sw);
+    float yd  = ph < 0.68 ? -(0.12 + 0.8 * sw * sw) : -0.92 - 4.9 * tau * tau;
+    float top = ph < 0.68 ? yd : -0.12 * (1.0 - sat(tau * 5.0));
+    float th  = length(vec2(length(q.xz), q.y - clamp(q.y, top, 0.0))) - 0.4 * rd;
+    float dr  = yd > -fall ? length(q - vec3(0.0, yd, 0.0)) - rd : 1e5;
+    return smin(th, dr, 0.05) * 0.9;
+  }
+
+  // Where the centre line of a tentacle is, on the floor's plane, h of the way
+  // down it (0 at its root, 1 at its tip) and y high; z is its place along the
+  // route. Four things move it, all of them growing toward the tip:
+  //   a slow sway, and a quicker, smaller wave that runs down it to the tip;
+  //   a lean of its own that does not hide;
+  //   a lean toward the route (to 'near' metres from its line, and no more than
+  //   three tenths of its length), on a slow clock of its own, so that at any time
+  //   some of them lean in and some do not. As the walk comes within 12 m of it
+  //   along z the lean eases to nothing, and at 4 m it is a lean away: it is
+  //   always moving off as the walk arrives. And from 14 m to 8 m nothing is
+  //   let stay within 3.8 m of the route's line below 2.5 m up (less, the
+  //   higher, and nothing from 7.5 m up);
+  //   the twitch, which takes the whole of it a few tenths of a metre aside.
+  // The bound is the slope of all that, in the length of the tentacle: the sway
+  // 0.59 (a fifth of it at most, and 2h + 2.9 h h), the wave 0.39 (0.4 m, or a
+  // fifth of the sway's, to the metre, and weighed to the tip), the lean of
+  // its own 0.09, the lean toward the route 0.45 (0.3 of it, and a smoothstep),
+  // and the thinning of its radius 0.18 at most: 1.7. The ramp that keeps
+  // clear of the route is 1.14, and a rounded larger of two is no steeper than
+  // the steeper of them. 1.73 is what 0.5 allows (1 / sqrt(1 + s s)).
+  vec2 tentacleAt (float h, float y, vec2 base, float amp, float len, float seed, float pose, float held, float move, float z, float near) {
+    float ph    = seed * 37.0 + gT * 0.9;
+    float bend  = mix(h * h, 0.5 * sin(PI * h), held);
+    // The wave is in metres, about 8 to a turn, and is there in the last 18 m of it.
+    float u     = h * len;
+    float tw    = sat(1.0 - (len - u) / 18.0);
+    vec2  off   = amp * (0.6 * bend * move * vec2(sin(h * 2.9 + ph), cos(h * 2.2 + ph * 0.83 + seed * 9.0))
+                       + 0.3 * mix(h, bend, held) * vec2(cos(seed * 61.0), sin(seed * 61.0)))
+                + min(0.22 * amp, 0.4) * bend * tw * tw * move * vec2(sin(0.8 * u - gT * 2.6 + seed * 19.0), cos(0.7 * u - gT * 2.1 + seed * 7.0));
+    float dz    = abs(z - gRo.z);
+    float sg    = base.x < 0.0 ? -1.0 : 1.0;
+    float go    = mix(-1.0, 1.0, smoothstep(4.0, 12.0, dz));
+    float env   = smoothstep(0.15, 0.75, sin(gT * 0.17 + seed * 53.0));
+    float reach = min(0.3 * len, max(abs(base.x) - near, 0.0));
+    off.x      -= sg * reach * env * go * mix(h * h * (3.0 - 2.0 * h), 0.5 * sin(PI * h), held);
+    vec2  c     = base + pose * off;
+    if (gJump > 0.0)
+      c += pose * 0.6 * gJump * (vec2(hash11(gTwitch * 29.0 + seed * 7.7), hash11(gTwitch * 41.0 + seed * 3.3)) * 2.0 - 1.0);
+    float keep  = 3.8 * (1.0 - smoothstep(8.0, 14.0, dz)) * (1.0 - smoothstep(2.5, 7.5, y));
+    c.x         = -sg * smin(-sg * c.x, -keep, 0.8);
+    return c;
+  }
+
+  // A limb: a tentacle that may not have woken. At live 0 it is a straight post
+  // of radius r0 from yRoot to yTip. As it wakes it wanders (at half what it
+  // does, while 'at', its place in the world, is looked at and it hides) and
+  // leans; then it tapers to a fine tip, and the suckers show (fleshOf). yRoot
+  // may be above yTip: it hangs as well as it stands, and a hanging one that
+  // has flesh drips (gDrip). 'held' is how much of it is still made fast at
+  // its tip: such a one bows in the middle and its ends stay where they are.
+  // amp is how far the tip strays, and is kept to a fifth of the length, which
+  // is what the bound allows; 'near' how close to the route's line it may lean.
+  float sdLimb (vec3 p, vec2 base, float yRoot, float yTip, float r0, float amp, float seed, float live, float held, vec3 at, float near) {
+    float dy = p.y - clamp(p.y, min(yRoot, yTip), max(yRoot, yTip));
+    gDrip    = 1e5;
     // Asleep it is the post, and costs what a post does.
     if (live <= 0.0) {
       gCoil = vec2(p.y * 5.0 / r0, -2.0);
-      return length(vec2(length(p.xz - base), p.y - clamp(p.y, min(yRoot, yTip), max(yRoot, yTip)))) - r0;
+      return length(vec2(length(p.xz - base), dy)) - r0;
     }
+    float len   = abs(yTip - yRoot);
     float h     = clamp((p.y - yRoot) / (yTip - yRoot), 0.0, 1.0);
-    float ph    = seed * 37.0 + gT * 0.31;
     float flesh = fleshOf(live);
     float pose  = smoothstep(0.0, 0.6, live);
-    float bend  = mix(h * h, 0.5 * sin(PI * h), held);
-    vec2  off   = amp * pose * (bend * unseen(at) * vec2(sin(h * 2.9 + ph), cos(h * 2.2 + ph * 0.83 + seed * 9.0))
-                              + 0.3 * mix(h, bend, held) * vec2(cos(seed * 61.0), sin(seed * 61.0)));
-    gCoil       = vec2(p.y * 5.0 / r0, -2.0);
-    float r     = r0 * (1.0 - 0.8 * h * flesh) * (1.0 + 0.055 * flesh * sin(gCoil.x));
-    float dy    = p.y - clamp(p.y, min(yRoot, yTip), max(yRoot, yTip));
-    return (length(vec2(length(p.xz - base - off), dy)) - r) * 0.62;
+    float move  = 0.5 + 0.5 * unseen(at);
+    float a     = min(amp, 0.2 * len);
+    vec2  c     = tentacleAt(h, p.y, base, a, len, seed, pose, held, move, at.z, near);
+    vec2  v     = p.xz - c;
+    // Its suckers are counted along it in the width it has: 2 pi to one.
+    float sx    = 4.19 * len / r0 * (h + h * h * h * h * (1.05 + 0.271 * h * h * h));
+    float face  = (base.x < 0.0 ? 1.0 : -1.0) * v.x / max(length(v), 0.001);
+    gCoil       = vec2(mix(p.y * 5.0 / r0, sx, flesh), -2.0 + 0.5 * flesh * face);
+    float r     = r0 * (1.0 - 0.86 * smoothstep(0.1, 1.0, h) * flesh);
+
+    // What hangs may drip from its tip, wherever that has got to.
+    if (yRoot > yTip && flesh > 0.0) {
+      float on    = flesh * smoothstep(0.1, 0.3, uRot.x);
+      float fall  = min(8.0, max(yTip + 0.2, 3.0));
+      float close = 1.0 - smoothstep(8.0, 14.0, abs(at.z - gRo.z));
+      float reach = min(0.3 * len, max(abs(base.x) - near, 0.0));
+      float stray = (1.2 + 1.2 * close) * a + 0.7 + reach + close * (4.0 + abs(base.x));
+      float b     = max(length(p.xz - base) - stray - 0.5, max(p.y - yTip - 0.5, yTip - fall - 0.5 - p.y));
+      if (b > 0.3) gDrip = b;
+      else {
+        vec2 ct = tentacleAt(1.0, yTip, base, a, len, seed, pose, held, move, at.z, near);
+        gDrip   = sdDrip(vec3(p.x - ct.x, p.y - yTip, p.z - ct.y), r0 * (1.0 - 0.86 * flesh), seed, on, fall);
+      }
+    }
+    return (length(vec2(length(v), dy)) - r) * 0.5;
+  }
+
+  // A stalk: a limb that has woken, always. at is its place in the world.
+  float sdStalk (vec3 p, vec2 base, float yRoot, float yTip, float r0, float amp, float seed, vec3 at, float near) {
+    return sdLimb(p, base, yRoot, yTip, r0, amp, seed, 1.0, 0.0, at, near);
   }
 
   // A coil about an axis: q is across the axis and s along it. R is the coil's
@@ -299,15 +385,16 @@ export const broodGlsl = /* glsl */`
   float broodConcourse (vec3 p, float z, float d) {
     float ci = floor(z / CELL);
     float cz = z - (ci + 0.5) * CELL;
-    if (p.y > 0.8 && abs(p.x) < 9.0) {
+    if (p.y > 0.8 && abs(p.x) < 10.0) {
       for (int i = 0; i < 2; i++) {
         float h    = hash11(ci * 3.0 + float(i) * 7.0 + 21.0);
         float grow = i == 0 ? step(0.5, ci) * (0.75 + 0.25 * uRot.x) : smoothstep(0.08 + 0.6 * h, 0.22 + 0.6 * h, uRot.x);
         if (grow <= 0.0) continue;
         vec2  base = vec2((h < 0.5 ? -1.0 : 1.0) * (3.3 + 2.5 * fract(h * 7.3)), (fract(h * 13.7) - 0.5) * 2.4);
         float tip  = mix(4.8, 1.2, sat(0.2 + 0.5 * fract(h * 5.1) + 0.6 * uRot.x));
-        float st   = sdStalk(vec3(p.x, p.y, cz), base, 12.6, mix(12.4, tip, grow), (0.5 + 0.45 * uRot.x) * grow, 1.5, h);
+        float st   = sdStalk(vec3(p.x, p.y, cz), base, 12.6, mix(12.4, tip, grow), (0.5 + 0.45 * uRot.x) * grow, 1.5, h, vec3(base.x, 3.0, p.z - cz + base.y), 2.0);
         pickT(d, st, M_COIL, gCoil);
+        pickL(d, gDrip, M_GOO, vec2(0.5, 0.0), 1.0);
       }
     }
     d = min(d, 0.5 * CELL - abs(cz) + 5.0);
@@ -360,8 +447,11 @@ export const broodGlsl = /* glsl */`
     if (down > 0.0) {
       vec2  base = vec2((fract(hh * 7.3) - 0.5) * 22.0, (fract(hh * 13.7) - 0.5) * 4.0);
       float tip  = mix(VEIL_Y - 8.0, mix(26.0, 4.2, fract(hh * 5.1)) - 1.2 * uRot.x, down);
-      float st   = sdStalk(vec3(p.x, p.y, cz), base, VEIL_Y + 4.0, tip, 1.5 + 1.3 * hh, min(5.0, 0.16 * (VEIL_Y + 4.0 - tip)), hh + 0.5);
+      float st   = sdStalk(vec3(p.x, p.y, cz), base, VEIL_Y + 4.0, tip, 1.5 + 1.3 * hh, min(5.0, 0.16 * (VEIL_Y + 4.0 - tip)), hh + 0.5, vec3(base.x, tip, p.z - cz + base.y), 2.0);
       pickL(d, st, M_COIL, gCoil, 1.0);
+      pickL(d, gDrip, M_GOO, vec2(0.5, 0.0), 1.0);
+      // The sway, the lean and the twitch take it up to 10 m out of its cell's middle at most.
+      d = min(d, 14.0 - abs(cz));
     }
 
     float L    = 18.0 + 13.0 * uRot.x;
@@ -391,14 +481,15 @@ export const broodGlsl = /* glsl */`
     vec2  base = mix(vec2(-16.0, 0.0), vec2(-15.0 - 15.0 * h, (fract(h * 9.1) - 0.5) * 5.0), live);
     float root = uRot.y - 8.0;
     float top  = mix(2.4, uRot.y + 10.0 + 24.0 * fract(h * 5.3), 0.12 * live + 0.88 * fl);
-    float st   = sdLimb(vec3(p.x, p.y, cz), base, root, top, mix(0.7, 1.0 + 1.2 * h, fl), min(0.16 * (top - root), 4.5), h, live, 0.0, vec3(base.x, 1.7, p.z - cz + base.y));
+    float st   = sdLimb(vec3(p.x, p.y, cz), base, root, top, mix(0.7, 1.0 + 1.2 * h, fl), min(0.16 * (top - root), 4.5), h, live, 0.0, vec3(base.x, 1.7, p.z - cz + base.y), 5.0);
     pickL(d, st, M_COIL, gCoil, live);
 
     if (mod(ci, 2.0) > 0.5) {
       float hl = wakeOf(fract(h * 7.9));
       vec2  hb = vec2(-3.0 + 9.0 * (fract(h * 4.3) - 0.5), 0.0);
-      st = sdLimb(vec3(p.x, p.y, cz), hb, 14.6, mix(5.4, 2.3, hl), mix(0.14, 0.75, fleshOf(hl)), 2.3, h + 0.3, hl, 0.0, vec3(hb.x, 4.0, p.z - cz));
+      st = sdLimb(vec3(p.x, p.y, cz), hb, 14.6, mix(5.4, 2.3, hl), mix(0.14, 0.75, fleshOf(hl)), 2.3, h + 0.3, hl, 0.0, vec3(hb.x, 4.0, p.z - cz), 2.0);
       pickL(d, st, M_COIL, gCoil, hl);
+      pickL(d, gDrip, M_GOO, vec2(0.5, 0.0), 1.0);
       // And the gantry drips.
       pickL(d, sdDrips(vec3(p.x + 3.0, p.y - 14.4, cz), 17.0, 1.3, 7.0, ci * 31.0 + 5.0), M_GOO, vec2(0.5, 0.0), 1.0);
     }
@@ -477,7 +568,7 @@ export const broodGlsl = /* glsl */`
     float fl = fleshOf(live);
     vec2  base = vec2(side * 8.1, 0.0);
     float tip  = mix(-1.6, 2.5 + 11.0 * fract(hh * 3.1), fl);
-    return sdLimb(vec3(p.x, p.y, cz), base, VEIL_Y + 4.0, tip, mix(0.2, 1.1 + 0.7 * hh, fl), 5.5, hh, live, 1.0 - smoothstep(0.0, 0.5, fl), vec3(base.x, 6.0, p.z - cz));
+    return sdLimb(vec3(p.x, p.y, cz), base, VEIL_Y + 4.0, tip, mix(0.2, 1.1 + 0.7 * hh, fl), 5.5, hh, live, 1.0 - smoothstep(0.0, 0.5, fl), vec3(base.x, 6.0, p.z - cz), 3.0);
   }
 
   // The span's hangers: a cable from the deck's edge up into the veil, one to
@@ -501,9 +592,13 @@ export const broodGlsl = /* glsl */`
       float side = p.x < 0.0 ? -1.0 : 1.0;
       float live;
       pickL(d, sdHanger(p, cz, ci, side, live), M_COIL, gCoil, live);
+      pickL(d, gDrip, M_GOO, vec2(0.5, 0.0), 1.0);
       float lo  = wakeOf(fract(hash21(vec2(ci, 9.0 - side)) * 6.7));
-      float far = ax + 8.1 - 7.2 * smoothstep(0.0, 0.6, lo) - mix(0.2, 1.8, fleshOf(lo));
-      if (far < 1.0) pickL(d, sdHanger(p, cz, ci, -side, live), M_COIL, gCoil, live);
+      float far = ax + 8.1 - mix(13.0, 7.2, 1.0 - smoothstep(0.0, 0.5, fleshOf(lo))) * smoothstep(0.0, 0.6, lo) - mix(0.2, 1.8, fleshOf(lo));
+      if (far < 1.0) {
+        pickL(d, sdHanger(p, cz, ci, -side, live), M_COIL, gCoil, live);
+        pickL(d, gDrip, M_GOO, vec2(0.5, 0.0), 1.0);
+      }
       else d = min(d, far);
     }
 
@@ -514,7 +609,7 @@ export const broodGlsl = /* glsl */`
       vec2  base = vec2(sx * (13.5 + 8.0 * h), (fract(h * 9.1) - 0.5) * 5.0);
       float root = uRot.y - 8.0;
       float top  = (4.0 + 30.0 * fract(h * 5.3)) * grow;
-      float st   = sdStalk(vec3(p.x, p.y, cz), base, root, top, (0.9 + 1.0 * h) * (0.5 + 0.5 * grow), min(0.16 * (top - root), 4.0), h + sx);
+      float st   = sdStalk(vec3(p.x, p.y, cz), base, root, top, (0.9 + 1.0 * h) * (0.5 + 0.5 * grow), min(0.16 * (top - root), 4.0), h + sx, vec3(base.x, 6.0, p.z - cz + base.y), 8.5);
       pickL(d, st, M_COIL, gCoil, 1.0);
     }
     if (abs(ci - 1.0) < 0.5 || abs(ci - 6.0) < 0.5) {
@@ -582,8 +677,13 @@ export const broodGlsl = /* glsl */`
 
 // perf: map-side. A sample pays for its own cell's creatures: one to three
 // limbs (the long span asks a hanger on each side, and from the second lap a
-// stalk as well), a coil, one of the standing. A stalk is three sines and two
-// lengths, a limb that and one normalise for what the camera sees of it, a
-// coil one atan, one of the standing a box asleep, or, awake, a capsule round it until the march is near and then about ten capsules, tapers and an ellipsoid (a mask and eyes more on some); the thing on the
-// roofs is two ellipsoids, a ball and four capsules behind one box and one
-// ball, on one chapter. No loop runs past two turns.
+// stalk as well), a coil, one of the standing. A stalk or a limb is a centre
+// line (six sines, two cosines and two smoothsteps, and one normalise for what
+// the camera sees of it) and two lengths; a hanging one that is awake asks the
+// centre line once more at its tip, but only inside a cylinder about where its
+// tip can be, and then a thread, a ball and a smooth minimum for the drop. A
+// coil is one atan, one of the standing a capsule asleep, or, awake, a capsule
+// round it until the march is near and then about ten capsules, tapers and an
+// ellipsoid (a mask and eyes more on some); the thing on the roofs is two
+// ellipsoids, a ball and four capsules behind one box and one ball, on one
+// chapter. No loop runs past two turns.

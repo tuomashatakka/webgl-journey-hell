@@ -117,11 +117,14 @@ threshold, never suddenly: posture first, flesh second.
 | posture | `smoothstep(0, 0.6, live)`: it leans, bows, wanders, sways | `sdLimb`, `addStanding`, `sdColumn` |
 | flesh | `smoothstep(0.45, 1, live)`: it tapers, ribs, rounds, grows, and its steel or stone turns to skin from patches | `fleshOf`; `shade` |
 | shyness (`gShy`) | `1 - smoothstep(0.62, 0.84, rot)`: all of the second lap, gone a third into the third | `shader.ts` |
-| what is looked at | a woken thing's motion is scaled by `1 - gShy smoothstep(0.8, 0.94, c)`, `c` the cosine between the gaze and the way to it: while they hide, things move at the edge of the picture and stand still in the middle of it | `unseen` |
+| what is looked at | a woken thing's motion is scaled by `1 - gShy smoothstep(0.8, 0.94, c)`, `c` the cosine between the gaze and the way to it; a stalk or a limb keeps half of its sway and wave (`0.5 + 0.5 unseen`) whatever it is looked at: while they hide, things move most at the edge of the picture and are slower in the middle of it | `unseen`, `sdLimb` |
 
 So the second lap is posture (a column that was straight, a cable slack where
 it was taut, a marker leaning) with flesh on the earliest few by its end, and
-the third is flesh. What is not architecture comes late or small: no watcher,
+the third is flesh. A woken stalk or limb is an arm: sway, a wave down it, a
+lean toward the route that turns into a lean away as the walk comes within
+12 m, and a twitch on `gJump`; the bound is 0.5 (slope 1.73, `tentacleAt`,
+`glsl/brood.ts`). What is not architecture comes late or small: no watcher,
 no slug, no loop in the sea, no eye on the roofs and nothing standing between
 the far towers in the first lap; the coil is a banded pipe until `rot` 0.3 to
 0.6, and then screws round the road at 0.035 rad/s (`CRAWL`, integrated by the
@@ -195,7 +198,7 @@ colour and the camera.
   all its eyes can reach, a watcher through a 1.7 m ball.
 * **Nothing in the map is displaced.** The city is exact boxes; a stalk, a coil
   and a slug return their distance scaled by the bound of what bends them
-  (0.62, 0.8, 0.85). What wakes is the same exact shape at `live` 0 (a
+  (0.5, 0.8, 0.85). What wakes is the same exact shape at `live` 0 (a
   straight post, a box) and the bent one after, so the bound is the bent
   one's throughout (`sdLimb`; a column 0.9, a stele 0.8, one of the standing
   0.85). Noise is for shading only. So the march can step 0.92 of
