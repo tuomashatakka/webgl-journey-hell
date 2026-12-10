@@ -133,7 +133,7 @@
     {
       "id": "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[0]",
       "journey": "liminal",
-      "bytes": 118491,
+      "bytes": 118451,
       "lines": 2534,
       "loops": 16,
       "mapCallSites": 10,
@@ -142,7 +142,7 @@
     {
       "id": "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[1]",
       "journey": "liminal",
-      "bytes": 118505,
+      "bytes": 118465,
       "lines": 2536,
       "loops": 16,
       "mapCallSites": 10,
