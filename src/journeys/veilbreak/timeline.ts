@@ -76,8 +76,12 @@ export const VEILBREAK_END = VEILBREAK_LAPS * VEILBREAK_LAP
  */
 const VEILBREAK_HOLD = 12
 
-/** The lap the cliff's shelf lets go in, from zero, and how far into that lap the walk is when it does, metres. */
-export const VEILBREAK_FALL = { lap: 1, at: 206 } as const
+/**
+ * The lap the cliff's shelf lets go in, from zero, how far into that lap the
+ * walk is when it does, metres, and the seconds after that at which it is
+ * through the road.
+ */
+export const VEILBREAK_FALL = { lap: 1, at: 206, lands: 3.6 } as const
 
 export const VEILBREAK_TIMELINE: TimelineSpec = {
   lap:       VEILBREAK_CHAPTERS.map(c => ({ name: c.name, length: c.length })),

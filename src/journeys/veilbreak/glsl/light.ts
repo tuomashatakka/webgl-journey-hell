@@ -32,6 +32,8 @@ export const lightGlsl = /* glsl */`
 
   // Whether a strip's twelve-metre run is lit, 0..1. Runs die with the rot, and the ones about to, stutter.
   float stripOn (float zw, float side) {
+    // The ring road's left strip went with the road.
+    if (uFall >= FALL_LANDS && abs(side + 1.0) < 0.5 && zw > Z1 + 29.0 && zw < Z1 + 85.0) return 0.0;
     float seg  = floor(zw / 12.0);
     float h    = hash21(vec2(seg, side + 4.0));
     float dead = 0.8 * uRot.x - 0.08;
@@ -219,17 +221,34 @@ export const lightGlsl = /* glsl */`
         // Rock: the ground's own, on edge or adrift. Bedded, and cracked
         // through, and what is under the city shows in the cracks and on
         // whatever of a piece faces down.
-        float bed = vnoise(vec2(p.y * 1.6 + 2.5 * grime, 0.3 * (p.x + p.z)));
+        // The shelf is read in the frame it hung in, so what it is made of falls with it.
+        vec3 q = vec3(p.x, p.y, zw - Z1);
+        if (tag.y > 1.5) {
+          q     = shelfRest(q);
+          grime = fbm3(q * 0.85);
+          fine  = vnoise3(q * 6.5);
+        }
+        float bed = vnoise(vec2(q.y * 1.6 + 2.5 * grime, 0.3 * (q.x + q.z)));
         base = vec3(0.19, 0.175, 0.18) * (0.4 + 0.8 * bed) * (0.8 + 0.4 * fine);
-        vec2  u  = abs(n.y) > 0.6 ? p.xz : vec2(p.z + 0.3 * p.x, p.y);
+        vec2  u  = abs(n.y) > 0.6 ? q.xz : vec2(q.z + 0.3 * q.x, q.y);
         float ck = crackle(u * 0.23 + 0.7 * grime);
         float w  = 0.011 + 0.0011 * t;
         float in_ = 1.0 - smoothstep(w, 2.0 * w, ck);
         base *= 1.0 - 0.94 * in_;
+        // The shelf's spikes are paler the further down them: what the ground is under its skin.
+        float fang = tag.y > 1.5 ? smoothstep(SHELF_SOLE - 0.5, SHELF_SOLE - 6.0, q.y) : 0.0;
+        base = mix(base, vec3(0.4, 0.42, 0.5) * (0.55 + 0.6 * bed) * (1.0 - 0.8 * in_), fang);
         // Not every crack goes all the way down: it is lit in runs.
         float deep = smoothstep(0.5, 0.72, vnoise(u * 0.11 + 31.0));
-        glow += VIOLET * (in_ * deep * 0.5 + 0.3 * tag.y * sat(-n.y) * (0.4 + 0.6 * bed))
-              * (0.25 + 0.75 * rot + 2.5 * uPulse.y) * (0.65 + 0.35 * sin(gT * 0.7 + 0.37 * p.y + 5.0 * grime));
+        glow += VIOLET * (in_ * deep * 0.5 + 0.3 * min(tag.y, 1.0) * sat(-n.y) * (0.4 + 0.6 * bed))
+              * (0.25 + 0.75 * rot + 2.5 * uPulse.y) * (0.65 + 0.35 * sin(gT * 0.7 + 0.37 * q.y + 5.0 * grime));
+        // They are charged, too; and where the shelf tore off the wall, the wall is
+        // lit for a while: a line under it as it cracks, and then the whole of the scar.
+        glow += VIOLET * fang * fang * (0.05 + 0.2 * rot + 1.6 * uPulse.y) * (0.7 + 0.3 * sin(gT * 2.3 + 0.9 * q.x + 1.3 * q.z));
+        if (tag.y < 0.5 && uFall > 0.0 && q.z > 25.0 && q.z < 88.0) {
+          float torn = exp(-abs(q.y - SHELF_SOLE + 0.5) * 1.1) * smoothstep(0.0, 0.25, uFall) + step(SHELF_SOLE, q.y) * smoothstep(FALL_CRACK, 2.0, uFall) * (0.04 + 0.6 * in_);
+          glow += VIOLET * torn * (1.6 - 1.4 * smoothstep(3.0, 30.0, uFall)) * (0.7 + 0.3 * sin(gT * 9.0 + q.z));
+        }
       }
     }
     else if (mat < 1.5) {
@@ -436,6 +455,7 @@ export const lightGlsl = /* glsl */`
 
     // The tears.
     float lit = leak(p);
+    if (ch > 0.5 && ch < 1.5) lit *= shelfLight(vec3(p.x, p.y, zw - Z1));
     float ndl = sat(dot(n, SUN));
     float sh  = 1.0;
 #if SHADOW_STEPS > 0

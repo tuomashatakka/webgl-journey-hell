@@ -140,7 +140,7 @@ const CRAWL = 0.035
 const FALL_AT = VEILBREAK_FALL.lap * VEILBREAK_LAP + VEILBREAK_FALL.at
 
 /** Seconds after it lets go that it is through the road, and where the count stops. */
-const FALL_LANDS = 3.6
+const FALL_LANDS = VEILBREAK_FALL.lands
 const FALL_CAP   = 120
 
 /** The share of its speed the walk keeps while the shelf is coming down. */
@@ -515,10 +515,12 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       }
 
       // The shelf: the eyes go up to it as it lets go, come down with it, and go back to the road.
-      if (fall > 0 && fall < 8) {
-        const on = smoothstep(0, 0.7, fall) * (1 - smoothstep(5.2, 8, fall))
-        yaw     -= 0.5 * on
-        pitch   += on * mix(0.6, -0.22, smoothstep(1.4, FALL_LANDS + 0.4, fall))
+      // Then they go to what is coming up where it went through.
+      if (fall > 0 && fall < 12) {
+        const on   = smoothstep(0, 0.7, fall) * (1 - smoothstep(8.5, 12, fall))
+        const back = smoothstep(FALL_LANDS + 0.6, 7, fall)
+        yaw       += on * (0.1 - 0.4 * back)
+        pitch     += on * (mix(0.2, -0.45, smoothstep(1.4, FALL_LANDS + 0.4, fall)) + 0.5 * back)
       }
 
       // The picture loses its way: the horizon will not stay level, and the look wanders off the road.

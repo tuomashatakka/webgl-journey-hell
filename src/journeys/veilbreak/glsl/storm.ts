@@ -3,13 +3,13 @@
 // carries none of it. Filled once a pixel (arcsNow) before anything is shaded,
 // so a surface can be lit by the nearest of them (arcLight).
 //
-// Needs the city's hungAt and cliffTop.
+// Needs the cliff's hungAt.
 
 export const stormGlsl = /* glsl */`
   // --- the arcs --------------------------------------------------------------------------
 
-  // What is high and pointed in this city has a charge on it: the spires of
-  // the towers let down over the ring road, the long span's pylons, the
+  // What is high and pointed in this city has a charge on it: the spikes
+  // under the ring road's shelf and then the spires of the towers let down where it was, the long span's pylons, the
   // ringed spire of the mourning. It goes to ground in arcs, a quarter of a
   // second at a time, each on its own clock and to somewhere else every time,
   // more often every lap, and all of them when the storm strikes.
@@ -47,14 +47,19 @@ export const stormGlsl = /* glsl */`
 
       vec3 a, b;
       if (k < 2) {
-        // A tower's spire, to the cliff's top or to one of the road's parapets.
+        // While the shelf hangs, one of its spikes; once it has gone, the spire of
+        // a tower let down in its place. To the wall's face, or to one of the road's parapets.
         float ci = 2.0 * fk + 1.0;
-        if (h5 < 0.5 && hungAt(ci - 1.0).y < VEIL_Y - 20.0) ci -= 1.0;
-        vec3  at = hungAt(ci);
-        float zc = nearZ(Z1 + (ci + 0.5) * CELL);
-        a = vec3(at.x - 17.0 * at.z, at.y - 17.0, zc);
         float zb = (h3 - 0.5) * 30.0;
-        b = h4 < 0.45 ? vec3(-15.8, cliffTop((ci + 0.5) * CELL + zb), zc + zb) : vec3(h4 < 0.8 ? -7.2 : 7.2, 1.2, zc + zb);
+        float zc = nearZ(Z1 + (ci + 0.5) * CELL);
+        if (uFall <= 0.0)
+          a = vec3(-9.0 - 14.0 * h5, SHELF_SOLE - 9.0, zc + 6.0 * (h5 - 0.5));
+        else {
+          vec3 at = hungAt(ci);
+          if (at.y > VEIL_Y - 20.0) continue;
+          a = vec3(at.x - 17.0 * at.z, at.y - 17.0, zc);
+        }
+        b = h4 < 0.45 ? vec3(-13.0, 8.0 + 24.0 * h2, zc + zb) : vec3(h4 < 0.8 || uFall > 0.0 ? 7.2 : -7.2, 1.2, zc + zb);
       }
       else if (k == 2) {
         // A pylon: a rung of light between its legs, climbing; or off its top to the deck.
