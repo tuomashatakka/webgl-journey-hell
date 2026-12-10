@@ -224,6 +224,20 @@ colour and the camera.
   storm's.
 * **The tide is a plane**, not in the map: a ray that reaches `y = uRot.y`
   stops there and mirrors the veil.
+* **What is on the tide at the end** (`seaAt`, `maggots`, `snow`,
+  `glsl/light.ts`): from `rot` 0.905, within 96 to 130 m of the middle of the
+  mourning, the tide is covered in grubs, in patches at first (`matOf`) and
+  all of it by `rot` 0.985. One to an 11 cm cell and scattered off it, each a
+  bent capsule that turns and bends in its own time, banded, the highest of
+  the nine nearest on top; pale, lit by the air, the tears, the strips and
+  the arcs. Past where a pixel is a quarter of a cell they go to their mean,
+  which seethes fourteen times a second. And every 4.3 s, for 0.1 to 0.32 s
+  (and one time in three again 0.12 s after), there are no grubs: the tide
+  they were on is the picture's own snow, in screen space, a pixel of a 540
+  line picture high and two wide, new every thirtieth of a second. Their
+  cells are numbered by `hashAt` (two rounds of `hash11`): `hash21` comes
+  round every fifty whole numbers one way and twenty the other, which a field
+  this fine shows as rows.
 * **The far field is closed form** (`glsl/far.ts`): two skylines on planes 150
   and 260 m either side (a tower every 43 m, twenty-four to the lap, leaning
   and sinking with the collapse; four in ten of them wake, sway, taper and

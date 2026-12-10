@@ -42,7 +42,7 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
   // over it, each already in its own air.
   vec3 beyond (vec3 ro, vec3 rd, float tSea) {
     gFar = 1e5;
-    vec3 col = tSea < 1e4 ? mix(airAt(rd), tideAt(ro, rd, tSea), exp(-tSea * uAir.a)) : veilAt(ro, rd);
+    vec3 col = tSea < 1e4 ? mix(airAt(rd), seaAt(ro, rd, tSea), exp(-tSea * uAir.a)) : veilAt(ro, rd);
     vec4 f   = farSide(ro, rd, 260.0, 1.0);
     col      = mix(col, f.rgb, f.a);
     f        = farSide(ro, rd, 150.0, 2.0);
