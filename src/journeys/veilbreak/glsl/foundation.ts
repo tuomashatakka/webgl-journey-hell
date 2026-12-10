@@ -108,6 +108,8 @@ ${LOD}
   float gShy;
   // How hard the picture twitches this frame, 0 between twitches (twitch.ts): what jumps, jumps by it.
   float gJump;
+  // How many places on the strips' colours are read, on a twitch that swaps them: 0 but then.
+  float gSwap;
 
   ${HASH11}
   ${HASH21}

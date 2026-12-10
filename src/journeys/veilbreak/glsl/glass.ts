@@ -113,10 +113,10 @@ export const glassGlsl = /* glsl */`
       float dome = sqrt(1.0 - w * w);
       float lit  = 0.22 + 0.78 * clamp(0.75 * dome + 0.65 * prp.y * w, 0.0, 1.0);
       float sf   = fract(seg);
-      float band = 0.4 + 0.6 * smoothstep(0.0, 0.2, sf) * smoothstep(1.0, 0.8, sf);
+      float band = 0.62 + 0.38 * smoothstep(0.0, 0.25, sf) * smoothstep(1.0, 0.75, sf);
       float head = smoothstep(0.55, 0.95, ln);
-      vec3  skin = vec3(0.8, 0.72, 0.56) * (0.7 + 0.15 * hash11(sd + 9.5)) * lit * band * (1.0 - 0.5 * head);
-      skin = mix(skin, skin * (0.6 + 0.8 * min(col, vec3(1.0))), 0.45);
+      vec3  skin = vec3(0.6, 0.53, 0.5) * (0.6 + 0.15 * hash11(sd + 9.5)) * lit * band * (1.0 - 0.5 * head);
+      skin = mix(skin, skin * (0.5 + 1.2 * min(col, vec3(1.0))), 0.6);
       col  = mix(col, skin, a * (1.0 - 0.3 * w * w * w * w));
     }
     return col;

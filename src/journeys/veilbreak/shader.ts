@@ -73,7 +73,31 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
 
   void main () {
     gT = mod(iTime, 3600.0);
-    vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
+    // The lens' own picture: what is on the glass is drawn in it, whatever becomes of the view.
+    vec2 uv0 = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
+    vec2 uv  = uv0;
+
+    // Whether the picture twitches this frame, and how hard: what moves by it asks gJump.
+    gJump = twitchAt(gT, uLost);
+
+    // The picture loses its way (uLost), and at the end comes apart (uEnd.x).
+    // On some of the twitches it is the wrong way round, and late on the wrong
+    // way up, or lit in another place's colours (gSwap); it swims, more every
+    // lap; the lens will not hold its length; and once the walk has stopped,
+    // the picture is cut across into bands that each look their own way.
+    float lost = uLost * uLost;
+    float undo = uEnd.x * uEnd.x;
+    gSwap = 0.0;
+    if (gJump > 0.0) {
+      if (fract(gTwitch * 17.3) < 0.9 * uLost - 0.05) uv.x = -uv.x;
+      if (fract(gTwitch * 23.9) < 0.6 * uLost - 0.25) uv.y = -uv.y;
+      if (fract(gTwitch * 31.7) < 0.2 + 0.5 * uLost) gSwap = 2.0;
+    }
+    float swim  = 0.045 * lost + 0.11 * undo;
+    uv += swim * vec2(sin(uv.y * 3.1 + gT * 0.43) + 0.5 * sin(uv.y * 7.3 - gT * 0.71), sin(uv.x * 2.7 - gT * 0.37) + 0.5 * sin(uv.x * 6.1 + gT * 0.59));
+    float focal = 0.9 * (1.0 + lost * (0.22 * sin(gT * 0.19) + 0.1 * sin(gT * 0.53 + 1.0)) - 0.3 * undo * (0.5 + 0.5 * sin(gT * 0.6)));
+    float band  = floor((uv0.y + 0.5 + 0.08 * sin(gT * 0.31)) * (5.0 + 9.0 * uEnd.x));
+    float askew = undo * (hash11(band * 3.7 + 11.0 * floor(gT * 0.8)) - 0.5);
 
     // The eye. Which lap it is on is the laps walked less the way round this
     // one: a whole number, however the two were rounded.
@@ -82,16 +106,14 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     gRo       = ro;
     gCamZ     = lapZ(uTrack.x);
 
-    float yaw   = uLook.x + uPointer.x * 0.5;
-    float pitch = uLook.y + uPointer.y * 0.3;
+    float yaw   = uLook.x + uPointer.x * 0.5 + 0.9 * askew;
+    float pitch = uLook.y + uPointer.y * 0.3 + 0.25 * askew;
     float roll  = uLook.z;
-    ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: '0.9', indent: 4 })}
+    ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: 'focal', indent: 4 })}
     // What has woken hides from the camera through the second lap, and by the end of the third does not.
     gFwd = fwd;
     gShy = 1.0 - smoothstep(0.62, 0.84, uRot.x);
     arcsNow();
-    // Whether the picture twitches this frame, and how hard: what moves by it asks gJump.
-    gJump = twitchAt(gT, uLost);
 
     // The tide is a plane, and not in the map: a ray that reaches it stops there.
     float tide = uRot.y;
@@ -116,6 +138,8 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
       // A ray out of steps can stop where the field is flat, and a flat field has no normal: it faces the eye.
       if (!(dot(n, n) > 0.5)) n = -rd;
       col   = shade(p, rd, n, t, mat, tag, liv);
+      // What reaches up into the veil goes into it, as what stands far off does (far.ts): no line where it ends.
+      if (p.y > VEIL_Y - 30.0) col = mix(veilAt(ro, rd), col, veilMelt(vec2(p.x + p.z, p.y)));
       col   = mix(airAt(rd), col, exp(-t * uAir.a));
       // The last of the march's reach gives way to what is past it: nothing arrives at the far plane.
       float gone = smoothstep(0.7 * T_MAX, T_MAX, t);
@@ -135,12 +159,12 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     col += shafts(ro, rd, min(reach, SHAFT_REACH));
     reach = min(reach, T_MAX);
     col  += stripHaze(ro, rd, reach) + clutchHaze(ro, rd, reach);
-    col += ash(uv);
+    col += ash(uv0);
 
     // The tide at the lens. The lens is a hand across, so the water takes it
     // from the bottom of the picture up: a line, wet and lit, and under it the
     // black, which lets through only what is brightest.
-    float wet = (tide - ro.y) / 0.2 - uv.y + 0.012 * sin(uv.x * 9.0 + gT * 1.3) + 0.006 * sin(uv.x * 23.0 - gT * 2.1);
+    float wet = (tide - ro.y) / 0.2 - uv0.y + 0.012 * sin(uv0.x * 9.0 + gT * 1.3) + 0.006 * sin(uv0.x * 23.0 - gT * 2.1);
     if (wet > -0.06) {
       float sunk = smoothstep(-0.004, 0.004, wet);
       vec3  deep = vec3(0.0025, 0.002, 0.004) + col * col * 0.5;
@@ -149,8 +173,8 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     }
 
     // A slip: something on the glass, in front of all of it.
-    if (abs(uGlitch.x - 4.0) < 0.5) col = crawler(col, uv);
-    col = lensGrubs(col, uv);
+    if (abs(uGlitch.x - 4.0) < 0.5) col = crawler(col, uv0);
+    col = lensGrubs(col, uv0);
 
     if (uEncode > 0.5) col = postEncode(col);
     gl_FragColor = vec4(col, 1.0);

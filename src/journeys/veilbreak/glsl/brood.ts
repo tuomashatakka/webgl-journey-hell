@@ -274,7 +274,7 @@ export const broodGlsl = /* glsl */`
   // now and then lurches, and while it hides (unseen) it does none of that but
   // the breathing where it is looked at. All of them bend to the walk as it
   // passes ('look': the way to it, and in z how near). q is from its foot. It
-  // keeps inside 0.95 m of its place, whatever it does. 'foot' is where it
+  // keeps inside 0.95 m of its place, whatever it does (a step more on a twitch). 'foot' is where it
   // stands and 'near' how close the walk comes before it bends to it (watching).
   void addStanding (inout float d, vec3 q, vec2 foot, float near, float seed, float live, vec3 at) {
     float t0   = 1.2 + 0.55 * fract(seed * 3.3);
@@ -287,6 +287,9 @@ export const broodGlsl = /* glsl */`
     float reed  = step(0.857, fract(seed * 11.3));
     float tall  = mix(t0, mix(2.2 + 1.1 * fract(seed * 3.3), 3.0 + 0.3 * fract(seed * 5.9), reed), 0.15 * live + 0.85 * flesh);
     // Far from the person, a capsule round all it can reach stands in for it.
+    // On a twitch it is a step from where it stood, for as long as the twitch is on.
+    if (gJump > 0.0)
+      q.xz -= 0.3 * gJump * smoothstep(0.0, 0.6, live) * (vec2(hash11(gTwitch * 37.0 + seed * 5.1), hash11(gTwitch * 53.0 + seed * 9.7)) * 2.0 - 1.0);
     float bb    = sdCapsule(q, vec3(0.0), vec3(0.0, tall, 0.0), 1.0);
     if (flesh > 0.0 && bb > 0.35) { d = min(d, bb); return; }
 
@@ -437,6 +440,8 @@ export const broodGlsl = /* glsl */`
   float broodRingRoad (vec3 p, float z, float d) {
     float life  = smoothstep(0.3, 0.6, uRot.x);
     float taper = smoothstep(2.0, 30.0, z) * smoothstep(2.0, 30.0, Z2 - Z1 - z);
+    // Where the shelf came down through the road it took the coil with it: its two ends taper off into the gap.
+    if (uFall >= FALL_LANDS) taper *= 1.0 - smoothstep(14.0, 34.0, z) * (1.0 - smoothstep(80.0, 100.0, z));
     float c     = sdCoil(vec2(p.x, p.y + 1.0), z, 10.4, 48.0, 0.75 + 1.55 * uRot.x, taper, 0.6 + uCrawl);
     pickL(d, c, M_COIL, gCoil, life);
 

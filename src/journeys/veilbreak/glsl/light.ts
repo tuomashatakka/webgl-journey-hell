@@ -27,6 +27,7 @@ export const lightGlsl = /* glsl */`
   // The colour a chapter's strips are: red, but for the quay's, which are the
   // harbour's green, and the mourning's, which are pale.
   vec3 stripHue (float ch) {
+    ch = mod(ch + gSwap, 6.0);
     return ch > 1.5 && ch < 2.5 ? vec3(0.1, 0.8, 0.62) : ch > 4.5 ? vec3(0.62, 0.56, 0.9) : RED;
   }
 

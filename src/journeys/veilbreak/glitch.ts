@@ -114,12 +114,12 @@ void main () {
     col = quant(col, bits);
   }
 
-  // A channel stuck: one of the three pinned on or off for the block.
+  // A channel stuck for the block: the red or the blue pinned part way on or off, the green only ever off.
   float hk = hh(bi, gTick + 83.0);
   if (hk < E * E * 0.04) {
     float ch = floor(hh(bi, gTick + 89.0) * 3.0);
-    float v  = step(0.5, hh(bi, gTick + 97.0));
-    col = vec3(ch < 0.5 ? v : col.r, (ch > 0.5 && ch < 1.5) ? v : col.g, ch > 1.5 ? v : col.b);
+    float v  = 0.6 * step(0.5, hh(bi, gTick + 97.0));
+    col = vec3(ch < 0.5 ? v : col.r, (ch > 0.5 && ch < 1.5) ? 0.0 : col.g, ch > 1.5 ? v : col.b);
   }
 
   fragColor = vec4(col, 1.0);
