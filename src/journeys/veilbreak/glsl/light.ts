@@ -415,6 +415,15 @@ export const lightGlsl = /* glsl */`
       }
     }
 
+    // --- where a bolt broke the floor: the edge of the hole and its cut faces are lit from under ---
+    if (mat < 0.5 && p.y < 0.04) {
+      float brk = breakNear(p, zw);
+      if (brk > 0.2) {
+        float rim = p.y < -0.04 ? 0.5 * exp(2.0 * p.y) * (0.3 + 0.7 * grime) : 0.9 * exp(-max(breakHole(p, zw), 0.0) * 3.0);
+        glow += VIOLET * rim * (0.12 + 1.5 * exp(-0.9 * uBreak.z)) * (0.75 + 0.25 * sin(gT * 13.0 + p.x * 3.0));
+      }
+    }
+
     // --- the floor is wet, and then it is under ---
     if (n.y > 0.9 && abs(p.y) < 0.04) {
       float relief = fbm2(p.xz * 0.42 + 7.0);
@@ -428,7 +437,9 @@ export const lightGlsl = /* glsl */`
       // Where the ground let go the road is cracked through too, and lit from
       // under; and as the city comes down, so is every other floor that is open
       // to the veil.
-      float torn = max(ch > 0.5 && ch < 1.5 ? 1.0 - smoothstep(84.0, 120.0, zw - Z1) : 0.0, 0.8 * uRot.w * (1.0 - covered(zw)));
+      // And round where a bolt has broken it, which blazes as it goes.
+      float brk  = breakNear(p, zw);
+      float torn = max(max(ch > 0.5 && ch < 1.5 ? 1.0 - smoothstep(84.0, 120.0, zw - Z1) : 0.0, 0.8 * uRot.w * (1.0 - covered(zw))), brk);
       if (torn > 0.01 && mat < 0.5 && t < 70.0) {
         float ck = crackle(p.xz * 0.21 + 0.8 * relief);
         float w  = (0.008 + 0.022 * torn * relief + 0.0011 * t) * (0.4 + 0.6 * torn);
@@ -436,7 +447,7 @@ export const lightGlsl = /* glsl */`
         base *= 1.0 - 0.95 * in_;
         pool *= 1.0 - in_;
         float deep = smoothstep(0.45, 0.7, vnoise(p.xz * 0.09 + 31.0));
-        glow += VIOLET * in_ * deep * torn * (0.2 + 0.6 * rot + 2.5 * uPulse.y) * (0.6 + 0.4 * sin(gT * 0.9 + 3.0 * relief + 0.2 * p.z));
+        glow += VIOLET * in_ * max(deep, brk) * torn * (0.2 + 0.6 * rot + 2.5 * uPulse.y + 9.0 * brk * exp(-1.4 * uBreak.z)) * (0.6 + 0.4 * sin(gT * 0.9 + 3.0 * relief + 0.2 * p.z));
       }
       gloss  = mix(max(gloss, 0.5), 0.985, pool);
       vec3 rip = tideNormal(p.xz * 2.2, t);

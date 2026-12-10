@@ -17,10 +17,10 @@ export const stormGlsl = /* glsl */`
   // The arcs there are to draw: ARCS of them, from gArcA to gArcB, struck as
   // hard as gArcP (0: not at all). Filled once a pixel by arcsNow(), before
   // anything is shaded, so a surface can be lit by the nearest of them.
-  const int ARCS = 4;
-  vec3  gArcA[4];
-  vec3  gArcB[4];
-  float gArcP[4];
+  const int ARCS = 5;
+  vec3  gArcA[5];
+  vec3  gArcB[5];
+  float gArcP[5];
 
   // The world's z of a place zw metres past the first gate: the lap of it nearest the eye.
   float nearZ (float zw) { return gRo.z + lapDz(zw, gCamZ); }
@@ -28,6 +28,24 @@ export const stormGlsl = /* glsl */`
   void arcsNow () {
     for (int k = 0; k < ARCS; k++) {
       float fk  = float(k);
+      gArcP[k]  = 0.0;
+      if (k == 4) {
+        // The last of them is the storm's own: the bolt that breaks the floor
+        // (uBreak), out of the veil and down to where the piece goes, for 0.3 s;
+        // and for three seconds after, what is left of it, up out of the hole.
+        if (uBreak.w < 0.5 || uBreak.z > 3.3) continue;
+        float hb = hash11(uBreak.w + 5.0);
+        gArcB[k] = vec3(uBreak.x, -0.6, nearZ(uBreak.y));
+        if (uBreak.z < 0.3) {
+          gArcA[k] = gArcB[k] + vec3(18.0 * (hb - 0.5), VEIL_Y, 16.0);
+          gArcP[k] = 0.7 + 0.3 * hash11(floor(gT * 24.0) + 3.0);
+        }
+        else {
+          gArcA[k] = gArcB[k] + vec3(3.0 * (hb - 0.5), 5.0 + 5.0 * hb, 2.0 * (fract(hb * 7.7) - 0.5));
+          gArcP[k] = 0.55 * exp(-1.1 * (uBreak.z - 0.3)) * step(0.3, hash11(floor(gT * 17.0) + 9.0));
+        }
+        continue;
+      }
       // Each has its own period, and a turn to strike in every one of them.
       float per = 1.7 + 0.31 * fk;
       float ph  = gT / per + fk * 0.37;
@@ -41,7 +59,6 @@ export const stormGlsl = /* glsl */`
       // It takes one turn in three at the start and most of them by the end, and any turn the storm strikes in.
       float p = step(age, dur) * step(fract(h * 71.9), 0.3 + 0.55 * uRot.x);
       p = max(p * (0.55 + 0.45 * hash11(floor(gT * 24.0) + fk * 7.0)), step(0.35, uPulse.y) * uPulse.y);
-      gArcP[k] = 0.0;
       // Most of the time it is not struck, and where it would go is not worked out.
       if (p <= 0.0) continue;
 

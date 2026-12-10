@@ -12,6 +12,7 @@
 //   glsl/foundation  the frame, the lap and its bands, noise, the light through the veil
 //   glsl/twitch      when the picture twitches: the scene's and the glitch pass's one formula
 //   glsl/cliff       where the ground let go: the wall, the shelf and its fall, the gap, what comes up
+//   glsl/breach      the floor a bolt breaks: the hole, and the piece that went
 //   glsl/city        six chapters of architecture and the gates between them
 //   glsl/vermin      what crawls the brood hall, and its skin
 //   glsl/brood       what has come through
@@ -34,6 +35,7 @@ import { chunk } from '𑁦/glsl/chunk'
 import { WJH_EVALS } from '𑁦/glsl/evals'
 import { march } from '𑁦/glsl/march'
 import { builds } from '𑁦/glsl/program'
+import { breachGlsl } from './glsl/breach'
 import { broodGlsl } from './glsl/brood'
 import { cityGlsl } from './glsl/city'
 import { cliffGlsl } from './glsl/cliff'
@@ -154,6 +156,7 @@ const CHUNKS = [
   chunk('veilbreak/foundation', foundationGlsl),
   chunk('veilbreak/twitch', twitchGlsl),
   chunk('veilbreak/cliff', cliffGlsl),
+  chunk('veilbreak/breach', breachGlsl),
   chunk('veilbreak/city', cityGlsl),
   chunk('veilbreak/vermin', verminGlsl),
   chunk('veilbreak/brood', broodGlsl),

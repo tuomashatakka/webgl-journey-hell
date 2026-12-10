@@ -198,6 +198,7 @@ export const cityGlsl = /* glsl */`
     // and once the shelf has come down through the road, the left of the road is not there.
     bool  torn = ci < 3.5;
     if (torn && uFall >= FALL_LANDS) d = max(d, -sdGap(p, z));
+    d = max(d, -breakHole(p, z + Z1));
     gMat = M_STONE;
     gTag = vec2(0.0, 1e5);
     float tw   = min(torn ? sdHung(p, cz, ci) : sdTower(p, cz, ci, -1.0), sdTower(p, cz, ci, 1.0));
@@ -213,6 +214,9 @@ export const cityGlsl = /* glsl */`
       float ar = sdArms(p, z);
       if (ar < d) { d = ar; gMat = M_COIL; gTag = gArm; gLive = 1.0; }
     }
+    // The piece of the road a bolt broke out of it: rock adrift, for as long as it is seen.
+    float bp = sdBreakPiece(p, z + Z1);
+    if (bp < d) { d = bp; gMat = M_STONE; gTag = vec2(1.0, 1.0); }
     return min(d, 0.5 * CELL - abs(cz) + 2.0);
   }
 
@@ -224,6 +228,9 @@ export const cityGlsl = /* glsl */`
     float ci = floor(z / CELL);
     float cz = z - (ci + 0.5) * CELL;
     float d  = sdBox2(vec2(p.x - 27.5, p.y + 20.0), vec2(36.5, 20.0));
+    // Where a bolt broke the quay it is a pit, five metres of it.
+    d = max(d, -max(breakHole(p, z + Z2), -5.0 - p.y));
+    d = min(d, sdBreakPiece(p, z + Z2));
     d = min(d, sdBox2(vec2(p.x + 8.6, p.y - 0.15), vec2(0.4, 0.2)));
     d = min(d, max(length(vec2(p.x + 8.0, mod(z, 6.0) - 3.0)) - 0.2, p.y - 0.85));
     if (mod(ci, 2.0) > 0.5) {
@@ -270,7 +277,7 @@ export const cityGlsl = /* glsl */`
   float sdLongSpan (vec3 p, float z) {
     float ci = floor(z / CELL);
     float cz = z - (ci + 0.5) * CELL;
-    float d  = sdDeck(p);
+    float d  = min(max(sdDeck(p), -breakHole(p, z + Z4)), sdBreakPiece(p, z + Z4));
     if (abs(ci - 1.0) < 0.5 || abs(ci - 6.0) < 0.5) {
       // Legs: octagonal shafts, apothem 1.25 m at the foot and 0.75 at the top (inner
       // faces 7.75 to 8.25), a third again as deep across the route. Between them, at

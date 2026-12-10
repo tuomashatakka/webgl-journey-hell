@@ -170,6 +170,9 @@ const BREAK_ZONES: readonly (readonly [ number, number ])[] = [
 const BREAK_FEW  = 0.4
 const BREAK_MANY = 0.8
 
+/** The jolt a break gives the picture: less than a slip's, so the piece is seen to go. */
+const BREAK_JOLT = 0.4
+
 /** How long a jolt takes to go, seconds. */
 const JOLT_TAU = 0.3
 
@@ -480,15 +483,15 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
 
         // Some bolts come down on the floor ahead, and a piece of it goes: only
         // where the floor is open to the sky, and only once the last piece is behind.
-        const ahead = distance + 15 + 12 * hash1(strike + 0.37)
+        const ahead = distance + 11 + 8 * hash1(strike + 0.37)
         const zh    = ahead % VEILBREAK_LAP
         const open  = BREAK_ZONES.some(zone => zh >= zone[0] && zh <= zone[1])
         if (open && distance < VEILBREAK_END - 60 && (breaks === 0 || distance > breakAt + 3) && hash1(strike + 0.71) < mix(BREAK_FEW, BREAK_MANY, rot)) {
           breaks  += 1
-          breakX   = (hash1(strike + 0.13) < 0.5 ? -1 : 1) * (3.9 + 1.5 * hash1(strike + 0.59))
+          breakX   = (hash1(strike + 0.13) < 0.5 ? -1 : 1) * (5 + 0.6 * hash1(strike + 0.59))
           breakAt  = ahead
           breakAge = 0
-          jolt     = Math.max(jolt, 0.8)
+          jolt     = Math.max(jolt, BREAK_JOLT)
         }
       }
       else if (struck >= RESTRIKE && struck - h < RESTRIKE && hash1(strike + 0.5) > 0.45)
@@ -521,6 +524,13 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
         const back = smoothstep(FALL_LANDS + 0.6, 7, fall)
         yaw       += on * (0.1 - 0.4 * back)
         pitch     += on * (mix(0.2, -0.45, smoothstep(1.4, FALL_LANDS + 0.4, fall)) + 0.5 * back)
+      }
+
+      // A bolt that breaks the floor turns the head to where the piece goes.
+      if (breaks > 0 && breakAge < 3) {
+        const on = smoothstep(0, 0.25, breakAge) * (1 - smoothstep(1.6, 3, breakAge))
+        yaw     += Math.sign(breakX) * 0.3 * on
+        pitch   -= 0.16 * on
       }
 
       // The picture loses its way: the horizon will not stay level, and the look wanders off the road.
