@@ -51,7 +51,7 @@ export const VEILBREAK_HOURS = [
   'ALL THAT HANGS REACHES FOR YOU',
   'THE MOURNERS WERE NEVER STONE',
 
-  'IT BENDS TO DRINK THE LAST LIGHT',
+  'NO HOUR ANSWERS TO ITS NAME',
 ] as const
 
 /**
@@ -71,10 +71,13 @@ export const VEILBREAK_END = VEILBREAK_LAPS * VEILBREAK_LAP
 
 /**
  * Seconds the ending plays at full picture before the signal's own clock
- * starts: the stoop. The picture begins to fail `CONFIG.signal.graceSeconds`
+ * starts: the unravelling. The picture begins to fail `CONFIG.signal.graceSeconds`
  * after that, with the eyes open and the tide at the lens.
  */
 const VEILBREAK_HOLD = 12
+
+/** The lap the cliff's shelf lets go in, from zero, and how far into that lap the walk is when it does, metres. */
+export const VEILBREAK_FALL = { lap: 1, at: 206 } as const
 
 export const VEILBREAK_TIMELINE: TimelineSpec = {
   lap:       VEILBREAK_CHAPTERS.map(c => ({ name: c.name, length: c.length })),
@@ -114,10 +117,14 @@ export function collapseAt (laps: number): number {
   return u * u
 }
 
-/** Metres the mourner keeps ahead of the walk. It lets the walk come closer every lap, and at the end it is standing over the concourse the walk stops in front of. */
-export function beastAt (laps: number): number {
+/**
+ * How far the picture has lost its way, 0..1. Nothing of it in the first
+ * chapters, a little by the end of the first lap, most of it by the end of the
+ * third; and `ended` seconds of the ending take what is left.
+ */
+export function lostAt (laps: number, ended: number): number {
   const u = rotAt(laps)
-  return 420 - 330 * u * u * (3 - 2 * u)
+  return 0.72 * smoothstep(0.08, 1, u) ** 1.6 + 0.28 * smoothstep(0, 22, ended)
 }
 
 // perf: no draw and no state: six small pure functions of the distance walked,

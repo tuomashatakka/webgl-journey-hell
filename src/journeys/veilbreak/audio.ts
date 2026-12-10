@@ -3,8 +3,8 @@
 // THE VEILBREAK — soundtrack.
 //
 // Built lazily on the first unmute and fed the simulation's view of each frame
-// (kinematics.ts), so whatever lands, lands with the picture: the mourner's
-// footfalls are the ones that shake the camera, the thunder is the lightning's,
+// (kinematics.ts), so whatever lands, lands with the picture: the footfalls
+// of what is never seen are the ones that shake the camera, the thunder is the lightning's,
 // and the heart at the end is the one the vignette closes on.
 //
 // Layers: a sub drone that sinks and opens with the rot, the air over the city
@@ -210,7 +210,7 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
     }, 1500)
   }
 
-  /** The mourner puts a foot down somewhere in the city: felt more than heard, and the ground answers. */
+  /** Something that is never seen puts a foot down somewhere in the city: felt more than heard, and the ground answers. */
   private footfall (level: number): void {
     if (!this.ctx || !this.dry || !this.wetBus || !this.audible)
       return
@@ -299,7 +299,7 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
    * plays what it missed; everything else is a `setTargetAtTime` glide guarded
    * by an epsilon.
    */
-  public update (_time: number, { chapter, rot, tide, covered, footfalls, strikes, lightning, heartbeat, stoop, ended }: VeilbreakView): void {
+  public update (_time: number, { chapter, rot, tide, covered, footfalls, strikes, lightning, heartbeat, unravel, ended }: VeilbreakView): void {
     const stepped      = this.lastFootfalls >= 0 && footfalls !== this.lastFootfalls
     const struck       = this.lastStrikes >= 0 && strikes !== this.lastStrikes
     const crest        = this.heartRising && heartbeat < this.heartWas ? this.heartWas : 0
@@ -332,19 +332,19 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
     this.glide(this.masterLP?.frequency, 18000 * Math.pow(0.012, sunk), 0.3, 1)
     this.glide(this.masterLP?.Q, 0.7 + 1.1 * sunk, 0.3, EPS)
 
-    // The drone sinks and opens as the rot comes on, and the stoop leans on it.
+    // The drone sinks and opens as the rot comes on, and the ending leans on it.
     this.glide(this.droneLow?.frequency, 36.7 - 5 * rot, 1.5, EPS)
     this.glide(this.droneHigh?.frequency, 37.4 - 5.6 * rot, 1.5, EPS)
-    this.glide(this.droneFilt?.frequency, 70 + 150 * rot + 70 * stoop, GLIDE, EPS)
-    this.glide(this.droneGain?.gain, 0.17 + 0.1 * rot + 0.1 * stoop, GLIDE, GAIN_EPS)
+    this.glide(this.droneFilt?.frequency, 70 + 150 * rot + 70 * unravel, GLIDE, EPS)
+    this.glide(this.droneGain?.gain, 0.17 + 0.1 * rot + 0.1 * unravel, GLIDE, GAIN_EPS)
 
     this.glide(this.airFilt?.frequency, 260 + 420 * open + 160 * rot, GLIDE, EPS)
     this.glide(this.airGain?.gain, 0.03 + open * (0.07 + 0.07 * rot), GLIDE, GAIN_EPS)
     this.glide(this.tideGain?.gain, (chapter === QUAY ? 0.1 : 0.02) * open + 0.13 * near * near, GLIDE, GAIN_EPS)
 
     // The brood hall has no strips, and the rest have fewer every lap.
-    this.glide(this.humGain?.gain, chapter === BROOD ? 0 : 0.02 * (1 - 0.6 * rot) * (1 - stoop), GLIDE, GAIN_EPS)
-    this.glide(this.choirGain?.gain, (chapter === MOURNING ? 0.45 : 0.06 * rot) + 0.5 * stoop, 1.2, GAIN_EPS)
+    this.glide(this.humGain?.gain, chapter === BROOD ? 0 : 0.02 * (1 - 0.6 * rot) * (1 - unravel), GLIDE, GAIN_EPS)
+    this.glide(this.choirGain?.gain, (chapter === MOURNING ? 0.45 : 0.06 * rot) + 0.5 * unravel, 1.2, GAIN_EPS)
 
     this.chitter = chapter === BROOD ? 0.35 + 0.4 * rot : 0.05 * rot
   }

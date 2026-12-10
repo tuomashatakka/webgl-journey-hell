@@ -10,12 +10,15 @@
 // with the simulation.
 //
 //   glsl/foundation  the frame, the lap and its bands, noise, the light through the veil
+//   glsl/twitch      when the picture twitches: the scene's and the glitch pass's one formula
 //   glsl/city        six chapters of architecture and the gates between them
+//   glsl/vermin      what crawls the brood hall, and its skin
 //   glsl/brood       what has come through
 //   glsl/dispatch    the map: one chapter per sample, and the normal, occlusion and shadow
 //   glsl/sky         the air, the veil, the black tide
 //   glsl/light       the strips, a surface, the shafts
-//   glsl/far         the far city, the sea's own, the mourner
+//   glsl/far         the far city, the sea's own
+//   glsl/whale       what swims over the city, and is not there
 //
 // What costs: the march (RM_STEPS, cut by the quality ladder), seven map taps
 // to shade a hit, and the shadow toward the tears (heavy only, and only where
@@ -34,6 +37,9 @@ import { farGlsl } from './glsl/far'
 import { foundationGlsl } from './glsl/foundation'
 import { lightGlsl } from './glsl/light'
 import { skyGlsl } from './glsl/sky'
+import { twitchGlsl } from './glsl/twitch'
+import { verminGlsl } from './glsl/vermin'
+import { whaleGlsl } from './glsl/whale'
 import { VEILBREAK_UNIFORMS } from './uniforms'
 
 
@@ -70,6 +76,8 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     gFwd = fwd;
     gShy = 1.0 - smoothstep(0.62, 0.84, uRot.x);
     arcsNow();
+    // Whether the picture twitches this frame, and how hard: what moves by it asks gJump.
+    gJump = twitchAt(gT, uLost);
 
     // The tide is a plane, and not in the map: a ray that reaches it stops there.
     float tide = uRot.y;
@@ -102,8 +110,8 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
       col   = beyond(ro, rd, tSea);
       reach = min(tSea, gFar);
     }
-    // The mourner keeps ahead of the walk, and stands in front of whatever is further off than it is.
-    col = mourner(col, ro, rd, reach);
+    // What swims over the city, in front of whatever is further off than it is.
+    col = whales(col, ro, rd, reach);
     col += arcs(ro, rd, reach);
     col = attendant(col, ro, rd, reach);
 
@@ -135,12 +143,15 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
 const CHUNKS = [
   WJH_EVALS,
   chunk('veilbreak/foundation', foundationGlsl),
+  chunk('veilbreak/twitch', twitchGlsl),
   chunk('veilbreak/city', cityGlsl),
+  chunk('veilbreak/vermin', verminGlsl),
   chunk('veilbreak/brood', broodGlsl),
   chunk('veilbreak/dispatch', dispatchGlsl),
   chunk('veilbreak/sky', skyGlsl),
   chunk('veilbreak/light', lightGlsl),
   chunk('veilbreak/far', farGlsl),
+  chunk('veilbreak/whale', whaleGlsl),
   SCENE,
 ]
 

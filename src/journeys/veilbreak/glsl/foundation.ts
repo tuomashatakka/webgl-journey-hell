@@ -39,6 +39,12 @@ ${LOD}
   const float PI  = 3.14159265;
   const float TAU = 6.28318531;
 
+  // The four colours anything here is lit in: the strips, an eye, the rot, a clutch.
+  const vec3 RED    = vec3(1.0, 0.055, 0.045);
+  const vec3 TEAL   = vec3(0.1, 0.85, 0.78);
+  const vec3 VIOLET = vec3(0.5, 0.2, 1.0);
+  const vec3 GEL    = vec3(0.2, 0.95, 0.5);
+
   // The lap, the pitch everything repeated divides, and the chapters' ends past the first gate.
   const float LAP  = ${f(VEILBREAK_LAP)};
   const float CELL = 24.0;
@@ -80,6 +86,7 @@ ${LOD}
   const float M_TOWER  = 5.0;   // a facade with windows
   const float M_COIL   = 6.0;   // a stalk, a coil: black, ribbed, plated down its back
   const float M_EYE    = 7.0;   // what looks back
+  const float M_LARVA  = 8.0;   // what crawls the brood hall: pale, wet, and seen into
   float gMat;
   // What the nearest of a gate is made of: its concrete, or its teeth.
   float gGate;
@@ -99,6 +106,8 @@ ${LOD}
   // it: all of it through the second lap, none of it by the end.
   vec3  gFwd;
   float gShy;
+  // How hard the picture twitches this frame, 0 between twitches (twitch.ts): what jumps, jumps by it.
+  float gJump;
 
   ${HASH11}
   ${HASH21}

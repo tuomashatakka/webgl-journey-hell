@@ -393,7 +393,9 @@ export const broodGlsl = /* glsl */`
       pickT(d, sl, M_SLUG, vec2(h, 0.0));
       pickT(d, gBulb, M_EYE, vec2(0.07, h));
     }
-    return min(d, 0.5 * CELL - abs(sz) + 8.0);
+    d = min(d, 0.5 * CELL - abs(sz) + 8.0);
+    // And everything else that crawls it: the floor, the walls, the crown (vermin.ts).
+    return sdVermin(p, z, d);
   }
 
   // --- V: THE LONG SPAN ------------------------------------------------------------

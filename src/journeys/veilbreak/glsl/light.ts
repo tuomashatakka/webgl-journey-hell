@@ -10,11 +10,6 @@ import { ATTENDANT } from '𑁦/glsl/attendant'
 
 
 export const lightGlsl = /* glsl */`
-  const vec3 RED    = vec3(1.0, 0.055, 0.045);
-  const vec3 TEAL   = vec3(0.1, 0.85, 0.78);
-  const vec3 VIOLET = vec3(0.5, 0.2, 1.0);
-  const vec3 GEL    = vec3(0.2, 0.95, 0.5);
-
   // --- the strips --------------------------------------------------------------------
 
   // A chapter's strips: two lines along the route, each (x, y, mirrored about the route, strength).
@@ -427,8 +422,7 @@ export const lightGlsl = /* glsl */`
 
   // An eye in a wall: e is across the wall and up it, in half-widths of the
   // eye, 'open' its lids and 'look' where its iris has gone to. Its light in
-  // rgb, and in a how much of the wall it has taken. The mourner's eye, near
-  // enough: fibred, slit, wet.
+  // rgb, and in a how much of the wall it has taken: fibred, slit, wet.
   vec4 wallEye (vec2 e, float open, vec2 look) {
     float lid   = 0.52 * open * (1.0 - e.x * e.x);
     float cover = (1.0 - smoothstep(-0.03, 0.03, abs(e.y) - lid)) * step(abs(e.x), 1.0);
@@ -578,6 +572,10 @@ export const lightGlsl = /* glsl */`
       gloss = 0.9;
       glow += GEL * ((0.05 + 0.62 * thick) * (1.0 - 0.68 * young) * (1.0 - 0.45 * vein) + 0.22 * rim * rim * rim)
             * (0.65 + 0.35 * sin(gT * 1.1 + tag.x * 31.0)) * (0.55 + 0.5 * rot);
+    }
+    else if (mat > 7.5) {
+      // What crawls the brood hall: its own skin (vermin.ts).
+      verminSkin(p, rd, n, tag, base, gloss, glow);
     }
     else if (mat > 6.5) {
       // An eye. One big enough to be seen as one is a wet black ball with its

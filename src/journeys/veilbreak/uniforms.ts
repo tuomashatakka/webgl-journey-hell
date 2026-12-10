@@ -6,12 +6,15 @@
 //   uRot    (rot 0..1, tide height in metres, seepage 0..1, collapse 0..1)
 //   uAir    (the air's colour, linear; its density per metre)
 //   uSun    the colour of the light through the tears, linear, with its strength
-//   uBeast  metres the mourner keeps ahead of the walk
 //   uPulse  (footfall 0..1, lightning 0..1, heartbeat 0..1)
-//   uEnd    (stoop 0..1, eyes open 0..1): the ending, zero until the walk stops
+//   uEnd    (how far the ending has unravelled 0..1, every eye open 0..1): zero until the walk stops
 //   uGlitch (which slip 0..5, on 0..1, its own number, seconds since it began): zero between the slips
 //   uSpot   (x, y, metres past the first gate, size): where the slip is, in the lap's own frame
 //   uCrawl  how far round the coil has screwed, radians: it does not move until it wakes
+//   uLost   how far the picture has lost its way, 0..1
+//   uFall   seconds since the cliff's shelf let go: zero until it does, and it stops counting at 120
+//   uBreak  (x, metres past the first gate, seconds since, its own number): the piece of floor the last bolt broke; w is 0 for none
+//   uJolt   what is left of the last jolt, 0..1: a slip, a break, the shelf landing; it decays in a third of a second
 
 import { float, uniformBlock, vec2, vec3, vec4 } from '𑁦/glsl/uniforms'
 
@@ -23,13 +26,16 @@ export const VEILBREAK_UNIFORMS = uniformBlock({
   uRot:    vec4(),
   uAir:    vec4(),
   uSun:    vec3(),
-  uBeast:  float(),
   uPulse:  vec3(),
   uEnd:    vec2(),
   uGlitch: vec4(),
   uSpot:   vec4(),
   uCrawl:  float(),
+  uLost:   float(),
+  uFall:   float(),
+  uBreak:  vec4(),
+  uJolt:   float(),
 })
 
-// perf: one block of twelve uniforms (35 floats), allocated once by the
+// perf: one block of fifteen uniforms (41 floats), allocated once by the
 // simulation (`VEILBREAK_UNIFORMS.create()`) and filled in place every frame.
