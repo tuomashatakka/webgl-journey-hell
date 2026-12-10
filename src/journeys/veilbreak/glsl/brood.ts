@@ -155,14 +155,41 @@ export const broodGlsl = /* glsl */`
     return vec3(sin(a), cos(a), k);
   }
 
+  // A capsule that thickens or thins from one end to the other: a leg, a sleeve.
+  float sdTaper (vec3 p, vec3 a, vec3 b, float ra, float rb) {
+    vec3  pa = p - a, ba = b - a;
+    float h  = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(pa - ba * h) - mix(ra, rb, h);
+  }
+
+  // One arm of one of the standing, in its own frame (x across, mirrored so
+  // that this side is +x; z the way it faces), hung from the shoulder S: too
+  // long, with a hand down by the knee. 'lift' 0..1 raises the forearm
+  // forward, a little; 'swing' is how far the hanging arm is off the plumb.
+  float sdArm (vec3 b, vec3 S, float H, float lift, float swing) {
+    float l1 = 0.24 * H;
+    float l2 = 0.25 * H;
+    vec3  E  = S + vec3(0.04, -l1 * cos(0.15 * lift), l1 * sin(0.15 * lift) + swing);
+    vec3  W  = E + vec3(-0.02, -l2 * cos(0.55 * lift), l2 * sin(0.55 * lift) + 0.5 * swing);
+    return smin(sdTaper(b, S, E, 0.062, 0.046), sdTaper(b, E, W, 0.042, 0.062), 0.05);
+  }
+
   // One of the standing, in the mourning. It is a marker of stone until it
-  // wakes ('live'): then it is taller than it was, round, shrouded, wet. Most
-  // of them come to have a head and some of those a mask; the rest thin to a
-  // tip and are something else. All of them sway from the foot, each to its
-  // own time, lurching and coming back, and bend to the walk as it passes
-  // ('look': the way to it, and in z how near). q is from its foot. It keeps
-  // inside 0.95 m of its place, whatever it does. 'foot' is where it stands
-  // and 'near' how close the walk comes before it bends to it (watching).
+  // wakes ('live'): then it leans, and then it is a person under a wet black
+  // shroud that clings: a head on a neck, shoulders the widest of it, a waist,
+  // two legs under the cloth to the ground and arms hanging from the shoulders,
+  // too long, with the hands down by the knees. Too tall (2.2 to 3.3 m), and
+  // narrow, the head a little small. Each is built to its seed (height, build,
+  // a stoop, a tilt of the head, one arm that lifts or none) and one in seven
+  // is a bowed one, the tallest, whose head hangs forward and has no mask. Some
+  // of the rest have a pale mask on the head and two eyes in it. Each moves to
+  // its own time: it breathes (always), sways from the foot, turns its head and
+  // body apart from each other, lets an arm up and down, shifts its weight and
+  // now and then lurches, and while it hides (unseen) it does none of that but
+  // the breathing where it is looked at. All of them bend to the walk as it
+  // passes ('look': the way to it, and in z how near). q is from its foot. It
+  // keeps inside 0.95 m of its place, whatever it does. 'foot' is where it
+  // stands and 'near' how close the walk comes before it bends to it (watching).
   void addStanding (inout float d, vec3 q, vec2 foot, float near, float seed, float live, vec3 at) {
     float t0   = 1.2 + 0.55 * fract(seed * 3.3);
     // Asleep it is the stone, and costs what a stone does.
@@ -170,31 +197,73 @@ export const broodGlsl = /* glsl */`
       pickL(d, sdBox(q - vec3(0.0, 0.5 * t0, 0.0), vec3(0.27, 0.5 * t0, 0.16)) - 0.03, M_GOO, vec2(seed, 0.0), 0.0);
       return;
     }
+    float flesh = fleshOf(live);
+    float reed  = step(0.857, fract(seed * 11.3));
+    float tall  = mix(t0, mix(2.2 + 1.1 * fract(seed * 3.3), 3.0 + 0.3 * fract(seed * 5.9), reed), 0.15 * live + 0.85 * flesh);
+    // Far from the person, a capsule round all it can reach stands in for it.
+    float bb    = sdCapsule(q, vec3(0.0), vec3(0.0, tall, 0.0), 1.0);
+    if (flesh > 0.0 && bb > 0.35) { d = min(d, bb); return; }
+
     vec3  look = watching(foot, near);
-    float reed = step(0.7, fract(seed * 11.3));
-    float tall = mix(t0, mix(2.25 + 0.7 * fract(seed * 3.3), 3.0 + 0.5 * fract(seed * 5.9), reed), 0.15 * live + 0.85 * fleshOf(live));
+    float m    = unseen(at);
+    float post = smoothstep(0.0, 0.6, live);
     float u    = sat(q.y / tall);
     float th   = gT * (0.55 + 0.5 * fract(seed * 7.7)) + seed * 40.0;
     float lur  = sin(0.5 * th + 1.0);
-    vec2  sway = vec2(sin(th), 0.7 * lur * lur * lur) * (0.2 + 0.1 * reed)
-               + vec2(sin(2.3 * th), cos(1.9 * th)) * 0.1 * reed * u * u;
-    vec2  off  = u * u * smoothstep(0.0, 0.6, live) * (sway * unseen(at) + look.xy * 0.2 * look.z);
+    vec2  sway = vec2(sin(th), 0.7 * lur * lur * lur) * 0.2;
+    vec2  off  = u * u * post * (sway * m + look.xy * 0.2 * look.z);
     vec3  s    = vec3(q.x - off.x, q.y, q.z - off.y);
 
     float stone = sdBox(s - vec3(0.0, 0.5 * t0, 0.0), vec3(0.27, 0.5 * t0, 0.16)) - 0.03;
-    float rad   = mix(mix(0.34, 0.13, sat(u * 1.15)), mix(0.27, 0.035, u), reed);
-    float robe  = max(length(s.xz) - rad, s.y - mix(0.86, 1.0, reed) * tall);
-    vec3  hq    = s - vec3(0.0, 0.9 * tall, 0.0);
-    if (reed < 0.5) robe = smin(robe, length(hq) - 0.165, 0.1);
-    pickL(d, mix(stone, robe, fleshOf(live)) * 0.85, M_GOO, vec2(seed, 0.0), live);
+    if (flesh <= 0.0) { pickL(d, stone * 0.85, M_GOO, vec2(seed, 0.0), live); return; }
 
-    // A mask, for some of those that have a head, once they are awake.
+    // Its own frame: the body turned a part of the way to the walk, and a
+    // little off the line of the others; the head turned the rest of it.
+    float a    = atan(look.x, look.y);
+    float yb   = post * ((fract(seed * 5.1) - 0.5) * 0.9 + 0.45 * a + 0.3 * m * sin(0.21 * gT + seed * 30.0));
+    float yr   = 0.55 * a + m * (0.55 * sin(0.33 * gT + seed * 61.0) + 0.2 * sin(0.9 * gT + seed * 13.0));
+    vec2  fb   = vec2(sin(yb), cos(yb));
+    vec3  b    = vec3(s.x * fb.y - s.z * fb.x, s.y, s.x * fb.x + s.z * fb.y);
+
+    float bw   = 0.85 + 0.3 * fract(seed * 6.7);
+    float br   = sin(1.9 * gT + seed * 20.0);
+    float lg   = max(sin(0.29 * gT + seed * 70.0), 0.0);
+    lg         = lg * lg;
+    lg         = lg * lg * lg;
+    float stoop = mix(0.04 + 0.08 * fract(seed * 4.7), 0.3, reed) + 0.1 * m * lg;
+    float hx    = 0.06 * m * sin(0.15 * gT + seed * 9.0);
+    float tilt  = (0.1 * m * sin(0.19 * gT + seed * 17.0) + (fract(seed * 9.7) - 0.5) * 0.12);
+    float sy    = 0.78 * tall + 0.05 + 0.012 * br;
+    float hy    = sy + 0.3 + 0.08 * (tall - 2.2);
+    vec3  sh    = vec3(hx, sy, 0.6 * stoop);
+    vec3  hc    = vec3(hx + tilt, hy, stoop * (1.2 + 0.5 * reed));
+
+    // Legs under the cloth, then the waist, the chest, the bar of the shoulders.
+    float hip  = 0.47 * tall;
+    float p    = sdTaper(vec3(abs(b.x), b.y, b.z), vec3(0.13 * bw, 0.11, 0.02), vec3(0.11 * bw, hip + 0.04, 0.0), 0.12, 0.1);
+    p = smin(p, sdTaper(b, vec3(0.0, 0.52 * tall, 0.0), vec3(hx, sy - 0.1, 0.5 * stoop), 0.13 * bw, (0.18 + 0.01 * br) * bw), 0.12);
+    p = smin(p, sdCapsule(b, sh - vec3(0.25 * bw, 0.0, 0.0), sh + vec3(0.25 * bw, 0.0, 0.0), 0.075), 0.1);
+    // The neck and the head: the head's frame turns with its own angle.
+    p = smin(p, sdCapsule(b, sh + vec3(0.0, 0.02, 0.0), hc - vec3(0.0, 0.09, 0.0), 0.05), 0.08);
+    vec2  fh   = vec2(sin(yr), cos(yr));
+    vec3  hq   = b - hc;
+    vec3  l    = vec3(hq.x * fh.y - hq.z * fh.x, hq.y, hq.x * fh.x + hq.z * fh.y);
+    p = smin(p, sdEllipsoid(l, vec3(0.085, 0.115, 0.1)), 0.06);
+    // An arm to each side: its own pose, and one of them may be let up.
+    float sd   = b.x < hx ? 1.0 : 0.0;
+    float pick = step(0.5, fract(seed * 31.7));
+    float wl   = step(0.4, fract(seed * 23.1)) * mix(0.2, 1.0, 1.0 - abs(sd - pick));
+    float lift = smoothstep(0.25, 0.95, sin(0.23 * gT + seed * 50.0 + sd * 1.9)) * wl * m * min(1.0, 2.6 / tall);
+    float swg  = 0.05 * m * sin(1.1 * th + sd * 2.0);
+    p = smin(p, sdArm(vec3(abs(b.x - hx), b.y, b.z), vec3(0.27 * bw, sy - 0.04, 0.6 * stoop), tall, lift, swg), 0.06);
+    pickL(d, mix(stone, p, flesh) * 0.85, M_GOO, vec2(seed, 0.0), live);
+
+    // A mask, for some of those that are not bowed, once they are awake.
     if (reed < 0.5 && live > 0.8 && fract(seed * 29.0) > 0.45) {
       float k = smoothstep(0.8, 0.98, live);
-      vec3  m = hq - vec3(look.x, 0.0, look.y) * 0.12;
-      vec3  l = vec3(m.x * look.y - m.z * look.x, m.y, m.x * look.x + m.z * look.y);
-      pickT(d, sdEllipsoid(l, vec3(0.12, 0.18, 0.05) * k) * 0.85, M_BONE, vec2(seed, 1.0));
-      pickT(d, (length(vec3(abs(l.x) - 0.048, l.y - 0.03, l.z - 0.035)) - 0.022 * k) * 0.85, M_EYE, vec2(1.0, seed));
+      vec3  c = l - vec3(0.0, 0.0, 0.085);
+      pickT(d, sdEllipsoid(c, vec3(0.085, 0.12, 0.05) * k) * 0.85, M_BONE, vec2(seed, 1.0));
+      pickT(d, (length(vec3(abs(l.x) - 0.036, l.y - 0.025, l.z - 0.122)) - 0.018 * k) * 0.85, M_EYE, vec2(1.0, seed));
     }
   }
 
@@ -515,6 +584,6 @@ export const broodGlsl = /* glsl */`
 // limbs (the long span asks a hanger on each side, and from the second lap a
 // stalk as well), a coil, one of the standing. A stalk is three sines and two
 // lengths, a limb that and one normalise for what the camera sees of it, a
-// coil one atan, one of the standing a box, a cone and a ball; the thing on the
+// coil one atan, one of the standing a box asleep, or, awake, a capsule round it until the march is near and then about ten capsules, tapers and an ellipsoid (a mask and eyes more on some); the thing on the
 // roofs is two ellipsoids, a ball and four capsules behind one box and one
 // ball, on one chapter. No loop runs past two turns.
