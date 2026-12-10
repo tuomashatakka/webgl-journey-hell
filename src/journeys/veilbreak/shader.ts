@@ -16,7 +16,10 @@
 //   glsl/brood       what has come through
 //   glsl/dispatch    the map: one chapter per sample, and the normal, occlusion and shadow
 //   glsl/sky         the air, the veil, the black tide
+//   glsl/storm       the arcs: what is charged goes to ground
 //   glsl/light       the strips, a surface, the shafts
+//   glsl/grubs       what is on the tide at the end
+//   glsl/glass       what is on the lens
 //   glsl/far         the far city, the sea's own
 //   glsl/whale       what swims over the city, and is not there
 //
@@ -35,8 +38,11 @@ import { cityGlsl } from './glsl/city'
 import { dispatchGlsl } from './glsl/dispatch'
 import { farGlsl } from './glsl/far'
 import { foundationGlsl } from './glsl/foundation'
+import { glassGlsl } from './glsl/glass'
+import { grubsGlsl } from './glsl/grubs'
 import { lightGlsl } from './glsl/light'
 import { skyGlsl } from './glsl/sky'
+import { stormGlsl } from './glsl/storm'
 import { twitchGlsl } from './glsl/twitch'
 import { verminGlsl } from './glsl/vermin'
 import { whaleGlsl } from './glsl/whale'
@@ -149,7 +155,10 @@ const CHUNKS = [
   chunk('veilbreak/brood', broodGlsl),
   chunk('veilbreak/dispatch', dispatchGlsl),
   chunk('veilbreak/sky', skyGlsl),
+  chunk('veilbreak/storm', stormGlsl),
   chunk('veilbreak/light', lightGlsl),
+  chunk('veilbreak/grubs', grubsGlsl),
+  chunk('veilbreak/glass', glassGlsl),
   chunk('veilbreak/far', farGlsl),
   chunk('veilbreak/whale', whaleGlsl),
   SCENE,
