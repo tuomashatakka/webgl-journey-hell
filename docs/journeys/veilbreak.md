@@ -93,7 +93,10 @@ none of it.
 What the rot does: tears open (one veil cell in five at the start, more than
 half by the end, and wider); black comes up the foot of every wall in patches
 with a lit violet edge, and runs down every upright face in threads, then
-streaks, then curtains (from a noise threshold of `0.93 - 0.5 rot`); strip runs die
+streaks, then curtains (from a noise threshold of `0.93 - 0.5 rot`), and
+drips from the concourse's beams and the quay's gantries in threads with a
+drop on the end of each (`sdDrips`: a slot every 1.1 or 1.3 m, more of them
+filled and longer every lap, to 4.5 and 7 m); strip runs die
 (`stripOn`: a run about to go stutters first); windows go out; the air takes
 on violet and thickens by 45 %; the light through the tears goes from cold
 white to a sick magenta-white (`SUN_CLEAN`, `SUN_ROT`); the film hardens,

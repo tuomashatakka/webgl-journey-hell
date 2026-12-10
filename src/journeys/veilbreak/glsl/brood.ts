@@ -186,6 +186,28 @@ export const broodGlsl = /* glsl */`
     }
   }
 
+  // What drips from the underside of a beam that runs across the route: a
+  // thread of the black to a slot, with a drop on the end of it, in more of
+  // the slots and longer every lap. q is from the middle of the beam's
+  // underside, x along it and z across; wide is half the beam's length, pitch
+  // a slot's width and reach the longest thread. A thread keeps a hand clear
+  // of its slot's sides, and that stands in for the next one.
+  float sdDrips (vec3 q, float wide, float pitch, float reach, float seed) {
+    float slab = max(max(abs(q.z) - 0.14, abs(q.x) - wide), max(-reach - 0.2 - q.y, q.y - 0.1));
+    if (slab > 0.3) return slab;
+    float xi  = floor(q.x / pitch);
+    float xl  = q.x - (xi + 0.5) * pitch;
+    float h   = hash11(xi * 3.7 + seed);
+    float on  = smoothstep(0.0, 0.25, 0.04 + 0.8 * uRot.x - h);
+    float gap = 0.5 * pitch - abs(xl) + 0.06;
+    if (on <= 0.0) return gap;
+    float len = reach * (0.12 + 0.88 * fract(h * 7.1) * fract(h * 7.1)) * on * (0.9 + 0.1 * sin(gT * 0.5 + h * 40.0));
+    vec2  o   = vec2(xl - 0.3 * pitch * (fract(h * 13.3) - 0.5), q.z);
+    float t   = sat(-q.y / len);
+    float r   = mix(0.11, 0.03, t) + 0.08 * smoothstep(0.88, 1.0, t);
+    return min((length(vec2(length(o), q.y - clamp(q.y, -len, 0.0))) - r) * 0.9, gap);
+  }
+
   // --- I: THE RED CONCOURSE --------------------------------------------------------
 
   // What hangs through the skylights, one to a skylight and a second with the
@@ -206,6 +228,9 @@ export const broodGlsl = /* glsl */`
       }
     }
     d = min(d, 0.5 * CELL - abs(cz) + 5.0);
+
+    // The beams drip.
+    pickL(d, sdDrips(vec3(p.x, p.y - 8.8, abs(cz) - 8.0), 26.0, 1.1, 4.5, ci * 31.0 + (cz < 0.0 ? 0.0 : 13.0)), M_GOO, vec2(0.5, 0.0), 1.0);
 
     // By a column: nobody in the first lap, then in one cell, then in most of them.
     float hw   = hash11(ci + 47.0);
@@ -291,6 +316,8 @@ export const broodGlsl = /* glsl */`
       vec2  hb = vec2(-3.0 + 9.0 * (fract(h * 4.3) - 0.5), 0.0);
       st = sdLimb(vec3(p.x, p.y, cz), hb, 14.6, mix(5.4, 2.3, hl), mix(0.14, 0.75, fleshOf(hl)), 2.3, h + 0.3, hl, 0.0, vec3(hb.x, 4.0, p.z - cz));
       pickL(d, st, M_COIL, gCoil, hl);
+      // And the gantry drips.
+      pickL(d, sdDrips(vec3(p.x + 3.0, p.y - 14.4, cz), 17.0, 1.3, 7.0, ci * 31.0 + 5.0), M_GOO, vec2(0.5, 0.0), 1.0);
     }
     d = min(d, 0.5 * CELL - abs(cz) + 2.0);
 
