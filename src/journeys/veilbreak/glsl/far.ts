@@ -79,6 +79,21 @@ export const farGlsl = /* glsl */`
       col      = mix(col, uAir.rgb * 0.06, st * (1.0 - cover));
       cover    = max(cover, st);
     }
+    // A tower let down out of the veil, roof first: one place in eight from
+    // the start, and most of them by the end. A window here and there is lit.
+    float hu  = hash21(vec2(ci + 143.0, sx * seed));
+    float let = smoothstep(0.0, 0.2, 0.33 + 0.5 * uRot.x - hu);
+    if (let > 0.0) {
+      float low = VEIL_Y - (28.0 + 46.0 * fract(hu * 3.9)) * let;
+      float xh  = lz - (fract(hu * 6.1) - 0.5) * 22.0 - (fract(hu * 8.3) - 0.5) * 0.3 * (q.y - low);
+      float wh  = 3.5 + 4.5 * fract(hu * 5.3);
+      float st  = 1.0 - smoothstep(-soft, soft, min(max(abs(xh) - wh, low - q.y), max(abs(xh + 0.5 * wh) - 0.25, abs(q.y - low + 5.0) - 5.0)));
+      vec2  gh  = vec2(xh, q.y) / vec2(3.1, 4.3);
+      vec2  fh  = fract(gh);
+      float on  = step(0.9, hash21(floor(gh) + hu * 71.0)) * step(0.25, fh.x) * step(fh.x, 0.75) * step(0.3, fh.y) * step(fh.y, 0.7) * step(low, q.y);
+      col       = mix(col, uAir.rgb * 0.08 + TEAL * on * 0.5, st * (1.0 - cover));
+      cover     = max(cover, st);
+    }
     if (cover > 0.5) gFar = min(gFar, t);
     return vec4(col, cover * farVis(t));
   }

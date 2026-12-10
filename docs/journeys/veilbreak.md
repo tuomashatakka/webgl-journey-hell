@@ -59,7 +59,7 @@ below are what the simulation gives at 1x.
 | chapter | length | speed | lap 1 | lap 2 | lap 3 | what stands there | what it turns out to be |
 | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
 | the red concourse | 168 m | 6.4 | 0:00 | 2:33 | 5:05 | a hall 50 m wide under a roof with a barred skylight to a cell, galleries, a red stair | a third of the columns, which bow between the floor and the roof and are round; stalks through the skylights; from the second lap a watcher by a column and one at the head of the stair |
-| the ring road | 192 m | 7.6 | 0:27 | 2:59 | 5:32 | a deck between towers, red strips on its parapets | the pipe round the road, which is a coil and is going somewhere; the dark length along three roofs, which wakes and has an eye on a stalk that comes down to whoever is on the road; what is let down from the veil over the road, lower every lap |
+| the ring road | 192 m | 7.6 | 0:27 | 2:59 | 5:32 | a deck between towers, red strips on its parapets; on the left of its first 96 m, where the ground let go, a cliff of it on edge, the pieces that have come off it adrift, and towers let down out of the veil roof first | the pipe round the road, which is a coil and is going somewhere; the dark length along three roofs, which wakes and has an eye on a stalk that comes down to whoever is on the road; what is let down from the veil over the road, lower every lap |
 | blackwater quay | 168 m | 7.0 | 0:53 | 3:25 | 5:57 | the quay's lip, bollards, sheds, gantries; the sea to the left | the mooring posts, a line of them in the sea, which are stalks as tall as the sheds; the hoist cable under every gantry; the arch over the way; loops rolling far out, from the second lap |
 | the brood hall | 144 m | 5.6 | 1:16 | 3:49 | 6:21 | a bore of 7 m radius, ribbed, torn through at the crown; toothed bulkheads at both ends | a clutch in every bay it has taken; from the second lap, slugs coming the other way |
 | the long span | 192 m | 8.0 | 1:42 | 4:14 | 6:46 | the deck again, over nothing, between two pylons | the hangers, a cable a side to a cell from the deck's edge into the veil, which let go of the deck and hang; stalks up both sides from the second lap; a coil climbing each pylon |
@@ -69,7 +69,7 @@ The walk stops at 7:47 (467 s). The signal's clock starts at 7:59, the picture
 begins to go at 8:07 and has gone by 8:22 (`CONFIG.signal.graceSeconds`,
 `rampSeconds`); the tide is over the lens at about 8:16.
 
-Ten glances turn the head as things come up (`GLANCES`, `kinematics.ts`): each
+Eleven glances turn the head as things come up (`GLANCES`, `kinematics.ts`): each
 is a Gaussian in distance, so the look goes out to a thing and comes back as it
 passes, and one near the seam closes across it. The mourner's footfalls shake
 the camera, and at the end the eyes go up to the head and come down with it.
@@ -191,13 +191,28 @@ colour and the camera.
   one's throughout (`sdLimb`; a column 0.9, a stele 0.8, one of the standing
   0.85). Noise is for shading only. So the march can step 0.92 of
   the distance, and 96 steps reach 150 m.
+* **Where the ground let go** (`sdCliff`, `sdChunks`, `sdHung`, `glsl/city.ts`):
+  the left of the ring road's first four cells. The cliff's face and top are
+  cut to triangle waves (`tri`), so each is a distance divided by the bound of
+  its slopes (1.42, 2.17), and its ends are planes. Five pieces of it to a
+  cell hang between its top and the tower over it, turning (`turned`), each
+  asked through a ball, further along every lap. A tower is let down out of
+  the veil over every one of the four cells (two from the start, two in the
+  second lap, to 28 to 38 m over the road and 9 m lower by the end): a box
+  with two setbacks and an eleven-metre spire as the lowest of it, leaning,
+  most of its rooms lit. Rock is `M_STONE` with a 1 in its tag: bedded,
+  cracked through (`crackle`, the gap between the two nearest of a field of
+  scattered points) and lit violet in runs of its cracks and under whatever
+  of it is adrift. The road beside it is cracked the same way, and so, as the
+  city comes down (`0.8 uRot.w`), is every floor open to the veil.
 * **The tide is a plane**, not in the map: a ray that reaches `y = uRot.y`
   stops there and mirrors the veil.
 * **The far field is closed form** (`glsl/far.ts`): two skylines on planes 150
   and 260 m either side (a tower every 43 m, twenty-four to the lap, leaning
   and sinking with the collapse; four in ten of them wake, sway, taper and
   keep only their top windows lit; what stands between them comes up from the
-  second lap, and what hangs from the veil over them is let down), the
+  second lap, what hangs from the veil over them is let down, and a tower is
+  let down roof first in one place in eight at the start and most by the end), the
   sea's loops on a plane 95 m off the quay, and the mourner on planes across
   the route. Each is a silhouette with an eased edge seen over the fog
   (`farVis`), and each reports how far off it stands (`gFar`), so the air is

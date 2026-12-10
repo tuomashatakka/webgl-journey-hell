@@ -180,6 +180,24 @@ export const lightGlsl = /* glsl */`
     return mix(col, vec3(0.0015), 1.0 - smoothstep(-0.09, 0.09, d));
   }
 
+  // How near u is to the edge of its cell in a field of scattered points, 0
+  // on the edge: what a thing that has cracked through is cracked into.
+  float crackle (vec2 u) {
+    vec2  i  = floor(u);
+    vec2  f  = fract(u);
+    float f1 = 8.0, f2 = 8.0;
+    for (int y = -1; y <= 1; y++) {
+      for (int x = -1; x <= 1; x++) {
+        vec2  g = vec2(float(x), float(y));
+        vec2  o = g + vec2(hash21(i + g), hash21(i + g + 37.0)) - f;
+        float d = dot(o, o);
+        if (d < f1) { f2 = f1; f1 = d; }
+        else if (d < f2) f2 = d;
+      }
+    }
+    return sqrt(f2) - sqrt(f1);
+  }
+
   // --- a surface -------------------------------------------------------------------------
 
   // 'live' is how far the thing has woken (gLive at the hit).
@@ -201,6 +219,22 @@ export const lightGlsl = /* glsl */`
       float up = 1.0 - abs(n.y);
       base *= 1.0 - 0.22 * up * smoothstep(0.42, 0.5, abs(fract(p.y * 0.7) - 0.5));
       base *= 1.0 - 0.35 * up * smoothstep(0.45, 0.8, vnoise(vec2((p.x + p.z) * 1.1, p.y * 0.12)));
+      if (tag.x > 0.5) {
+        // Rock: the ground's own, on edge or adrift. Bedded, and cracked
+        // through, and what is under the city shows in the cracks and on
+        // whatever of a piece faces down.
+        float bed = vnoise(vec2(p.y * 1.6 + 2.5 * grime, 0.3 * (p.x + p.z)));
+        base = vec3(0.19, 0.175, 0.18) * (0.4 + 0.8 * bed) * (0.8 + 0.4 * fine);
+        vec2  u  = abs(n.y) > 0.6 ? p.xz : vec2(p.z + 0.3 * p.x, p.y);
+        float ck = crackle(u * 0.23 + 0.7 * grime);
+        float w  = 0.011 + 0.0011 * t;
+        float in_ = 1.0 - smoothstep(w, 2.0 * w, ck);
+        base *= 1.0 - 0.94 * in_;
+        // Not every crack goes all the way down: it is lit in runs.
+        float deep = smoothstep(0.5, 0.72, vnoise(u * 0.11 + 31.0));
+        glow += VIOLET * (in_ * deep * 0.5 + 0.3 * tag.y * sat(-n.y) * (0.4 + 0.6 * bed))
+              * (0.25 + 0.75 * rot + 2.5 * uPulse.y) * (0.65 + 0.35 * sin(gT * 0.7 + 0.37 * p.y + 5.0 * grime));
+      }
     }
     else if (mat < 1.5) {
       // The black: and one of the standing that has not woken is the stone it stood as.
@@ -283,7 +317,9 @@ export const lightGlsl = /* glsl */`
     else {
       // A facade: darker concrete, a ledge at every floor, and its windows: two
       // panes and a mullion. Which face decides which way they run.
-      base *= 0.62;
+      // One let down out of the veil is paler, and most of its rooms are lit.
+      float hung = step(tag.x, -1.5);
+      base *= 0.62 + 0.5 * hung;
       if (abs(n.y) < 0.5) {
         vec2  g    = (abs(n.x) > abs(n.z) ? vec2(p.z, p.y) : vec2(p.x, p.y)) / vec2(2.5, 3.1);
         vec2  id   = floor(g);
@@ -295,7 +331,7 @@ export const lightGlsl = /* glsl */`
         float h    = hash21(id + tag.x * 53.0);
         // A floor is lit or it is not, most of it: then a window here and there. Fewer every lap, and the sheds have theirs high up only.
         float flr  = hash11(id.y * 7.0 + tag.x * 131.0);
-        float on   = step(0.82 + 0.17 * rot - 0.3 * step(0.72, flr), h) * (tag.x > 2.5 ? step(9.5, p.y) : 1.0);
+        float on   = step(0.82 + 0.17 * rot - 0.3 * step(0.72, flr) - 0.42 * hung, h) * (tag.x > 2.5 ? step(9.5, p.y) : 1.0);
         on *= 1.0 - 0.7 * step(0.965, h) * step(0.5, hash11(floor(gT * 9.0) + h * 91.0));
         // What is in the room: a blind part way down, a lamp that is strong or is not.
         float lamp = hash21(id + 9.0);
@@ -370,6 +406,19 @@ export const lightGlsl = /* glsl */`
       float joint  = (1.0 - smoothstep(0.012, 0.03 + 0.0012 * t, min(slab.x, slab.y))) * (1.0 - smoothstep(25.0, 60.0, t));
       base  *= 1.0 - 0.55 * joint * step(mat, 0.5) * (ch > 2.5 && ch < 3.5 ? 0.0 : 1.0);
       base  *= 1.0 - 0.6 * pool;
+      // Where the ground let go the road is cracked through too, and lit from
+      // under; and as the city comes down, so is every other floor that is open
+      // to the veil.
+      float torn = max(ch > 0.5 && ch < 1.5 ? 1.0 - smoothstep(84.0, 120.0, zw - Z1) : 0.0, 0.8 * uRot.w * (1.0 - covered(zw)));
+      if (torn > 0.01 && mat < 0.5 && t < 70.0) {
+        float ck = crackle(p.xz * 0.21 + 0.8 * relief);
+        float w  = (0.008 + 0.022 * torn * relief + 0.0011 * t) * (0.4 + 0.6 * torn);
+        float in_ = (1.0 - smoothstep(w, 2.0 * w, ck)) * (1.0 - smoothstep(40.0, 70.0, t));
+        base *= 1.0 - 0.95 * in_;
+        pool *= 1.0 - in_;
+        float deep = smoothstep(0.45, 0.7, vnoise(p.xz * 0.09 + 31.0));
+        glow += VIOLET * in_ * deep * torn * (0.2 + 0.6 * rot + 2.5 * uPulse.y) * (0.6 + 0.4 * sin(gT * 0.9 + 3.0 * relief + 0.2 * p.z));
+      }
       gloss  = mix(max(gloss, 0.5), 0.985, pool);
       vec3 rip = tideNormal(p.xz * 2.2, t);
       n = normalize(mix(n, vec3(rip.x * 0.35, 1.0, rip.z * 0.35), pool));

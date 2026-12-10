@@ -39,7 +39,8 @@ const TAU = Math.PI * 2
 const GLANCES: readonly (readonly [ number, number, number, number ])[] = [
   [ 62, 30, 0, 0.13 ], // the concourse's skylights, and what hangs through them
   [ 118, 26, 0.2, 0.02 ], // the red stair
-  [ 222, 36, -0.2, 0.24 ], // the coil over the ring road, and what lies along the roofs past it
+  [ 208, 34, -0.2, 0.36 ], // the cliff, what has come off it, and what hangs over the road
+  [ 252, 30, -0.2, 0.2 ], // the coil over the ring road, and what lies along the roofs past it
   [ 300, 34, -0.3, 0.3 ], // its eye, come down over the road
   [ 432, 52, -0.5, 0.03 ], // the sea
   [ 492, 30, 0.1, 0.26 ], // the arch out of it

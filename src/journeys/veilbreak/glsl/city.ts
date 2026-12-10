@@ -139,16 +139,103 @@ export const cityGlsl = /* glsl */`
     return d / sqrt(1.0 + lean * lean);
   }
 
+  // A triangle wave between 0 and 1, of period 1: what a broken edge is cut to. Its slope is 2.
+  float tri (float u) { return abs(fract(u) - 0.5) * 2.0; }
+
+  // q turned by 'a' about a unit axis: what floats, turns as it does.
+  vec3 turned (vec3 q, vec3 axis, float a) {
+    return mix(dot(axis, q) * axis, q, cos(a)) + cross(axis, q) * sin(a);
+  }
+
+  // The cliff: what the ground on the left of the ring road's first four cells
+  // has become. It let go of the city, and stands on edge beside the road, as
+  // tall as a low tower, leaning over it and coming apart from the top. Its
+  // face and its top are cut to triangle waves, so each is a distance divided
+  // by the bound of its slopes, and its two ends are planes.
+  const float CLIFF_END = 94.0;
+  float cliffTop (float z) {
+    return 15.0 + 9.0 * tri(z / 41.0 + 0.2) + 4.0 * tri(z / 12.7) + 1.4 * tri(z / 3.3);
+  }
+  float sdCliff (vec3 p, float z) {
+    float face = 14.5 + 2.6 * tri(z / 14.3) + 1.1 * tri(z / 4.7 + 0.3) + 0.9 * tri(p.y / 4.1) - 0.1 * p.y;
+    float d    = max((p.x + face) / 1.42, (p.y - cliffTop(z)) / 2.17);
+    return max(d, (p.y + 4.0 - 1.6 * min(z - 2.0, CLIFF_END - z)) / 1.89);
+  }
+
+  // Where the tower let down over cell ci hangs: x across the route, y how far
+  // down its roof has come (the veil's own height while it is not let down at
+  // all), z its lean. Two of the four are there from the start, the others
+  // are let down in the second lap, and all of them are lower every lap.
+  vec3 hungAt (float ci) {
+    float h   = hash21(vec2(ci, 57.0));
+    float let = mod(ci, 2.0) > 0.5 ? 1.0 : smoothstep(0.24, 0.5, uRot.x);
+    return vec3(-4.0 - 9.0 * fract(h * 9.3), mix(VEIL_Y, mix(38.0, 28.0, fract(h * 3.7)) - 9.0 * uRot.x, let), (fract(h * 13.1) - 0.5) * 0.24);
+  }
+
+  // What has come off the cliff and not fallen: five pieces to a cell, each
+  // hanging where it is and turning. They are on their way from the cliff's
+  // top to whatever hangs over it: most have only just left, one is down
+  // beside the road, and every lap they are further along. Each is asked
+  // through a ball.
+  float sdChunks (vec3 p, float cz, float ci) {
+    if (p.x > 2.5) return p.x - 1.4;
+    float d   = 1e5;
+    vec3  to  = hungAt(ci);
+    vec3  top = vec3(-16.5, cliffTop((ci + 0.5) * CELL) + 0.6, 0.0);
+    for (int i = 0; i < 5; i++) {
+      float h  = hash21(vec2(ci, float(i) + 19.0));
+      float s  = 0.7 + 2.1 * fract(h * 7.3);
+      float up = fract(h * 5.7);
+      float w  = min((0.03 + up * up) * (0.5 + 1.1 * uRot.x), 0.96);
+      vec3  c  = mix(top, vec3(to.x - 5.0, min(to.y, 70.0) - 9.0, 0.0), w) + vec3(2.5 * (fract(h * 3.1) - 0.5), 0.5 * sin(gT * 0.23 + h * 40.0), (fract(h * 11.9) - 0.5) * 11.0);
+      if (i == 0) { c.xy = vec2(-9.4 - 1.8 * fract(h * 3.1), 1.4 + 4.5 * up + 0.3 * sin(gT * 0.23 + h * 40.0)); s *= 0.6; }
+      vec3  q  = vec3(p.x, p.y, cz) - c;
+      float bb = length(q) - 1.5 * s;
+      if (bb > 0.4) { d = min(d, bb); continue; }
+      vec3 ax = normalize(vec3(h - 0.5, fract(h * 17.0) - 0.5, fract(h * 29.0) - 0.5) + 1e-3);
+      q = turned(q, ax, gT * (0.04 + 0.09 * fract(h * 13.0)) + h * 30.0);
+      d = min(d, sdBox(q, vec3(0.92, 0.5, 0.74) * s) - 0.07 * s);
+    }
+    return d;
+  }
+
+  // A tower let down out of the veil, roof first, over the road's left side:
+  // the city's, from somewhere else. What was its top is the lowest of it:
+  // two setbacks, and a spire, eleven metres of it, pointing at the road.
+  float sdHung (vec3 p, float cz, float ci) {
+    vec3  at   = hungAt(ci);
+    if (at.y > VEIL_Y - 1.0) return 1e5;
+    float h    = hash21(vec2(ci, 57.0));
+    float hw   = 4.5 + 2.5 * fract(h * 5.1);
+    vec3  q    = vec3(p.x - at.x - at.z * (p.y - at.y), p.y - at.y, cz);
+    float tall = 0.5 * (VEIL_Y - at.y);
+    float d    = sdBox(vec3(q.x, q.y - tall, q.z), vec3(hw, tall, 6.0 + 2.0 * h));
+    d = min(d, sdBox(vec3(q.x, q.y + 1.5, q.z), vec3(0.72 * hw, 1.5, 4.4)));
+    d = min(d, sdBox(vec3(q.x, q.y + 4.5, q.z), vec3(0.44 * hw, 1.5, 2.7)));
+    d = min(d, max(length(q.xz) - mix(0.9, 0.05, sat((-6.0 - q.y) / 11.0)), abs(q.y + 11.5) - 5.5));
+    // Its tag is under -2: a facade that is lived in, the wrong way up.
+    if (d < gTag.y) gTag = vec2(h - 3.0, d);
+    return d / sqrt(1.0 + at.z * at.z);
+  }
+
   float sdRingRoad (vec3 p, float z) {
     float ci = floor(z / CELL);
     float cz = z - (ci + 0.5) * CELL;
     float d  = sdDeck(p);
     gMat = M_STONE;
     gTag = vec2(0.0, 1e5);
-    float tw = min(sdTower(p, cz, ci, -1.0), sdTower(p, cz, ci, 1.0));
-    float id = gTag.x;
+    // The left of the first four cells is the cliff's, and what hangs over it.
+    bool  torn = ci < 3.5;
+    float tw   = min(torn ? sdHung(p, cz, ci) : sdTower(p, cz, ci, -1.0), sdTower(p, cz, ci, 1.0));
+    float id   = gTag.x;
     gTag = vec2(0.0);
     if (tw < d) { d = tw; gMat = M_TOWER; gTag.x = id; }
+    if (torn) {
+      // Rock is stone with a 1 in its tag, and a piece of it adrift has another in y.
+      float cl = sdCliff(p, z);
+      float fl = sdChunks(p, cz, ci);
+      if (min(cl, fl) < d) { d = min(cl, fl); gMat = M_STONE; gTag = vec2(1.0, step(fl, cl)); }
+    }
     return min(d, 0.5 * CELL - abs(cz) + 2.0);
   }
 
