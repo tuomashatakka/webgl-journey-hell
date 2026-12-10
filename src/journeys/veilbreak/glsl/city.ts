@@ -211,8 +211,10 @@ export const cityGlsl = /* glsl */`
       float fl = sdChunks(p, cz, ci);
       float sh = sdShelf(p, z);
       if (min(min(cl, fl), sh) < d) { d = min(min(cl, fl), sh); gMat = M_STONE; gTag = vec2(1.0, sh < min(cl, fl) ? 2.0 : step(fl, cl)); }
-      float ar = sdArms(p, z);
+      float rest;
+      float ar = sdArms(p, z, rest);
       if (ar < d) { d = ar; gMat = M_COIL; gTag = gArm; gLive = 1.0; }
+      d = min(d, rest);
     }
     // The piece of the road a bolt broke out of it: rock adrift, for as long as it is seen.
     float bp = sdBreakPiece(p, z + Z1);

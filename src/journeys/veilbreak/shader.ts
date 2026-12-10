@@ -10,6 +10,7 @@
 // with the simulation.
 //
 //   glsl/foundation  the frame, the lap and its bands, noise, the light through the veil
+//   glsl/goo         the black: where it has taken a surface, how thick, and how it is drawn
 //   glsl/twitch      when the picture twitches: the scene's and the glitch pass's one formula
 //   glsl/cliff       where the ground let go: the wall, the shelf and its fall, the gap, what comes up
 //   glsl/breach      the floor a bolt breaks: the hole, and the piece that went
@@ -19,7 +20,8 @@
 //   glsl/dispatch    the map: one chapter per sample, and the normal, occlusion and shadow
 //   glsl/sky         the air, the veil, the black tide
 //   glsl/storm       the arcs: what is charged goes to ground
-//   glsl/light       the strips, a surface, the shafts
+//   glsl/light       the strips, a surface
+//   glsl/air         the shafts, the haze, the ash
 //   glsl/grubs       what is on the tide at the end
 //   glsl/glass       what is on the lens
 //   glsl/far         the far city, the sea's own
@@ -36,12 +38,14 @@ import { WJH_EVALS } from '𑁦/glsl/evals'
 import { march } from '𑁦/glsl/march'
 import { builds } from '𑁦/glsl/program'
 import { breachGlsl } from './glsl/breach'
+import { airGlsl } from './glsl/air'
 import { broodGlsl } from './glsl/brood'
 import { cityGlsl } from './glsl/city'
 import { cliffGlsl } from './glsl/cliff'
 import { dispatchGlsl } from './glsl/dispatch'
 import { farGlsl } from './glsl/far'
 import { foundationGlsl } from './glsl/foundation'
+import { gooGlsl } from './glsl/goo'
 import { glassGlsl } from './glsl/glass'
 import { grubsGlsl } from './glsl/grubs'
 import { lightGlsl } from './glsl/light'
@@ -109,6 +113,8 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
       vec2  tag = gTag;
       float liv = gLive;
       vec3  n   = calcNormal(p, t);
+      // A ray out of steps can stop where the field is flat, and a flat field has no normal: it faces the eye.
+      if (!(dot(n, n) > 0.5)) n = -rd;
       col   = shade(p, rd, n, t, mat, tag, liv);
       col   = mix(airAt(rd), col, exp(-t * uAir.a));
       // The last of the march's reach gives way to what is past it: nothing arrives at the far plane.
@@ -155,6 +161,7 @@ const CHUNKS = [
   WJH_EVALS,
   chunk('veilbreak/foundation', foundationGlsl),
   chunk('veilbreak/twitch', twitchGlsl),
+  chunk('veilbreak/goo', gooGlsl),
   chunk('veilbreak/cliff', cliffGlsl),
   chunk('veilbreak/breach', breachGlsl),
   chunk('veilbreak/city', cityGlsl),
@@ -164,6 +171,7 @@ const CHUNKS = [
   chunk('veilbreak/sky', skyGlsl),
   chunk('veilbreak/storm', stormGlsl),
   chunk('veilbreak/light', lightGlsl),
+  chunk('veilbreak/air', airGlsl),
   chunk('veilbreak/grubs', grubsGlsl),
   chunk('veilbreak/glass', glassGlsl),
   chunk('veilbreak/far', farGlsl),

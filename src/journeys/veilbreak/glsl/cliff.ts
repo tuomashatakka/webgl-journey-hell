@@ -199,21 +199,27 @@ export const cliffGlsl = /* glsl */`
   // gone through it, each in two and a half seconds, and stay. An arm works,
   // and leans out over the road by its height over it: nothing under five
   // metres, eleven at fifty-five, so at the height of the walk it keeps to
-  // the gap, coming up or come. It strays less than a metre along the road and is 3 m
-  // at its thickest, so it keeps well inside its own eleven, which stands
-  // in for the next one; the bend's slope is under 0.9, so 0.75 of the distance.
-  float sdArms (vec3 p, float z) {
+  // the gap, coming up or come. It strays less than a metre along the road
+  // and is 3 m at its thickest, so it keeps 1.6 m inside its own eleven; the
+  // bend's slope is under 0.9, so 0.75 of the distance. Returns the arm's own
+  // distance; 'rest' is what stands in for the others, which is no surface
+  // and carries no material.
+  float sdArms (vec3 p, float z, out float rest) {
+    rest = 1e5;
+    gArm = vec2(0.0, -2.0);
     if (uFall < FALL_LANDS + 0.7) return 1e5;
-    if (p.x > 10.0) return p.x - 9.0;
+    rest = p.x - 9.0;
+    if (p.x > 10.0) return 1e5;
     // Past the first and the last of them there is only how far off those are.
     float past = max(29.5 - z, z - 82.5);
-    if (past > 2.0) return past - 1.0;
+    rest = past - 1.0;
+    if (past > 2.6) return 1e5;
     float gi   = clamp(floor((z - 28.5) / 11.0), 0.0, 4.0);
     float lz   = z - 34.0 - 11.0 * gi;
-    float near = max(5.5 - abs(lz), 0.0) + 1.0;
+    rest       = abs(lz) > 5.5 ? 1e5 : 5.5 - abs(lz) + 1.6;
     float h0   = hash11(gi + 211.0);
     float e    = sat((uFall - FALL_LANDS - 0.7 - 1.4 * mod(gi * 2.0 + 1.0, 5.0)) / 2.5);
-    if (e <= 0.0) return near;
+    if (e <= 0.0) return 1e5;
     float up   = 1.0 - (1.0 - e) * (1.0 - e) * (1.0 - e);
     float L    = 80.0 + 20.0 * h0;
     float top  = mix(-50.0, L - 45.0, up + 0.06 * sin(PI * e) * sin(PI * e));
@@ -226,7 +232,7 @@ export const cliffGlsl = /* glsl */`
     gArm       = vec2(p.y * 5.0 / r0, -2.0);
     float r    = r0 * (0.02 + 0.98 * (1.0 - h) * (1.0 + 0.9 * h)) * (1.0 + 0.03 * sin(gArm.x));
     float dy   = p.y - clamp(p.y, top - L, top);
-    return min((length(vec2(length(vec2(p.x + 9.5, lz) - off), dy)) - r) * 0.75, near);
+    return (length(vec2(length(vec2(p.x + 9.5, lz) - off), dy)) - r) * 0.75;
   }
 `
 
