@@ -18,7 +18,10 @@ import { spacedText, spacedWidth } from './canvasText'
 
 
 export interface GlitchTitleOptions {
-  title:     string;
+  title: string;
+
+  /** Small type above the title, drawn as written (not upper-cased): "at VIth hour". */
+  pretitle?: string;
   subtitle?: string;
 
   /** Accent colour, for the hairline and the chromatic fringe. */
@@ -256,7 +259,17 @@ export function createGlitchTitle (canvas: HTMLCanvasElement, opts: GlitchTitleO
     b.font         = face(size)
     spacedText(b, title, w / 2, midY, size * 0.62)
 
+    let top    = midY - size * 0.8
     let bottom = midY + size * 0.75
+    if (opts.pretitle) {
+      const pre = fitSize(b, face, opts.pretitle, Math.max(9, size * 0.42), 0.8, maxW)
+
+      b.globalAlpha = 0.62
+      b.font        = face(pre)
+      spacedText(b, opts.pretitle, w / 2, midY - size * 1.15, pre * 0.8)
+      top           = midY - size * 1.15 - pre
+      b.globalAlpha = 1
+    }
     if (opts.subtitle) {
       // A tagline that will not fit on one line at a readable size takes two.
       const text  = opts.subtitle.toUpperCase()
@@ -283,7 +296,7 @@ export function createGlitchTitle (canvas: HTMLCanvasElement, opts: GlitchTitleO
       red:    tinted(base, '#ff2050'),
       cyan:   tinted(base, '#00e5ff'),
       broken: [],
-      top:    midY - size * 0.8,
+      top,
       bottom,
     }
   }

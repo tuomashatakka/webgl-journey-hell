@@ -30,28 +30,44 @@ export interface SectionLabel {
   detail?: string;
 }
 
-/** "LAP 2 · THE VIADUCT", "SECTOR 3: MARROW GROVE", "LOOP 1 · II · THE BRIDGE": what a section is called, the detail left off. */
+/**
+ * "LAP 2 · THE VIADUCT", "SECTOR 3: MARROW GROVE", "LOOP 1 · II · THE BRIDGE",
+ * "at VIIth hour · THE VIADUCT": what a section is called, the detail left off.
+ */
 export function labelText (label: SectionLabel): string {
   const title = label.event ?? label.title
   const parts = label.word ? [ `${label.word} ${label.lap + 1}` ] : []
 
   if (!label.numbering)
     parts.push(title)
-  else if (label.numbering === 'ROMAN' || label.numbering === 'HOUR')
+  else if (label.numbering === 'ROMAN')
     parts.push(ROMAN[label.number] ?? String(label.number), title)
+  else if (label.numbering === 'HOUR')
+    parts.push(pretitleText(label)!, title)
   else
     parts.push(`${label.numbering} ${label.number}: ${title}`)
   return parts.join(' · ')
 }
 
 /**
- * What the heading says under the place's name: every journey's label
- * normalised to "SECTOR 3 / ITERATION 2", but the hour alone ("VII") for a
- * journey that counts hours and not laps.
+ * What the heading says above the place's name, for a journey that counts
+ * hours: "at VIIth hour". The "th" is literal for every number. The number is
+ * never part of the title itself.
  */
-export function taglineText (label: SectionLabel): string {
+export function pretitleText (label: SectionLabel): string | undefined {
+  if (label.numbering !== 'HOUR')
+    return undefined
+  return `at ${ROMAN[label.number] ?? String(label.number)}th hour`
+}
+
+/**
+ * What the heading says under the place's name: every journey's label
+ * normalised to "SECTOR 3 / ITERATION 2", and nothing for a journey that
+ * counts hours, whose number is the pre-title above the name.
+ */
+export function taglineText (label: SectionLabel): string | undefined {
   if (label.numbering === 'HOUR')
-    return ROMAN[label.number] ?? String(label.number)
+    return undefined
   return `SECTOR ${label.number} / ITERATION ${label.lap + 1}`
 }
 

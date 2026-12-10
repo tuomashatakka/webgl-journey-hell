@@ -31,8 +31,8 @@ export function useGlitchTitle (options: Omit<GlitchTitleOptions, 'calm'>, { ski
   const doneRef   = useLatestRef(onDone)
   const outRef    = useLatestRef(onOut)
 
-  const { title, subtitle, accent, backdrop, fontScale } = options
-  const timing                                           = options.timing ? `${options.timing.in}:${options.timing.hold}:${options.timing.out}` : ''
+  const { title, pretitle, subtitle, accent, backdrop, fontScale } = options
+  const timing                                                     = options.timing ? `${options.timing.in}:${options.timing.hold}:${options.timing.out}` : ''
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -92,7 +92,7 @@ export function useGlitchTitle (options: Omit<GlitchTitleOptions, 'calm'>, { ski
       }
     }
     // `options` is rebuilt every render; its contents are the dependencies.
-  }, [ title, subtitle, accent, backdrop, fontScale, timing, skippable, maxScale ])
+  }, [ title, pretitle, subtitle, accent, backdrop, fontScale, timing, skippable, maxScale ])
 
   return canvasRef
 }
