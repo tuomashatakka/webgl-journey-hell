@@ -20,7 +20,7 @@
 //   ?pointer=0.3,-0.2  hold the pan offset, to look somewhere other than ahead
 //   ?tier=0          render as a device tier (0 phone, 1 mid, 2 desktop); a
 //                    frozen ?t= frame is tier 2 unless this says otherwise
-//   ?graph=1         the live graph overlay (𑁦/devtools); ?graph=uCam,uWalk
+//   ?graph=1         the live graph overlay (𐕣/devtools); ?graph=uCam,uWalk
 //                    only the channels starting with those prefixes
 //   ?lod=0.5         hold the quality ladder (0..1) instead of letting the
 //                    governor move it; a frozen frame is 1 unless this says
@@ -30,7 +30,7 @@
 //                    governor engage it; only a live frame, never a frozen one
 //   ?ktx2=1          the material library from its KTX2 pages, transcoded in a
 //                    worker (?ktx2=main: on the main thread; ?ktx2=0: off), whatever
-//                    CONFIG.quality.compressedMaterials says (𑁦/delta/gl)
+//                    CONFIG.quality.compressedMaterials says (𐕣/delta/gl)
 //   ?budget=240      the frame rate the governor holds, instead of the setting's
 //                    (240 makes any machine over budget and the governor walk
 //                    the scale down; 1, under it and walk it up): to watch it move
@@ -41,7 +41,7 @@
 // sequence of deltas, so seeking with real frame times would drift between runs
 // and between machines. A fixed dt makes the seek a pure function of t.
 
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 
 
 export const NO_DEBUG: DebugParams = {
@@ -105,7 +105,7 @@ export interface DebugParams {
   /** How many times slower the broadcast's seams run; 1 is as authored. */
   seam: number;
 
-  /** The raw `graph` parameter (𑁦/devtools/filter reads it); null when absent. */
+  /** The raw `graph` parameter (𐕣/devtools/filter reads it); null when absent. */
   graph: string | null;
 
   /** Link every named build and report which did (journey/builds), drawing nothing. */

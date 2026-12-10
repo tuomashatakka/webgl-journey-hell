@@ -13,12 +13,12 @@
 // tide comes over the floor), so nothing here is a function of time alone, and
 // the snapshot carries every number `step` does.
 
-import { set2, set3, set4 } from '𑁦/glsl/uniforms'
-import type { Uniforms } from '𑁦/glsl/uniforms'
-import { createTrack } from '𑁦/journey/timeline'
-import type { Place } from '𑁦/journey/timeline'
-import type { JourneySimulation, SectionEvent, Writable } from '𑁦/journey/types'
-import { approach, flushTiny, hash1, mix, smoothstep } from '𑁦/math/scalar'
+import { set2, set3, set4 } from '𐕣/glsl/uniforms'
+import type { Uniforms } from '𐕣/glsl/uniforms'
+import { createTrack } from '𐕣/journey/timeline'
+import type { Place } from '𐕣/journey/timeline'
+import type { JourneySimulation, SectionEvent, Writable } from '𐕣/journey/types'
+import { approach, flushTiny, hash1, mix, smoothstep } from '𐕣/math/scalar'
 import {
   VEILBREAK_CHAPTERS, VEILBREAK_END, VEILBREAK_FALL, VEILBREAK_HOURS, VEILBREAK_LAP, VEILBREAK_TIMELINE,
   collapseAt, hourOf, lostAt, rotAt, seepAt, tideAt,

@@ -14,9 +14,9 @@
 // which is the heaviest thing in it. The whole mix goes through one lowpass, which is how the tide closes
 // over it when it closes over the lens.
 
-import { JourneyAudio } from '𑁦/audio/engine'
-import { bandpass, blip, driftingChord, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
-import { smoothstep } from '𑁦/math/scalar'
+import { JourneyAudio } from '𐕣/audio/engine'
+import { bandpass, blip, driftingChord, gainAt, lfo, lowpass, osc } from '𐕣/audio/nodes'
+import { smoothstep } from '𐕣/math/scalar'
 import type { VeilbreakView } from './kinematics'
 import { VEILBREAK_FALL } from './timeline'
 

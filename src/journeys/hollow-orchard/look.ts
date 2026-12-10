@@ -1,7 +1,7 @@
 // The hollow orchard's finishing, as the shared film takes it (docs/pipeline.md):
 // what its shader used to do in the last forty lines.
 
-import type { FrameUniforms } from '𑁦/gl/uniforms'
+import type { FrameUniforms } from '𐕣/gl/uniforms'
 import type { HollowOrchardView } from './kinematics'
 
 

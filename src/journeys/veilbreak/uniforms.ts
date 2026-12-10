@@ -16,7 +16,7 @@
 //   uBreak  (x, metres past the first gate, seconds since, its own number): the piece of floor the last bolt broke; w is 0 for none
 //   uJolt   what is left of the last jolt, 0..1: a slip, a break, the shelf landing; it decays in a third of a second
 
-import { float, uniformBlock, vec2, vec3, vec4 } from '𑁦/glsl/uniforms'
+import { float, uniformBlock, vec2, vec3, vec4 } from '𐕣/glsl/uniforms'
 
 
 export const VEILBREAK_UNIFORMS = uniformBlock({

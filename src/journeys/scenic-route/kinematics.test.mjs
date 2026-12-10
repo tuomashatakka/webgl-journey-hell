@@ -1,4 +1,4 @@
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { describe, expect, test } from 'bun:test'
 import {
   BANK_GAIN,
@@ -11,8 +11,8 @@ import {
   speedParamsAt,
   sunElevationAt,
 } from './course'
-import { createRun } from '𑁦/journey/run'
-import { labelText } from '𑁦/journey/label'
+import { createRun } from '𐕣/journey/run'
+import { labelText } from '𐕣/journey/label'
 import { SCENIC_TIMELINE, ScenicRide, createScenicRouteSimulation } from './kinematics'
 
 

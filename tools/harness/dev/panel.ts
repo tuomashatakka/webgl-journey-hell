@@ -7,7 +7,7 @@
 // when what they show changes, so a control the person is typing in survives
 // the frames played under it.
 
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import type { Description, Shown } from './core'
 import type { Place } from '../places'
 

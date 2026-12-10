@@ -2,7 +2,7 @@
 // the march needs around it (the normal, the occlusion, the shadow toward the
 // tears).
 
-import { normalLoop, normalTetra, occlusion, softShadow } from '𑁦/glsl/march'
+import { normalLoop, normalTetra, occlusion, softShadow } from '𐕣/glsl/march'
 
 
 export const dispatchGlsl = /* glsl */`

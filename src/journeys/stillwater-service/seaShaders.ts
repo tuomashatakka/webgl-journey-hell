@@ -4,8 +4,8 @@
 
 import { breakwater, LIGHT, WARP } from './shaders'
 import { SURF } from './tiledSea'
-import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { chunk } from '𐕣/glsl/chunk'
+import { program } from '𐕣/glsl/program'
 
 
 const surfMin = [ Math.min(...SURF.map(b => b[0] - b[2])), Math.min(...SURF.map(b => b[1] - b[3])) ]

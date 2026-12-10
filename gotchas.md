@@ -6,13 +6,13 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 
 * **bun, not npm.** One lockfile (`bun.lock`); a second one desyncs and breaks CI. Next is not on PATH: `bunx next dev`. Audit with `bun audit`; the GitHub alert count is not the truth. Fix stale transitives by regenerating `bun.lock`.
 * **`.github/dependabot.yml` is intentional, leave it.** It is there for version updates: Dependabot maintains `bun.lock` (under the `npm` ecosystem) and bumps the pinned GitHub Actions. Security is a separate concern and is covered by `bun audit`, not by Dependabot security PRs.
-* **The site lives under a basePath.** Local routes are `http://localhost:3000/webgl-journey-hell/...`; without the prefix they 404. A plain string handed to `new Image()`, `fetch()` or a CSS `url()` is not prefixed by Next: use `staticUrl` / `assetUrl` (`𑁦/web/assetUrl`). An unoptimized `next/image` skips the basePath for the same reason.
+* **The site lives under a basePath.** Local routes are `http://localhost:3000/webgl-journey-hell/...`; without the prefix they 404. A plain string handed to `new Image()`, `fetch()` or a CSS `url()` is not prefixed by Next: use `staticUrl` / `assetUrl` (`𐕣/web/assetUrl`). An unoptimized `next/image` skips the basePath for the same reason.
 * **There is no `public/` directory.** Every image is in `assets/` and statically imported (posters in each journey's `meta.ts`, the skybridges env map in its `journey.ts`, the delta files in `delta/urls.ts`). Do not recreate `public/` and do not reference `/journeys/<slug>.jpg`.
 * **An AI Studio sync can mutate the working tree** while you edit (it resurrects old files and strips dependencies). `metadata.json` belongs to it. Commit early, and re-check `git status` and `package.json`/`bun.lock` after structural work. A build can pass with stripped dependencies because `node_modules` is still populated.
-* **Packages are source under `src/packages/`, not workspaces.** There is no `package.json` per package and no `workspaces` in the root. `𑁦/<pkg>/<module>` resolves through the `𑁦/*` tsconfig path to `src/packages/<pkg>/<module>.ts`, and Next compiles it like app code. A new package is a new folder; nothing registers it. Do not add a `package.json` back to a package.
+* **Packages are source under `src/packages/`, not workspaces.** There is no `package.json` per package and no `workspaces` in the root. `𐕣/<pkg>/<module>` resolves through the `𐕣/*` tsconfig path to `src/packages/<pkg>/<module>.ts`, and Next compiles it like app code. A new package is a new folder; nothing registers it. Do not add a `package.json` back to a package.
 * **Do not import the Basis transcoder's glue.** `src/packages/delta/basis/basis_transcoder.js.txt` is shipped as an asset and evaluated by `transcoder.ts`. Importing it as a module fails twice over: its Node branch calls `require('fs')` (a browser bundle cannot resolve it) and it is a classic script, not an ES module. Its `.txt` extension keeps the bundler from touching it; the `*.js.txt` rule in `next.config.ts` and `--loader=.txt:file` in the harness are what make it a URL.
 * **`knip --fix` is not safe on `src/app`.** It strips `export default` from route files. If you run it, `git checkout` the route files afterwards.
-* **The tools run under bun, so they import `𑁦/*` directly** (`bun run wjh …`, `bun tools/*.ts`). `tools/journey.mjs` is a shim that forwards to `wjh` under bun, and a plain `node` run of a tool that imports `𑁦/*` will not resolve the alias. `doctor.mjs` and `chromium.mjs` stay plain Node.
+* **The tools run under bun, so they import `𐕣/*` directly** (`bun run wjh …`, `bun tools/*.ts`). `tools/journey.mjs` is a shim that forwards to `wjh` under bun, and a plain `node` run of a tool that imports `𐕣/*` will not resolve the alias. `doctor.mjs` and `chromium.mjs` stay plain Node.
 * **`wjh` waits for `html[data-journey-ready="1"]` with `state: 'attached'`.** The `html` element has zero size, so the default `visible` wait never resolves.
 * **Dev server on port 3000 for the tools** (`CONFIG.tools.devOrigin`). `--bare` is the default and needs no server; `--dev` seeks the dev server.
 
@@ -20,7 +20,7 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 
 * **Never put a backtick in a GLSL comment.** Every shader is inside a JS template literal; a backtick ends it, and the error (Next's "Expected a semicolon") points at a comment line. Use asterisks or plain quotes. This has broken the build three times.
 * **`pow(x, 2.0)` on a negative `x` is NaN.** The NaN reaches `gl_FragColor` and the frame is completely black, indistinguishable from a dark scene, with nothing logged. Square by multiplication. After editing a `shader*.ts`, grep the diff for backticks on comment lines and for `pow(` whose first argument is not wrapped in `abs`/`max`/`clamp`.
-* **Journey shaders are GLSL ES 1.00 or 3.00**, both in the one WebGL 2 context (`es300` in `𑁦/glsl/dialect` converts). Moving a 1.00 shader to 3.00 trips on identifiers ES 3.00 reserves (`patch` in the switchback; the compiler names them). Previews on the index are always ES 1.00 and must be self-driving from `iTime` alone.
+* **Journey shaders are GLSL ES 1.00 or 3.00**, both in the one WebGL 2 context (`es300` in `𐕣/glsl/dialect` converts). Moving a 1.00 shader to 3.00 trips on identifiers ES 3.00 reserves (`patch` in the switchback; the compiler names them). Previews on the index are always ES 1.00 and must be self-driving from `iTime` alone.
 * **Large shaders are split into concatenated template strings** (`glsl/<pass>.ts` pieces joined in `shader.ts`). Splitting must not change a single byte of the assembled source: compare an md5 of every exported shader string before and after.
 * **A shader that fails to compile still leaves a black frame.** `node tools/journey.mjs glsl <slug>` reports the errors and exits 1; run it after every shader edit.
 * **Hash on a wrapped clock.** `tickAt` in the CRT pass exists because `sin()` of an unwrapped hour-long clock stops varying and the noise freezes into a constant that subtracts the whole picture.
@@ -52,10 +52,10 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 
 ## Runtime
 
-* **Journeys are integrators, not timelines.** A time cannot be jumped to, only replayed (`seekSimulation`). Forward seeks step the live simulation; backward seeks replay from a recorded log. Anything keyed to wall-clock time breaks `?t=`: signal loss counts simulation seconds on the run's one ending clock (`JourneyMarks.signalAge`, `𑁦/journey/ending`).
-* **The simulation's `step` must be deterministic**: no `Math.random`, no `Date.now`. Use `𑁦/math/rng`.
+* **Journeys are integrators, not timelines.** A time cannot be jumped to, only replayed (`seekSimulation`). Forward seeks step the live simulation; backward seeks replay from a recorded log. Anything keyed to wall-clock time breaks `?t=`: signal loss counts simulation seconds on the run's one ending clock (`JourneyMarks.signalAge`, `𐕣/journey/ending`).
+* **The simulation's `step` must be deterministic**: no `Math.random`, no `Date.now`. Use `𐕣/math/rng`.
 * **A simulation's `snapshot()` is everything `step` carries**, nothing derived: the transport restores it in place of the walk from zero, so a field left out is a seek that differs from `?t=` (the contract test compares them bit for bit). The seek schedule is whole steps of `CONFIG.transport.seekDt` then one remainder; a snapshot is a state on it.
-* **Decaying state goes subnormal.** A spring or drag left to run down passes 1e-308 and stays there, and every operation on a subnormal costs ten times a normal one (foundry's step grew 4x over the first hour). Pass it through `flushTiny` (`𑁦/math/scalar`).
+* **Decaying state goes subnormal.** A spring or drag left to run down passes 1e-308 and stays there, and every operation on a subnormal costs ten times a normal one (foundry's step grew 4x over the first hour). Pass it through `flushTiny` (`𐕣/math/scalar`).
 * **The CRT caption is composited in GL**, not DOM, or it would sit flat and square on a curved, torn picture.
 * **Pan follows the pointer**: `use-journey-runtime` inverts nothing, and the shaders all look toward `uPointer`, so pointer right turns the view right.
 * **Resize is applied just before the next draw**, because resizing clears the canvas and a cleared canvas between a frame and its paint is a flash.
@@ -68,7 +68,7 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 * **The first key press of a journey skips the title card**, and the key bindings are off until the opening is over. A driver must wait for `#journey-title-intro` to disappear before sending keys.
 * **A held frame publishes no debug state.** `togglePause` publishes it explicitly; anything else that changes while paused has to as well, or `window.__journeyDebug` goes stale.
 * **A toolbar button's tooltip is a popover and a stacking context traps panels.** The toolbar is positioned with a z-index, so anything that must cover the page (the settings panel) is portalled to the body.
-* **Slider, field and dialog keys belong to them.** `isKeyCaptured` (`𑁦/web/keyboard`) is what keeps arrows on a slider from seeking the journey and space on a dialog button from pausing it.
+* **Slider, field and dialog keys belong to them.** `isKeyCaptured` (`𐕣/web/keyboard`) is what keeps arrows on a slider from seeking the journey and space on a dialog button from pausing it.
 
 ## Engine facts
 

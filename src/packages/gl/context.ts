@@ -1,4 +1,4 @@
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 
 
 /** Contexts the browser would only make without its performance caveat: software GL. */

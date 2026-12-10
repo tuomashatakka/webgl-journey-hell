@@ -7,7 +7,7 @@
 
 import { transcodeArray } from './compressed'
 import type { TranscodedArray, TranscodeJob, TranscodeReply } from './compressed'
-import { workerJobs } from '𑁦/web/workerJobs'
+import { workerJobs } from '𐕣/web/workerJobs'
 
 
 /** The transcode, on the worker: one job per map, answered by its levels. */

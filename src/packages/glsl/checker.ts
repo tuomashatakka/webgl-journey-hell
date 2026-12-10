@@ -1,4 +1,4 @@
-// Checkerboard rendering, in a shader (𑁦/gl/checkerboard, docs/pipeline.md).
+// Checkerboard rendering, in a shader (𐕣/gl/checkerboard, docs/pipeline.md).
 //
 // A raymarch that opts in (`raymarch(..., { checkerboard: true })`) lists this
 // chunk and makes three small edits to its main(), and nothing else:

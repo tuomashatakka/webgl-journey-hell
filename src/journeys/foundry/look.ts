@@ -4,14 +4,14 @@
 // grain are the look's. The lens split of the decay and the scanlines are the
 // journey's own, and what the film cannot express, so they are display effects.
 
-import { clamp } from '𑁦/math/scalar'
-import type { FrameUniforms } from '𑁦/gl/uniforms'
-import type { Look } from '𑁦/gl/look'
-import type { EffectSpec } from '𑁦/journey/render'
-import { HASH11 } from '𑁦/glsl/hash'
-import { chunk } from '𑁦/glsl/chunk'
-import { POST_LUMA } from '𑁦/glsl/post'
-import { program } from '𑁦/glsl/program'
+import { clamp } from '𐕣/math/scalar'
+import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { Look } from '𐕣/gl/look'
+import type { EffectSpec } from '𐕣/journey/render'
+import { HASH11 } from '𐕣/glsl/hash'
+import { chunk } from '𐕣/glsl/chunk'
+import { POST_LUMA } from '𐕣/glsl/post'
+import { program } from '𐕣/glsl/program'
 import type { FoundryView } from './kinematics'
 
 

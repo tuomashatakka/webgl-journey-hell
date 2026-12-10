@@ -1,7 +1,7 @@
 // What each act stands under, and how bright the picture is let to be there:
 // the renderer lights the scene from it, the look exposes the film by it.
 
-import { smoothstep } from '𑁦/math/scalar'
+import { smoothstep } from '𐕣/math/scalar'
 import { PURGATORY_LENGTH, SEAM_HALF, STAIRWELL_SECTIONS } from './kinematics'
 import type { StairwellView } from './kinematics'
 

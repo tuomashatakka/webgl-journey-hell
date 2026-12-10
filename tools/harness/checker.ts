@@ -1,13 +1,13 @@
 // `wjh checker`'s measurement, run in the harness page: one live sequence drawn
 // twice through the one pipeline, without the checkerboard rung and with it
-// (𑁦/gl/checkerboard), and how far the second is from the first.
+// (𐕣/gl/checkerboard), and how far the second is from the first.
 
-import type { JourneyDefinition } from '𑁦/journey/definition'
-import type { Pipeline } from '𑁦/journey/pipeline'
-import type { FrameInputs } from '𑁦/journey/frame'
-import { buildFrame } from '𑁦/journey/frame'
-import { createRun } from '𑁦/journey/run'
-import { seekSimulation } from '𑁦/journey/seek'
+import type { JourneyDefinition } from '𐕣/journey/definition'
+import type { Pipeline } from '𐕣/journey/pipeline'
+import type { FrameInputs } from '𐕣/journey/frame'
+import { buildFrame } from '𐕣/journey/frame'
+import { createRun } from '𐕣/journey/run'
+import { seekSimulation } from '𐕣/journey/seek'
 import { withOverrides } from './shared'
 
 

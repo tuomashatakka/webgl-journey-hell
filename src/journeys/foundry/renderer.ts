@@ -4,11 +4,11 @@
 // every surface in them is a Δ scan, so the three material arrays are bound
 // before the draw.
 
-import type { SceneRenderer } from '𑁦/gl/scene'
-import { QUAD_VS_300, createFullscreenQuad } from '𑁦/gl/quad'
-import { createGlProgram } from '𑁦/gl/program'
-import { createMaterialArrays } from '𑁦/delta/gl'
-import type { DebugParams } from '𑁦/web/debugParams'
+import type { SceneRenderer } from '𐕣/gl/scene'
+import { QUAD_VS_300, createFullscreenQuad } from '𐕣/gl/quad'
+import { createGlProgram } from '𐕣/gl/program'
+import { createMaterialArrays } from '𐕣/delta/gl'
+import type { DebugParams } from '𐕣/web/debugParams'
 import { FOUNDRY_BUILDS } from './shader'
 
 

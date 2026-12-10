@@ -9,8 +9,8 @@
 // explicit, commented range fixes below, which are the only places they moved.
 
 import { describe, expect, test } from 'bun:test'
-import { labelText } from '𑁦/journey/label'
-import { createRun } from '𑁦/journey/run'
+import { labelText } from '𐕣/journey/label'
+import { createRun } from '𐕣/journey/run'
 import { JOURNEYS } from './catalog'
 import fixture from './labels.fixture.json'
 import { loadJourney } from './load'

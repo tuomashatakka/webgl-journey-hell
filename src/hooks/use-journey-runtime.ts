@@ -2,7 +2,7 @@
 
 // The React side of a journey page: the glue between the view
 // (components/JourneyShell) and the framework-free engine
-// (𑁦/journey/engine), which owns the context, renderer, simulation, clock,
+// (𐕣/journey/engine), which owns the context, renderer, simulation, clock,
 // transport, governor, loading sequence and the frame itself.
 //
 // This hook holds only what React has to hold: the settings and debug
@@ -11,24 +11,24 @@
 // that attach the engine to the canvas and tell it when its inputs changed.
 
 import { useEffect, useRef, useState } from 'react'
-import { createJourneyEngine, LOADING_BOOT } from '𑁦/journey/engine'
-import type { EngineHost, EngineOptions, JourneyEngine, JourneyLoading, SectionAnnouncement, TransportView } from '𑁦/journey/engine'
-import type { JourneyDefinition } from '𑁦/journey/definition'
-import type { SeamLook } from '𑁦/journey/seam'
-import type { JourneyAudioEngine, JourneyMarks } from '𑁦/journey/types'
-import type { TransportAction } from '𑁦/journey/transport'
-import { replayOnWorker } from '✦/journeys/replayWorker'
-import type { DebugParams, JourneyDebugState } from '𑁦/web/debugParams'
-import { useSettings } from '✦/components/SettingsProvider'
-import useAudioEngine from '✦/hooks/use-audio-engine'
-import type { AudioEngineHandle } from '✦/hooks/use-audio-engine'
-import { useDebugParams } from '✦/hooks/use-debug-params'
-import useFrameLoop from '✦/hooks/use-frame-loop'
-import useFullscreen from '✦/hooks/use-fullscreen'
-import { useGraphOverlay } from '✦/hooks/use-graph-overlay'
-import type { GraphHandle } from '✦/hooks/use-graph-overlay'
-import useLatestRef from '✦/hooks/use-latest-ref'
-import usePanControl from '✦/hooks/use-pan-control'
+import { createJourneyEngine, LOADING_BOOT } from '𐕣/journey/engine'
+import type { EngineHost, EngineOptions, JourneyEngine, JourneyLoading, SectionAnnouncement, TransportView } from '𐕣/journey/engine'
+import type { JourneyDefinition } from '𐕣/journey/definition'
+import type { SeamLook } from '𐕣/journey/seam'
+import type { JourneyAudioEngine, JourneyMarks } from '𐕣/journey/types'
+import type { TransportAction } from '𐕣/journey/transport'
+import { replayOnWorker } from '𐔆/journeys/replayWorker'
+import type { DebugParams, JourneyDebugState } from '𐕣/web/debugParams'
+import { useSettings } from '𐔆/components/SettingsProvider'
+import useAudioEngine from '𐔆/hooks/use-audio-engine'
+import type { AudioEngineHandle } from '𐔆/hooks/use-audio-engine'
+import { useDebugParams } from '𐔆/hooks/use-debug-params'
+import useFrameLoop from '𐔆/hooks/use-frame-loop'
+import useFullscreen from '𐔆/hooks/use-fullscreen'
+import { useGraphOverlay } from '𐔆/hooks/use-graph-overlay'
+import type { GraphHandle } from '𐔆/hooks/use-graph-overlay'
+import useLatestRef from '𐔆/hooks/use-latest-ref'
+import usePanControl from '𐔆/hooks/use-pan-control'
 
 
 /**
@@ -95,10 +95,10 @@ export interface JourneyRuntime {
  */
 export interface RuntimeOptions extends EngineOptions {
 
-  /** The seam out of the programme, while there is one (𑁦/journey/seam). */
+  /** The seam out of the programme, while there is one (𐕣/journey/seam). */
   seam?: () => SeamLook | null;
 
-  /** How worn the tape is at a journey time (𑁦/journey/tape). */
+  /** How worn the tape is at a journey time (𐕣/journey/tape). */
   wear?:    (time: number) => number;
   onMarks?: (marks: JourneyMarks) => void;
 

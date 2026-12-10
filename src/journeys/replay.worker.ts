@@ -1,12 +1,12 @@
 // Journeys/replay.worker — a journey's replay on a worker thread (replayWorker.ts).
 // It loads the journey by slug, with the loader a page uses, and runs the same
-// replay (𑁦/journey/replay) the transport would run on the main thread.
+// replay (𐕣/journey/replay) the transport would run on the main thread.
 //
 // Imported on a page or by a tool it does nothing: a message handler on the main
 // thread would keep the process alive (delta/compressed.worker.ts).
 
-import { replay } from '𑁦/journey/replay'
-import type { ReplayAnswer, ReplayJob } from '𑁦/journey/replay'
+import { replay } from '𐕣/journey/replay'
+import type { ReplayAnswer, ReplayJob } from '𐕣/journey/replay'
 import { loadJourney } from './load'
 
 

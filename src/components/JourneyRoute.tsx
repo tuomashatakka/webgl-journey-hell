@@ -4,8 +4,8 @@
 // HTML), the shell as soon as the journey's own chunk has arrived.
 
 import { Suspense } from 'react'
-import { journeyMeta } from '✦/journeys/catalog'
-import { useJourneyDefinition } from '✦/hooks/use-journey-definition'
+import { journeyMeta } from '𐔆/journeys/catalog'
+import { useJourneyDefinition } from '𐔆/hooks/use-journey-definition'
 import JourneyShell, { JourneyPending } from './JourneyShell'
 
 

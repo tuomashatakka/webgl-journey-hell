@@ -1,8 +1,8 @@
-import { HASH11, HASH21 } from '𑁦/glsl/hash'
-import { ROT, SD_BOX, SD_BOX2 } from '𑁦/glsl/sdf'
-import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
-import { LOD } from '𑁦/glsl/lod'
-import { POST_ENCODE, POST_LUMA } from '𑁦/glsl/post'
+import { HASH11, HASH21 } from '𐕣/glsl/hash'
+import { ROT, SD_BOX, SD_BOX2 } from '𐕣/glsl/sdf'
+import { fbm2, valueNoise2 } from '𐕣/glsl/noise'
+import { LOD } from '𐕣/glsl/lod'
+import { POST_ENCODE, POST_LUMA } from '𐕣/glsl/post'
 import { FOUNDRY_UNIFORMS } from '../uniforms'
 
 

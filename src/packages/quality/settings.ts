@@ -1,9 +1,9 @@
 // Global graphics settings shared by every journey: one source of truth for the
 // journeys and the index. Brightness and contrast are applied by the CRT
-// pass (𑁦/gl/outputPass), not a CSS filter, so no shader needs a uniform for
+// pass (𐕣/gl/outputPass), not a CSS filter, so no shader needs a uniform for
 // them. maxFrameRate drives the shared frame loop's cap (see SettingsProvider).
 
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { detectDevice } from './device'
 
 

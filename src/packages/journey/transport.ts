@@ -29,7 +29,7 @@
 // chapter button that fast-forwards through time to get somewhere is a
 // different control from one that goes there.
 
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import type { JourneyMarks } from './types'
 import type { ReplayRequest, ReplayResult } from './replay'
 import { createSnapshotCache, seekPlan, seekSimulation, storeSnapshots } from './seek'

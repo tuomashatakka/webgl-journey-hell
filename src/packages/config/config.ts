@@ -162,7 +162,7 @@ export const CONFIG = {
       /**
        * The lap at which the route has stopped going anywhere and the signal starts to
        * go with it. This journey has no ending to reach, so the count stands in for
-       * one. See 𑁦/journey/signalLoss.
+       * one. See 𐕣/journey/signalLoss.
        */
       loopLine: 5,
 
@@ -190,7 +190,7 @@ export const CONFIG = {
        * The lap at which the route has stopped going anywhere and the signal starts to
        * go with it. This journey has no ending to reach, so the count stands in for
        * one: by here its own decay has saturated and another lap says nothing new.
-       * See 𑁦/journey/signalLoss.
+       * See 𐕣/journey/signalLoss.
        */
       natatorium: 5,
     },
@@ -270,7 +270,7 @@ export const CONFIG = {
     },
 
     /**
-     * One shared audio bus for the night (𑁦/audio/broadcastBus). `crossfadeMs`
+     * One shared audio bus for the night (𐕣/audio/broadcastBus). `crossfadeMs`
      * is how long a programme's sound takes to come up, and to go when its page
      * is taken down. The shared reverb sits at `rest` between seams and is
      * retuned to the room of the seam's shape for the length of one, over
@@ -378,7 +378,7 @@ export const CONFIG = {
     /**
      * Renderer-string patterns (case-insensitive regular expressions) that cap
      * the device tier: a GPU named here is never trusted with more, whatever the
-     * CPU says. Unnamed GPUs keep the CPU's verdict. See 𑁦/quality/gpu.
+     * CPU says. Unnamed GPUs keep the CPU's verdict. See 𐕣/quality/gpu.
      */
     gpu: {
 
@@ -409,7 +409,7 @@ export const CONFIG = {
 
     /**
      * Load the material library as KTX2 (ETC1S, transcoded to the GPU's block
-     * format: 𑁦/delta/compressed) where the GPU has one, instead of the JPEG
+     * format: 𐕣/delta/compressed) where the GPU has one, instead of the JPEG
      * strips. Full-size layers only; a tier-0 device keeps the JPEG path. The
      * default and the measurements are in docs/asset-library.md.
      */
@@ -530,7 +530,7 @@ export const CONFIG = {
     },
   },
 
-  /** The shared frame (𑁦/journey/pipeline): film and output pass. */
+  /** The shared frame (𐕣/journey/pipeline): film and output pass. */
   pipeline: {
 
     /** The output pass's RCAS-style sharpen when it upscales, in stops below full (0 = full, higher = softer). */

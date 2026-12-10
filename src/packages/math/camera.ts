@@ -3,8 +3,8 @@
 // the same four matrices from the same calls, and the order matters: the
 // inverse is of the product, so it is taken after it.
 
-import { invert, lookAt, multiply, perspective } from '𑁦/math/mat4'
-import type { Mat4, Vec3 } from '𑁦/math/mat4'
+import { invert, lookAt, multiply, perspective } from '𐕣/math/mat4'
+import type { Mat4, Vec3 } from '𐕣/math/mat4'
 
 /** The matrices a render pass reads from a camera, each a Float32Array(16) it owns. */
 export interface Camera {

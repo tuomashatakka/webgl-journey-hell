@@ -27,8 +27,8 @@
 // is made are not counted, and between the thresholds (`holdBudget` to
 // `overBudget`) nothing is done at all.
 
-import { CONFIG } from '𑁦/config/config'
-import { clamp } from '𑁦/math/scalar'
+import { CONFIG } from '𐕣/config/config'
+import { clamp } from '𐕣/math/scalar'
 
 
 export interface GovernorOptions {

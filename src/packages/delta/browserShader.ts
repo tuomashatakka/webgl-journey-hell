@@ -1,9 +1,9 @@
 // The /assets page's one shader: a lit sphere per material, a slow pan per sky.
 // Index into MAP_MODES is the shader's uMode.
 
-import { ACES } from '𑁦/glsl/color'
-import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { ACES } from '𐕣/glsl/color'
+import { chunk } from '𐕣/glsl/chunk'
+import { program } from '𐕣/glsl/program'
 import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_TRIPLANAR_GRAD, SHADE_AMBIENT, SHADE_BRDF, SKY_IRRADIANCE, SKY_RADIANCE, SKY_TEXEL } from './glsl'
 
 

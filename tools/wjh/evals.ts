@@ -1,12 +1,12 @@
 // `wjh probe --evals`: scene evaluations per pixel, the perf number that is the
 // same on every machine (docs/tooling.md). The harness compiles the journey's
-// counting twin (𑁦/glsl/evals) and reads the scene target raw, so each pixel's
+// counting twin (𐕣/glsl/evals) and reads the scene target raw, so each pixel's
 // R * 256 + G is how many times it asked the scene for a distance.
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { flag, num, str } from './args'
 import type { Opts } from './args'
 import { instants } from './journey'

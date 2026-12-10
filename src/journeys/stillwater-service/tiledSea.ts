@@ -2,7 +2,7 @@
 // ride is set in. The pool hall's podium, a pier between pillar rows, two
 // open rooms, and the slot of pillars the flume drops through to the annex.
 
-import { hash1 } from '𑁦/math/scalar'
+import { hash1 } from '𐕣/math/scalar'
 import { tip, turnedBox } from './breakwater'
 import { SEABED } from './rooms'
 import type { Stage } from './stage'

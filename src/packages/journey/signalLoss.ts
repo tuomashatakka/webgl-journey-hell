@@ -9,13 +9,13 @@
 // The whole timeline is one pure function of one number: how many seconds the
 // journey has spent in that state. That is not tidiness, it is the only shape
 // that works here — `?t=` seeks by replaying a simulation from zero
-// (𑁦/web/debugParams), so anything the picture depends on has to be derivable from
+// (𐕣/web/debugParams), so anything the picture depends on has to be derivable from
 // simulation state rather than accumulated by whoever happened to be watching.
 // The seconds themselves are counted inside each journey's own `step`, and
 // arrive here through JourneyMarks.signalAge.
 
-import { CONFIG } from '𑁦/config/config'
-import { smootherstep } from '𑁦/math/scalar'
+import { CONFIG } from '𐕣/config/config'
+import { smootherstep } from '𐕣/math/scalar'
 
 
 export interface SignalLoss {

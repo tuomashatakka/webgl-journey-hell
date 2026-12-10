@@ -3,10 +3,10 @@
 // instant of the programme on air, as on a journey's own page.
 
 import { Suspense } from 'react'
-import { CONFIG } from '𑁦/config/config'
-import Broadcast from '✦/components/Broadcast'
-import { JourneyPending } from '✦/components/JourneyShell'
-import { journeyMeta } from '✦/journeys/catalog'
+import { CONFIG } from '𐕣/config/config'
+import Broadcast from '𐔆/components/Broadcast'
+import { JourneyPending } from '𐔆/components/JourneyShell'
+import { journeyMeta } from '𐔆/journeys/catalog'
 
 
 export default function BroadcastPage () {

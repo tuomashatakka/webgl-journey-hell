@@ -1,5 +1,5 @@
 import { writeFile } from 'node:fs/promises'
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { num, str } from '../args'
 import type { Cli } from '../args'
 import type { Command } from '../command'

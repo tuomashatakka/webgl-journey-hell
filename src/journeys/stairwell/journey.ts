@@ -1,7 +1,7 @@
 // The journey, declared once: its page and the bare harness both run this.
 
-import { defineJourney } from '𑁦/journey/definition'
-import type { RenderSpec } from '𑁦/journey/render'
+import { defineJourney } from '𐕣/journey/definition'
+import type { RenderSpec } from '𐕣/journey/render'
 import { createStairwellAudio } from './audio'
 import { STAIRWELL_TIMELINE, createStairwellSimulation } from './kinematics'
 import type { StairwellView } from './kinematics'

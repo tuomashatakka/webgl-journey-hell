@@ -6,8 +6,8 @@
 // for a journey to reach a section; a command asks for the instant it wants.
 
 import type { Page } from 'playwright-core'
-import { JOURNEYS } from '✦/journeys/catalog'
-import { CONFIG } from '𑁦/config/config'
+import { JOURNEYS } from '𐔆/journeys/catalog'
+import { CONFIG } from '𐕣/config/config'
 import { flag, num, UsageError } from './args'
 import type { Opts } from './args'
 

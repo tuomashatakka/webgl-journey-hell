@@ -3,14 +3,14 @@
 // onset. Both run a journey exactly as the shell does, so both read these from
 // one place; a second copy would be the harness lying about the page.
 
-import type { JourneyDefinition } from '𑁦/journey/definition'
-import type { RenderSpec } from '𑁦/journey/render'
-import type { DebugParams } from '𑁦/web/debugParams'
-import type { FrameInputs } from '𑁦/journey/frame'
-import { createRun } from '𑁦/journey/run'
-import { seekSimulation } from '𑁦/journey/seek'
-import { CONFIG } from '𑁦/config/config'
-import { qualityForTier } from '𑁦/quality/tiers'
+import type { JourneyDefinition } from '𐕣/journey/definition'
+import type { RenderSpec } from '𐕣/journey/render'
+import type { DebugParams } from '𐕣/web/debugParams'
+import type { FrameInputs } from '𐕣/journey/frame'
+import { createRun } from '𐕣/journey/run'
+import { seekSimulation } from '𐕣/journey/seek'
+import { CONFIG } from '𐕣/config/config'
+import { qualityForTier } from '𐕣/quality/tiers'
 
 
 /**
@@ -28,7 +28,7 @@ export function withOverrides (custom: Record<string, number | number[]>, search
 
 /**
  * What every frame is drawn with besides time and uniforms. heavyEffects
- * defaults on for a desktop (𑁦/quality/settings), so the harness does too;
+ * defaults on for a desktop (𐕣/quality/settings), so the harness does too;
  * ?heavy=0 renders the cheap branches and ?tier=0 a phone's budgets.
  */
 export function frameInputs (d: DebugParams, search: string = location.search): FrameInputs {

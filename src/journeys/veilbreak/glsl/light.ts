@@ -6,7 +6,7 @@
 // lamps, which are lines and so are closed forms. Nothing here is tone mapped:
 // the film has the curve (look.ts).
 
-import { ATTENDANT } from '𑁦/glsl/attendant'
+import { ATTENDANT } from '𐕣/glsl/attendant'
 
 
 export const lightGlsl = /* glsl */`

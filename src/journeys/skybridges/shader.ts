@@ -4,15 +4,15 @@
 // the city goes. Nine sections, each its own place. See
 // docs/journeys/skybridges.md for the full design.
 //
-// Single-pass raymarch via 𑁦/gl/shaderQuad. The builds are GLSL ES 3.00 (es300,
-// 𑁦/glsl/dialect, applied to each assembled source). Every build writes
+// Single-pass raymarch via 𐕣/gl/shaderQuad. The builds are GLSL ES 3.00 (es300,
+// 𐕣/glsl/dialect, applied to each assembled source). Every build writes
 // linear light; the film's look (look.ts) is the tone curve, the gamma and the
 // vignette. Uniforms: iResolution, iTime, uPointer, uHeavy (the view carries on
 // through glass), uEnv (equirect env), uEnvLoaded, uEncode.
 
-import { chunk } from '𑁦/glsl/chunk'
-import { builds, program } from '𑁦/glsl/program'
-import type { Define } from '𑁦/glsl/program'
+import { chunk } from '𐕣/glsl/chunk'
+import { builds, program } from '𐕣/glsl/program'
+import type { Define } from '𐕣/glsl/program'
 import { atmosphereGlsl } from './glsl/atmosphere'
 import { blastGlsl } from './glsl/blast'
 import { cameraGlsl } from './glsl/camera'
@@ -21,8 +21,8 @@ import { foundationGlsl } from './glsl/foundation'
 import { materialsGlsl } from './glsl/materials'
 import { structuresGlsl } from './glsl/structures'
 import { SKYBRIDGES_BLAST_T, SKYBRIDGES_LOOP_Z, SKYBRIDGES_SPEED } from './kinematics'
-import { CHECKER } from '𑁦/glsl/checker'
-import { WJH_EVALS } from '𑁦/glsl/evals'
+import { CHECKER } from '𐕣/glsl/checker'
+import { WJH_EVALS } from '𐕣/glsl/evals'
 
 
 const TIMELINE = { speed: SKYBRIDGES_SPEED, loopZ: SKYBRIDGES_LOOP_Z, blastT: SKYBRIDGES_BLAST_T }

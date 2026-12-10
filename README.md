@@ -70,7 +70,7 @@ src/app/         Next routes, layout, icons, CSS (styles/)
 src/components/  React views
 src/hooks/       React hooks: every useState and useEffect lives here or in a provider
 src/journeys/    framework-free journey content, one folder per journey + catalog (metadata) and load (code by slug)
-src/packages/    framework-free packages, one folder per concern, imported as 𑁦/<pkg>/<module>; never import react or next
+src/packages/    framework-free packages, one folder per concern, imported as 𐕣/<pkg>/<module>; never import react or next
 assets/          posters, screenshots, textures, archive: every image in the repo
 docs/            architecture, design system, tooling, runtime, per-journey specs
 tools/           wjh (the CLI, tools/wjh/), harness/ (the bare harness, dev and perf pages), glsl-lint, shader-digest, docs-paths, verify-geometry, gif, chromium, doctor

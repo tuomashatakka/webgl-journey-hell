@@ -26,11 +26,11 @@
 // marking them FLAT (4 plus the distance along the W for the wrap's beam, POST
 // or BLOCK for the boxes), and railFrag shades them from their own facets.
 
-import { SWEEP_FLOATS, finishSweep, levelFrame, sweepProfile } from '𑁦/geometry/sweep'
-import type { ProfilePoint, SweepArrays } from '𑁦/geometry/sweep'
-import { newFrame } from '𑁦/geometry/curve'
-import type { Frame } from '𑁦/geometry/curve'
-import { smoothstep } from '𑁦/math/scalar'
+import { SWEEP_FLOATS, finishSweep, levelFrame, sweepProfile } from '𐕣/geometry/sweep'
+import type { ProfilePoint, SweepArrays } from '𐕣/geometry/sweep'
+import { newFrame } from '𐕣/geometry/curve'
+import type { Frame } from '𐕣/geometry/curve'
+import { smoothstep } from '𐕣/math/scalar'
 import type { Route } from './course'
 
 /** Road half width on the coast road; the rail is measured out from it. */

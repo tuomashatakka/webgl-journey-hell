@@ -1,4 +1,4 @@
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { describe, expect, test } from 'bun:test'
 import { attendantAt, dbAt, signalLossAt } from './signalLoss'
 

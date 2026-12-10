@@ -9,7 +9,7 @@
 // is blocked compiling shaders, the one stretch of the load that cannot
 // report progress.
 
-import type { JourneyLoading } from '𑁦/journey/engine'
+import type { JourneyLoading } from '𐕣/journey/engine'
 
 
 export default function JourneyLoader ({ progress, status, done, failed, detail }: JourneyLoading) {

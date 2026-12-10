@@ -1,16 +1,16 @@
 // GLSL ES 3.00 for the stillwater service: one shared chunk for the warp, the
 // fog, the light and the rooms, and a program per kind of thing drawn.
 
-import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_MATERIAL, SHADE_AMBIENT, SHADE_BRDF, SKY_IRRADIANCE, SKY_RADIANCE, SKY_TEXEL } from '𑁦/delta/glsl'
-import { HASH12 } from '𑁦/glsl/hash'
-import { POST_ENCODE, POST_LUMA } from '𑁦/glsl/post'
+import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_MATERIAL, SHADE_AMBIENT, SHADE_BRDF, SKY_IRRADIANCE, SKY_RADIANCE, SKY_TEXEL } from '𐕣/delta/glsl'
+import { HASH12 } from '𐕣/glsl/hash'
+import { POST_ENCODE, POST_LUMA } from '𐕣/glsl/post'
 import { FLUME, SECTION } from './route'
 import { BELT } from './belt'
 import { BREAKWATER } from './breakwater'
 import { ROOM_COUNT } from './rooms'
 import { KIND } from './stage'
-import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { chunk } from '𐕣/glsl/chunk'
+import { program } from '𐕣/glsl/program'
 
 
 const kinds    = Object.entries(KIND).map(([ name, id ]) => `const int K_${name.toUpperCase()} = ${id};`)

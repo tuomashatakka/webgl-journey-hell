@@ -19,8 +19,8 @@
 //    slow constant smears those dips into one dull fade instead of rendering
 //    every individual moment the ears break the surface.
 
-import { JourneyAudio } from '𑁦/audio/engine'
-import { bandpass, blip, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
+import { JourneyAudio } from '𐕣/audio/engine'
+import { bandpass, blip, gainAt, lfo, lowpass, osc } from '𐕣/audio/nodes'
 import type { NatatoriumView } from './kinematics'
 import { TYPE_PLANT, TYPE_RAW } from './kinematics/route'
 

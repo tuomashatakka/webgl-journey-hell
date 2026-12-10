@@ -14,14 +14,14 @@
 //               palette sickness and (falling) walk speed
 //   • fall    — per-stage pitch amount; the camera never flips, it leans
 
-import type { JourneySimulation, SectionEvent } from '𑁦/journey/types'
-import { createTrack } from '𑁦/journey/timeline'
-import type { TimelineSpec } from '𑁦/journey/timeline'
-import { set3, set4 } from '𑁦/glsl/uniforms'
-import type { Uniforms } from '𑁦/glsl/uniforms'
+import type { JourneySimulation, SectionEvent } from '𐕣/journey/types'
+import { createTrack } from '𐕣/journey/timeline'
+import type { TimelineSpec } from '𐕣/journey/timeline'
+import { set3, set4 } from '𐕣/glsl/uniforms'
+import type { Uniforms } from '𐕣/glsl/uniforms'
 import { HOLLOW_ORCHARD_UNIFORMS } from './uniforms'
-import { clamp01, mix, smoothstep } from '𑁦/math/scalar'
-import { lerp3 } from '𑁦/math/vec3'
+import { clamp01, mix, smoothstep } from '𐕣/math/scalar'
+import { lerp3 } from '𐕣/math/vec3'
 
 // ---- Stage ids (mirrored as plain float comparisons in the shader) ----
 

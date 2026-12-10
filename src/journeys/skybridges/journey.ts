@@ -1,9 +1,9 @@
 // The journey, declared once: its page and the bare harness both run this.
 
-import { staticUrl } from '𑁦/web/assetUrl'
+import { staticUrl } from '𐕣/web/assetUrl'
 import skybridgesEnv from '../../../assets/textures/skybridges-env.png'
-import { defineJourney } from '𑁦/journey/definition'
-import { raymarch } from '𑁦/journey/render'
+import { defineJourney } from '𐕣/journey/definition'
+import { raymarch } from '𐕣/journey/render'
 import { SKYBRIDGES_SPEED, SKYBRIDGES_TIMELINE } from './kinematics'
 import { SKYBRIDGES_BUILDS, skybridgesProbe } from './shader'
 import { skybridgesEnding } from './ending'

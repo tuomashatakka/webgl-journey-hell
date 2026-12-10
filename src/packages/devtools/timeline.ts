@@ -6,9 +6,9 @@
 // advanced in slices (`advance`) by the pump between frames and never all at
 // once. Sample k of every series is the value at time (k + 1) * dt.
 
-import { createWalker, kindOf } from '𑁦/journey/continuity'
-import type { Channel, ContinuityKind } from '𑁦/journey/continuity'
-import type { JourneyDefinition } from '𑁦/journey/definition'
+import { createWalker, kindOf } from '𐕣/journey/continuity'
+import type { Channel, ContinuityKind } from '𐕣/journey/continuity'
+import type { JourneyDefinition } from '𐕣/journey/definition'
 import { emptyMarks, pushMarks } from './bands'
 import type { MarkSamples } from './bands'
 

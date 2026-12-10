@@ -9,10 +9,10 @@
 // into a ref, and this samples that ref on its own slow interval — the numbers
 // are for reading, and nobody can read sixty updates a second anyway.
 
-import { CONFIG } from '𑁦/config/config'
-import { useDebugPanel } from '✦/hooks/use-debug-panel'
-import { useSampled } from '✦/hooks/use-sampled'
-import type { JourneyDebugState } from '𑁦/web/debugParams'
+import { CONFIG } from '𐕣/config/config'
+import { useDebugPanel } from '𐔆/hooks/use-debug-panel'
+import { useSampled } from '𐔆/hooks/use-sampled'
+import type { JourneyDebugState } from '𐕣/web/debugParams'
 
 
 interface Props {

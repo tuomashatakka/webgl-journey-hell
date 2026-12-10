@@ -1,4 +1,4 @@
-import { normalTetra, occlusion, softShadow } from '𑁦/glsl/march'
+import { normalTetra, occlusion, softShadow } from '𐕣/glsl/march'
 
 
 export const actsGlsl = `// --- the walls between the acts -----------------------------------------------

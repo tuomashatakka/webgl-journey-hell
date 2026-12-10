@@ -1,6 +1,6 @@
 // THE HOLLOW ORCHARD — twelve stages of a fungal descent, one raymarch.
 //
-// Single-pass via 𑁦/gl/shaderQuad, driven by createHollowOrchardSimulation in
+// Single-pass via 𐕣/gl/shaderQuad, driven by createHollowOrchardSimulation in
 // kinematics.ts. Written as GLSL ES 1.00 and converted to 3.00 by es300: constant
 // loop bounds only, no switch, no dynamic array indexing, no bitwise ops.
 //
@@ -22,20 +22,20 @@
 // rather than an absolute Y ramp — which is precisely what lets the CPU own the
 // timeline without the shader duplicating it.
 
-import { HASH21 } from '𑁦/glsl/hash'
+import { HASH21 } from '𐕣/glsl/hash'
 import { foundationGlsl } from './glsl/foundation'
 import { stagesGlsl } from './glsl/stages'
 import { stagesDeepGlsl } from './glsl/stagesDeep'
 import { lanternsGlsl } from './glsl/lanterns'
 import { riftGlsl } from './glsl/rift'
 import { dispatchGlsl } from './glsl/dispatch'
-import { chunk } from '𑁦/glsl/chunk'
-import { builds, withDefines } from '𑁦/glsl/program'
-import type { QuadVariants } from '𑁦/gl/shaderQuad'
+import { chunk } from '𐕣/glsl/chunk'
+import { builds, withDefines } from '𐕣/glsl/program'
+import type { QuadVariants } from '𐕣/gl/shaderQuad'
 import { STAGE_COMPOST, STAGE_NURSERY } from './kinematics'
-import { cameraRay } from '𑁦/glsl/camera'
-import { march } from '𑁦/glsl/march'
-import { WJH_EVALS } from '𑁦/glsl/evals'
+import { cameraRay } from '𐕣/glsl/camera'
+import { march } from '𐕣/glsl/march'
+import { WJH_EVALS } from '𐕣/glsl/evals'
 
 
 // Shading, camera and the folded-in post chain. Split from COMMON only so the
@@ -360,7 +360,7 @@ const SCENE = chunk('hollow-orchard/scene', `
     // --- what the shader hands the film ---
     //
     // The vignette, the bloom, the gamma, the sickness grade, the breathing and the
-    // grain are the shared film's (look.ts, 𑁦/gl/filmPass): this shader hands it
+    // grain are the shared film's (look.ts, 𐕣/gl/filmPass): this shader hands it
     // linear light. Where the device has no float targets the scene is 8-bit and
     // encoded.
     if (uEncode > 0.5) col = postEncode(col);
@@ -408,7 +408,7 @@ export const HOLLOW_ORCHARD_BUILDS = builds({ dialect: '300', stage: 'fragment',
 // the march inlines the map at every site and the twelve stages inlined twice
 // each time were most of what the program was. The pair is what the frame says
 // (`uStage`); the pair after it is handed to the driver while this one plays
-// (𑁦/gl/shaderQuad). A stage is followed by the next one, and the last by
+// (𐕣/gl/shaderQuad). A stage is followed by the next one, and the last by
 // itself, which is where the simulation's own pairs come from.
 const pairKey = (a: number, b: number): string => `${a}.${b}`
 const pairOf  = (a: number): string => pairKey(a, Math.min(a + 1, STAGE_COMPOST))

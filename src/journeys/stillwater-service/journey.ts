@@ -1,5 +1,5 @@
-import { defineJourney } from '𑁦/journey/definition'
-import { scene } from '𑁦/journey/render'
+import { defineJourney } from '𐕣/journey/definition'
+import { scene } from '𐕣/journey/render'
 import { createStillwaterAudio } from './audio'
 import { createStillwaterScene } from './scene'
 import { stillwaterLens, stillwaterLook, stillwaterSensor } from './look'

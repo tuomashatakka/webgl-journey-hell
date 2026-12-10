@@ -1,6 +1,6 @@
 // The two halves of the render contract that the GL helpers need to name: the
 // target a renderer draws into and the renderer itself. The rest of the
-// contract (RenderSpec, effects, the helpers) is 𑁦/journey/render.
+// contract (RenderSpec, effects, the helpers) is 𐕣/journey/render.
 
 import type { FrameUniforms } from './uniforms'
 
@@ -24,7 +24,7 @@ export interface SceneTarget {
 
   /**
    * The journey asked for HDR and the device has no float targets: the scene is
-   * 8-bit, so a shader writes `postEncode(colour)` (𑁦/glsl/post) and the film
+   * 8-bit, so a shader writes `postEncode(colour)` (𐕣/glsl/post) and the film
    * decodes it.
    */
   readonly encoded: boolean;

@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { str, UsageError } from '../args'
 import type { Cli } from '../args'
 import type { Command } from '../command'
@@ -164,7 +164,7 @@ function givePosterImport (root: string, n: Names): void {
   const file = path.join(root, 'src/journeys', n.slug, 'meta.ts')
   const text = readFileSync(file, 'utf8')
   const next = text
-    .replace("import type { JourneyMeta } from '𑁦/journey/definition'\n", `import type { JourneyMeta } from '𑁦/journey/definition'\nimport { staticUrl } from '𑁦/web/assetUrl'\nimport poster from '../../../assets/posters/${n.slug}.jpg'\n`)
+    .replace("import type { JourneyMeta } from '𐕣/journey/definition'\n", `import type { JourneyMeta } from '𐕣/journey/definition'\nimport { staticUrl } from '𐕣/web/assetUrl'\nimport poster from '../../../assets/posters/${n.slug}.jpg'\n`)
     .replace("  poster:   '',", '  poster:   staticUrl(poster),')
   if (next === text)
     throw new Error(`${n.slug}/meta.ts: the poster line did not change`)

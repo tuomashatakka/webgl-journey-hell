@@ -17,9 +17,9 @@ import type { ReactNode } from 'react'
 import {
   loadSettings,
   saveSettings
-} from '𑁦/quality/settings'
-import type { GraphicsSettings } from '𑁦/quality/settings'
-import { useSettingsEffects } from '✦/hooks/use-settings-effects'
+} from '𐕣/quality/settings'
+import type { GraphicsSettings } from '𐕣/quality/settings'
+import { useSettingsEffects } from '𐔆/hooks/use-settings-effects'
 
 
 const SettingsCtx = createContext<SettingsAPI | null>(null)

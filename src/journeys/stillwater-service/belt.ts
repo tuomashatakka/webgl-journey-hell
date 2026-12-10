@@ -3,7 +3,7 @@
 // them. Needs the stillwater LIGHT chunk (noise2, uLap) and the Δ material
 // sampler ahead of it.
 
-import { chunk } from '𑁦/glsl/chunk'
+import { chunk } from '𐕣/glsl/chunk'
 import { FLUME } from './route'
 
 

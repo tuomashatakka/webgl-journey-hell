@@ -14,10 +14,10 @@
 // works on the 8-bit result of the film, where a bit is a bit, and the
 // quantising would be lost on HDR light that the tone curve has yet to meet.
 
-import type { EffectSpec } from '𑁦/journey/render'
-import { HASH11 } from '𑁦/glsl/hash'
-import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import type { EffectSpec } from '𐕣/journey/render'
+import { HASH11 } from '𐕣/glsl/hash'
+import { chunk } from '𐕣/glsl/chunk'
+import { program } from '𐕣/glsl/program'
 import { twitchGlsl } from './glsl/twitch'
 import type { VeilbreakView } from './kinematics'
 

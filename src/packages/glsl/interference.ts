@@ -4,7 +4,7 @@
 // flash, and the jolt of the last fall. How much is the journey's: `strength`
 // is 0 to 1, and a journey owns what drives it.
 //
-// Needs `hash12` (𑁦/glsl/hash) before it. `t` is wrapped seconds, as
+// Needs `hash12` (𐕣/glsl/hash) before it. `t` is wrapped seconds, as
 // `mod(iTime, 3600.0)`: sin() of an hour's ticks stops varying. Valid GLSL ES
 // 1.00 and 3.00.
 

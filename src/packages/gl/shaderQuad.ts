@@ -61,8 +61,8 @@ export interface ShaderQuadOptions {
   variants?: { build: string } & QuadVariants;
 
   /**
-   * The shader has the hooks of 𑁦/glsl/checker, and a live frame that asks for
-   * it (`FrameUniforms.checkerboard`) marks half the pixels (𑁦/gl/checkerboard).
+   * The shader has the hooks of 𐕣/glsl/checker, and a live frame that asks for
+   * it (`FrameUniforms.checkerboard`) marks half the pixels (𐕣/gl/checkerboard).
    * Not with `variants`.
    */
   checkerboard?: boolean;

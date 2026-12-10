@@ -1,6 +1,6 @@
 // THE NATATORIUM — a flooded pool building, carved out of solid rock.
 //
-// Single pass via 𑁦/gl/shaderQuad, driven by createNatatoriumSimulation in
+// Single pass via 𐕣/gl/shaderQuad, driven by createNatatoriumSimulation in
 // route.ts. Written as GLSL ES 1.00 and converted to 3.00 by es300: constant loop
 // bounds only, no switch, no dynamic array indexing, no bitwise ops.
 //
@@ -35,11 +35,11 @@ import { fittingsGlsl } from './glsl/fittings'
 import { waterSurfacesGlsl } from './glsl/waterSurfaces'
 import { propsGlsl } from './glsl/props'
 import { dressingGlsl } from './glsl/dressing'
-import { chunk } from '𑁦/glsl/chunk'
-import { builds } from '𑁦/glsl/program'
-import { cameraRay } from '𑁦/glsl/camera'
-import { march } from '𑁦/glsl/march'
-import { WJH_EVALS } from '𑁦/glsl/evals'
+import { chunk } from '𐕣/glsl/chunk'
+import { builds } from '𐕣/glsl/program'
+import { cameraRay } from '𐕣/glsl/camera'
+import { march } from '𐕣/glsl/march'
+import { WJH_EVALS } from '𐕣/glsl/evals'
 
 
 // What the first bounce off the water does where its ray lands.
@@ -386,7 +386,7 @@ const SCENE = chunk('natatorium/scene', `
     col *= 1.0 - age * 0.5 * step(0.96, hash21(vec2(mod(floor(iTime * 14.0), 1009.0), 7.0)));
 
     // The vignette, the bloom, the Reinhard shoulder, the grade and the grain are
-    // the shared film's (look.ts, 𑁦/gl/filmPass), which takes linear light. Where
+    // the shared film's (look.ts, 𐕣/gl/filmPass), which takes linear light. Where
     // the device has no float targets the scene is 8-bit and encoded.
     if (uEncode > 0.5) col = postEncode(col);
 

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import AssetBrowser from '✦/components/AssetBrowser'
+import AssetBrowser from '𐔆/components/AssetBrowser'
 
 
 export const metadata: Metadata = {

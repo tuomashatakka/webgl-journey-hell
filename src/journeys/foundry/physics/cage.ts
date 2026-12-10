@@ -1,4 +1,4 @@
-import { flushTiny } from '𑁦/math/scalar'
+import { flushTiny } from '𐕣/math/scalar'
 import { G, LANDING_Y, LIFT_TOP, MODE_FALL, MODE_OBLIVION, MODE_SETTLE } from './constants'
 import { DebrisBody, FoundryState } from './types'
 

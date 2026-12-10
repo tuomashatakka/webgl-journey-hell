@@ -4,7 +4,7 @@
 // drains as the rot comes on, the corners close, and at the end they close
 // and open with the heart.
 
-import type { FrameUniforms } from '𑁦/gl/uniforms'
+import type { FrameUniforms } from '𐕣/gl/uniforms'
 import type { VeilbreakView } from './kinematics'
 
 

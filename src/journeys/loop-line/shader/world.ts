@@ -49,12 +49,12 @@
 // approach, the integral of 1/r² is (atan((d + b)/h) − atan(b/h))/h. It costs
 // two atans per lamp and gives every lamp its halo without a single texture.
 
-import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_MATERIAL, SHADE_AMBIENT, SHADE_BRDF, SKY_IRRADIANCE, SKY_RADIANCE, SKY_TEXEL } from '𑁦/delta/glsl'
-import { chunk } from '𑁦/glsl/chunk'
-import { HASH11, HASH12 } from '𑁦/glsl/hash'
-import { valueNoise2 } from '𑁦/glsl/noise'
-import { POST_ENCODE, POST_LUMA } from '𑁦/glsl/post'
-import { program } from '𑁦/glsl/program'
+import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_MATERIAL, SHADE_AMBIENT, SHADE_BRDF, SKY_IRRADIANCE, SKY_RADIANCE, SKY_TEXEL } from '𐕣/delta/glsl'
+import { chunk } from '𐕣/glsl/chunk'
+import { HASH11, HASH12 } from '𐕣/glsl/hash'
+import { valueNoise2 } from '𐕣/glsl/noise'
+import { POST_ENCODE, POST_LUMA } from '𐕣/glsl/post'
+import { program } from '𐕣/glsl/program'
 import { CARRIAGE_GLSL } from './carriage'
 import { FACADE_GLSL } from './facade'
 import { MAX_HOLE, MAX_LAMPS, MAX_SCATTER } from './header'

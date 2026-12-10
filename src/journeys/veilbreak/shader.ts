@@ -1,6 +1,6 @@
 // THE VEILBREAK: one raymarch of a city that is being taken.
 //
-// A single pass on 𑁦/gl/shaderQuad, driven by createVeilbreakSimulation
+// A single pass on 𐕣/gl/shaderQuad, driven by createVeilbreakSimulation
 // (kinematics.ts). Written as GLSL ES 1.00 and converted to 3.00 by es300:
 // constant loop bounds, no switch, no dynamic indexing.
 //
@@ -33,11 +33,11 @@
 // only where a tear lights the point). The shafts are closed forms, a cell of the veil at
 // a time along the ray (SHAFT_CELLS), and no map at all.
 
-import { cameraRay } from '𑁦/glsl/camera'
-import { chunk } from '𑁦/glsl/chunk'
-import { WJH_EVALS } from '𑁦/glsl/evals'
-import { march } from '𑁦/glsl/march'
-import { builds } from '𑁦/glsl/program'
+import { cameraRay } from '𐕣/glsl/camera'
+import { chunk } from '𐕣/glsl/chunk'
+import { WJH_EVALS } from '𐕣/glsl/evals'
+import { march } from '𐕣/glsl/march'
+import { builds } from '𐕣/glsl/program'
 import { breachGlsl } from './glsl/breach'
 import { airGlsl } from './glsl/air'
 import { broodGlsl } from './glsl/brood'

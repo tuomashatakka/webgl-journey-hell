@@ -6,8 +6,8 @@
 // which waits for the viewer. The seam and the wearing tape are the CRT pass's,
 // not DOM: the hook hands them to the page as `seam` and `wear`.
 
-import type { JourneyMeta } from '𑁦/journey/definition'
-import { useBroadcast } from '✦/hooks/use-broadcast'
+import type { JourneyMeta } from '𐕣/journey/definition'
+import { useBroadcast } from '𐔆/hooks/use-broadcast'
 import JourneyShell, { JourneyPending } from './JourneyShell'
 
 

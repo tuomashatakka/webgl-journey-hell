@@ -1,5 +1,5 @@
-import { zeros } from '𑁦/math/arrays'
-import { mulberry32 } from '𑁦/math/rng'
+import { zeros } from '𐕣/math/arrays'
+import { mulberry32 } from '𐕣/math/rng'
 import { FoundryState } from './physics/types'
 import { EYE_HEIGHT, LIFT_TOP, MODE_FALL, MODE_OBLIVION, MODE_SETTLE, MODE_WALK, WALK_START } from './physics/constants'
 import { LAP_ARC, SPAN_TILES } from './physics/route'

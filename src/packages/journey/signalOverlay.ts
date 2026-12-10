@@ -1,6 +1,6 @@
 // The signal-loss caption, drawn to a 2D canvas so the CRT pass can swallow it.
 //
-// It is *not* DOM. A DOM overlay sits above the canvas, and the CRT (𑁦/gl/outputPass) bends
+// It is *not* DOM. A DOM overlay sits above the canvas, and the CRT (𐕣/gl/outputPass) bends
 // the finished picture — so anything in DOM ends up
 // flat and square on top of a curved, torn, fringed picture, which gives the whole
 // effect away in one frame. This is uploaded as a texture and composited inside
@@ -12,12 +12,12 @@
 //
 // Nothing in here may call Math.random() or read a clock. Every mark is a
 // function of the SignalLoss it is handed, because `?t=` has to redraw the same
-// frame twice — see 𑁦/journey/signalLoss for why that constraint reaches this far.
+// frame twice — see 𐕣/journey/signalLoss for why that constraint reaches this far.
 
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { attendantAt, dbAt, signalHash } from './signalLoss'
 import type { SignalLoss } from './signalLoss'
-import { spacedText } from '𑁦/web/canvasText'
+import { spacedText } from '𐕣/web/canvasText'
 
 
 export interface SignalOverlay {
@@ -118,7 +118,7 @@ function drawMeter (
 }
 
 /**
- * The attendant (𑁦/glsl/attendant: the same outline, drawn as a path), black,
+ * The attendant (𐕣/glsl/attendant: the same outline, drawn as a path), black,
  * `tall` pixels from his soles at (x, foot) to the top of his head. The pass
  * lays the overlay over the picture by its alpha, so he is a hole in it.
  */

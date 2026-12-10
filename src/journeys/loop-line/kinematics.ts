@@ -36,17 +36,17 @@
 // the front of a driverless train actually does, and what makes a bend read as
 // a bend instead of the world sliding sideways.
 
-import { CONFIG } from '𑁦/config/config'
-import type { JourneySimulation, Writable } from '𑁦/journey/types'
-import { createTrack } from '𑁦/journey/timeline'
-import type { TimelineSpec, Track } from '𑁦/journey/timeline'
-import { set3, set4, uniformBlock, vec3, vec4 } from '𑁦/glsl/uniforms'
-import type { Uniforms } from '𑁦/glsl/uniforms'
-import type { Frame } from '𑁦/geometry/curve'
+import { CONFIG } from '𐕣/config/config'
+import type { JourneySimulation, Writable } from '𐕣/journey/types'
+import { createTrack } from '𐕣/journey/timeline'
+import type { TimelineSpec, Track } from '𐕣/journey/timeline'
+import { set3, set4, uniformBlock, vec3, vec4 } from '𐕣/glsl/uniforms'
+import type { Uniforms } from '𐕣/glsl/uniforms'
+import type { Frame } from '𐕣/geometry/curve'
 import type { BaySpan, Circuits } from './stations'
 import { DECAY_BAY, SWITCH_LAP, getCircuits } from './stations'
-import { approach, clamp01, hash1, smootherstep } from '𑁦/math/scalar'
-import { CurveRide } from '𑁦/journey/curveRide'
+import { approach, clamp01, hash1, smootherstep } from '𐕣/math/scalar'
+import { CurveRide } from '𐕣/journey/curveRide'
 
 
 const G = 9.81

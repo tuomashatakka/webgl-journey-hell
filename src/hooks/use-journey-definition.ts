@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import type { JourneyDefinition } from '𑁦/journey/definition'
-import { loadJourney } from '✦/journeys/load'
+import type { JourneyDefinition } from '𐕣/journey/definition'
+import { loadJourney } from '𐔆/journeys/load'
 
 
 /** The journey's definition once its chunk has arrived; null until then. */

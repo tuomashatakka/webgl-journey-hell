@@ -1,7 +1,7 @@
-import { HASH11, HASH12 } from '𑁦/glsl/hash'
-import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
-import { chunk } from '𑁦/glsl/chunk'
-import { POST_LUMA } from '𑁦/glsl/post'
+import { HASH11, HASH12 } from '𐕣/glsl/hash'
+import { fbm2, valueNoise2 } from '𐕣/glsl/noise'
+import { chunk } from '𐕣/glsl/chunk'
+import { POST_LUMA } from '𐕣/glsl/post'
 
 
 export const noiseChunk = chunk('scenic/noiseChunk', /* glsl */`

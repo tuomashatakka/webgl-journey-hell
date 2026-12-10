@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { aimCamera, createCamera } from '𑁦/math/camera'
-import { invert, lookAt, multiply, perspective } from '𑁦/math/mat4'
+import { aimCamera, createCamera } from '𐕣/math/camera'
+import { invert, lookAt, multiply, perspective } from '𐕣/math/mat4'
 
 
 // The four calls each journey made inline before the camera existed, in their order.
