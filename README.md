@@ -85,6 +85,7 @@ perf/            the shader budgets and the committed device results (perf/devic
 * `docs/refactor-plan.md`: the refactor plan, with its status per item.
 * `docs/adding-a-journey.md`, `docs/runtime.md`, `docs/routes.md`, `docs/asset-library.md`, `docs/pipeline.md`.
 * `docs/journeys/<slug>.md`: each journey's spec, with its settled constants.
+* `docs/the-attendant.md`: the one figure every journey has in common, his rules, and where he stands in each.
 * `gotchas.md`: the traps that have already cost time. Read before touching a shader or a simulation.
 * `AGENTS.md`: instructions for coding agents.
 

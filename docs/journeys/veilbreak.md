@@ -3,16 +3,17 @@
 The last level. A city under a storm that is not weather: the cloud over it is
 a skin, the veil, and it has been cut. Pale light comes down through the cuts
 in shafts, and so does everything else. You walk the ring that is left of the
-city three times. Each time round there is less of it: the towers lean, sink
-and are bitten through, the red strips go out run by run, every floor stands
-deeper in seepage, and a black tide comes up from under all of it. What has
-come through grows in the same place every lap: stalks through the skylights,
-a coil round the ring road, something the length of a street along three
-roofs, loops in the sea, a hall full of clutches, a congregation in masks. At
-the end of the road, ahead of the walk and nearer every lap, something stands
-on six legs with a crescent of bone for a head. At the end of the third lap
-the walk stops in front of it, it stoops, its nine eyes open, and the tide
-comes over the lens.
+city three times. The first time it is a city: columns, cables, mooring
+posts, grave markers, towers, a pipe round the ring road. Each time round
+there is less of it (the towers lean, sink and are bitten through, the red
+strips go out run by run, every floor stands deeper in seepage, a black tide
+comes up from under all of it) and more of what stands in it turns out not to
+be what it was taken for. A column has bowed. A cable has let go of the deck.
+A marker is not where it was. By the third lap they are what they were all
+along. At the end of the road, ahead of the walk and nearer every lap,
+something stands on six legs with a crescent of bone for a head. At the end of
+the third lap the walk stops in front of it, it stoops, its nine eyes open,
+and the tide comes over the lens.
 
 ## Experience contract
 
@@ -33,25 +34,42 @@ look change the gaze only.
 | veil | 110 m up | `VEIL_Y` |
 | light | from (-0.3522, 0.7547, 0.5535): above, ahead, a little left | `SUN` |
 
+The heading counts hours and no laps (`numbering: 'HOUR'`): the first chapter
+is VI, each one after it the next hour round a clock's face (`hourOf`,
+`timeline.ts`), so the eighteen chapters and the stop run VI to XII, I to XII,
+and the walk stops on the second XII. Each hour has its own name
+(`VEILBREAK_HOURS`): the same place is called something worse every time
+round. The lower-case names are what the code and this page call the places.
+
+| place | first time | second | third |
+| --- | --- | --- | --- |
+| the red concourse | VI · A RED ROOM HOLDING ITS BREATH | XII · THE PILLARS LEARN TO BREATHE | VI · WE WERE WALKING INSIDE ITS RIBS |
+| the ring road | VII · THE GROUND FORGETS ITS WEIGHT | I · A SKY HUNG HEAVY WITH HOUSES | VII · THE SLEEPER ON THE ROOFS WAKES |
+| blackwater quay | VIII · A TIDE WITH NO MOON TO ANSWER | II · WHAT IS MOORED BELOW IS DREAMING | VIII · A HARBOUR OF MOUTHS, SINGING |
+| the brood hall | IX · A LULLABY FOR THE UNBORN | III · SHELLS AS THIN AS EYELIDS | IX · DOWN THE THROAT OF THE HOUR |
+| the long span | X · THE LONG WAY OVER NOTHING | IV · THE CABLES UNCLASP THEIR HANDS | X · ALL THAT HANGS REACHES FOR YOU |
+| the mourning | XI · A GARDEN OF PATIENT STONES | V · THE STONES HAVE TURNED TO LISTEN | XI · THE MOURNERS WERE NEVER STONE |
+| the stop | | | XII · IT BENDS TO DRINK THE LAST LIGHT |
+
 A chapter's speed is its own, eased (`approach`, 0.9 s), breathing by a few
 percent, and a fifth slower once the tide is over the floor; in the last metres
 the walk creeps to its mark. So the position is an integral, and the times
 below are what the simulation gives at 1x.
 
-| chapter | length | speed | lap 1 | lap 2 | lap 3 | what stands there | what has come through |
+| chapter | length | speed | lap 1 | lap 2 | lap 3 | what stands there | what it turns out to be |
 | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
-| I · the red concourse | 168 m | 6.4 | 0:00 | 2:33 | 5:05 | a hall 50 m wide under a roof with a barred skylight to a cell, galleries, a red stair | stalks hanging through the skylights, a watcher by a column, one at the head of the stair |
-| II · the ring road | 192 m | 7.6 | 0:27 | 2:59 | 5:32 | a deck between towers, red strips on its parapets | the coil round the road; the thing along three roofs, with an eye on a stalk that comes down to whoever is on the road |
-| III · blackwater quay | 168 m | 7.0 | 0:53 | 3:25 | 5:57 | the quay's lip, bollards, sheds, gantries; the sea to the left | stalks out of the sea, an arch of it over the way, loops rolling far out |
-| IV · the brood hall | 144 m | 5.6 | 1:16 | 3:49 | 6:21 | a bore of 7 m radius, ribbed, torn through at the crown; toothed bulkheads at both ends | a clutch in every bay it has taken, slugs coming the other way |
-| V · the long span | 192 m | 8.0 | 1:42 | 4:14 | 6:46 | the deck again, over nothing, between two pylons | stalks up both sides, a coil on each pylon |
-| VI · the mourning | 168 m | 6.2 | 2:06 | 4:38 | 7:12 | a plaza, an avenue of stelae, a pale spire ringed twice | the congregation: four files a side, all facing what stands over the city until the walk comes by |
+| the red concourse | 168 m | 6.4 | 0:00 | 2:33 | 5:05 | a hall 50 m wide under a roof with a barred skylight to a cell, galleries, a red stair | a third of the columns, which bow between the floor and the roof and are round; stalks through the skylights; from the second lap a watcher by a column and one at the head of the stair |
+| the ring road | 192 m | 7.6 | 0:27 | 2:59 | 5:32 | a deck between towers, red strips on its parapets; on the left of its first 96 m, where the ground let go, a cliff of it on edge, the pieces that have come off it adrift, and towers let down out of the veil roof first | the pipe round the road, which is a coil and is going somewhere; the dark length along three roofs, which wakes and has an eye on a stalk that comes down to whoever is on the road; what is let down from the veil over the road, lower every lap |
+| blackwater quay | 168 m | 7.0 | 0:53 | 3:25 | 5:57 | the quay's lip, bollards, sheds, gantries; the sea to the left | the mooring posts, a line of them in the sea, which are stalks as tall as the sheds; the hoist cable under every gantry; the arch over the way; loops rolling far out, from the second lap |
+| the brood hall | 144 m | 5.6 | 1:16 | 3:49 | 6:21 | a bore of 7 m radius, ribbed, torn through at the crown; toothed bulkheads at both ends | a clutch in every bay it has taken; from the second lap, slugs coming the other way |
+| the long span | 192 m | 8.0 | 1:42 | 4:14 | 6:46 | the deck again, over nothing, between two pylons | the hangers, a cable a side to a cell from the deck's edge into the veil, which let go of the deck and hang; stalks up both sides from the second lap; a coil climbing each pylon |
+| the mourning | 168 m | 6.2 | 2:06 | 4:38 | 7:12 | a plaza, an avenue of stelae, a pale spire ringed twice | four stelae in ten, which sway; the markers between them, four files a side and a head shorter than the walk, which are the congregation: they sway, they bend to the walk as it passes, some have masks |
 
 The walk stops at 7:47 (467 s). The signal's clock starts at 7:59, the picture
 begins to go at 8:07 and has gone by 8:22 (`CONFIG.signal.graceSeconds`,
 `rampSeconds`); the tide is over the lens at about 8:16.
 
-Ten glances turn the head as things come up (`GLANCES`, `kinematics.ts`): each
+Eleven glances turn the head as things come up (`GLANCES`, `kinematics.ts`): each
 is a Gaussian in distance, so the look goes out to a thing and comes back as it
 passes, and one near the seam closes across it. The mourner's footfalls shake
 the camera, and at the end the eyes go up to the head and come down with it.
@@ -73,9 +91,12 @@ none of it.
 | lightning | 0.034 strikes a second, to 0.17 | | | | |
 
 What the rot does: tears open (one veil cell in five at the start, more than
-half by the end, and wider); everything through the veil grows from nothing
-where it stands, each on an eased threshold, never suddenly there; black comes
-up the foot of every wall in patches with a lit violet edge; strip runs die
+half by the end, and wider); black comes up the foot of every wall in patches
+with a lit violet edge, and runs down every upright face in threads, then
+streaks, then curtains (from a noise threshold of `0.93 - 0.5 rot`), and
+drips from the concourse's beams and the quay's gantries in threads with a
+drop on the end of each (`sdDrips`: a slot every 1.1 or 1.3 m, more of them
+filled and longer every lap, to 4.5 and 7 m); strip runs die
 (`stripOn`: a run about to go stutters first); windows go out; the air takes
 on violet and thickens by 45 %; the light through the tears goes from cold
 white to a sick magenta-white (`SUN_CLEAN`, `SUN_ROT`); the film hardens,
@@ -84,6 +105,61 @@ drains and closes its corners (`look.ts`).
 The tide crosses the floor late in the brood hall of the third lap. From there
 the walk wades.
 
+### What wakes
+
+Nothing that has come through is to be seen as what it is on the first lap. It
+stands in the city as a part of it, and each such thing wakes on its own eased
+threshold, never suddenly: posture first, flesh second.
+
+| what | value | where |
+| --- | --- | --- |
+| how far a thing has woken (`live`) | `smoothstep(0.3 + 0.3 h, 0.66 + 0.3 h, rot)`, `h` its own number in 0..1: the first stir as the first lap ends, the last are awake at the stop | `wakeOf`, `glsl/foundation.ts` |
+| posture | `smoothstep(0, 0.6, live)`: it leans, bows, wanders, sways | `sdLimb`, `addStanding`, `sdColumn` |
+| flesh | `smoothstep(0.45, 1, live)`: it tapers, ribs, rounds, grows, and its steel or stone turns to skin from patches | `fleshOf`; `shade` |
+| shyness (`gShy`) | `1 - smoothstep(0.62, 0.84, rot)`: all of the second lap, gone a third into the third | `shader.ts` |
+| what is looked at | a woken thing's motion is scaled by `1 - gShy smoothstep(0.8, 0.94, c)`, `c` the cosine between the gaze and the way to it: while they hide, things move at the edge of the picture and stand still in the middle of it | `unseen` |
+
+So the second lap is posture (a column that was straight, a cable slack where
+it was taut, a marker leaning) with flesh on the earliest few by its end, and
+the third is flesh. What is not architecture comes late or small: no watcher,
+no slug, no loop in the sea, no eye on the roofs and nothing standing between
+the far towers in the first lap; the coil is a banded pipe until `rot` 0.3 to
+0.6, and then screws round the road at 0.035 rad/s (`CRAWL`, integrated by the
+simulation as `uCrawl`).
+
+### The slips
+
+Eleven times the picture is wrong for a few frames and then is as it was
+(`SLIPS`, `kinematics.ts`). Each begins when the walk passes a mark, so a seek
+lands on it; where it is, is fixed when it begins (`uGlitch`: which, how much
+of it is on, its number, its age; `uSpot`: where).
+
+| at | chapter | what | for |
+| ---: | --- | --- | ---: |
+| 1:08 | the quay, lap 1 | a teal eye opens in a shed's wall, 30 m ahead, 4 m across | 0.13 s |
+| 2:24 | the mourning, lap 1 | one marker stands 1.5 m nearer the way | 0.1 s |
+| 2:49 | the concourse, lap 2 | one column stands 1.1 m nearer the way | 0.1 s |
+| 4:04 | the brood hall, lap 2 | an eye in the bore's wall, 13 m ahead at head height | 0.13 s |
+| 4:25 | the long span, lap 2 | something small with six legs walks on the glass in four darts, and is gone | 2.3 s |
+| 4:59 | the mourning, lap 2 | a marker 1.7 m nearer, twice | 0.26 s |
+| 5:25 | the concourse, lap 3 | an eye in the wall over the gallery | 0.16 s |
+| 5:51 | the ring road, lap 3 | an eye 8 m across on a tower's face | 0.16 s |
+| 6:34 | the brood hall, lap 3 | the attendant, in the road, 10 m ahead | 0.13 s |
+| 7:03 | the long span, lap 3 | the thing on the glass again | 1.9 s |
+| 7:39 | the mourning, lap 3 | every one of the standing is turned to the lens | 0.2 s |
+
+The attendant (`docs/the-attendant.md`) is in this journey once a lap: on the
+red stair until the walk is 19 m off, far down the long span until it is 28 m
+off, and then as a slip (`STAND`): in the road of the brood hall, 10 m ahead,
+for 0.13 s at 6:34 on the third lap.
+
+An eye is drawn in the wall's own plane by `shade` (`wallEye`: lids, a fibred
+teal iris, a slit, its gaze on the camera) on whatever upright face of stone
+or facade is within 7 m of the spot along its normal, and lights the wall
+round it. A jump moves one column (`sdColumn`) or one marker, asked alone
+through a ball (`broodMourning`). The thing on the glass is screen space
+(`crawler`), drawn over the finished picture, a hundredth of its height long.
+
 ### The ending
 
 `ended` is the seconds since the walk stopped; all of this is the simulation's
@@ -91,7 +167,7 @@ the walk wades.
 
 | seconds | what |
 | ---: | --- |
-| 0 | the walk is at its mark, 90 m short of where the legs stand; the heading reads THE MOURNER STOOPS; the footfalls stop over 5 s |
+| 0 | the walk is at its mark, 90 m short of where the legs stand; the heading reads XII · IT BENDS TO DRINK THE LAST LIGHT; the footfalls stop over 5 s |
 | 1 to 10 | the eyes go up to it (pitch +0.3); the heart starts, 0.85 beats a second, rising to 1.7 over 30 s |
 | 2 to 17 | the stoop (`uEnd.x`): the head comes forward first, over the gate while it is still high, then down in front of it, from 80 m up to half a metre, 15 m ahead |
 | 5 to 36 | the tide rises 1.75 m more |
@@ -102,7 +178,7 @@ the walk wades.
 ## How it is built
 
 One fragment shader on the engine's quad (`shader.ts`, written as ES 1.00 and
-converted by `es300`), driven by nine uniforms (`uniforms.ts`). The shader
+converted by `es300`), driven by twelve uniforms (`uniforms.ts`). The shader
 owns geometry and light; the simulation owns pacing, the escalation, the air's
 colour and the camera.
 
@@ -119,13 +195,64 @@ colour and the camera.
   all its eyes can reach, a watcher through a 1.7 m ball.
 * **Nothing in the map is displaced.** The city is exact boxes; a stalk, a coil
   and a slug return their distance scaled by the bound of what bends them
-  (0.62, 0.8, 0.85). Noise is for shading only. So the march can step 0.92 of
+  (0.62, 0.8, 0.85). What wakes is the same exact shape at `live` 0 (a
+  straight post, a box) and the bent one after, so the bound is the bent
+  one's throughout (`sdLimb`; a column 0.9, a stele 0.8, one of the standing
+  0.85). Noise is for shading only. So the march can step 0.92 of
   the distance, and 96 steps reach 150 m.
+* **Where the ground let go** (`sdCliff`, `sdChunks`, `sdHung`, `glsl/city.ts`):
+  the left of the ring road's first four cells. The cliff's face and top are
+  cut to triangle waves (`tri`), so each is a distance divided by the bound of
+  its slopes (1.42, 2.17), and its ends are planes. Five pieces of it to a
+  cell hang between its top and the tower over it, turning (`turned`), each
+  asked through a ball, further along every lap. A tower is let down out of
+  the veil over every one of the four cells (two from the start, two in the
+  second lap, to 28 to 38 m over the road and 9 m lower by the end): a box
+  with two setbacks and an eleven-metre spire as the lowest of it, leaning,
+  most of its rooms lit. Rock is `M_STONE` with a 1 in its tag: bedded,
+  cracked through (`crackle`, the gap between the two nearest of a field of
+  scattered points) and lit violet in runs of its cracks and under whatever
+  of it is adrift. The road beside it is cracked the same way, and so, as the
+  city comes down (`0.8 uRot.w`), is every floor open to the veil.
+* **The arcs** (`arcsNow`, `arcs`, `arcLight`, `glsl/light.ts`): what is high
+  and pointed has a charge on it, and it goes to ground. Four sources: the
+  spire of a tower let down over the ring road (two of them, to the cliff's
+  top or a parapet), a pylon of the long span (a rung of light between its
+  legs that climbs from 24 to 58 m in a second or two, or off its top to the
+  deck), and a ring of the mourning's spire (to the other ring, to a stele,
+  across the way). Each has its own period (1.7 s, and 0.31 s longer for each
+  after) and takes one turn in three at the start, most by the end
+  (`0.3 + 0.55 rot`), for 0.16 to 0.5 s; all of them strike with the storm
+  (`uPulse.y` over 0.35). An arc is a line kinked at three sizes
+  (`arcAt`, 7.5 % of its length, none at its ends) and re-kinked twenty times
+  a second, with a fork off its middle; a ray takes it in closed form, the
+  nearest of the straight line and then of the line through where the arc is
+  there, behind whatever the march found. Each is a violet light at its own
+  middle on every surface (`26 / (26 + d^2)`). The shader's own, a function of
+  the clock: the simulation carries none of it, and it makes no sound but the
+  storm's.
 * **The tide is a plane**, not in the map: a ray that reaches `y = uRot.y`
   stops there and mirrors the veil.
+* **What is on the tide at the end** (`seaAt`, `maggots`, `snow`,
+  `glsl/light.ts`): from `rot` 0.905, within 96 to 130 m of the middle of the
+  mourning, the tide is covered in grubs, in patches at first (`matOf`) and
+  all of it by `rot` 0.985. One to an 11 cm cell and scattered off it, each a
+  bent capsule that turns and bends in its own time, banded, the highest of
+  the nine nearest on top; pale, lit by the air, the tears, the strips and
+  the arcs. Past where a pixel is a quarter of a cell they go to their mean,
+  which seethes fourteen times a second. And every 4.3 s, for 0.1 to 0.32 s
+  (and one time in three again 0.12 s after), there are no grubs: the tide
+  they were on is the picture's own snow, in screen space, a pixel of a 540
+  line picture high and two wide, new every thirtieth of a second. Their
+  cells are numbered by `hashAt` (two rounds of `hash11`): `hash21` comes
+  round every fifty whole numbers one way and twenty the other, which a field
+  this fine shows as rows.
 * **The far field is closed form** (`glsl/far.ts`): two skylines on planes 150
   and 260 m either side (a tower every 43 m, twenty-four to the lap, leaning
-  and sinking with the collapse, what has come up standing between them), the
+  and sinking with the collapse; four in ten of them wake, sway, taper and
+  keep only their top windows lit; what stands between them comes up from the
+  second lap, what hangs from the veil over them is let down, and a tower is
+  let down roof first in one place in eight at the start and most by the end), the
   sea's loops on a plane 95 m off the quay, and the mourner on planes across
   the route. Each is a silhouette with an eased edge seen over the fog
   (`farVis`), and each reports how far off it stands (`gFar`), so the air is
@@ -142,10 +269,13 @@ colour and the camera.
   rips) and the far mouth. One short shadow march toward the light, where the
   build has one.
 * **The shafts are closed form** (`shafts`, `glsl/light.ts`): no march and no
-  grain. A tear's shaft is a Gaussian bell about its line in the light's own
-  sheared frame, so a ray takes the bell of its miss times an erf of its run,
+  grain. A tear's shaft is a compact bump about its line in the light's own
+  sheared frame, `(1.64 - r^2)^4` and nothing past `r^2 = 1.64` (`SHAFT_R2`),
+  so a ray takes the bump's integral along its chord in closed form (`chord`),
   one veil cell at a time (a 2D walk of `SHAFT_CELLS` cells out to
-  `SHAFT_REACH`), cut out where the ray is under a roof. A roof's openings are
+  `SHAFT_REACH`), cut out where the ray is under a roof. The bump ends inside
+  its own veil cell, so the walk misses nothing: a Gaussian's tail did, and
+  showed the cell's edge in the veil. A roof's openings are
   sheared boxes with the joists as a mean of a cosine (`roofShafts`). The
   strips' haze is the integral of an inverse square along the ray (`lineHaze`).
 * **The strips** are at most two lines of light along the route to a chapter,
@@ -163,7 +293,10 @@ colour and the camera.
 * **Eight materials** (`M_STONE` to `M_EYE`): wet concrete, the black, slug,
   bone, a clutch lit from inside, a facade with windows, a ribbed coil that is
   plated where it is old, and an eye, which is a wet black ball with its iris
-  on the camera and a slit for a pupil wherever the camera is.
+  on the camera and a slit for a pupil wherever the camera is. The map hands
+  `shade` how far the thing hit has woken (`gLive`): a coil that has not is
+  banded steel, a marker concrete, a slug dull, and the skin comes through in
+  patches as it wakes.
 
 ### The builds
 
@@ -185,21 +318,33 @@ or a tier 0 GPU starts at (`?tier=0`, the tools' `--build=1`).
 ### The cost
 
 Counted by `wjh probe veilbreak --evals` over the whole walk (0 to 496 s every
-16 s): 28 to 42 map evaluations a pixel in the mean (34 over all of it), 49 to
-85 at the 95th percentile, 115 at most (96 + 4 + 3 + 12). The light build: 27
-to 40, 70 at most. The other raymarched journeys stand at 36 (foundry), 39
+16 s): 28 to 46 map evaluations a pixel in the mean (36 over all of it), 49 to
+95 at the 95th percentile, 115 at most (96 + 4 + 3 + 12). The light build: 26
+to 44, 70 at most. The other raymarched journeys stand at 36 (foundry), 39
 (natatorium), 55 (the hollow orchard) and 56 (the switchback) over their own
-probes. The program is 81 KB with eight call sites of the map (`wjh stats`).
-On the software rasteriser the tools run on, at 640 x 360, it draws 5.7 to 7.0
-frames a second where the hollow orchard draws 1.8, the switchback 2.7 and the
-foundry 1.2. That is a ratio and not a frame rate: no GPU was measured.
+probes. The program is 129 KB with eight call sites of the map (`wjh stats`).
+On the software rasteriser the tools run on, at 640 x 360 and back to back on
+one machine, it draws 2.4 to 2.8 frames a second where the hollow orchard
+draws 0.9, the switchback 2.2 and the foundry 1.0. That is a ratio and not a
+frame rate: no GPU was measured.
+
+What wakes has a price. Against the build before the city woke the count of
+evaluations is up a twentieth, but each costs more (what stands in a cell is
+asked how far it has woken, the span has a hanger a side, the ring road a
+cliff), and a frame on that rasteriser takes from a tenth longer (the brood
+hall) to a third longer (the long span). What has not woken is asked as what
+it stands as: a limb asleep is a capsule (`sdLimb`), a marker a box
+(`addStanding`), the span's two cables one shape until the first of them
+stirs, and an arc that is not struck is not worked out (`arcsNow`).
 
 ### Continuity
 
 The continuity gate (`src/journeys/continuity.test.mjs`) holds every channel to
-C1 but four, declared in `journey.ts` with their reasons: `uTrack` (it wraps at
-the seam and at each chapter), `uPulse` and `uEnd` (impulses, and zero until
-the stop) are `step`; `uAir` is `C0`, eased 12 m either side of each gate.
+C1 but seven, declared in `journey.ts` with their reasons: `uTrack` (it wraps
+at the seam and at each chapter), `uPulse` and `uEnd` (impulses, and zero until
+the stop), `uGlitch` and `uSpot` (a slip is there and gone) and `uCrawl` (an
+angle, it wraps) are `step`; `uAir` is `C0`, eased 12 m either side of each
+gate.
 
 ## The film
 

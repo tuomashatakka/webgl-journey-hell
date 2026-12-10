@@ -42,7 +42,7 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
   // over it, each already in its own air.
   vec3 beyond (vec3 ro, vec3 rd, float tSea) {
     gFar = 1e5;
-    vec3 col = tSea < 1e4 ? mix(airAt(rd), tideAt(ro, rd, tSea), exp(-tSea * uAir.a)) : veilAt(ro, rd);
+    vec3 col = tSea < 1e4 ? mix(airAt(rd), seaAt(ro, rd, tSea), exp(-tSea * uAir.a)) : veilAt(ro, rd);
     vec4 f   = farSide(ro, rd, 260.0, 1.0);
     col      = mix(col, f.rgb, f.a);
     f        = farSide(ro, rd, 150.0, 2.0);
@@ -66,6 +66,10 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     float pitch = uLook.y + uPointer.y * 0.3;
     float roll  = uLook.z;
     ${cameraRay({ yaw: 'yaw', pitch: 'pitch', roll: 'roll', focal: '0.9', indent: 4 })}
+    // What has woken hides from the camera through the second lap, and by the end of the third does not.
+    gFwd = fwd;
+    gShy = 1.0 - smoothstep(0.62, 0.84, uRot.x);
+    arcsNow();
 
     // The tide is a plane, and not in the map: a ray that reaches it stops there.
     float tide = uRot.y;
@@ -85,8 +89,9 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
       vec3  p   = ro + rd * t;
       float mat = gMat;
       vec2  tag = gTag;
+      float liv = gLive;
       vec3  n   = calcNormal(p, t);
-      col   = shade(p, rd, n, t, mat, tag);
+      col   = shade(p, rd, n, t, mat, tag, liv);
       col   = mix(airAt(rd), col, exp(-t * uAir.a));
       // The last of the march's reach gives way to what is past it: nothing arrives at the far plane.
       float gone = smoothstep(0.7 * T_MAX, T_MAX, t);
@@ -99,6 +104,8 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     }
     // The mourner keeps ahead of the walk, and stands in front of whatever is further off than it is.
     col = mourner(col, ro, rd, reach);
+    col += arcs(ro, rd, reach);
+    col = attendant(col, ro, rd, reach);
 
     // The air between, as far as the nearest thing seen: the shafts, the strips' haze, the ash.
     col += shafts(ro, rd, min(reach, SHAFT_REACH));
@@ -116,6 +123,9 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
       col = mix(col, deep, sunk);
       col += (uAir.rgb * 3.0 + uSun * 0.02) * exp(-abs(wet) * 90.0) * (1.0 - 0.6 * sunk);
     }
+
+    // A slip: something on the glass, in front of all of it.
+    if (abs(uGlitch.x - 4.0) < 0.5) col = crawler(col, uv);
 
     if (uEncode > 0.5) col = postEncode(col);
     gl_FragColor = vec4(col, 1.0);

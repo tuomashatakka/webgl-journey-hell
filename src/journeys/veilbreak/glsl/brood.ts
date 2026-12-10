@@ -8,8 +8,12 @@
 // Nothing here is exact, so each returns its distance scaled by the bound of
 // what bends it: a stalk by its wander, a coil by its pitch.
 //
-// Everything grows with the rot (uRot.x), from nothing: a threshold on the
-// rot is eased, so a thing rises where it stands and is never suddenly there.
+// Everything comes on with the rot (uRot.x), and little of it is there to be
+// seen as what it is in the first lap. What stands in the city then is posts,
+// pipes, cables, markers: each of them wakes on its own eased threshold
+// (wakeOf, foundation.ts), and as it wakes it leans, wanders, tapers and ribs,
+// until it is what it was all along. While it still hides (gShy) it moves only
+// at the edge of what the camera sees (unseen): what is looked at stands still.
 
 export const broodGlsl = /* glsl */`
   // --- the makings of a creature ---------------------------------------------------
@@ -34,6 +38,36 @@ export const broodGlsl = /* glsl */`
     gCoil     = vec2(p.y * 5.0 / r0, -2.0);
     float r   = r0 * (1.0 - 0.8 * h) * (1.0 + 0.055 * sin(gCoil.x));
     float dy  = p.y - clamp(p.y, min(yRoot, yTip), max(yRoot, yTip));
+    return (length(vec2(length(p.xz - base - off), dy)) - r) * 0.62;
+  }
+
+  // The nearer of two surfaces, with how far it has woken as well.
+  void pickL (inout float d, float dn, float m, vec2 tag, float live) {
+    if (dn < d) { d = dn; gMat = m; gTag = tag; gLive = live; }
+  }
+
+  // A limb: a stalk that may not have woken. At live 0 it is a straight post
+  // of radius r0 from yRoot to yTip. As it wakes it wanders as a stalk does
+  // (only where 'at', its place in the world, is not looked at, while it
+  // hides) and keeps a lean it does not hide; then it tapers and ribs
+  // (fleshOf). 'held' is how much of it is still made fast at its tip: such a
+  // one bows in the middle and its ends stay where they are. amp as a stalk's.
+  float sdLimb (vec3 p, vec2 base, float yRoot, float yTip, float r0, float amp, float seed, float live, float held, vec3 at) {
+    // Asleep it is the post, and costs what a post does.
+    if (live <= 0.0) {
+      gCoil = vec2(p.y * 5.0 / r0, -2.0);
+      return length(vec2(length(p.xz - base), p.y - clamp(p.y, min(yRoot, yTip), max(yRoot, yTip)))) - r0;
+    }
+    float h     = clamp((p.y - yRoot) / (yTip - yRoot), 0.0, 1.0);
+    float ph    = seed * 37.0 + gT * 0.31;
+    float flesh = fleshOf(live);
+    float pose  = smoothstep(0.0, 0.6, live);
+    float bend  = mix(h * h, 0.5 * sin(PI * h), held);
+    vec2  off   = amp * pose * (bend * unseen(at) * vec2(sin(h * 2.9 + ph), cos(h * 2.2 + ph * 0.83 + seed * 9.0))
+                              + 0.3 * mix(h, bend, held) * vec2(cos(seed * 61.0), sin(seed * 61.0)));
+    gCoil       = vec2(p.y * 5.0 / r0, -2.0);
+    float r     = r0 * (1.0 - 0.8 * h * flesh) * (1.0 + 0.055 * flesh * sin(gCoil.x));
+    float dy    = p.y - clamp(p.y, min(yRoot, yTip), max(yRoot, yTip));
     return (length(vec2(length(p.xz - base - off), dy)) - r) * 0.62;
   }
 
@@ -72,23 +106,25 @@ export const broodGlsl = /* glsl */`
   // The thing on the roofs: a slug the length of a street. q is from the middle
   // of its foot, its head at +z, L half its length. It has two eyes on stalks:
   // one comes down over the road to whoever is on it, the other keeps watch
-  // past them. 'eye' is where that is, in q's frame. gBulb again.
-  float sdColossus (vec3 q, float L, vec3 eye) {
-    float wave = 1.0 + 0.05 * sin(q.z * 5.0 / L - gT * 0.6);
+  // past them. 'eye' is where that is, in q's frame. Until it wakes ('live')
+  // it is a dark length along three roofs and has neither. gBulb again.
+  float sdColossus (vec3 q, float L, vec3 eye, float live) {
+    float wave = 1.0 + 0.05 * live * sin(q.z * 5.0 / L - gT * 0.6);
     float d    = sdEllipsoid(vec3(q.x, q.y - 0.12 * L, q.z), vec3(0.4 * L, 0.34 * L * wave, L));
     d = smin(d, sdEllipsoid(vec3(q.x, q.y - 0.3 * L, q.z - 0.15 * L), vec3(0.3 * L, 0.26 * L, 0.5 * L)), 0.2 * L);
     d = smin(d, length(q - vec3(0.0, 0.2 * L, 0.86 * L)) - 0.24 * L, 0.3 * L);
     gBulb = 1e5;
+    if (live < 0.02) return d * 0.8;
     for (int i = 0; i < 2; i++) {
       float sx   = i == 0 ? 1.0 : -1.0;
       vec3  root = vec3(sx * 0.1 * L, 0.36 * L, 0.98 * L);
       vec3  aim  = eye + (i == 0 ? vec3(0.0, 5.0, -14.0) : vec3(-5.0, 24.0, -52.0)) - root;
       float far  = length(aim);
-      float len  = min(0.9 * far, (i == 0 ? 1.15 : 0.7) * L);
-      vec3  tip  = root + aim * (len / far) + 0.02 * L * vec3(sin(gT * 0.7 + sx), cos(gT * 0.53), sin(gT * 0.41 + 2.0 * sx));
+      float len  = min(0.9 * far, (i == 0 ? 1.15 : 0.7) * L) * live;
+      vec3  tip  = root + aim * (len / far) + 0.02 * L * live * vec3(sin(gT * 0.7 + sx), cos(gT * 0.53), sin(gT * 0.41 + 2.0 * sx));
       vec3  knee = 0.5 * (root + tip) + vec3(0.0, 0.16 * len, 0.0);
       d = smin(d, min(sdCapsule(q, root, knee, 0.05 * L), sdCapsule(q, knee, tip, 0.038 * L)), 0.08 * L);
-      gBulb = min(gBulb, length(q - tip) - (i == 0 ? 0.075 : 0.042) * L);
+      gBulb = min(gBulb, length(q - tip) - (i == 0 ? 0.075 : 0.042) * L * live);
     }
     return d * 0.8;
   }
@@ -110,11 +146,80 @@ export const broodGlsl = /* glsl */`
 
   // The way a watcher at 'foot' looks: along the route, toward what stands over
   // it, until the walk comes within 'near' metres. Then the mask goes round to
-  // the walk, whichever way is shorter, and it can go all the way round.
-  vec2 watching (vec2 foot, float near) {
+  // the walk, whichever way is shorter, and it can go all the way round. In z,
+  // how much of that it has done.
+  vec3 watching (vec2 foot, float near) {
     vec2  toC = gRo.xz - foot;
-    float a   = atan(toC.x, toC.y) * (1.0 - smoothstep(0.5 * near, near, length(toC)));
-    return vec2(sin(a), cos(a));
+    float k   = 1.0 - smoothstep(0.5 * near, near, length(toC));
+    float a   = atan(toC.x, toC.y) * k;
+    return vec3(sin(a), cos(a), k);
+  }
+
+  // One of the standing, in the mourning. It is a marker of stone until it
+  // wakes ('live'): then it is taller than it was, round, shrouded, wet. Most
+  // of them come to have a head and some of those a mask; the rest thin to a
+  // tip and are something else. All of them sway from the foot, each to its
+  // own time, lurching and coming back, and bend to the walk as it passes
+  // ('look': the way to it, and in z how near). q is from its foot. It keeps
+  // inside 0.95 m of its place, whatever it does. 'foot' is where it stands
+  // and 'near' how close the walk comes before it bends to it (watching).
+  void addStanding (inout float d, vec3 q, vec2 foot, float near, float seed, float live, vec3 at) {
+    float t0   = 1.2 + 0.55 * fract(seed * 3.3);
+    // Asleep it is the stone, and costs what a stone does.
+    if (live <= 0.0) {
+      pickL(d, sdBox(q - vec3(0.0, 0.5 * t0, 0.0), vec3(0.27, 0.5 * t0, 0.16)) - 0.03, M_GOO, vec2(seed, 0.0), 0.0);
+      return;
+    }
+    vec3  look = watching(foot, near);
+    float reed = step(0.7, fract(seed * 11.3));
+    float tall = mix(t0, mix(2.25 + 0.7 * fract(seed * 3.3), 3.0 + 0.5 * fract(seed * 5.9), reed), 0.15 * live + 0.85 * fleshOf(live));
+    float u    = sat(q.y / tall);
+    float th   = gT * (0.55 + 0.5 * fract(seed * 7.7)) + seed * 40.0;
+    float lur  = sin(0.5 * th + 1.0);
+    vec2  sway = vec2(sin(th), 0.7 * lur * lur * lur) * (0.2 + 0.1 * reed)
+               + vec2(sin(2.3 * th), cos(1.9 * th)) * 0.1 * reed * u * u;
+    vec2  off  = u * u * smoothstep(0.0, 0.6, live) * (sway * unseen(at) + look.xy * 0.2 * look.z);
+    vec3  s    = vec3(q.x - off.x, q.y, q.z - off.y);
+
+    float stone = sdBox(s - vec3(0.0, 0.5 * t0, 0.0), vec3(0.27, 0.5 * t0, 0.16)) - 0.03;
+    float rad   = mix(mix(0.34, 0.13, sat(u * 1.15)), mix(0.27, 0.035, u), reed);
+    float robe  = max(length(s.xz) - rad, s.y - mix(0.86, 1.0, reed) * tall);
+    vec3  hq    = s - vec3(0.0, 0.9 * tall, 0.0);
+    if (reed < 0.5) robe = smin(robe, length(hq) - 0.165, 0.1);
+    pickL(d, mix(stone, robe, fleshOf(live)) * 0.85, M_GOO, vec2(seed, 0.0), live);
+
+    // A mask, for some of those that have a head, once they are awake.
+    if (reed < 0.5 && live > 0.8 && fract(seed * 29.0) > 0.45) {
+      float k = smoothstep(0.8, 0.98, live);
+      vec3  m = hq - vec3(look.x, 0.0, look.y) * 0.12;
+      vec3  l = vec3(m.x * look.y - m.z * look.x, m.y, m.x * look.x + m.z * look.y);
+      pickT(d, sdEllipsoid(l, vec3(0.12, 0.18, 0.05) * k) * 0.85, M_BONE, vec2(seed, 1.0));
+      pickT(d, (length(vec3(abs(l.x) - 0.048, l.y - 0.03, l.z - 0.035)) - 0.022 * k) * 0.85, M_EYE, vec2(1.0, seed));
+    }
+  }
+
+  // What drips from the underside of a beam that runs across the route: a
+  // thread of the black to a slot, with a drop on the end of it, in more of
+  // the slots and longer every lap. q is from the middle of the beam's
+  // underside, x along it and z across; wide is half the beam's length, pitch
+  // a slot's width and reach the longest thread. A thread keeps a hand clear
+  // of its slot's sides, and that stands in for the next one.
+  float sdDrips (vec3 q, float wide, float pitch, float reach, float seed) {
+    // Nothing drips yet: no slot has filled.
+    if (uRot.x < 0.2) return 1e5;
+    float slab = max(max(abs(q.z) - 0.14, abs(q.x) - wide), max(-reach - 0.2 - q.y, q.y - 0.1));
+    if (slab > 0.3) return slab;
+    float xi  = floor(q.x / pitch);
+    float xl  = q.x - (xi + 0.5) * pitch;
+    float h   = hash11(xi * 3.7 + seed);
+    float on  = smoothstep(0.0, 0.25, 0.9 * uRot.x - 0.18 - h);
+    float gap = 0.5 * pitch - abs(xl) + 0.06;
+    if (on <= 0.0) return gap;
+    float len = reach * (0.12 + 0.88 * fract(h * 7.1) * fract(h * 7.1)) * on * (0.9 + 0.1 * sin(gT * 0.5 + h * 40.0));
+    vec2  o   = vec2(xl - 0.3 * pitch * (fract(h * 13.3) - 0.5), q.z);
+    float t   = sat(-q.y / len);
+    float r   = mix(0.11, 0.03, t) + 0.08 * smoothstep(0.88, 1.0, t);
+    return min((length(vec2(length(o), q.y - clamp(q.y, -len, 0.0))) - r) * 0.9, gap);
   }
 
   // --- I: THE RED CONCOURSE --------------------------------------------------------
@@ -138,72 +243,104 @@ export const broodGlsl = /* glsl */`
     }
     d = min(d, 0.5 * CELL - abs(cz) + 5.0);
 
-    // By a column, in one cell and then in most of them.
+    // The beams drip.
+    pickL(d, sdDrips(vec3(p.x, p.y - 8.8, abs(cz) - 8.0), 26.0, 1.1, 4.5, ci * 31.0 + (cz < 0.0 ? 0.0 : 13.0)), M_GOO, vec2(0.5, 0.0), 1.0);
+
+    // By a column: nobody in the first lap, then in one cell, then in most of them.
     float hw   = hash11(ci + 47.0);
-    float grow = smoothstep(hw - 0.12, hw - 0.06, 0.05 + 0.9 * uRot.x);
+    float grow = smoothstep(hw - 0.12, hw - 0.06, 1.15 * uRot.x - 0.22);
     float sx   = fract(hw * 5.7) < 0.5 ? -1.0 : 1.0;
     vec3  q    = vec3(p.x - sx * 8.7, p.y, cz + 6.3);
     float bound = length(q - vec3(0.0, 1.4, 0.0)) - 1.7;
     if (grow > 0.02) {
-      if (bound < 0.4) addWatcher(d, q, watching(p.xz - q.xz, 16.0), (2.3 + 0.6 * fract(hw * 3.3)) * grow, hw);
+      if (bound < 0.4) addWatcher(d, q, watching(p.xz - q.xz, 16.0).xy, (2.3 + 0.6 * fract(hw * 3.3)) * grow, hw);
       else d = min(d, bound);
     }
 
-    // At the head of the stair, from the first.
-    q     = vec3(p.x - 19.7, p.y - 5.5, z - 113.6);
-    bound = length(q - vec3(0.0, 1.4, 0.0)) - 1.7;
-    if (bound < 0.4)
-      addWatcher(d, q, watching(p.xz - q.xz, 46.0), 2.7, 0.37);
-    else
-      d = min(d, bound);
+    // At the head of the stair, once the rot is half way.
+    grow = smoothstep(0.46, 0.54, uRot.x);
+    if (grow > 0.02) {
+      q     = vec3(p.x - 19.7, p.y - 5.5, z - 113.6);
+      bound = length(q - vec3(0.0, 1.4, 0.0)) - 1.7;
+      if (bound < 0.4)
+        addWatcher(d, q, watching(p.xz - q.xz, 46.0).xy, 2.7 * grow, 0.37);
+      else
+        d = min(d, bound);
+    }
     return d;
   }
 
   // --- II: THE RING ROAD -----------------------------------------------------------
 
-  // The coil: one worm round the road, over it and under, thicker every lap,
-  // and it is going somewhere. And the thing on the roofs, which is bigger
-  // every lap and is going nowhere: asked through a box round its body and a
-  // ball round all its eyes can reach.
+  // The coil: a pipe round the road, over it and under, until it wakes. Then
+  // it is one worm, thicker every lap, and it is going somewhere (uCrawl). The
+  // thing on the roofs, which is bigger every lap and is going nowhere: asked
+  // through a box round its body and a ball round all its eyes can reach. And
+  // what is let down from the veil over the road, a cell at a time: nothing in
+  // the first lap but one or two a long way up, and lower every time round.
   float broodRingRoad (vec3 p, float z, float d) {
+    float life  = smoothstep(0.3, 0.6, uRot.x);
     float taper = smoothstep(2.0, 30.0, z) * smoothstep(2.0, 30.0, Z2 - Z1 - z);
-    float c     = sdCoil(vec2(p.x, p.y + 1.0), z, 10.4, 48.0, 0.75 + 1.55 * uRot.x, taper, 0.6 + gT * 0.035);
-    pickT(d, c, M_COIL, gCoil);
+    float c     = sdCoil(vec2(p.x, p.y + 1.0), z, 10.4, 48.0, 0.75 + 1.55 * uRot.x, taper, 0.6 + uCrawl);
+    pickL(d, c, M_COIL, gCoil, life);
 
-    float L  = 18.0 + 13.0 * uRot.x;
-    vec3  q  = vec3(p.x - COLOSSUS_X, p.y - COLOSSUS_Y, COLOSSUS_Z - z);
-    float bb = min(sdBox(q - vec3(0.0, 5.3, 1.6), vec3(15.0, 14.7, 35.2)), length(q - vec3(0.0, 0.36 * L, 0.98 * L)) - 1.4 * L - 1.5);
+    float ci   = floor(z / CELL);
+    float cz   = z - (ci + 0.5) * CELL;
+    float hh   = hash11(ci + 131.0);
+    float down = smoothstep(0.0, 0.34, 1.3 * uRot.x - 0.1 - 0.8 * hh);
+    if (down > 0.0) {
+      vec2  base = vec2((fract(hh * 7.3) - 0.5) * 22.0, (fract(hh * 13.7) - 0.5) * 4.0);
+      float tip  = mix(VEIL_Y - 8.0, mix(26.0, 4.2, fract(hh * 5.1)) - 1.2 * uRot.x, down);
+      float st   = sdStalk(vec3(p.x, p.y, cz), base, VEIL_Y + 4.0, tip, 1.5 + 1.3 * hh, min(5.0, 0.16 * (VEIL_Y + 4.0 - tip)), hh + 0.5);
+      pickL(d, st, M_COIL, gCoil, 1.0);
+    }
+
+    float L    = 18.0 + 13.0 * uRot.x;
+    float wake = smoothstep(0.36, 0.62, uRot.x);
+    vec3  q    = vec3(p.x - COLOSSUS_X, p.y - COLOSSUS_Y, COLOSSUS_Z - z);
+    float bb   = min(sdBox(q - vec3(0.0, 5.3, 1.6), vec3(15.0, 14.7, 35.2)), length(q - vec3(0.0, 0.36 * L, 0.98 * L)) - 1.4 * L - 1.5);
     if (bb > 1.5) return min(d, bb);
-    float sl = sdColossus(q, L, vec3(gRo.x - COLOSSUS_X, gRo.y - COLOSSUS_Y, COLOSSUS_Z - (gCamZ - Z1)));
-    pickT(d, sl, M_SLUG, vec2(0.61, 1.0));
+    float sl = sdColossus(q, L, vec3(gRo.x - COLOSSUS_X, gRo.y - COLOSSUS_Y, COLOSSUS_Z - (gCamZ - Z1)), wake);
+    pickL(d, sl, M_SLUG, vec2(0.61, 1.0), wake);
     pickT(d, gBulb, M_EYE, vec2(0.5, 7.0));
     return d;
   }
 
   // --- III: BLACKWATER QUAY --------------------------------------------------------
 
-  // What stands up out of the sea, a stalk to a cell and taller with the tide;
-  // and the arch, which comes out of the sea, goes over the way and goes down
-  // through the sheds.
+  // What stands in the sea: a mooring post to a cell, in a line, as tall as
+  // the quay. Each wakes: it is out of line, it is taller, it tapers, and it
+  // is a stalk as tall as the sheds. The hoist that hangs from every gantry,
+  // which is a cable until it is not. And the arch, a pipe out of the sea, over
+  // the way and down through the sheds, which wakes with the coil.
   float broodQuay (vec3 p, float z, float d) {
     float ci   = floor(z / CELL);
     float cz   = z - (ci + 0.5) * CELL;
     float h    = hash11(ci + 61.0);
-    float grow = smoothstep(0.0, 0.3, uRot.x + 0.3 - 0.6 * fract(h * 3.7));
-    if (grow > 0.0) {
-      vec2  base = vec2(-15.0 - 15.0 * h, (fract(h * 9.1) - 0.5) * 5.0);
-      float root = uRot.y - 8.0;
-      float top  = uRot.y + (10.0 + 24.0 * fract(h * 5.3)) * grow;
-      float st   = sdStalk(vec3(p.x, p.y, cz), base, root, top, (1.0 + 1.2 * h) * (0.5 + 0.5 * grow), min(0.16 * (top - root), 4.5), h);
-      pickT(d, st, M_COIL, gCoil);
+    float live = wakeOf(fract(h * 3.7));
+    float fl   = fleshOf(live);
+    vec2  base = mix(vec2(-16.0, 0.0), vec2(-15.0 - 15.0 * h, (fract(h * 9.1) - 0.5) * 5.0), live);
+    float root = uRot.y - 8.0;
+    float top  = mix(2.4, uRot.y + 10.0 + 24.0 * fract(h * 5.3), 0.12 * live + 0.88 * fl);
+    float st   = sdLimb(vec3(p.x, p.y, cz), base, root, top, mix(0.7, 1.0 + 1.2 * h, fl), min(0.16 * (top - root), 4.5), h, live, 0.0, vec3(base.x, 1.7, p.z - cz + base.y));
+    pickL(d, st, M_COIL, gCoil, live);
+
+    if (mod(ci, 2.0) > 0.5) {
+      float hl = wakeOf(fract(h * 7.9));
+      vec2  hb = vec2(-3.0 + 9.0 * (fract(h * 4.3) - 0.5), 0.0);
+      st = sdLimb(vec3(p.x, p.y, cz), hb, 14.6, mix(5.4, 2.3, hl), mix(0.14, 0.75, fleshOf(hl)), 2.3, h + 0.3, hl, 0.0, vec3(hb.x, 4.0, p.z - cz));
+      pickL(d, st, M_COIL, gCoil, hl);
+      // And the gantry drips.
+      pickL(d, sdDrips(vec3(p.x + 3.0, p.y - 14.4, cz), 17.0, 1.3, 7.0, ci * 31.0 + 5.0), M_GOO, vec2(0.5, 0.0), 1.0);
     }
     d = min(d, 0.5 * CELL - abs(cz) + 2.0);
 
     vec2  o    = vec2(p.x + 6.0, p.y + 5.0);
     float rad  = length(o);
     float tube = 2.3 + 1.3 * uRot.x;
-    vec2  tag  = vec2((atan(o.y, o.x) * 26.0 + gT * 0.22) * 2.6 / tube, (rad - 26.0) / tube);
-    pickT(d, (length(vec2(rad - 26.0, z - 146.0)) - tube * (1.0 + 0.05 * sin(tag.x))) * 0.9, M_COIL, tag);
+    vec2  tag  = vec2((atan(o.y, o.x) * 26.0 + uCrawl * 6.0) * 2.6 / tube, (rad - 26.0) / tube);
+    float life = smoothstep(0.3, 0.6, uRot.x);
+    pickL(d, (length(vec2(rad - 26.0, z - 146.0)) - tube * (1.0 + 0.05 * life * sin(tag.x))) * 0.9, M_COIL, tag, life);
     return d;
   }
 
@@ -245,7 +382,8 @@ export const broodGlsl = /* glsl */`
     float sz    = crawl - (si + 0.5) * CELL;
     float h     = hash11(si + 83.0);
     float side  = h < 0.5 ? -1.0 : 1.0;
-    float grow  = smoothstep(0.0, 0.2, uRot.x + 0.55 - fract(h * 4.1));
+    // None in the first lap.
+    float grow  = smoothstep(0.0, 0.2, 1.5 * uRot.x - 0.38 - 0.6 * fract(h * 4.1));
     float lane  = length(max(vec2(abs(p.x - side * 3.5) - 1.3, p.y - 2.2), 0.0));
     if (grow > 0.0 && lane >= 0.5) d = min(d, lane);
     if (grow > 0.0 && lane < 0.5) {
@@ -260,37 +398,86 @@ export const broodGlsl = /* glsl */`
 
   // --- V: THE LONG SPAN ------------------------------------------------------------
 
-  // What stands up from under the span either side of it, and what has got a
-  // hold of each pylon.
+  // One of the span's hangers, the one on 'side' of cell ci: how far off, and
+  // in 'live' how far it has woken.
+  float sdHanger (vec3 p, float cz, float ci, float side, out float live) {
+    float hh = hash21(vec2(ci, side + 9.0));
+    live     = wakeOf(fract(hh * 6.7));
+    float fl = fleshOf(live);
+    vec2  base = vec2(side * 8.1, 0.0);
+    float tip  = mix(-1.6, 2.5 + 11.0 * fract(hh * 3.1), fl);
+    return sdLimb(vec3(p.x, p.y, cz), base, VEIL_Y + 4.0, tip, mix(0.2, 1.1 + 0.7 * hh, fl), 5.5, hh, live, 1.0 - smoothstep(0.0, 0.5, fl), vec3(base.x, 6.0, p.z - cz));
+  }
+
+  // The span's hangers: a cable from the deck's edge up into the veil, one to
+  // a cell on each side. Each wakes: it lets go of the deck, it thickens from
+  // the veil down, and it hangs there and looks for the road. What stands up
+  // from under the span either side of it, from the second lap. And what has
+  // got a hold of each pylon, and climbs it.
   float broodSpan (vec3 p, float z, float d) {
     float ci   = floor(z / CELL);
     float cz   = z - (ci + 0.5) * CELL;
+    float ax = abs(p.x);
+    if (uRot.x < 0.3) {
+      // Nothing on the span has stirred yet: a cable a side, and the two are one shape.
+      float cab = length(vec2(length(vec2(ax - 8.1, cz)), max(-1.6 - p.y, 0.0))) - 0.2;
+      pickL(d, cab, M_COIL, vec2(p.y * 25.0, -2.0), 0.0);
+    }
+    else {
+      // The sample's own side's is asked. The other side's is asked only where
+      // it can have strayed to within a metre of here; otherwise how far it
+      // can have strayed stands in for it.
+      float side = p.x < 0.0 ? -1.0 : 1.0;
+      float live;
+      pickL(d, sdHanger(p, cz, ci, side, live), M_COIL, gCoil, live);
+      float lo  = wakeOf(fract(hash21(vec2(ci, 9.0 - side)) * 6.7));
+      float far = ax + 8.1 - 7.2 * smoothstep(0.0, 0.6, lo) - mix(0.2, 1.8, fleshOf(lo));
+      if (far < 1.0) pickL(d, sdHanger(p, cz, ci, -side, live), M_COIL, gCoil, live);
+      else d = min(d, far);
+    }
+
     float sx   = p.x < 0.0 ? -1.0 : 1.0;
     float h    = hash21(vec2(ci, sx + 3.0));
-    float grow = smoothstep(0.0, 0.3, uRot.x + 0.25 - 0.6 * fract(h * 3.7));
+    float grow = smoothstep(0.0, 0.3, 1.4 * uRot.x - 0.36 - 0.6 * fract(h * 3.7));
     if (grow > 0.0) {
-      vec2  base = vec2(sx * (12.5 + 8.0 * h), (fract(h * 9.1) - 0.5) * 5.0);
+      vec2  base = vec2(sx * (13.5 + 8.0 * h), (fract(h * 9.1) - 0.5) * 5.0);
       float root = uRot.y - 8.0;
       float top  = (4.0 + 30.0 * fract(h * 5.3)) * grow;
       float st   = sdStalk(vec3(p.x, p.y, cz), base, root, top, (0.9 + 1.0 * h) * (0.5 + 0.5 * grow), min(0.16 * (top - root), 4.0), h + sx);
-      pickT(d, st, M_COIL, gCoil);
+      pickL(d, st, M_COIL, gCoil, 1.0);
     }
     if (abs(ci - 1.0) < 0.5 || abs(ci - 6.0) < 0.5) {
-      float taper = smoothstep(-26.0, -6.0, p.y) * (1.0 - smoothstep(16.0, 40.0, p.y));
-      float c     = sdCoil(vec2(p.x - (ci < 3.0 ? -9.0 : 9.0), cz), p.y, 2.2, 9.0, 0.55 + 0.6 * uRot.x, taper, gT * 0.05 + ci);
-      pickT(d, c, M_COIL, gCoil);
+      float climb = smoothstep(0.12, 0.7, uRot.x);
+      float taper = smoothstep(-26.0, -6.0, p.y) * (1.0 - smoothstep(mix(-20.0, 16.0, climb), mix(-4.0, 40.0, climb), p.y));
+      float c     = sdCoil(vec2(p.x - (ci < 3.0 ? -9.0 : 9.0), cz), p.y, 2.2, 9.0, 0.55 + 0.6 * uRot.x, taper, uCrawl * 1.4 + ci);
+      pickL(d, c, M_COIL, gCoil, 1.0);
     }
-    // What stands on the other side of the span keeps to its side.
+    // What stands on the other side of the span keeps to its side: only the hangers are asked from both.
     return min(d, min(0.5 * CELL - abs(cz) + 2.0, abs(p.x) + 6.0));
   }
 
   // --- VI: THE MOURNING ------------------------------------------------------------
 
-  // The congregation: four files a side between the stelae, a few of them at
-  // first and then nearly every place filled, all of them facing what stands
-  // over the city until the walk comes by.
+  // The standing: four files a side between the stelae, a marker in nearly
+  // every place, in rows. They are stone, and a head shorter than the walk.
+  // Each wakes. In a slip, one of them is not where it was (it is asked alone,
+  // through a ball, wherever it has got to), or all of them are turned to the
+  // lens.
   float broodMourning (vec3 p, float z, float d) {
-    if (p.y > 3.6) return min(d, p.y - 3.2);
+    float turn = slip(5.0);
+    vec3  gone = vec3(-9.0);
+    if (slip(2.0) > 0.5 && uSpot.z > Z5 + 6.0 && uSpot.z < Z5 + 162.0) {
+      float tsx = uSpot.x < 0.0 ? -1.0 : 1.0;
+      gone      = vec3(floor((uSpot.z - Z5) / 2.8), clamp(floor((abs(uSpot.x) - 3.5) / 2.6), 0.0, 4.0), tsx);
+      float th  = hash21(vec2(gone.x, (gone.y + 2.0) * tsx));
+      vec2  jit = (vec2(fract(th * 7.1), fract(th * 13.3)) - 0.5) * 0.5;
+      vec3  q   = vec3(p.x - tsx * (3.5 + 2.6 * (gone.y + 0.5) - uSpot.w) - jit.x, p.y, z - (gone.x + 0.5) * 2.8 - jit.y);
+      float bb  = length(q - vec3(0.0, 1.7, 0.0)) - 2.3;
+      if (bb < 0.4) addStanding(d, q, p.xz - q.xz, 1e4, th, max(wakeOf(fract(th * 13.7)), 0.25), vec3(p.x - q.x, 1.7, p.z - q.z));
+      else d = min(d, bb);
+    }
+
+    if (p.y > 4.0) return min(d, p.y - 3.6);
     float ax  = abs(p.x);
     float sx  = p.x < 0.0 ? -1.0 : 1.0;
     float col = clamp(floor((ax - 3.5) / 2.6), 0.0, 4.0);
@@ -298,18 +485,17 @@ export const broodGlsl = /* glsl */`
     float wi  = floor(z / 2.8);
     float wz  = z - (wi + 0.5) * 2.8;
     float off = max(max(abs(lx) - 1.3, 6.0 - z), z - 162.0);
-    if (off > 0.0) return min(d, off + 0.4);
+    if (off > 0.0) return min(d, off + 0.35);
 
     float h    = hash21(vec2(wi, (col + 2.0) * sx));
-    float th   = 0.74 - 0.64 * uRot.x;
-    // The middle file is where the stelae stand.
-    float grow = smoothstep(th, th + 0.04, h) * step(0.5, abs(col - 2.0));
-    if (grow > 0.02) {
-      vec2 jit = (vec2(fract(h * 7.1), fract(h * 13.3)) - 0.5) * 0.9;
+    // The middle file is where the stelae stand, and a place in eight is empty.
+    bool  here = abs(col - 2.0) > 0.5 && fract(h * 19.3) > 0.125 && (abs(wi - gone.x) + abs(col - gone.y) + abs(sx - gone.z)) > 0.5;
+    if (here) {
+      vec2 jit = (vec2(fract(h * 7.1), fract(h * 13.3)) - 0.5) * 0.5;
       vec3 q   = vec3(lx * sx - jit.x, p.y, wz - jit.y);
-      addWatcher(d, q, watching(p.xz - q.xz, 6.0 + 12.0 * uRot.x), (2.25 + 0.7 * fract(h * 3.3)) * grow, h);
+      addStanding(d, q, p.xz - q.xz, mix(6.0 + 12.0 * uRot.x, 1e4, turn), h, wakeOf(fract(h * 13.7)), vec3(p.x - q.x, 1.7, p.z - q.z));
     }
-    return min(d, min(1.3 - abs(lx), 1.4 - abs(wz)) + 0.4);
+    return min(d, min(1.3 - abs(lx), 1.4 - abs(wz)) + 0.35);
   }
 
   // The chapter's creatures, joined to what the chapter is built of. z is metres into its band.
@@ -323,9 +509,10 @@ export const broodGlsl = /* glsl */`
   }
 `
 
-// perf: map-side. A sample pays for at most one cell's creature, and only
-// inside its bound: outside it the bound itself is the distance. A stalk is
-// three sines and two lengths, a coil one atan, a watcher three primitives
-// inside a 1.7 m ball; the thing on the roofs is two ellipsoids, a ball and four
-// capsules behind one box and one ball, on one chapter. No loop runs past two
-// turns.
+// perf: map-side. A sample pays for its own cell's creatures: one to three
+// limbs (the long span asks a hanger on each side, and from the second lap a
+// stalk as well), a coil, one of the standing. A stalk is three sines and two
+// lengths, a limb that and one normalise for what the camera sees of it, a
+// coil one atan, one of the standing a box, a cone and a ball; the thing on the
+// roofs is two ellipsoids, a ball and four capsules behind one box and one
+// ball, on one chapter. No loop runs past two turns.

@@ -17,7 +17,8 @@ export const dispatchGlsl = /* glsl */`
     float ch = chapterAt(zw);
     float a  = 0.0, b = Z1;
     float d;
-    gTag = vec2(0.0);
+    gTag  = vec2(0.0);
+    gLive = 1.0;
     if (ch < 0.5)      { d = sdConcourse(p, zw); }
     else if (ch < 1.5) { a = Z1; b = Z2;  d = sdRingRoad(p, zw - a); }
     else if (ch < 2.5) { a = Z2; b = Z3;  d = sdQuay(p, zw - a); }

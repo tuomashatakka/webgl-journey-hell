@@ -37,11 +37,22 @@ export function labelText (label: SectionLabel): string {
 
   if (!label.numbering)
     parts.push(title)
-  else if (label.numbering === 'ROMAN')
+  else if (label.numbering === 'ROMAN' || label.numbering === 'HOUR')
     parts.push(ROMAN[label.number] ?? String(label.number), title)
   else
     parts.push(`${label.numbering} ${label.number}: ${title}`)
   return parts.join(' · ')
+}
+
+/**
+ * What the heading says under the place's name: every journey's label
+ * normalised to "SECTOR 3 / ITERATION 2", but the hour alone ("VII") for a
+ * journey that counts hours and not laps.
+ */
+export function taglineText (label: SectionLabel): string {
+  if (label.numbering === 'HOUR')
+    return ROMAN[label.number] ?? String(label.number)
+  return `SECTOR ${label.number} / ITERATION ${label.lap + 1}`
 }
 
 /** The text with its live detail, the way the transport bar shows it. */

@@ -11,10 +11,13 @@ import { VEILBREAK_TIMELINE } from './timeline'
 
 
 const continuity = {
-  uTrack: 'step', // metres into the lap and the chapter's index and progress: they wrap at the seam and at each chapter
-  uAir:   'C0', // each chapter's air, eased across its gates and all but flat between them
-  uPulse: 'step', // a footfall, a lightning strike, a heartbeat: impulses, flat between them (median step is zero)
-  uEnd:   'step', // the ending's stoop and eyes: zero until the walk stops (median step is zero)
+  uTrack:  'step', // metres into the lap and the chapter's index and progress: they wrap at the seam and at each chapter
+  uAir:    'C0', // each chapter's air, eased across its gates and all but flat between them
+  uPulse:  'step', // a footfall, a lightning strike, a heartbeat: impulses, flat between them (median step is zero)
+  uEnd:    'step', // the ending's stoop and eyes: zero until the walk stops (median step is zero)
+  uGlitch: 'step', // a slip: there for a few frames and gone, which is the point of it
+  uSpot:   'step', // where that slip is: set when it begins
+  uCrawl:  'step', // the coil's phase round the ring road: an angle, it wraps
 } as const
 
 const veilbreak = defineJourney({

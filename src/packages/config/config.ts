@@ -740,7 +740,7 @@ export const CONFIG = {
         { slug: 'switchback', section: 'THE BOARDING PLATFORM' },
         { slug: 'loop-line', section: 'THE VIADUCT', t: 87 },
         { slug: 'stillwater-service', section: 'THE LESSON POOL', t: 23.4 },
-        { slug: 'veilbreak', section: 'THE LONG SPAN', t: 262 },
+        { slug: 'veilbreak', section: 'THE CABLES UNCLASP THEIR HANDS', t: 262 },
       ],
 
       /** Instants the bare harness shoots at, for the journeys it is used for. */

@@ -92,6 +92,13 @@ ${LOD}
   float gCamZ;
   // The clock, wrapped: a hash of an hour-old float is noise of the wrong kind.
   float gT;
+  // How far the nearest thing has woken, 0..1: at 0 it is the post, the pipe,
+  // the column or the marker it stood as, and at 1 it is what it was all along.
+  float gLive;
+  // The way the camera looks, and how much of what has woken still hides from
+  // it: all of it through the second lap, none of it by the end.
+  vec3  gFwd;
+  float gShy;
 
   ${HASH11}
   ${HASH21}
@@ -158,10 +165,41 @@ ${LOD}
     if (dn < d) { d = dn; gMat = m; }
   }
 
+  // --- what wakes --------------------------------------------------------------
+
+  // How far a thing has woken, 0..1. h is its own number: none of them in the
+  // first lap, no two together, and all of them by the end.
+  float wakeOf (float h) {
+    return smoothstep(0.3 + 0.3 * h, 0.66 + 0.3 * h, uRot.x);
+  }
+
+  // Waking is two things, one after the other. First it is only where a thing
+  // stands and how: it leans, it bows, it is out of line, and it is still a
+  // post. Then it is what it is made of: it thickens, tapers, ribs, goes dark
+  // and wet. This is the second, 0..1 of a thing that has woken 'live'.
+  float fleshOf (float live) {
+    return smoothstep(0.45, 1.0, live);
+  }
+
+  // 1 where a thing may move: at the edge of what the camera sees. While it
+  // still hides, what is looked at stands still.
+  float unseen (vec3 at) {
+    if (gShy <= 0.0) return 1.0;
+    return 1.0 - gShy * smoothstep(0.8, 0.94, dot(gFwd, normalize(at - gRo)));
+  }
+
   // --- the lap -----------------------------------------------------------------
 
   // Metres past the first gate, for a world z.
   float lapZ (float z) { return mod(z - GATE, LAP); }
+
+  // Metres from one place in the lap to another, the short way round.
+  float lapDz (float za, float zb) { return mod(za - zb + 0.5 * LAP, LAP) - 0.5 * LAP; }
+
+  // A slip (uGlitch): 1 while the one of this kind is on.
+  float slip (float kind) {
+    return step(abs(uGlitch.x - kind), 0.5) * step(0.5, uGlitch.y);
+  }
 
   // The chapter a place is in, 0..5.
   float chapterAt (float zw) {
