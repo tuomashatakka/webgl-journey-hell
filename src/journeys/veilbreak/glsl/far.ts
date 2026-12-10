@@ -1,11 +1,11 @@
 // What stands over the horizon: the far city coming down, what has come up
-// through it, the sea's own, and the mourner.
+// through it and what is let down from the veil, and the sea's own.
 //
 // None of it is in the map. Each is a figure drawn on a plane the ray meets
-// once: a plane beside the route for the skylines, a plane across it for the
-// mourner, which keeps ahead of the walk. A figure is a silhouette with an
-// eased edge, a few lit things on it, and the air between: seen over the fog,
-// not through it, or it would not be seen at all.
+// once, beside the route. A figure is a silhouette with an eased edge, a few
+// lit things on it, and the air between: seen over the fog, not through it, or
+// it would not be seen at all. A tower is a block, not a card: its front is on
+// the plane and its turned side is found by walking the ray on back to it.
 
 export const farGlsl = /* glsl */`
   // How much of a thing gets through the air to the eye from 'dist' metres off.
@@ -17,85 +17,279 @@ export const farGlsl = /* glsl */`
   // seen as far as that and no further, so a shaft behind a tower is behind it.
   float gFar;
 
+  // How much of the veil's skin has not yet taken what stands under it: 1 well
+  // below, 0 in it. Over the last thirty metres the edge is torn about, never
+  // a line, and it moves a little.
+  float veilMelt (vec2 q) {
+    float c = (q.y - (VEIL_Y - 30.0)) / 30.0;
+    if (c <= 0.0) return 1.0;
+    float n = 0.6 * vnoise(vec2(q.x * 0.085, q.y * 0.06 + gT * 0.02)) + 0.4 * vnoise(vec2(q.x * 0.31 + 7.0, q.y * 0.22 - gT * 0.03));
+    return (1.0 - smoothstep(0.15, 0.7, c + (n - 0.5))) * (1.0 - smoothstep(0.82, 1.0, c));
+  }
+
+  // The skin swollen round what comes through it: a soft dark boss, wider than
+  // the thing, 'x' metres across from the thing's middle at the veil and 'wb'
+  // its half width. Returns how much of it there is.
+  float veilBoss (vec2 q, float x, float wb) {
+    float dy = (q.y - (VEIL_Y - 2.0)) / 24.0;
+    if (abs(dy) > 1.4) return 0.0;
+    float n = vnoise(vec2(q.x * 0.17, q.y * 0.15 + gT * 0.015));
+    float r = length(vec2(x / wb, dy)) + (n - 0.5) * 0.8;
+    return 0.8 * (1.0 - smoothstep(0.2, 1.0, r));
+  }
+
+  // A block's tiers: the width at height y, narrower at the first setback and
+  // again at the crown. 'ts' is 0 for what has no setbacks.
+  float tierW (float y, float hw, float ta, float tb, float ts) {
+    return hw * (1.0 - ts * (0.22 * step(ta, y) + 0.2 * step(tb, y)));
+  }
+
+  // A block's turned face. The ray has met the plane 'xq' metres across from the
+  // block's middle and goes on back 'kk' metres across for each metre it goes;
+  // beyond the block's edge it meets the face that turns toward it: 'a' metres
+  // past the edge at the plane is 's' metres back, and sg is which edge. The
+  // cover rises exactly as the front's falls, so there is no seam. 'room'
+  // keeps the face inside its own 43 m.
+  float sideFace (float xq, float kk, float W, float D, float room, float soft, out float s, out float sg) {
+    s  = 0.0;
+    sg = 1.0;
+    if (abs(kk) < 0.02) return 0.0;
+    sg = kk > 0.0 ? 1.0 : -1.0;
+    float a  = -W - sg * xq;
+    float ak = abs(kk);
+    s = max(a, 0.0) / ak;
+    return smoothstep(-soft, soft, a) * smoothstep(-soft, soft, min(D * ak, room) - a);
+  }
+
+  // Where a strand's middle is, across from its root, at v along it (0 at the
+  // root, 1 at the tip): a slow big sway of the whole, and toward the tip a
+  // faster curl that runs down it as a wave, so it S-bends and unbends.
+  float strandOff (float v, float h) {
+    float slow = (7.0 + 7.0 * fract(h * 2.3)) * v * sqrt(v) * sin(gT * 0.28 + h * 50.0 + 1.6 * v);
+    float curl = 5.0 * v * v * sin(gT * 0.9 + h * 31.0 - 6.5 * v);
+    return slow + curl;
+  }
+
+  // A strand: thick at the root, tapering smoothly to a thin tip, one tone.
+  // 'lzs' is across, 'v' how far along it, 'H' its length in metres, 'w0' its
+  // root's half width. Returns the cover.
+  float strand (float lzs, float v, float x0, float w0, float H, float h, float soft) {
+    float vc = sat(v);
+    float va = min(vc + 0.02, 1.0);
+    float vb = max(vc - 0.02, 0.0);
+    float sl = (strandOff(va, h) - strandOff(vb, h)) / ((va - vb + 1e-4) * H);
+    float f  = 1.0 - vc;
+    float w  = 0.3 + (w0 - 0.3) * f * (0.4 + 0.6 * f);
+    float d  = abs(lzs - x0 - strandOff(vc, h)) / sqrt(1.0 + sl * sl) - w;
+    d = max(d, (v - 1.0) * H);
+    return 1.0 - smoothstep(-soft, soft, d);
+  }
+
+  // Goo from a point: a thread that lengthens as the drop on its end swells,
+  // then lets go, the thread snapping back and the drop falling. 'p' is from
+  // where it hangs, 'cyc' its own clock 0..1, 'L' how long the thread gets.
+  float goo (vec2 p, float cyc, float L, float soft) {
+    if (p.y > 0.6 || p.y < -L - 65.0 || abs(p.x) > 3.0) return 0.0;
+    float hang = 0.6;
+    float a    = sat(cyc / hang);
+    float e    = a * a * (3.0 - 2.0 * a);
+    float tau  = max(cyc - hang, 0.0) / (1.0 - hang);
+    float len  = L * e * (1.0 - smoothstep(0.0, 0.16, tau));
+    float dy   = -L * e - tau * tau * 60.0;
+    float r    = 0.5 + 0.9 * e * e;
+    float sy   = 1.0 + 1.1 * tau;
+    float dd   = length(vec2(p.x, (p.y - dy) / sy)) - r;
+    float dth  = max(abs(p.x + 0.12 * sin(p.y * 0.5 + gT)) - (0.13 + 0.5 * soft), max(p.y - 0.4, -len - p.y));
+    float k    = 0.7;
+    float m    = max(k - abs(dd - dth), 0.0) / k;
+    float d    = min(dd, dth) - m * m * k * 0.25;
+    return (1.0 - smoothstep(-soft, soft, d)) * (1.0 - smoothstep(0.7, 1.0, tau));
+  }
+
   // One of the far planes beside the route, X metres out on the side the ray
-  // looks to: towers, which lean and sink as the city comes down and whose
-  // windows go out. Four in ten of them are not towers: such a one sways as it
-  // wakes, more the higher, thins to its top and stands taller, and the only
-  // windows it keeps lit are the ones at its head. Between them, what has come
-  // up and stands swaying, and what is let down from the veil: nothing of
-  // either in the first lap but a thread or two. 43 m to a tower, twenty-four
-  // of them to the lap.
+  // looks to. Towers: blocks of some depth, whose front is on the plane and
+  // whose side, the one turned toward the walk, shows wider the more
+  // obliquely it is seen. They are stepped, they carry masts and tanks, and
+  // they lean and sink as the city comes down and their windows go out. Four
+  // in ten of them are not towers: such a one sways as it wakes, more the
+  // higher, thins to its top and stands taller, and the only windows it keeps
+  // lit are the ones at its head. Between them, what has come up and stands
+  // swaying, and what is let down from the veil, thick at its root and thin at
+  // its tip, with goo running off it: nothing of either in the first lap but a
+  // thread or two. Everything that reaches the veil goes into it, melting
+  // ragged over its last thirty metres, in a dark swelling of the skin. 43 m
+  // to a tower, twenty-four of them to the lap.
   vec4 farSide (vec3 ro, vec3 rd, float X, float seed) {
     if (abs(rd.x) < 1e-3) return vec4(0.0);
     float sx = rd.x < 0.0 ? -1.0 : 1.0;
     float t  = (sx * X - ro.x) / rd.x;
     vec2  q  = vec2(ro.z + rd.z * t, ro.y + rd.y * t);
-    if (q.y < uRot.y || q.y > VEIL_Y) return vec4(0.0);
+    if (q.y < uRot.y || q.y > VEIL_Y + 26.0) return vec4(0.0);
 
-    float zq = lapZ(q.x);
-    float ci = floor(zq / 43.0);
-    float lz = zq - (ci + 0.5) * 43.0;
-    float h  = hash21(vec2(ci, sx * seed));
+    float zq   = lapZ(q.x);
+    float ci   = floor(zq / 43.0);
+    float lz   = zq - (ci + 0.5) * 43.0;
+    float nb   = lz > 0.0 ? 1.0 : -1.0;
+    float soft = 0.0012 * t;
+    float melt = veilMelt(q);
+    float ik   = 1.0 / abs(rd.x);
+    float kz   = rd.z * ik;
+    float ky   = rd.y * ik;
+    vec3  air  = uAir.rgb;
+    vec3  dark = air * 0.06;
+    float pool = 1.0 - smoothstep(0.0, 40.0, q.y - uRot.y);
+    float bA   = 0.0;
 
+    // --- the tower
+    float h    = hash21(vec2(ci, sx * seed));
     float live = step(fract(h * 13.7), 0.4) * wakeOf(fract(h * 29.1));
     float fall = uRot.w * fract(h * 7.7);
     float fl   = fleshOf(live);
     float top  = (22.0 + 70.0 * fract(h * 3.3)) * (1.0 - 0.55 * fall) * (1.0 + 0.22 * fl);
     float u    = sat(q.y / top);
     float hw   = (4.0 + 6.0 * fract(h * 5.1)) * (1.0 - 0.62 * fl * u);
-    float x    = lz - (h - 0.5) * 6.0 - (fract(h * 9.3) - 0.5) * 0.36 * fall * q.y;
+    float lc   = (fract(h * 9.3) - 0.5) * 0.36 * fall;
+    float x    = lz - (h - 0.5) * 6.0 - lc * q.y;
     if (live > 0.0)
       x -= smoothstep(0.0, 0.6, live) * u * u * (4.0 + 7.0 * fract(h * 2.3)) * (0.3 + sin(gT * 0.17 + h * 50.0 + 2.2 * u) * unseen(vec3(sx * X, 20.0, q.x - x)));
-    float soft = 0.0012 * t;
-    float cover = 1.0 - smoothstep(-soft, soft, max(abs(x) - hw, q.y - top));
 
-    // A window in twelve, then fewer.
-    vec2  g   = vec2(x, q.y) / vec2(3.1, 4.3);
-    vec2  f   = fract(g);
-    float lit = step(0.9 + 0.095 * uRot.x, hash21(floor(g) + h * 91.0)) * step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.7);
-    lit       = mix(lit, step(0.86, u) * step(0.5, hash21(floor(g) + h * 91.0)) * step(0.3, f.x) * step(f.x, 0.7) * step(0.3, f.y) * step(f.y, 0.7), fl);
-    vec3  col = uAir.rgb * 0.1 + TEAL * lit * cover * (0.55 + 0.5 * fl);
+    // Setbacks, and what is on the roof: a mast, a tank.
+    float ts = step(0.3, fract(h * 41.3)) * (1.0 - fl);
+    float ta = top * (0.5 + 0.22 * fract(h * 17.3));
+    float tb = top * (0.82 + 0.1 * fract(h * 23.9));
+    float W  = tierW(q.y, hw, ta, tb, ts);
+    float Wt = hw * (1.0 - 0.42 * ts);
+    float fur = 1.0 - fl;
+    float dm = max(abs(x - (fract(h * 53.1) - 0.5) * 1.4 * Wt) - (0.22 + 0.6 * soft), q.y - top - (4.0 + 11.0 * fract(h * 61.7)) * fur);
+    float dt = max(abs(x - (fract(h * 67.3) - 0.5) * 1.2 * Wt) - Wt * (0.18 + 0.12 * fract(h * 89.3)), q.y - top - 2.4 * fur * step(0.4, fract(h * 71.9)));
+    float dF = min(max(abs(x) - W, q.y - top), min(dm, dt));
+    float fc = 1.0 - smoothstep(-soft, soft, dF);
 
-    // What stands between the towers.
-    float hs   = hash21(vec2(ci + 51.0, sx * seed));
-    float grow = smoothstep(0.0, 0.25, 1.25 * uRot.x - 0.2 - 0.6 * hs);
-    if (grow > 0.0) {
-      float H  = (40.0 + 62.0 * fract(hs * 3.9)) * grow;
-      float v  = sat(q.y / H);
-      float zc = (fract(hs * 6.1) - 0.5) * 8.0 + 6.0 * v * v * sin(v * 3.0 + hs * 40.0 + gT * 0.21);
-      float st = 1.0 - smoothstep(-soft, soft, max(abs(lz - zc) - mix(3.2, 0.5, v), q.y - H));
-      col      = mix(col, uAir.rgb * 0.06, st * (1.0 - cover));
-      cover    = max(cover, st);
+    // The face turned toward the walk, behind the plane.
+    float D  = (5.0 + 9.0 * fract(h * 83.7)) * (1.0 - 0.5 * fl * u);
+    float s  = 0.0;
+    float sg = 1.0;
+    float sc = sideFace(x, kz - lc * ky, W, D, max(0.0, 17.0 - hw - 11.0 * live), soft, s, sg);
+    float yh = q.y + ky * s;
+    sc *= 1.0 - smoothstep(-soft, soft, yh - top);
+    float tc = sat(fc + sc);
+
+    vec3  col = dark;
+    float cover = 0.0;
+    if (tc > 0.0) {
+      // Front: catches the light through the tears, a little, and the air.
+      float poolH = 1.0 - smoothstep(0.0, 40.0, yh - uRot.y);
+      vec3  cF = air * 0.11 + uSun * 0.01 * sat(-sx * SUN.x * 1.5 + 0.1);
+      cF = mix(cF * (1.0 - 0.3 * u), air * 0.4, 0.5 * pool);
+      cF += vec3(0.55, 0.5, 1.0) * uPulse.y * 0.16 * (1.0 - smoothstep(0.0, 0.8, -dF));
+      vec2  g  = vec2(x, q.y) / vec2(3.1, 4.3);
+      vec2  f  = fract(g);
+      float hg = hash21(floor(g) + h * 91.0);
+      float lit = step(0.9 + 0.095 * uRot.x, hg) * step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.7);
+      lit       = mix(lit, step(0.86, u) * step(0.5, hg) * step(0.3, f.x) * step(f.x, 0.7) * step(0.3, f.y) * step(f.y, 0.7), fl);
+      cF += TEAL * lit * step(abs(x), W) * step(q.y, top) * (0.55 + 0.5 * fl) * (1.0 - 0.7 * pool);
+      // Side: the darker, and the one that turns from the light.
+      vec3  cS = air * 0.065 + uSun * 0.008 * sat(-sg * SUN.z + 0.05);
+      cS = mix(cS * (1.0 - 0.3 * sat(yh / top)), air * 0.35, 0.5 * poolH);
+      float a  = -W - sg * x;
+      cS += vec3(0.55, 0.5, 1.0) * uPulse.y * 0.1 * ((1.0 - smoothstep(0.0, 0.9, a)) + (1.0 - smoothstep(0.0, 0.9, (D - s) * abs(kz - lc * ky))));
+      vec2  gs = vec2(s, yh) / vec2(3.1, 4.3);
+      vec2  fs = fract(gs);
+      float ls = step(0.9 + 0.095 * uRot.x, hash21(floor(gs) + h * 91.0 + 17.0 * sg)) * step(0.25, fs.x) * step(fs.x, 0.75) * step(0.3, fs.y) * step(fs.y, 0.7) * step(yh, top) * (1.0 - fl);
+      cS += TEAL * ls * 0.4 * (1.0 - 0.7 * poolH);
+      col   = mix(cS, cF, fc / max(tc, 1e-3));
+      cover = tc * melt;
     }
 
-    // What is let down from the veil.
-    float hd   = hash21(vec2(ci + 97.0, sx * seed));
-    float down = smoothstep(0.0, 0.3, 1.25 * uRot.x - 0.06 - 0.7 * hd);
-    if (down > 0.0) {
-      float H  = (26.0 + 66.0 * fract(hd * 3.9)) * down;
-      float v  = sat((VEIL_Y - q.y) / H);
-      float zc = (fract(hd * 6.1) - 0.5) * 30.0 + 7.0 * v * v * sin(v * 2.6 + hd * 40.0 + gT * 0.19);
-      float st = 1.0 - smoothstep(-soft, soft, max(abs(lz - zc) - mix(2.6, 0.35, v), VEIL_Y - H - q.y));
-      col      = mix(col, uAir.rgb * 0.06, st * (1.0 - cover));
-      cover    = max(cover, st);
+    // --- what stands between the towers, and what is let down from the veil:
+    // a strand is as long as its cell's neighbour's may be, so both are looked at.
+    for (int k = 0; k < 2; k++) {
+      float lj = k == 0 ? lz : lz - nb * 43.0;
+      float cj = k == 0 ? ci : ci + nb;
+
+      float hs   = hash21(vec2(cj + 51.0, sx * seed));
+      float grow = smoothstep(0.0, 0.25, 1.25 * uRot.x - 0.2 - 0.6 * hs);
+      if (grow > 0.0) {
+        float H = (50.0 + 75.0 * fract(hs * 3.9)) * grow;
+        if (q.y < H + 2.0) {
+          float x0 = (fract(hs * 6.1) - 0.5) * 16.0;
+          float st = strand(lj, q.y / H, x0, 3.4 + 2.0 * fract(hs * 8.7), H, hs, soft) * melt;
+          col      = mix(col, dark, st * (1.0 - cover));
+          cover    = max(cover, st);
+          bA = max(bA, smoothstep(VEIL_Y - 26.0, VEIL_Y - 4.0, H) * veilBoss(q, lj - x0 - strandOff(min(VEIL_Y / H, 1.0), hs), 7.0 + 4.0 * fract(hs * 8.7)));
+        }
+      }
+
+      float hd   = hash21(vec2(cj + 97.0, sx * seed));
+      float down = smoothstep(0.0, 0.3, 1.25 * uRot.x - 0.06 - 0.7 * hd);
+      if (down > 0.0) {
+        float H  = (30.0 + 70.0 * fract(hd * 3.9)) * down;
+        float v  = (VEIL_Y - q.y) / H;
+        float x0 = (fract(hd * 6.1) - 0.5) * 26.0;
+        float w0 = 3.6 + 1.8 * fract(hd * 8.7);
+        float st = 0.0;
+        if (v < 1.0 + 3.0 / H) st = strand(lj, v, x0, w0, H, hd, soft) * melt;
+        // Goo: from the tip, and from one or two places along it, each on its
+        // own clock (a whole number of turns to the hour, so it never jumps).
+        if (q.y < VEIL_Y - 0.2 * H && q.y > VEIL_Y - H - 70.0) {
+          float N0 = floor(420.0 + 380.0 * fract(hd * 7.3));
+          float cy = fract(gT * N0 / 3600.0 + fract(hd * 31.7));
+          st = max(st, goo(vec2(lj - x0 - strandOff(1.0, hd), q.y - VEIL_Y + H), cy, 6.0 + 8.0 * fract(hd * 11.9), soft));
+          float v1 = 0.35 + 0.2 * fract(hd * 12.7);
+          float N1 = floor(420.0 + 380.0 * fract(hd * 9.7));
+          float c1 = fract(gT * N1 / 3600.0 + fract(hd * 43.1));
+          st = max(st, goo(vec2(lj - x0 - strandOff(v1, hd), q.y - VEIL_Y + v1 * H), c1, 5.0 + 6.0 * fract(hd * 14.3), soft) * step(0.35, fract(hd * 19.1)));
+          float v2 = 0.68 + 0.2 * fract(hd * 15.9);
+          float N2 = floor(420.0 + 380.0 * fract(hd * 5.3));
+          float c2 = fract(gT * N2 / 3600.0 + fract(hd * 53.9));
+          st = max(st, goo(vec2(lj - x0 - strandOff(v2, hd), q.y - VEIL_Y + v2 * H), c2, 5.0 + 6.0 * fract(hd * 16.3), soft) * step(0.6, fract(hd * 21.7)));
+          st *= melt;
+        }
+        col   = mix(col, dark, st * (1.0 - cover));
+        cover = max(cover, st);
+        bA = max(bA, down * veilBoss(q, lj - x0, w0 * 2.6 + 5.0));
+      }
     }
+
     // A tower let down out of the veil, roof first: one place in eight from
     // the start, and most of them by the end. A window here and there is lit.
     float hu  = hash21(vec2(ci + 143.0, sx * seed));
     float let = smoothstep(0.0, 0.2, 0.33 + 0.5 * uRot.x - hu);
     if (let > 0.0) {
       float low = VEIL_Y - (28.0 + 46.0 * fract(hu * 3.9)) * let;
-      float xh  = lz - (fract(hu * 6.1) - 0.5) * 22.0 - (fract(hu * 8.3) - 0.5) * 0.3 * (q.y - low);
+      float ho  = lz - (fract(hu * 6.1) - 0.5) * 22.0;
+      float lh  = (fract(hu * 8.3) - 0.5) * 0.3;
+      float xh  = ho - lh * (q.y - low);
       float wh  = 3.5 + 4.5 * fract(hu * 5.3);
-      float st  = 1.0 - smoothstep(-soft, soft, min(max(abs(xh) - wh, low - q.y), max(abs(xh + 0.5 * wh) - 0.25, abs(q.y - low + 5.0) - 5.0)));
-      vec2  gh  = vec2(xh, q.y) / vec2(3.1, 4.3);
-      vec2  fh  = fract(gh);
-      float on  = step(0.9, hash21(floor(gh) + hu * 71.0)) * step(0.25, fh.x) * step(fh.x, 0.75) * step(0.3, fh.y) * step(fh.y, 0.7) * step(low, q.y);
-      col       = mix(col, uAir.rgb * 0.08 + TEAL * on * 0.5, st * (1.0 - cover));
-      cover     = max(cover, st);
+      float dh  = min(max(abs(xh) - wh, low - q.y), max(abs(xh + 0.5 * wh) - 0.25, abs(q.y - low + 5.0) - 5.0));
+      float fh  = 1.0 - smoothstep(-soft, soft, dh);
+      float s2, g2;
+      float sh  = sideFace(xh, kz - lh * ky, wh, 4.0 + 6.0 * fract(hu * 7.7), max(0.0, 17.0 - wh), soft, s2, g2);
+      float y2  = q.y + ky * s2;
+      sh *= (1.0 - smoothstep(-soft, soft, low - y2)) * step(0.0, y2);
+      float st  = sat(fh + sh);
+      if (st > 0.0) {
+        vec2  gh  = vec2(xh, q.y) / vec2(3.1, 4.3);
+        vec2  fq  = fract(gh);
+        float on  = step(0.9, hash21(floor(gh) + hu * 71.0)) * step(0.25, fq.x) * step(fq.x, 0.75) * step(0.3, fq.y) * step(fq.y, 0.7) * step(low, q.y);
+        vec2  gt  = vec2(s2, y2) / vec2(3.1, 4.3);
+        vec2  ft  = fract(gt);
+        float on2 = step(0.9, hash21(floor(gt) + hu * 71.0 + 17.0 * g2)) * step(0.25, ft.x) * step(ft.x, 0.75) * step(0.3, ft.y) * step(ft.y, 0.7);
+        vec3  cF  = air * 0.08 + uSun * 0.008 * sat(-sx * SUN.x * 1.5 + 0.1) + TEAL * on * 0.5;
+        vec3  cS  = air * 0.05 + TEAL * on2 * 0.3;
+        st       *= melt;
+        col       = mix(col, mix(cS, cF, fh / max(fh + sh, 1e-3)), st * (1.0 - cover));
+        cover     = max(cover, st);
+      }
+      bA = max(bA, let * veilBoss(q, ho - lh * (VEIL_Y - low), wh * 2.2 + 5.0));
     }
+
     if (cover > 0.5) gFar = min(gFar, t);
-    return vec4(col, cover * farVis(t));
+    // The cloud under it all, swollen and dark where something comes through.
+    float A = cover + bA * (1.0 - cover);
+    if (A <= 0.0) return vec4(0.0);
+    col = (col * cover + air * 0.14 * bA * (1.0 - cover)) / A;
+    return vec4(col, A * farVis(t));
   }
 
   // The sea's own, off the quay: loops of something long, rolling, half out of
@@ -124,173 +318,15 @@ export const farGlsl = /* glsl */`
     if (cover > 0.5) gFar = min(gFar, t);
     return vec4(col, cover * farVis(t));
   }
-
-  // --- the mourner -------------------------------------------------------------------
-
-  // Its legs: three a side, down out of the veil to the ground either side of
-  // the route, uBeast metres ahead of the walk. q is across the route and up.
-  // Returns the cover.
-  float mournerLegs (vec2 q, float soft) {
-    float u    = sat(q.y / VEIL_Y);
-    float sx   = q.x < 0.0 ? -1.0 : 1.0;
-    float ax   = abs(q.x);
-    float knee = exp(-(u - 0.56) * (u - 0.56) * 260.0);
-    float cover = 0.0;
-    for (int i = 0; i < 3; i++) {
-      float fi  = float(i);
-      float h   = hash21(vec2(fi, sx + 3.0));
-      float xf  = 20.0 + 27.0 * fi + 7.0 * (h - 0.5);
-      float xt  = 13.0 + 13.0 * fi;
-      float bow = (5.0 + 6.0 * fi) * (1.0 + 0.12 * sin(gT * 0.21 + fi * 2.0 + sx));
-      float cx  = mix(xf, xt, u * sqrt(u)) + bow * sin(PI * u);
-      float w   = mix(1.1, 3.4, u) + 1.1 * knee;
-      cover = max(cover, 1.0 - smoothstep(-soft, soft, abs(ax - cx) - w));
-    }
-    return cover;
-  }
-
-  // Its head: a pale crescent, horns down, on the end of what comes down out of
-  // the veil. q is from the crescent's own centre. Returns its colour and
-  // cover, and in 'halo' the light its eyes put into the air round them. It
-  // is drawn to be stood under: plated, pitted, black running off its lip, and
-  // every eye an eye.
-  vec4 mournerHead (vec2 q, float soft, out vec3 halo) {
-    halo = vec3(0.0);
-    vec2  qi    = q + vec2(0.0, 4.5);
-    float outer = length(q) - 13.0;
-    float inner = length(qi) - 12.4;
-    float sd    = max(outer, -inner);
-    if (sd > 9.0) return vec4(0.0);
-    float cover = 1.0 - smoothstep(-soft, soft, sd);
-
-    // A round bone: its face turns away toward both its edges.
-    vec2  grad = outer > -inner ? normalize(q) : -normalize(qi);
-    float edge = 1.0 - sat(-sd / 1.9);
-    vec3  n    = normalize(vec3(grad * edge, 1.0 - 0.75 * edge));
-    float pit  = fbm2(q * 0.9 + 3.0);
-    float fine = fbm2(q * 5.5 + 9.0);
-    // Plates, grown round the crescent, and the sutures between them.
-    float ang   = atan(qi.x, qi.y);
-    float plate = ang * 9.0 + 0.6 * pit;
-    float sut   = smoothstep(0.0, 0.03 + 2.0 * soft, abs(fract(plate) - 0.5) - 0.47);
-    float ring  = 0.5 + 0.5 * sin(length(qi) * 5.0 + 2.0 * pit + hash11(floor(plate)) * 9.0);
-    vec3  col   = vec3(0.5, 0.48, 0.45) * (0.5 + 0.5 * pit + 0.2 * fine) * (0.86 + 0.14 * ring);
-    // Lit by the air and from above, and by its own eyes, more as they open.
-    vec3  bone  = col;
-    col *= uAir.rgb * 9.0 + uSun * 0.13 * sat(0.45 + 0.75 * n.y) + RED * 0.05 * sat(-n.y);
-    col *= 1.0 - 0.5 * smoothstep(0.55, 0.75, pit) * edge;
-    col *= 1.0 - 0.8 * sut;
-    // What it is turning into has got into it from its lip.
-    float low  = sat(inner * 0.5);
-    float rotn = (1.0 - smoothstep(0.4, 0.52, fbm2(q * vec2(1.3, 0.5) + 21.0) + 0.5 * low)) * (1.0 - smoothstep(1.2, 3.2, inner));
-    col  = mix(col, uAir.rgb * 0.05, rotn);
-    bone = mix(bone, vec3(0.015), rotn);
-
-    // Nine eyes along it, the middle one the largest. They are barely open
-    // until the end, no two blink together, and every one of them is on the
-    // camera.
-    for (int i = 0; i < 9; i++) {
-      float k   = float(i) - 4.0;
-      float ex  = k * 2.35;
-      float er  = abs(k) < 0.5 ? 0.95 : 0.62 - 0.04 * abs(k);
-      vec2  e   = q - vec2(ex, 0.5 * (sqrt(169.0 - ex * ex) - 4.5 + sqrt(153.76 - ex * ex)));
-      float lid = (0.2 + 0.46 * uEnd.y) * (1.0 - smoothstep(0.93, 0.97, sin(gT * (0.31 + 0.07 * k) + k * 2.1)));
-      float rr  = length(e) / er;
-      // The socket: bone goes dark round it, and past that the eye lights it.
-      col *= 1.0 - 0.6 * (1.0 - smoothstep(0.9, 1.5, rr));
-      col += bone * TEAL * lid * (0.05 + 0.6 * uEnd.y) * (1.0 - 0.8 * sut) / (1.0 + 0.9 * rr * rr) * smoothstep(1.0, 1.6, rr);
-      float open = 1.0 - smoothstep(-soft, soft, length(e * vec2(1.0, 1.0 / max(lid, 0.05))) - er);
-      if (open <= 0.0) continue;
-      // Where it looks: at the lens, and down at it.
-      vec2  look  = vec2(clamp((gRo.x - ex) * 0.04, -0.3, 0.3), -0.16) * er;
-      vec2  ep    = e - look;
-      float fib   = 0.6 + 0.4 * sin(atan(ep.y, ep.x) * 17.0 + k * 3.0);
-      float pr    = length(ep) / er;
-      vec3  iris  = TEAL * (0.35 + 0.65 * fib) * (1.0 - 0.6 * smoothstep(0.55, 0.95, pr)) + vec3(0.5, 0.9, 0.8) * exp(-pr * pr * 9.0) * 0.5;
-      float pupil = 1.0 - smoothstep(0.0, 0.05 * er + soft, abs(ep.x) - (0.05 + 0.1 * (1.0 - uEnd.y)) * er * sqrt(max(1.0 - pr * pr * 1.3, 0.0)));
-      iris  = mix(iris, vec3(0.0), pupil * step(pr, 0.86));
-      // Wet: one light on each.
-      iris += vec3(0.9, 1.0, 0.95) * (1.0 - smoothstep(0.0, 0.1 * er + soft, length(e - vec2(-0.3, 0.33 * lid) * er)));
-      col   = mix(col, iris * (0.5 + 2.4 * uEnd.y), open);
-      halo += TEAL * exp(-dot(e, e) / (er * er * 5.0)) * lid * (0.03 + 0.3 * uEnd.y);
-    }
-    return vec4(col, cover);
-  }
-
-  // What runs off the head's lip: threads of it, a column a hand wide, no two
-  // a length. q is from the crescent's centre. Returns the cover.
-  float mournerDrips (vec2 q, float soft) {
-    float cx  = floor(q.x / 0.55);
-    float h   = hash11(cx + 71.0);
-    if (h < 0.45) return 0.0;
-    float x0  = (cx + 0.25 + 0.5 * hash11(cx + 3.0)) * 0.55;
-    if (abs(x0) > 12.2) return 0.0;
-    float lip = sqrt(153.76 - x0 * x0) - 4.5;
-    float len = (0.3 + 3.6 * (h - 0.45) * (h - 0.45) * 3.3) * (0.7 + 0.3 * sin(gT * 0.4 + h * 30.0));
-    float u   = (lip - q.y) / len;
-    if (u < -0.1 || u > 1.0) return 0.0;
-    float w   = mix(0.09, 0.025, sat(u)) + 0.05 * smoothstep(0.82, 1.0, u);
-    return 1.0 - smoothstep(-soft, soft, abs(q.x - x0) - w);
-  }
-
-  // What hangs from the head: seven of them, swaying more the lower they are.
-  // q is from the crescent's centre, low how far down the ground is.
-  float mournerTendrils (vec2 q, float low, float soft) {
-    float cover = 0.0;
-    for (int i = 0; i < 7; i++) {
-      float k   = float(i) - 3.0;
-      float h   = hash11(k + 12.0);
-      float x0  = k * 3.3;
-      float top = sqrt(153.76 - x0 * x0) - 4.5;
-      float bot = max(-(26.0 + 40.0 * h) * (0.6 + 0.4 * uRot.x) - 60.0 * uEnd.x, low);
-      float u   = sat((top - q.y) / (top - bot));
-      float cx  = x0 + (1.2 + 2.6 * u) * u * sin(q.y * 0.11 + gT * 0.45 + k * 1.7);
-      float w   = mix(0.55, 0.16, u) + soft;
-      cover = max(cover, (1.0 - smoothstep(-soft, soft, abs(q.x - cx) - w)) * step(bot, q.y) * step(q.y, top));
-    }
-    return cover;
-  }
-
-  // The mourner over what the march found. 'reach' is how far that is: the
-  // mourner goes over it only where it is nearer, and then the air is seen
-  // only as far as the mourner. As it stoops (uEnd.x) the
-  // head comes forward first, over the gate while it is still high, and then
-  // down in front of it: it is never seen coming through the wall, and what
-  // hangs from it is let down only once it is on this side.
-  vec3 mourner (vec3 col, vec3 ro, vec3 rd, inout float reach) {
-    if (rd.z < 0.04) return col;
-
-    // The legs.
-    float tL = uBeast / rd.z;
-    if (tL < reach) {
-      vec2 q = ro.xy + rd.xy * tL;
-      if (q.y > uRot.y && q.y < VEIL_Y) {
-        float legs = mournerLegs(q, 0.0012 * tL);
-        col = mix(col, uAir.rgb * 0.05, legs * farVis(tL));
-        if (legs > 0.5) reach = tL;
-      }
-    }
-
-    // The head, and what hangs from it.
-    float tH = mix(uBeast - 6.0, 15.0, smoothstep(0.0, 0.75, uEnd.x)) / rd.z;
-    if (tH < reach) {
-      float hy   = mix(80.0, 0.5, smoothstep(0.1, 1.0, uEnd.x));
-      vec2  q    = ro.xy + rd.xy * tH - vec2(0.0, hy);
-      float soft = 0.0012 * tH;
-      float vis  = farVis(tH);
-      float foot = mix(13.5, uRot.y, smoothstep(0.6, 0.9, uEnd.x));
-      float tend = max(mournerTendrils(q, foot - hy, soft), mournerDrips(q, soft) * step(uRot.y - hy, q.y));
-      col = mix(col, uAir.rgb * 0.04, tend * vis);
-      vec3 halo;
-      vec4 head = mournerHead(q, soft, halo);
-      col = mix(col, head.rgb, head.a * vis) + halo * vis;
-      if (max(tend, head.a) > 0.5) reach = tH;
-    }
-    return col;
-  }
 `
 
 // perf: closed forms on planes the ray meets once, a pixel at a time and only
-// past what the march found: two far skylines at three hashes each, the sea's
-// loops at one, and the mourner (three legs a side, seven cords, nine
-// eyes) behind an early return nine metres off its head. No march.
+// past what the march found. A far skyline pays three hashes for its tower and
+// two window hashes (front and side), then, per strand cell (its own and its
+// neighbour's), two hashes and, only where the pixel is inside a strand's
+// height, three strandOff taps (two sines each) and, under a hanging one, up
+// to three goo threads, each behind a box test; a let-down tower is one hash
+// and a second window pair; the veil's melt and boss are three noise taps, and
+// only in the last thirty metres under it. About 40 ALU-ish lines a pixel
+// off the veil, and two noise taps more under it. The sea's loops are one hash.
+// No march.

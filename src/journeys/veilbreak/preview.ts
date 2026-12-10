@@ -9,8 +9,8 @@ import { POST_GRAIN, POST_VIGNETTE } from '𐕣/glsl/post'
 
 // The walk, faked flat. No raymarch: every channel shares the index's one GL
 // context, and this has to read as the journey on a 384 × 288 tube. In the order
-// it is painted: the veil as a ceiling in perspective, the mourner at the end of
-// the road, the arms over the far roofs, a wet floor with the two red strips,
+// it is painted: the veil as a ceiling in perspective, two tendrils hanging from
+// it, the arms over the far roofs, a wet floor with the two red strips,
 // five rows of leaning towers coming on at the walk's pace, and the shafts that
 // fall through the tears, each hidden by whatever stands nearer than it.
 export const veilbreakPreview = /* glsl */`
@@ -97,54 +97,22 @@ export const veilbreakPreview = /* glsl */`
     col += vec3(0.75, 0.7, 1.0) * strike * exp(-since * 30.0)
          * exp(-abs(uv.x - boltX - 0.09 * (vnoise(vec2(uv.y * 13.0, floor(cyc) * 7.0)) - 0.5)) * 260.0);
 
-    // What light there is, behind what stands at the end of the road.
+    // What light there is, behind the far roofs.
     col += vec3(0.11, 0.105, 0.15) * exp(-length((uv - vec2(0.0, HORIZON + 0.1)) * vec2(1.6, 2.4)) * 2.6);
 
-    // The mourner. Its legs first: two a side, a thigh up to a knee and a shin
-    // down to the horizon.
-    vec2  hc   = vec2(0.015 * sin(iTime * 0.21), 0.22 + 0.008 * sin(iTime * 0.33));
-    vec2  q    = uv - hc;
-    vec3  dim  = mix(INK, HAZE, 0.42);
-    vec2  ql   = vec2(abs(q.x), q.y);
-    float gait = 0.012 * sin(iTime * 0.6 + sign(q.x) * 1.4);
-    float foot = HORIZON - hc.y;
-    float leg  = min(
-      min(seg(ql, vec2(0.15, 0.06), vec2(0.34, 0.17 + gait)), seg(ql, vec2(0.34, 0.17 + gait), vec2(0.4, foot))),
-      min(seg(ql, vec2(0.17, 0.0), vec2(0.48, 0.1 - gait)), seg(ql, vec2(0.48, 0.1 - gait), vec2(0.6, foot))));
-    col = mix(col, dim, 1.0 - smoothstep(0.006, 0.01, leg));
-
-    // What hangs from it: seven cords from the underside of the arch.
-    float ti   = clamp(floor(q.x / 0.05 + 0.5), -3.0, 3.0);
-    float tx   = ti * 0.05;
-    float ty   = -0.09 + sqrt(max(0.0361 - tx * tx, 0.0));
-    float tl   = 0.2 + 0.13 * hash21(vec2(ti, 4.0));
-    float hang = clamp((ty - q.y) / tl, 0.0, 1.0);
-    float tdx  = q.x - tx - 0.014 * sin(q.y * 24.0 + iTime * 0.8 + ti * 2.1) * hang;
-    float tw   = 0.007 * (1.0 - hang) + 0.002;
-    col = mix(col, dim, (1.0 - smoothstep(tw, tw + 0.003, abs(tdx))) * step(q.y, ty + 0.01) * step(ty - tl, q.y));
-
-    // Its head: a crescent of bone, horns down, rotten at the lip, nine eyes.
-    float outer = length(q) - 0.2;
-    float inner = length(q + vec2(0.0, 0.09)) - 0.19;
-    float head  = (1.0 - smoothstep(-0.003, 0.003, outer)) * smoothstep(-0.003, 0.003, inner);
-    float plate = abs(fract(atan(q.x, q.y + 0.09) * 2.4) - 0.5);
-    vec3  bone  = (vec3(0.4, 0.43, 0.47) + vec3(0.3, 0.26, 0.5) * flash)
-                * (0.3 + 0.7 * smoothstep(-0.08, 0.2, q.y))
-                * (0.55 + 0.45 * smoothstep(0.0, 0.07, plate))
-                * smoothstep(0.0, 0.045, inner);
-    vec3  halo  = vec3(0.0);
-    for (int i = 0; i < 9; i++) {
-      float fi  = float(i) - 4.0;
-      float a   = fi * 0.3;
-      vec2  e   = q - vec2(0.195 * sin(a), -0.045 + 0.195 * cos(a));
-      float r   = 0.02 - 0.0017 * abs(fi);
-      float d   = length(e);
-      float lid = smoothstep(0.01, 0.05, abs(fract(iTime * 0.09 + fi * 0.37) - 0.5));
-      bone *= smoothstep(r * 0.9, r * 1.5, d);
-      bone += TEAL * lid * (1.0 - smoothstep(r * 0.45, r * 0.85, d)) * smoothstep(0.001, 0.0035, abs(e.x));
-      halo += TEAL * lid * exp(-d * d / (r * r * 5.0)) * 0.12;
+    // Two tendrils hang from the veil into the middle of the frame: one dark
+    // colour, swaying, thinning to a tip.
+    for (int i = 0; i < 2; i++) {
+      float fi   = float(i);
+      float tl   = 0.3 + 0.06 * fi;
+      float tx   = (fi * 2.0 - 1.0) * 0.12;
+      float s    = (0.36 - uv.y) / tl;
+      float sc   = clamp(s, 0.0, 1.0);
+      float sway = 0.014 * sc * sin(iTime * 0.8 + fi * 2.1 + sc * 3.0);
+      float tw   = 0.006 * (1.0 - sc) + 0.0015;
+      float on   = (1.0 - smoothstep(tw, tw + 0.003, abs(uv.x - tx - sway))) * step(0.0, s) * step(s, 1.0);
+      col = mix(col, mix(INK, HAZE, 0.42), on);
     }
-    col = mix(col, mix(bone, HAZE, 0.12), head) + halo * head;
 
     // The arms over the far roofs; the third carries an eye.
     col = arm(col, uv, -0.45, 0.52, 0.05, 0.0, flash);
@@ -263,5 +231,5 @@ export const veilbreakPreview = /* glsl */`
 `
 
 // perf: one full-screen draw in the index's shared context; no march and no
-// texture, a few dozen arithmetic taps a pixel (5 tower rows, 5 shafts, 9 eyes,
-// 5 ash layers, about 20 hashes); no memory beyond the program.
+// texture, a few dozen arithmetic taps a pixel (2 tendrils, 5 tower rows, 5
+// shafts, 1 eye, 5 ash layers, about 20 hashes); no memory beyond the program.

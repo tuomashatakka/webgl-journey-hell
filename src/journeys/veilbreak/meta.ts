@@ -10,7 +10,7 @@ import { veilbreakPreview } from './preview'
 const meta: JourneyMeta = {
   slug:     'veilbreak',
   title:    'THE VEILBREAK',
-  tagline:  'The sky over the city tore, and what came through is still growing. Three times down the same road while it all turns to black water, and the thing on the horizon has been walking too.',
+  tagline:  'The sky over the city tore, and what came through is still growing. Three times down the same road while it all turns to black water, and every time round less of it holds still.',
   tags:     [ 'raymarch', 'horror', 'body-horror', 'city', 'volumetric', 'simulated', 'audio', 'loop' ],
   accent:   '#ff4458',
   gradient: [ '#2b0912', '#07060d' ],

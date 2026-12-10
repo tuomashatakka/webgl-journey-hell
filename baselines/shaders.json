@@ -35,12 +35,12 @@
     "bytes": 3467
   },
   "src/journeys/hollow-orchard/shader.ts#HOLLOW_ORCHARD_BUILDS[0]": {
-    "raw": "db422220984fb894",
+    "raw": "04771263c2022256",
     "norm": "07f24c1f7920b622",
     "bytes": 86209
   },
   "src/journeys/hollow-orchard/shader.ts#HOLLOW_ORCHARD_BUILDS[1]": {
-    "raw": "522992b7a22af370",
+    "raw": "1974a84d8d316d8e",
     "norm": "5554da967d44b6f5",
     "bytes": 86220
   },
@@ -65,14 +65,14 @@
     "bytes": 855
   },
   "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[0]": {
-    "raw": "9f873a939013c3b3",
+    "raw": "755ba78affc87551",
     "norm": "e669468bfd284546",
-    "bytes": 118485
+    "bytes": 118445
   },
   "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[1]": {
-    "raw": "f2504349b5dd6d38",
+    "raw": "32958bbfe6327563",
     "norm": "9ce433dd70542a04",
-    "bytes": 118499
+    "bytes": 118459
   },
   "src/journeys/loop-line/look.ts#loopLineStreak.fragment": {
     "raw": "03b5bcf8251153bf",
@@ -110,12 +110,12 @@
     "bytes": 385
   },
   "src/journeys/natatorium/shader.ts#NATATORIUM_BUILDS[0]": {
-    "raw": "f9f39ac262ee6e15",
+    "raw": "2aade29912e67473",
     "norm": "b7b2625d1c57e4c7",
     "bytes": 125765
   },
   "src/journeys/natatorium/shader.ts#NATATORIUM_BUILDS[1]": {
-    "raw": "02a32363cacf47f0",
+    "raw": "eba4bd7f0f8450f1",
     "norm": "ad5aa406d7769db6",
     "bytes": 125779
   },
@@ -485,7 +485,7 @@
     "bytes": 1174
   },
   "src/journeys/switchback/glsl/main.ts#mainGlsl": {
-    "raw": "572c64ff72612d18",
+    "raw": "838f41e3e2ce2c58",
     "norm": "e979c1a271b878b6",
     "bytes": 9098
   },
@@ -500,29 +500,34 @@
     "bytes": 3006
   },
   "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[0]": {
-    "raw": "ac276a916ee8f86d",
+    "raw": "e48cee226a3f5e2b",
     "norm": "c29c47908319caa6",
     "bytes": 153385
   },
   "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[1]": {
-    "raw": "48f69c97c0aa709b",
+    "raw": "b7ee43dda49a22f7",
     "norm": "88b0f2a96f8b23a4",
     "bytes": 153399
   },
+  "src/journeys/veilbreak/glitch.ts#veilbreakEffects[0].fragment": {
+    "raw": "aefe2a3ccc4378f5",
+    "norm": "eb3095c6ffe40c04",
+    "bytes": 4450
+  },
   "src/journeys/veilbreak/preview.ts#veilbreakPreview": {
-    "raw": "a67687ff766be011",
-    "norm": "de4364ce029ae75e",
-    "bytes": 12500
+    "raw": "adeac4a7de75bf44",
+    "norm": "be9166566c83a3d5",
+    "bytes": 10622
   },
   "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[0]": {
-    "raw": "d86e2e273bdf1ceb",
-    "norm": "08ca24f065f87e85",
-    "bytes": 129300
+    "raw": "2eb21d54d113bc96",
+    "norm": "d7a8601be3ac3977",
+    "bytes": 199696
   },
   "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[1]": {
-    "raw": "6444c7e5629b3759",
-    "norm": "8bd999b0396e31ab",
-    "bytes": 129312
+    "raw": "f8a88f025defbeaa",
+    "norm": "40a007bf258ac3cc",
+    "bytes": 199708
   },
   "src/packages/delta/browserShader.ts#FRAG": {
     "raw": "df22794512011149",

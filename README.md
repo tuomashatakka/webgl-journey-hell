@@ -36,7 +36,7 @@ bun run check               # tsc, eslint, stylelint, GLSL lint, doc paths, knip
 | `loop-line` | a rasterized closed circuit, nine bays, lit by the asset library |
 | `scenic-route` | a rasterized coaster road with a cockpit and a mouth at the end |
 | `stillwater-service` | one water slide through six rooms standing in a sea that fades out in every direction, three laps, coming apart |
-| `veilbreak` | a walk three times round a city under a torn sky: six chapters, everything turning to black water, and something on the horizon that is walking too |
+| `veilbreak` | a walk three times round a city under a torn sky: six chapters, everything turning to black water, and a picture that slowly loses its way |
 
 `/` is the index (a CRT in a dark room: ◀ ▶ change the channel, MENU lists every journey, ENTER goes in), `/broadcast` is the whole night (every journey as one broadcast, channel 00 in the menu), `/assets` is the Δ asset library, `/journeys/<slug>` is a journey.
 

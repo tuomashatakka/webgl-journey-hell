@@ -3,6 +3,7 @@
 import { defineJourney } from '𐕣/journey/definition'
 import { raymarch } from '𐕣/journey/render'
 import { createVeilbreakAudio } from './audio'
+import { veilbreakEffects } from './glitch'
 import { createVeilbreakSimulation } from './kinematics'
 import { veilbreakLook } from './look'
 import meta from './meta'
@@ -14,15 +15,20 @@ const continuity = {
   uTrack:  'step', // metres into the lap and the chapter's index and progress: they wrap at the seam and at each chapter
   uAir:    'C0', // each chapter's air, eased across its gates and all but flat between them
   uPulse:  'step', // a footfall, a lightning strike, a heartbeat: impulses, flat between them (median step is zero)
-  uEnd:    'step', // the ending's stoop and eyes: zero until the walk stops (median step is zero)
+  uEnd:    'step', // the ending unravelling and its eyes: zero until the walk stops (median step is zero)
   uGlitch: 'step', // a slip: there for a few frames and gone, which is the point of it
   uSpot:   'step', // where that slip is: set when it begins
   uCrawl:  'step', // the coil's phase round the ring road: an angle, it wraps
+  uEye:    'C0', // the walk moves over where the shelf took the road, eased, as it lands
+  uLook:   'C0', // the eyes go up to the shelf as it lets go
+  uFall:   'C0', // seconds since the shelf let go: zero, then a count
+  uBreak:  'step', // the piece of floor a bolt broke: set when it strikes
+  uJolt:   'step', // a jolt: there at once, gone in a third of a second
 } as const
 
 const veilbreak = defineJourney({
   meta,
-  render:           raymarch(VEILBREAK_BUILDS[0], { lite: VEILBREAK_BUILDS.slice(1), mobileFrom: 0, look: veilbreakLook }),
+  render:           raymarch(VEILBREAK_BUILDS[0], { lite: VEILBREAK_BUILDS.slice(1), mobileFrom: 0, look: veilbreakLook, effects: veilbreakEffects }),
   createAudio:      createVeilbreakAudio,
   createSimulation: createVeilbreakSimulation,
   timeline:         VEILBREAK_TIMELINE,

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { createEndingClock } from './ending'
-import { labelText, taglineText } from './label'
+import { labelText, pretitleText, taglineText } from './label'
 import { createTrack } from './timeline'
 
 
@@ -63,9 +63,14 @@ describe('the label', () => {
     expect(labelText({ ...base, word: 'LOOP', numbering: 'ROMAN', event: 'THE FALL' })).toBe('LOOP 1 · III · THE FALL')
   })
 
-  test('gives the hour alone, in the text and under the heading, for a journey that counts hours', () => {
-    expect(labelText({ ...base, number: 12, numbering: 'HOUR' })).toBe('XII · THE VIADUCT')
-    expect(taglineText({ ...base, number: 12, numbering: 'HOUR', lap: 2 })).toBe('XII')
+  test('puts the hour above the name, never in it, for a journey that counts hours', () => {
+    expect(labelText({ ...base, number: 12, numbering: 'HOUR' })).toBe('at XIIth hour · THE VIADUCT')
+    expect(labelText({ ...base, number: 1, numbering: 'HOUR' })).toBe('at Ith hour · THE VIADUCT')
+    expect(pretitleText({ ...base, number: 6, numbering: 'HOUR' })).toBe('at VIth hour')
+    expect(pretitleText({ ...base, number: 12, numbering: 'HOUR', lap: 2 })).toBe('at XIIth hour')
+    expect(pretitleText({ ...base, numbering: 'ROMAN' })).toBeUndefined()
+    expect(pretitleText(base)).toBeUndefined()
+    expect(taglineText({ ...base, number: 12, numbering: 'HOUR', lap: 2 })).toBeUndefined()
     expect(taglineText({ ...base, lap: 1 })).toBe('SECTOR 3 / ITERATION 2')
   })
 })

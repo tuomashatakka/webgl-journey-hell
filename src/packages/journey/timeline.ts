@@ -41,8 +41,8 @@ export type Ending =
 /**
  * How a journey's sections are numbered in its label. 'HOUR' is a number the
  * journey counts for itself, round a clock's face (its simulation's `event`
- * gives it): roman in the label, and alone under the name in the heading,
- * which counts no lap.
+ * gives it): "at VIIth hour · X" in the label, and "at VIIth hour" above the
+ * name in the heading, which counts no lap. The number is never in the title.
  */
 export type Numbering = 'SECTION' | 'SECTOR' | 'ROMAN' | 'HOUR'
 
@@ -56,7 +56,7 @@ export interface TimelineSpec {
   /** Leave the count off the first lap: it says nothing until there is a second. */
   bareFirst?: boolean;
 
-  /** Whether the label carries the section's number, and how: "SECTION 3: X", "SECTOR 3: X", "III · X" ('ROMAN' and 'HOUR'). */
+  /** Whether the label carries the section's number, and how: "SECTION 3: X", "SECTOR 3: X", "III · X" ('ROMAN'), "at IIIth hour · X" ('HOUR'). */
   numbering?: Numbering;
 }
 
