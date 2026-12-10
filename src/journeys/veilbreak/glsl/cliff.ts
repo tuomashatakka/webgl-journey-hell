@@ -190,7 +190,7 @@ export const cliffGlsl = /* glsl */`
     return max((p.x - edge) / 1.43, max(30.0 + 1.6 * tri(p.x / 3.1) - z, z - 84.0 + 1.6 * tri(p.x / 2.7 + 0.5)) / 1.6);
   }
 
-  // What the nearest of the arms carries: x the phase of its ribs, y as a stalk's.
+  // What the nearest of the arms carries, as a stalk does (brood.ts): x counts its suckers, y has the cosine of the angle round it, about -4 where a stalk's is about -2.
   vec2 gArm;
 
   // Five arms up through the gap, one to every eleven metres of it, each
@@ -206,7 +206,7 @@ export const cliffGlsl = /* glsl */`
   // and carries no material.
   float sdArms (vec3 p, float z, out float rest) {
     rest = 1e5;
-    gArm = vec2(0.0, -2.0);
+    gArm = vec2(0.0, -4.0);
     if (uFall < FALL_LANDS + 0.7) return 1e5;
     rest = p.x - 9.0;
     if (p.x > 10.0) return 1e5;
@@ -229,10 +229,12 @@ export const cliffGlsl = /* glsl */`
     float u    = clamp((p.y - 5.0) / 50.0, 0.0, 1.1);
     vec2  off  = vec2(u * u * (6.0 + 5.0 * sin(ph + 2.2 * h)) + 1.2 * k * sin(1.3 * ph - 5.0 * h), 0.9 * k * sin(0.8 * ph + 3.1 * h));
     float r0   = 2.6 + 0.4 * h0;
-    gArm       = vec2(p.y * 5.0 / r0, -2.0);
-    float r    = r0 * (0.02 + 0.98 * (1.0 - h) * (1.0 + 0.9 * h)) * (1.0 + 0.03 * sin(gArm.x));
+    float r    = r0 * (0.02 + 0.98 * (1.0 - h) * (1.0 + 0.9 * h));
     float dy   = p.y - clamp(p.y, top - L, top);
-    return (length(vec2(length(vec2(p.x + 9.5, lz) - off), dy)) - r) * 0.75;
+    vec2  v    = vec2(p.x + 9.5, lz) - off;
+    // Its suckers are counted along it in the width it has, 2 pi to one, on the side that faces the road.
+    gArm       = vec2(2.2 * L / r0 * log((1.0 + 0.9 * h) / (1.02 - h)), -4.0 + 0.5 * v.x / max(length(v), 0.001));
+    return (length(vec2(length(v), dy)) - r) * 0.75;
   }
 `
 

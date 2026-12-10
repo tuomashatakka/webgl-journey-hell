@@ -334,8 +334,10 @@ export const lightGlsl = /* glsl */`
       // them along it, and tag.y has the cosine of the angle round it. Until it
       // wakes it is what it stood as: a post, a pipe, a cable, of painted steel
       // gone dull, with a band at every joint.
+      // One of the ring road's five arms carries its cosine about -4: its suckers are seen from four times as far.
       float tent  = step(tag.y, -1.4);
-      float face  = 2.0 * (tag.y + 2.0) * tent;
+      float big   = step(tag.y, -3.0);
+      float face  = 2.0 * (tag.y + 2.0 + 2.0 * big) * tent;
       float rib   = 0.5 + 0.5 * sin(tag.x);
       float plate = 0.3 * smoothstep(0.25, 0.45, tag.y) * smoothstep(0.1, 0.3, rib);
       vec3  steel = base * (0.8 - 0.25 * smoothstep(0.96, 0.99, sin(tag.x * 0.11)));
@@ -347,7 +349,7 @@ export const lightGlsl = /* glsl */`
       // Two rows, 39 degrees (0.675 rad) either side of the way to the route: one cosine for both.
       vec2  sk    = vec2((fract(tag.x / TAU) - 0.5) * 1.5, acos(clamp(face, -1.0, 1.0)) - 0.675);
       float sd    = length(sk);
-      float seen  = tent * turn * fl * (1.0 - smoothstep(12.0, 34.0, t));
+      float seen  = tent * turn * fl * (1.0 - smoothstep(12.0, 34.0, t * (1.0 - 0.75 * big)));
       float cup   = (1.0 - smoothstep(0.36, 0.48, sd)) * seen;
       float ring  = cup * smoothstep(0.14, 0.26, sd);
       hide  = mix(hide, vec3(0.3, 0.23, 0.3) * (0.7 + 0.5 * fine), ring);
