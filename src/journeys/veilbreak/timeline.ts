@@ -11,7 +11,11 @@
 import type { TimelineSpec } from '𑁦/journey/timeline'
 import { clamp01, smoothstep } from '𑁦/math/scalar'
 
-/** The chapters of a lap: their names, their lengths in metres, and the walk's speed through each, metres a second. */
+/**
+ * The chapters of a lap: what each place is (the name the code and the spec
+ * know it by, and the heading's until the simulation gives the hour its own),
+ * their lengths in metres, and the walk's speed through each, metres a second.
+ */
 export const VEILBREAK_CHAPTERS = [
   { name: 'THE RED CONCOURSE', length: 168, speed: 6.4 },
   { name: 'THE RING ROAD', length: 192, speed: 7.6 },
@@ -20,6 +24,41 @@ export const VEILBREAK_CHAPTERS = [
   { name: 'THE LONG SPAN', length: 192, speed: 8 },
   { name: 'THE MOURNING', length: 168, speed: 6.2 },
 ] as const
+
+/**
+ * What the heading calls each hour: the eighteen chapters as the walk comes to
+ * them, and the stop. The same place has a worse name every time round.
+ */
+export const VEILBREAK_HOURS = [
+  'A RED ROOM HOLDING ITS BREATH',
+  'THE GROUND FORGETS ITS WEIGHT',
+  'A TIDE WITH NO MOON TO ANSWER',
+  'A LULLABY FOR THE UNBORN',
+  'THE LONG WAY OVER NOTHING',
+  'A GARDEN OF PATIENT STONES',
+
+  'THE PILLARS LEARN TO BREATHE',
+  'A SKY HUNG HEAVY WITH HOUSES',
+  'WHAT IS MOORED BELOW IS DREAMING',
+  'SHELLS AS THIN AS EYELIDS',
+  'THE CABLES UNCLASP THEIR HANDS',
+  'THE STONES HAVE TURNED TO LISTEN',
+
+  'WE WERE WALKING INSIDE ITS RIBS',
+  'THE SLEEPER ON THE ROOFS WAKES',
+  'A HARBOUR OF MOUTHS, SINGING',
+  'DOWN THE THROAT OF THE HOUR',
+  'ALL THAT HANGS REACHES FOR YOU',
+  'THE MOURNERS WERE NEVER STONE',
+
+  'IT BENDS TO DRINK THE LAST LIGHT',
+] as const
+
+/**
+ * The hour the heading gives the first chapter. They are counted on round a
+ * clock's face from there, so the nineteenth, the stop, is the second XII.
+ */
+const FIRST_HOUR = 6
 
 /** Three times round what is left of the ring. */
 const VEILBREAK_LAPS = 3
@@ -40,8 +79,12 @@ const VEILBREAK_HOLD = 12
 export const VEILBREAK_TIMELINE: TimelineSpec = {
   lap:       VEILBREAK_CHAPTERS.map(c => ({ name: c.name, length: c.length })),
   ending:    { kind: 'laps', laps: VEILBREAK_LAPS, hold: VEILBREAK_HOLD, stops: true },
-  word:      'LAP',
-  numbering: 'ROMAN',
+  numbering: 'HOUR',
+}
+
+/** The hour of the k-th heading, from zero: VI, VII ... XII, I ... XII. */
+export function hourOf (k: number): number {
+  return (FIRST_HOUR - 1 + k) % 12 + 1
 }
 
 /** How far the rot has come, 0..1 over the three laps: linear in the distance walked. */

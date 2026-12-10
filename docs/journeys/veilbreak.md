@@ -34,6 +34,23 @@ look change the gaze only.
 | veil | 110 m up | `VEIL_Y` |
 | light | from (-0.3522, 0.7547, 0.5535): above, ahead, a little left | `SUN` |
 
+The heading counts hours and no laps (`numbering: 'HOUR'`): the first chapter
+is VI, each one after it the next hour round a clock's face (`hourOf`,
+`timeline.ts`), so the eighteen chapters and the stop run VI to XII, I to XII,
+and the walk stops on the second XII. Each hour has its own name
+(`VEILBREAK_HOURS`): the same place is called something worse every time
+round. The lower-case names are what the code and this page call the places.
+
+| place | first time | second | third |
+| --- | --- | --- | --- |
+| the red concourse | VI · A RED ROOM HOLDING ITS BREATH | XII · THE PILLARS LEARN TO BREATHE | VI · WE WERE WALKING INSIDE ITS RIBS |
+| the ring road | VII · THE GROUND FORGETS ITS WEIGHT | I · A SKY HUNG HEAVY WITH HOUSES | VII · THE SLEEPER ON THE ROOFS WAKES |
+| blackwater quay | VIII · A TIDE WITH NO MOON TO ANSWER | II · WHAT IS MOORED BELOW IS DREAMING | VIII · A HARBOUR OF MOUTHS, SINGING |
+| the brood hall | IX · A LULLABY FOR THE UNBORN | III · SHELLS AS THIN AS EYELIDS | IX · DOWN THE THROAT OF THE HOUR |
+| the long span | X · THE LONG WAY OVER NOTHING | IV · THE CABLES UNCLASP THEIR HANDS | X · ALL THAT HANGS REACHES FOR YOU |
+| the mourning | XI · A GARDEN OF PATIENT STONES | V · THE STONES HAVE TURNED TO LISTEN | XI · THE MOURNERS WERE NEVER STONE |
+| the stop | | | XII · IT BENDS TO DRINK THE LAST LIGHT |
+
 A chapter's speed is its own, eased (`approach`, 0.9 s), breathing by a few
 percent, and a fifth slower once the tide is over the floor; in the last metres
 the walk creeps to its mark. So the position is an integral, and the times
@@ -41,12 +58,12 @@ below are what the simulation gives at 1x.
 
 | chapter | length | speed | lap 1 | lap 2 | lap 3 | what stands there | what it turns out to be |
 | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
-| I · the red concourse | 168 m | 6.4 | 0:00 | 2:33 | 5:05 | a hall 50 m wide under a roof with a barred skylight to a cell, galleries, a red stair | a third of the columns, which bow between the floor and the roof and are round; stalks through the skylights; from the second lap a watcher by a column and one at the head of the stair |
-| II · the ring road | 192 m | 7.6 | 0:27 | 2:59 | 5:32 | a deck between towers, red strips on its parapets | the pipe round the road, which is a coil and is going somewhere; the dark length along three roofs, which wakes and has an eye on a stalk that comes down to whoever is on the road; what is let down from the veil over the road, lower every lap |
-| III · blackwater quay | 168 m | 7.0 | 0:53 | 3:25 | 5:57 | the quay's lip, bollards, sheds, gantries; the sea to the left | the mooring posts, a line of them in the sea, which are stalks as tall as the sheds; the hoist cable under every gantry; the arch over the way; loops rolling far out, from the second lap |
-| IV · the brood hall | 144 m | 5.6 | 1:16 | 3:49 | 6:21 | a bore of 7 m radius, ribbed, torn through at the crown; toothed bulkheads at both ends | a clutch in every bay it has taken; from the second lap, slugs coming the other way |
-| V · the long span | 192 m | 8.0 | 1:42 | 4:14 | 6:46 | the deck again, over nothing, between two pylons | the hangers, a cable a side to a cell from the deck's edge into the veil, which let go of the deck and hang; stalks up both sides from the second lap; a coil climbing each pylon |
-| VI · the mourning | 168 m | 6.2 | 2:06 | 4:38 | 7:12 | a plaza, an avenue of stelae, a pale spire ringed twice | four stelae in ten, which sway; the markers between them, four files a side and a head shorter than the walk, which are the congregation: they sway, they bend to the walk as it passes, some have masks |
+| the red concourse | 168 m | 6.4 | 0:00 | 2:33 | 5:05 | a hall 50 m wide under a roof with a barred skylight to a cell, galleries, a red stair | a third of the columns, which bow between the floor and the roof and are round; stalks through the skylights; from the second lap a watcher by a column and one at the head of the stair |
+| the ring road | 192 m | 7.6 | 0:27 | 2:59 | 5:32 | a deck between towers, red strips on its parapets | the pipe round the road, which is a coil and is going somewhere; the dark length along three roofs, which wakes and has an eye on a stalk that comes down to whoever is on the road; what is let down from the veil over the road, lower every lap |
+| blackwater quay | 168 m | 7.0 | 0:53 | 3:25 | 5:57 | the quay's lip, bollards, sheds, gantries; the sea to the left | the mooring posts, a line of them in the sea, which are stalks as tall as the sheds; the hoist cable under every gantry; the arch over the way; loops rolling far out, from the second lap |
+| the brood hall | 144 m | 5.6 | 1:16 | 3:49 | 6:21 | a bore of 7 m radius, ribbed, torn through at the crown; toothed bulkheads at both ends | a clutch in every bay it has taken; from the second lap, slugs coming the other way |
+| the long span | 192 m | 8.0 | 1:42 | 4:14 | 6:46 | the deck again, over nothing, between two pylons | the hangers, a cable a side to a cell from the deck's edge into the veil, which let go of the deck and hang; stalks up both sides from the second lap; a coil climbing each pylon |
+| the mourning | 168 m | 6.2 | 2:06 | 4:38 | 7:12 | a plaza, an avenue of stelae, a pale spire ringed twice | four stelae in ten, which sway; the markers between them, four files a side and a head shorter than the walk, which are the congregation: they sway, they bend to the walk as it passes, some have masks |
 
 The walk stops at 7:47 (467 s). The signal's clock starts at 7:59, the picture
 begins to go at 8:07 and has gone by 8:22 (`CONFIG.signal.graceSeconds`,
@@ -141,7 +158,7 @@ through a ball (`broodMourning`). The thing on the glass is screen space
 
 | seconds | what |
 | ---: | --- |
-| 0 | the walk is at its mark, 90 m short of where the legs stand; the heading reads THE MOURNER STOOPS; the footfalls stop over 5 s |
+| 0 | the walk is at its mark, 90 m short of where the legs stand; the heading reads XII · IT BENDS TO DRINK THE LAST LIGHT; the footfalls stop over 5 s |
 | 1 to 10 | the eyes go up to it (pitch +0.3); the heart starts, 0.85 beats a second, rising to 1.7 over 30 s |
 | 2 to 17 | the stoop (`uEnd.x`): the head comes forward first, over the gate while it is still high, then down in front of it, from 80 m up to half a metre, 15 m ahead |
 | 5 to 36 | the tide rises 1.75 m more |

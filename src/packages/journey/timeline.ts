@@ -38,8 +38,13 @@ export type Ending =
   /** Something happens that the simulation reports with `ended()`. */
   { kind: 'event' }
 
-/** How a journey's sections are numbered in its label. */
-export type Numbering = 'SECTION' | 'SECTOR' | 'ROMAN'
+/**
+ * How a journey's sections are numbered in its label. 'HOUR' is a number the
+ * journey counts for itself, round a clock's face (its simulation's `event`
+ * gives it): roman in the label, and alone under the name in the heading,
+ * which counts no lap.
+ */
+export type Numbering = 'SECTION' | 'SECTOR' | 'ROMAN' | 'HOUR'
 
 export interface TimelineSpec {
   lap:    readonly SectionSpec[];
@@ -51,7 +56,7 @@ export interface TimelineSpec {
   /** Leave the count off the first lap: it says nothing until there is a second. */
   bareFirst?: boolean;
 
-  /** Whether the label carries the section's number, and how: "SECTION 3: X", "SECTOR 3: X", "III · X". */
+  /** Whether the label carries the section's number, and how: "SECTION 3: X", "SECTOR 3: X", "III · X" ('ROMAN' and 'HOUR'). */
   numbering?: Numbering;
 }
 

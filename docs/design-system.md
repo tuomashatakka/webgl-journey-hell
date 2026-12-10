@@ -59,7 +59,7 @@ One file per concern, imported in cascade order by `layout.tsx`: `base` (page, c
 | `JourneyRoute`, `JourneyShell` | the journey page: loads the journey by slug, then canvas, HUD, overlays |
 | `Broadcast` | the whole night: each programme in a `JourneyShell`, the channel it is on, and the way on (`use-broadcast`) |
 | `JourneyTransport` | the tape deck; chapters, laps, scrubbing |
-| `JourneyLoader`, `GlitchTitle` | the opening: the bar, the title card, section headings (small type, wide tracking; every journey's label normalised to the place's name over "SECTOR x / ITERATION y": the label's own section number where it gives one, else the marks' index + 1, and the marks' lap + 1) |
+| `JourneyLoader`, `GlitchTitle` | the opening: the bar, the title card, section headings (small type, wide tracking; every journey's label normalised to the place's name over "SECTOR x / ITERATION y": the label's own section number where it gives one, else the marks' index + 1, and the marks' lap + 1; a journey that counts hours, `numbering: 'HOUR'`, gets the hour alone in roman, `taglineText`) |
 | `SettingsProvider` | graphics settings state, persisted |
 | `JourneyToolbar`, `ToolbarButton` | the top bar and its icon buttons with tooltips |
 | `SettingsButton`, `SettingsView` | the settings panel (an aside over a backdrop) and its trigger |

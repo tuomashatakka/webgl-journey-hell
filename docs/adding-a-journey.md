@@ -96,7 +96,8 @@ The rest of the definition:
   hold, a `section` never left after N laps, or an `event` the simulation
   reports with `ended()`; the counts come from `CONFIG.signal`), the `word`
   (`'LAP'` or `'LOOP'`), `bareFirst` and `numbering` (`'SECTION'`, `'SECTOR'`,
-  `'ROMAN'`) for the label. The engine derives the marks (lap, section,
+  `'ROMAN'`, or `'HOUR'` for a journey whose simulation counts its own hours
+  and whose heading gives no lap) for the label. The engine derives the marks (lap, section,
   progress, `terminal`, `signalAge`), the section label, the signal and the
   transport's chapters from it and from a position; a journey writes none of
   those and keeps no section table of its own for them (`Track.locate` folds a

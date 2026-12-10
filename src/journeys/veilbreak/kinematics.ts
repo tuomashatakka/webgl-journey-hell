@@ -18,8 +18,8 @@ import type { Place } from '𑁦/journey/timeline'
 import type { JourneySimulation, SectionEvent, Writable } from '𑁦/journey/types'
 import { approach, flushTiny, hash1, mix, smoothstep } from '𑁦/math/scalar'
 import {
-  VEILBREAK_CHAPTERS, VEILBREAK_END, VEILBREAK_LAP, VEILBREAK_TIMELINE,
-  beastAt, collapseAt, rotAt, seepAt, tideAt,
+  VEILBREAK_CHAPTERS, VEILBREAK_END, VEILBREAK_HOURS, VEILBREAK_LAP, VEILBREAK_TIMELINE,
+  beastAt, collapseAt, hourOf, rotAt, seepAt, tideAt,
 } from './timeline'
 import { VEILBREAK_UNIFORMS } from './uniforms'
 
@@ -456,8 +456,10 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
 
     state: () => view,
 
-    event (): SectionEvent | undefined {
-      return ended > 0 ? 'THE MOURNER STOOPS' : undefined
+    // Every heading is its hour's own: the place's name is what the code calls it.
+    event (): SectionEvent {
+      const k = ended > 0 ? VEILBREAK_HOURS.length - 1 : place.lap * VEILBREAK_CHAPTERS.length + place.section
+      return { title: VEILBREAK_HOURS[k], number: hourOf(k) }
     },
 
     detail () {

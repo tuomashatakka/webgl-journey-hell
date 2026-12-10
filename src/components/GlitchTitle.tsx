@@ -8,6 +8,7 @@
 // a pause may stretch it), and it unmounts itself — completely, not faded to a
 // ghost — when it is done.
 
+import { taglineText } from '𑁦/journey/label'
 import type { SectionLabel } from '𑁦/journey/label'
 import type { GlitchTitleOptions } from '𑁦/web/glitchTitle'
 import { useGlitchTitle, useHeadingFontScale } from '✦/hooks/use-glitch-title'
@@ -76,6 +77,6 @@ export function SectionHeading ({ label, accent, onDone }: SectionHeadingProps) 
     timing={{ in: 0.55, hold: 2.4, out: 3.3 }}
     maxScale={ 1.5 }
     title={ (label.event ?? label.title).toUpperCase() }
-    subtitle={ `SECTOR ${label.number} / ITERATION ${label.lap + 1}` }
+    subtitle={ taglineText(label) }
     onDone={ onDone } />
 }
