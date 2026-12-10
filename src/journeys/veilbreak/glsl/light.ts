@@ -326,20 +326,36 @@ export const lightGlsl = /* glsl */`
       glow += TEAL * tag.x * lit * (1.5 + 3.0 * uEnd.y);
     }
     else if (mat > 5.5) {
-      // A coil: black, wet, ribbed. Where it is old enough it is plated down its
-      // back, and in the grooves between two ribs it is lit from inside.
-      // Until it wakes it is what it stood as: a post, a pipe, a cable, of
-      // painted steel gone dull, with a band at every joint.
+      // A coil, a stalk, a limb. A coil is black, wet, ribbed, and where it is
+      // old enough dimly plated down its back, and in the grooves between two
+      // ribs lit from inside. A stalk or a limb (tag.y under -1.4) is one dark
+      // wet skin, paler on the side that faces the route, and on that side two
+      // rows of round suckers run down it, smaller toward its tip: tag.x counts
+      // them along it, and tag.y has the cosine of the angle round it. Until it
+      // wakes it is what it stood as: a post, a pipe, a cable, of painted steel
+      // gone dull, with a band at every joint.
+      float tent  = step(tag.y, -1.4);
+      float face  = 2.0 * (tag.y + 2.0) * tent;
       float rib   = 0.5 + 0.5 * sin(tag.x);
-      float plate = smoothstep(0.25, 0.45, tag.y) * smoothstep(0.1, 0.3, rib);
+      float plate = 0.3 * smoothstep(0.25, 0.45, tag.y) * smoothstep(0.1, 0.3, rib);
       vec3  steel = base * (0.8 - 0.25 * smoothstep(0.96, 0.99, sin(tag.x * 0.11)));
-      vec3  skin  = mix(vec3(0.012, 0.01, 0.017) * (0.5 + 0.8 * rib), vec3(0.5, 0.48, 0.43) * (0.7 + 0.4 * grime), plate);
+      vec3  coil  = mix(vec3(0.012, 0.01, 0.017) * (0.5 + 0.8 * rib), vec3(0.5, 0.48, 0.43) * (0.7 + 0.4 * grime), plate);
+      vec3  hide  = vec3(0.012, 0.008, 0.02) * (0.85 + 0.3 * fine) * (1.0 + 2.5 * smoothstep(0.3, 0.9, face));
       // It goes dark and wet from wherever it began to: in patches, not all at once.
       float fl    = fleshOf(live);
       float turn  = smoothstep(0.0, 0.3, fl * 1.3 - 0.6 * fbm3(p * 0.6 + 11.0) * (1.0 - fl));
-      base  = mix(steel, skin, turn);
-      gloss = mix(0.34, mix(0.9, 0.6, plate), turn);
-      glow += mix(VIOLET, TEAL, step(0.25, tag.y)) * (1.0 - smoothstep(0.0, 0.14, rib)) * turn * fl
+      // Two rows, 39 degrees (0.675 rad) either side of the way to the route: one cosine for both.
+      vec2  sk    = vec2((fract(tag.x / TAU) - 0.5) * 1.5, acos(clamp(face, -1.0, 1.0)) - 0.675);
+      float sd    = length(sk);
+      float seen  = tent * turn * fl * (1.0 - smoothstep(12.0, 34.0, t));
+      float cup   = (1.0 - smoothstep(0.36, 0.48, sd)) * seen;
+      float ring  = cup * smoothstep(0.14, 0.26, sd);
+      hide  = mix(hide, vec3(0.3, 0.23, 0.3) * (0.7 + 0.5 * fine), ring);
+      hide *= 1.0 - 0.7 * cup * (1.0 - ring);
+      base  = mix(steel, mix(coil, hide, tent), turn);
+      gloss = mix(0.34, mix(mix(0.9, 0.6, plate), 0.93 - 0.25 * ring, tent), turn);
+      glow += vec3(0.1, 0.075, 0.11) * ring * (0.5 + 0.5 * face);
+      glow += VIOLET * (1.0 - tent) * (1.0 - smoothstep(0.0, 0.14, rib)) * turn * fl * 0.3
             * (0.04 + 0.26 * rot + 0.6 * uPulse.y) * (0.6 + 0.4 * sin(gT * 0.9 + tag.x * 0.15));
     }
     else {
