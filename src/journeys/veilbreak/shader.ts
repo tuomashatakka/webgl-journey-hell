@@ -69,6 +69,7 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     // What has woken hides from the camera through the second lap, and by the end of the third does not.
     gFwd = fwd;
     gShy = 1.0 - smoothstep(0.62, 0.84, uRot.x);
+    arcsNow();
 
     // The tide is a plane, and not in the map: a ray that reaches it stops there.
     float tide = uRot.y;
@@ -103,6 +104,7 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     }
     // The mourner keeps ahead of the walk, and stands in front of whatever is further off than it is.
     col = mourner(col, ro, rd, reach);
+    col += arcs(ro, rd, reach);
 
     // The air between, as far as the nearest thing seen: the shafts, the strips' haze, the ash.
     col += shafts(ro, rd, min(reach, SHAFT_REACH));

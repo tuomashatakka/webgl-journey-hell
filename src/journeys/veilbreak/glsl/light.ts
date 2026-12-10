@@ -123,6 +123,151 @@ export const lightGlsl = /* glsl */`
     return mix(dark, uAir.rgb * 2.0 + uSun * 0.12, open);
   }
 
+  // --- the arcs --------------------------------------------------------------------------
+
+  // What is high and pointed in this city has a charge on it: the spires of
+  // the towers let down over the ring road, the long span's pylons, the
+  // ringed spire of the mourning. It goes to ground in arcs, a quarter of a
+  // second at a time, each on its own clock and to somewhere else every time,
+  // more often every lap, and all of them when the storm strikes.
+
+  // The arcs there are to draw: ARCS of them, from gArcA to gArcB, struck as
+  // hard as gArcP (0: not at all). Filled once a pixel by arcsNow(), before
+  // anything is shaded, so a surface can be lit by the nearest of them.
+  const int ARCS = 4;
+  vec3  gArcA[4];
+  vec3  gArcB[4];
+  float gArcP[4];
+
+  // The world's z of a place zw metres past the first gate: the lap of it nearest the eye.
+  float nearZ (float zw) { return gRo.z + lapDz(zw, gCamZ); }
+
+  void arcsNow () {
+    for (int k = 0; k < ARCS; k++) {
+      float fk  = float(k);
+      // Each has its own period, and a turn to strike in every one of them.
+      float per = 1.7 + 0.31 * fk;
+      float ph  = gT / per + fk * 0.37;
+      float ev  = floor(ph);
+      float age = fract(ph) * per;
+      float h   = hash21(vec2(ev, fk + 3.0));
+      float h2  = fract(h * 7.3), h3 = fract(h * 13.7), h4 = fract(h * 29.1), h5 = fract(h * 53.3);
+      float dur = 0.16 + 0.34 * h2;
+      vec3  a, b;
+      if (k < 2) {
+        // A tower's spire, to the cliff's top or to one of the road's parapets.
+        float ci = 2.0 * fk + 1.0;
+        if (h5 < 0.5 && hungAt(ci - 1.0).y < VEIL_Y - 20.0) ci -= 1.0;
+        vec3  at = hungAt(ci);
+        float zc = nearZ(Z1 + (ci + 0.5) * CELL);
+        a = vec3(at.x - 17.0 * at.z, at.y - 17.0, zc);
+        float zb = (h3 - 0.5) * 30.0;
+        b = h4 < 0.45 ? vec3(-15.8, cliffTop((ci + 0.5) * CELL + zb), zc + zb) : vec3(h4 < 0.8 ? -7.2 : 7.2, 1.2, zc + zb);
+      }
+      else if (k == 2) {
+        // A pylon: a rung of light between its legs, climbing; or off its top to the deck.
+        float zc = nearZ(Z4 + (h5 < 0.5 ? 1.5 : 6.5) * CELL);
+        if (h4 < 0.55) {
+          dur = 1.1 + 0.8 * h2;
+          float y = mix(24.0, 58.0, sat(age / dur));
+          a = vec3(-8.1, y, zc);
+          b = vec3(8.1, y + 4.0 * (h3 - 0.5), zc);
+        }
+        else {
+          float sx = h3 < 0.5 ? -1.0 : 1.0;
+          a = vec3(sx * 9.0, 64.0, zc);
+          b = vec3(sx * 7.2 * (h2 < 0.5 ? 1.0 : -1.0), 1.2, zc + (h3 - 0.5) * 44.0);
+        }
+      }
+      else {
+        // The mourning's spire: off one of its rings, to the other, to a stele, to the far side of the way.
+        float zc = nearZ(Z5 + 96.0);
+        float th = h * 40.0;
+        float y  = h2 < 0.5 ? 20.0 : 44.0;
+        a = vec3(34.0 + 7.0 * cos(th), y, zc + 7.0 * sin(th));
+        if (h4 < 0.3)       b = vec3(34.0 + 7.0 * cos(th + 0.7), 64.0 - y, zc + 7.0 * sin(th + 0.7));
+        else if (h4 < 0.75) b = vec3(10.0 + 7.0 * step(0.5, h3), 6.0 + 3.0 * h5, zc + (h3 - 0.5) * 60.0);
+        else                b = vec3(-10.0 - 7.0 * step(0.5, h3), 6.0 + 3.0 * h5, zc + (h5 - 0.5) * 50.0);
+      }
+      // It takes one turn in three at the start and most of them by the end, and any turn the storm strikes in.
+      float p = step(age, dur) * step(fract(h * 71.9), 0.3 + 0.55 * uRot.x);
+      p = max(p * (0.55 + 0.45 * hash11(floor(gT * 24.0) + fk * 7.0)), step(0.35, uPulse.y) * uPulse.y);
+      gArcA[k] = a;
+      gArcB[k] = b;
+      gArcP[k] = p * step(length(0.5 * (a + b) - gRo), 230.0);
+    }
+  }
+
+  // A number between -1 and 1 at x, straight from one whole x to the next: a kink at each.
+  float kink (float x) {
+    float i = floor(x);
+    return mix(hash11(i), hash11(i + 1.0), x - i) * 2.0 - 1.0;
+  }
+
+  // Where an arc from a to b is, s of the way along it: off its straight
+  // line by kinks of three sizes, most in the middle, none at its ends, and
+  // not where it was a twentieth of a second ago.
+  vec3 arcAt (vec3 a, vec3 b, float s, float seed) {
+    vec3  ab = b - a;
+    float L  = length(ab);
+    vec3  e1 = normalize(cross(ab, vec3(0.31, 0.9, 0.3)));
+    vec3  e2 = cross(ab / L, e1);
+    float k  = seed + 17.0 * floor(gT * 20.0);
+    vec2  j  = vec2(kink(s * 6.0 + k) + 0.45 * kink(s * 17.0 + k * 1.7) + 0.2 * kink(s * 43.0 + k * 2.3),
+                    kink(s * 6.0 + k + 51.0) + 0.45 * kink(s * 17.0 + k * 1.7 + 51.0) + 0.2 * kink(s * 43.0 + k * 2.3 + 51.0));
+    return a + ab * s + (e1 * j.x + e2 * j.y) * 0.075 * L * sqrt(max(sin(PI * s), 0.0));
+  }
+
+  // How much of one arc a ray sees, as far as 'reach': a thread, and the air round it.
+  float arcGlow (vec3 ro, vec3 rd, float reach, vec3 a, vec3 b, float seed) {
+    vec3  ab  = b - a;
+    vec3  w0  = ro - a;
+    float bq  = dot(rd, ab), cq = dot(ab, ab);
+    float den = cq - bq * bq;
+    float s   = den > 1e-4 ? clamp((dot(ab, w0) - bq * dot(rd, w0)) / den, 0.0, 1.0) : 0.5;
+    // Twice: the nearest of the straight line, then the nearest of the line through where the arc is there.
+    vec3  c   = arcAt(a, b, s, seed);
+    float t   = dot(c - ro, rd);
+    s = clamp(dot(ro + rd * t - a - (c - a - ab * s), ab) / cq, 0.0, 1.0);
+    c = arcAt(a, b, s, seed);
+    t = dot(c - ro, rd);
+    if (t < 0.0 || t > reach) return 0.0;
+    float dist = length(c - ro - rd * t);
+    float w    = 0.035 + 0.0015 * t;
+    float g    = w / (dist + w);
+    return (g * g * 2.2 + 0.1 * exp(-dist * 0.55)) * exp(-t * 0.004) * (1.0 - smoothstep(reach - 1.5, reach, t));
+  }
+
+  // All of them along a ray, each with a fork off its middle.
+  vec3 arcs (vec3 ro, vec3 rd, float reach) {
+    float sum = 0.0;
+    for (int k = 0; k < ARCS; k++) {
+      float p = gArcP[k];
+      if (p <= 0.0) continue;
+      float fk = float(k) * 9.0;
+      vec3  a  = gArcA[k], b = gArcB[k];
+      sum += p * arcGlow(ro, rd, reach, a, b, fk);
+      vec3  f  = arcAt(a, b, 0.42, fk);
+      vec3  ab = b - a;
+      float h  = hash11(fk + floor(gT * 6.0));
+      vec3  to = f + 0.38 * ab + 0.3 * length(ab) * normalize(vec3(h - 0.5, -0.35, fract(h * 9.1) - 0.5));
+      sum += 0.45 * p * arcGlow(ro, rd, reach, f, to, fk + 3.0);
+    }
+    return mix(VIOLET, vec3(0.86, 0.74, 1.0), sat(sum * 0.5)) * sum * 1.6;
+  }
+
+  // What the arcs put on a surface at p: each a light at its own middle.
+  vec3 arcLight (vec3 p, vec3 n) {
+    vec3 sum = vec3(0.0);
+    for (int k = 0; k < ARCS; k++) {
+      if (gArcP[k] <= 0.0) continue;
+      vec3  v  = 0.5 * (gArcA[k] + gArcB[k]) - p;
+      float d2 = dot(v, v);
+      sum += VIOLET * gArcP[k] * (0.3 + 0.7 * max(dot(n, v) * inversesqrt(d2), 0.0)) * (26.0 / (26.0 + d2));
+    }
+    return sum * 1.5;
+  }
+
   // --- the slips' own pictures ------------------------------------------------------------
 
   // An eye in a wall: e is across the wall and up it, in half-widths of the
@@ -474,7 +619,7 @@ export const lightGlsl = /* glsl */`
     }
 
     vec3 hue = stripHue(ch);
-    vec3 col = base * (amb * ao + sun * ndl + (hue * strip.x * 1.7 * dim + clutch) * ao);
+    vec3 col = base * (amb * ao + sun * ndl + (hue * strip.x * 1.7 * dim + clutch) * ao + arcLight(p, n));
 
     // What is glossy shows the tear, the strips and the air itself.
     vec3  h    = normalize(SUN - rd);

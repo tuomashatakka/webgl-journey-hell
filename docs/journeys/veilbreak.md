@@ -205,6 +205,23 @@ colour and the camera.
   scattered points) and lit violet in runs of its cracks and under whatever
   of it is adrift. The road beside it is cracked the same way, and so, as the
   city comes down (`0.8 uRot.w`), is every floor open to the veil.
+* **The arcs** (`arcsNow`, `arcs`, `arcLight`, `glsl/light.ts`): what is high
+  and pointed has a charge on it, and it goes to ground. Four sources: the
+  spire of a tower let down over the ring road (two of them, to the cliff's
+  top or a parapet), a pylon of the long span (a rung of light between its
+  legs that climbs from 24 to 58 m in a second or two, or off its top to the
+  deck), and a ring of the mourning's spire (to the other ring, to a stele,
+  across the way). Each has its own period (1.7 s, and 0.31 s longer for each
+  after) and takes one turn in three at the start, most by the end
+  (`0.3 + 0.55 rot`), for 0.16 to 0.5 s; all of them strike with the storm
+  (`uPulse.y` over 0.35). An arc is a line kinked at three sizes
+  (`arcAt`, 7.5 % of its length, none at its ends) and re-kinked twenty times
+  a second, with a fork off its middle; a ray takes it in closed form, the
+  nearest of the straight line and then of the line through where the arc is
+  there, behind whatever the march found. Each is a violet light at its own
+  middle on every surface (`26 / (26 + d^2)`). The shader's own, a function of
+  the clock: the simulation carries none of it, and it makes no sound but the
+  storm's.
 * **The tide is a plane**, not in the map: a ray that reaches `y = uRot.y`
   stops there and mirrors the veil.
 * **The far field is closed form** (`glsl/far.ts`): two skylines on planes 150
