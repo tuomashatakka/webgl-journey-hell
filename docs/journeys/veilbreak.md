@@ -543,18 +543,38 @@ its own (`lens.ts`).
   `0.15 + 0.8 rot`, and they thicken and lengthen with it. They are `M_LARVA`,
   pale, wet and seen into, lit by the clutches (`verminSkin`).
 * **What swims over the city** (`glsl/whale.ts`): whales 22 to 40 m long, dark
-  against the dusk, 55 to 130 m ahead of the eye and 28 to 76 m up, for a swim
-  of 6 to 12 s. The shader is stateless, so a whale is a function of the clock:
-  three tracks cut it into slots of 30, 36 and 45 s, and a hash of a slot says
-  whether a whale is in it, when, and where it hangs. The first track has
-  one nearly every slot; the second joins as `rot` goes from 0.3 to 0.65, the
-  third from 0.5 to 0.9, and `uLost` lifts the chance of both to `0.9 uLost`.
-  It is not in the map: a short trace of its own against its own small field
-  (five shapes, no noise) inside a bounding sphere, laid over what the march
-  and the far field found where it is nearer, and nothing under a roof. It
-  arrives and leaves by a glitch of half a second (slices slid sideways, blocks
-  gone, cyan and magenta copies beside it, colour crushed, on and off at
-  24 Hz), never a fade.
+  against the dusk. The shader is stateless, so a whale is a function of the
+  clock: three tracks cut it into slots of 30, 36 and 45 s, and a hash of a
+  slot says whether a whale is in it, when, and where it hangs. The first track
+  has one nearly every slot; the second joins as `rot` goes from 0.3 to 0.65,
+  the third from 0.5 to 0.9, and `uLost` lifts the chance of both to
+  `0.9 uLost`. It is not in the map: a short trace of its own (30 steps)
+  against its own small field inside a bounding sphere of 19 of its units,
+  laid over what the march and the far field found where it is nearer, and
+  nothing under a roof. It arrives and leaves by a glitch of half a second
+  (slices slid sideways, blocks gone, cyan and magenta copies beside it,
+  colour crushed, on and off at 24 Hz), never a fade.
+
+  It is not a whale. Six eyes, three a side in a row over its mouth's line,
+  lit violet and the middle one of each three cyan, each with a hot core and
+  a wide halo traced along the ray, so they are seen from a long way off
+  (brighter with the rot, and brightest on one that comes). Its maw opens on a
+  hinge under the eyes: in front of it, what is under the mouth's line is the
+  lower jaw, turned down about the hinge (0.62 rad at most), the faces of the
+  cut dark and ridged and lit crimson from down the throat; twelve fangs a side
+  on each jaw stand 0.35 in from the rim (a superellipse 3.5 across and 8.65
+  along, power 2.5). Five arms hang from three places down its belly, 3 of its
+  units long in the first lap to 11 in the third, trailing and swaying, with a
+  violet in their tips.
+
+  | kind | share | swim | where | maw |
+  | --- | --- | --- | --- | --- |
+  | drifts | the rest | 6 to 12 s | 55 to 130 m ahead and 28 to 76 m up, across the route or along beside it | opens now and then, `0.12 + 0.4 rot` |
+  | comes head on | half of `mix(0.12, 0.5, rot)` | 4.5 to 6.5 s | from 105 to 120 m ahead and 30 to 38 m up to 26 m ahead and 7.5 m up, aimed at the walk | opens from a quarter to three quarters of the way |
+  | sweeps across | the other half | 4.5 to 6.5 s | from 55 m to one side, 60 to 72 m ahead and 20 to 28 m up, to 14 m to the other, 32 m ahead and 8 to 11 m up, turning to the walk | as above |
+
+  One that comes gathers speed (`u (0.6 + 0.4 u)` of the way at `u` of its
+  swim) and is gone by its glitch a breath before it is there.
 * **What is on the glass** (`lens.ts`, `glsl/glass.ts`): a glass pass, run
   after the output straight onto the canvas at the canvas's own size
   (`docs/pipeline.md`), so it is as sharp as the screen however small the
