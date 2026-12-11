@@ -287,6 +287,18 @@ export const lightGlsl = /* glsl */`
     else if (mat < 3.5) {
       base  = vec3(0.62, 0.6, 0.55) * (0.72 + 0.36 * grime);
       gloss = 0.42;
+      if (tag.y > 1.5) {
+        // A web (brood.ts): silk and root, wet, pale where it is new and
+        // greyed where it has caught things, and faintly lit along all of it,
+        // the way a rot glows. Its growths are paler and lit from inside, and
+        // now and then a pulse runs out along it from the hub, as if
+        // something were coming.
+        float g   = tag.y - 2.0;
+        float run = smoothstep(0.8, 1.0, sin(tag.x * 1.3 - gT * 2.2));
+        base  = mix(vec3(0.46, 0.5, 0.42) * (0.55 + 0.8 * grime), vec3(0.75, 0.8, 0.64), g);
+        gloss = 0.85;
+        glow += TEAL * (0.025 + 0.12 * run + g * (0.3 + 0.2 * sin(gT * 1.3 + tag.x * 3.0))) * (0.4 + 0.8 * rot);
+      }
     }
     else if (mat < 4.5) {
       // A clutch: lit from inside. It lets most through where the ray crosses

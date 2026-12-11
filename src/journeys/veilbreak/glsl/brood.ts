@@ -7,7 +7,8 @@
 //
 // Nothing here is exact, so each returns its distance scaled by the bound of
 // what bends it: a stalk or a limb (an arm: it sways, waves, leans toward the
-// route and away from the walk, and drips if it hangs) by half, a coil by its pitch.
+// route, turns after the walk, and drips if it hangs) by a little under half,
+// a coil by its pitch, a web by what bends its plane.
 //
 // Everything comes on with the rot (uRot.x), and little of it is there to be
 // seen as what it is in the first lap. What stands in the city then is posts,
@@ -40,47 +41,29 @@ export const broodGlsl = /* glsl */`
     if (dn < d) { d = dn; gMat = m; gTag = tag; gLive = live; }
   }
 
-  // The drop on the end of a hanging tentacle. q is from the tip and y is up;
-  // tipR is the tip's radius and fall how far a drop may go. A thread hangs
-  // from the tip and swells a drop on its end, which lets go, falls and is
-  // gone, on a clock of its own (three and a half to six seconds); the thread
-  // snaps back to a bead. It keeps inside a cylinder of 0.4 m about the tip's
-  // line, and that is what is handed back from anywhere else.
-  float sdDrip (vec3 q, float tipR, float seed, float on, float fall) {
-    float b = max(length(q.xz) - 0.4, max(q.y - 0.4, -fall - 0.4 - q.y));
-    if (b > 0.25) return b;
-    float per = 3.4 + 2.6 * hash11(seed * 7.3 + 1.0);
-    float ph  = fract(gT / per + hash11(seed * 3.1 + 5.0));
-    float sw  = sat(ph / 0.68);
-    float tau = max(ph - 0.68, 0.0) * per;
-    float rd  = on * min(0.1 + 0.25 * tipR, 0.26) * (0.5 + 0.5 * sw);
-    float yd  = ph < 0.68 ? -(0.12 + 0.8 * sw * sw) : -0.92 - 4.9 * tau * tau;
-    float top = ph < 0.68 ? yd : -0.12 * (1.0 - sat(tau * 5.0));
-    float th  = length(vec2(length(q.xz), q.y - clamp(q.y, top, 0.0))) - 0.4 * rd;
-    float dr  = yd > -fall ? length(q - vec3(0.0, yd, 0.0)) - rd : 1e5;
-    return smin(th, dr, 0.05) * 0.9;
-  }
-
   // Where the centre line of a tentacle is, on the floor's plane, h of the way
   // down it (0 at its root, 1 at its tip) and y high; z is its place along the
   // route. Four things move it, all of them growing toward the tip:
   //   a slow sway, and a quicker, smaller wave that runs down it to the tip;
   //   a lean of its own that does not hide;
-  //   a lean toward the route (to 'near' metres from its line, and no more than
-  //   three tenths of its length), on a slow clock of its own, so that at any time
-  //   some of them lean in and some do not. As the walk comes within 12 m of it
-  //   along z the lean eases to nothing, and at 4 m it is a lean away: it is
-  //   always moving off as the walk arrives. And from 14 m to 8 m nothing is
-  //   let stay within 3.8 m of the route's line below 2.5 m up (less, the
-  //   higher, and nothing from 7.5 m up);
+  //   a lean after the walk: it has started to follow. Across, toward the
+  //   route (to 'near' metres from its line, and no more than three tenths of
+  //   its length), and along, toward where the walk is (all of it from 6.7 m
+  //   off, and no more than 3 m and a quarter of its length), so that its tip
+  //   swings round after the walk as it goes by. Beyond 70 m of the walk a
+  //   slow clock of its own decides how far it leans, so some lean in and
+  //   some do not; from 30 m in, every one of them leans all the way. And
+  //   from 14 m to 8 m nothing is let stay within 3.8 m of the route's line
+  //   below 2.5 m up (less, the higher, and nothing from 7.5 m up);
   //   the twitch, which takes the whole of it a few tenths of a metre aside.
   // The bound is the slope of all that, in the length of the tentacle: the sway
   // 0.59 (a fifth of it at most, and 2h + 2.9 h h), the wave 0.39 (0.4 m, or a
   // fifth of the sway's, to the metre, and weighed to the tip), the lean of
-  // its own 0.09, the lean toward the route 0.45 (0.3 of it, and a smoothstep),
-  // and the thinning of its radius 0.18 at most: 1.7. The ramp that keeps
-  // clear of the route is 1.14, and a rounded larger of two is no steeper than
-  // the steeper of them. 1.73 is what 0.5 allows (1 / sqrt(1 + s s)).
+  // its own 0.09, the lean after the walk 0.59 (0.45 across and 0.38 along, at
+  // right angles, both by a smoothstep), and the thinning of its radius 0.18
+  // at most: 1.84. The ramp that keeps clear of the route is 1.14, and a
+  // rounded larger of two is no steeper than the steeper of them. 1.84 is
+  // what 0.47 allows (1 / sqrt(1 + s s)).
   vec2 tentacleAt (float h, float y, vec2 base, float amp, float len, float seed, float pose, float held, float move, float z, float near) {
     float ph    = seed * 37.0 + gT * 0.9;
     float bend  = mix(h * h, 0.5 * sin(PI * h), held);
@@ -92,10 +75,12 @@ export const broodGlsl = /* glsl */`
                 + min(0.22 * amp, 0.4) * bend * tw * tw * move * vec2(sin(0.8 * u - gT * 2.6 + seed * 19.0), cos(0.7 * u - gT * 2.1 + seed * 7.0));
     float dz    = abs(z - gRo.z);
     float sg    = base.x < 0.0 ? -1.0 : 1.0;
-    float go    = mix(-1.0, 1.0, smoothstep(4.0, 12.0, dz));
     float env   = smoothstep(0.15, 0.75, sin(gT * 0.17 + seed * 53.0));
+    float want  = mix(env, 1.0, 1.0 - smoothstep(30.0, 70.0, dz));
     float reach = min(0.3 * len, max(abs(base.x) - near, 0.0));
-    off.x      -= sg * reach * env * go * mix(h * h * (3.0 - 2.0 * h), 0.5 * sin(PI * h), held);
+    float bow   = want * mix(h * h * (3.0 - 2.0 * h), 0.5 * sin(PI * h), held);
+    off.x      -= sg * reach * bow;
+    off.y      += clamp(0.15 * (gRo.z - z), -1.0, 1.0) * min(3.0, 0.25 * len) * bow;
     vec2  c     = base + pose * off;
     if (gJump > 0.0)
       c += pose * 0.6 * gJump * (vec2(hash11(gTwitch * 29.0 + seed * 7.7), hash11(gTwitch * 41.0 + seed * 3.3)) * 2.0 - 1.0);
@@ -141,7 +126,7 @@ export const broodGlsl = /* glsl */`
       float fall  = min(8.0, max(yTip + 0.2, 3.0));
       float close = 1.0 - smoothstep(8.0, 14.0, abs(at.z - gRo.z));
       float reach = min(0.3 * len, max(abs(base.x) - near, 0.0));
-      float stray = (1.2 + 1.2 * close) * a + 0.7 + reach + close * (4.0 + abs(base.x));
+      float stray = (1.2 + 1.2 * close) * a + 0.7 + reach + min(3.0, 0.25 * len) + close * (4.0 + abs(base.x));
       float b     = max(length(p.xz - base) - stray - 0.5, max(p.y - yTip - 0.5, yTip - fall - 0.5 - p.y));
       if (b > 0.3) gDrip = b;
       else {
@@ -149,7 +134,7 @@ export const broodGlsl = /* glsl */`
         gDrip   = sdDrip(vec3(p.x - ct.x, p.y - yTip, p.z - ct.y), r0 * (1.0 - 0.86 * flesh), seed, on, fall);
       }
     }
-    return (length(vec2(length(v), dy)) - r) * 0.5;
+    return (length(vec2(length(v), dy)) - r) * 0.47;
   }
 
   // A stalk: a limb that has woken, always. at is its place in the world.
@@ -356,30 +341,6 @@ export const broodGlsl = /* glsl */`
     }
   }
 
-  // What drips from the underside of a beam that runs across the route: a
-  // thread of the black to a slot, with a drop on the end of it, in more of
-  // the slots and longer every lap. q is from the middle of the beam's
-  // underside, x along it and z across; wide is half the beam's length, pitch
-  // a slot's width and reach the longest thread. A thread keeps a hand clear
-  // of its slot's sides, and that stands in for the next one.
-  float sdDrips (vec3 q, float wide, float pitch, float reach, float seed) {
-    // Nothing drips yet: no slot has filled.
-    if (uRot.x < 0.2) return 1e5;
-    float slab = max(max(abs(q.z) - 0.14, abs(q.x) - wide), max(-reach - 0.2 - q.y, q.y - 0.1));
-    if (slab > 0.3) return slab;
-    float xi  = floor(q.x / pitch);
-    float xl  = q.x - (xi + 0.5) * pitch;
-    float h   = hash11(xi * 3.7 + seed);
-    float on  = smoothstep(0.0, 0.25, 0.9 * uRot.x - 0.18 - h);
-    float gap = 0.5 * pitch - abs(xl) + 0.06;
-    if (on <= 0.0) return gap;
-    float len = reach * (0.12 + 0.88 * fract(h * 7.1) * fract(h * 7.1)) * on * (0.9 + 0.1 * sin(gT * 0.5 + h * 40.0));
-    vec2  o   = vec2(xl - 0.3 * pitch * (fract(h * 13.3) - 0.5), q.z);
-    float t   = sat(-q.y / len);
-    float r   = mix(0.11, 0.03, t) + 0.08 * smoothstep(0.88, 1.0, t);
-    return min((length(vec2(length(o), q.y - clamp(q.y, -len, 0.0))) - r) * 0.9, gap);
-  }
-
   // --- I: THE RED CONCOURSE --------------------------------------------------------
 
   // What hangs through the skylights, one to a skylight and a second with the
@@ -450,12 +411,12 @@ export const broodGlsl = /* glsl */`
     float hh   = hash11(ci + 131.0);
     float down = smoothstep(0.0, 0.34, 1.3 * uRot.x - 0.1 - 0.8 * hh);
     if (down > 0.0) {
-      vec2  base = vec2((fract(hh * 7.3) - 0.5) * 22.0, (fract(hh * 13.7) - 0.5) * 4.0);
+      vec2  base = vec2((fract(hh * 7.3) - 0.5) * 22.0, (fract(hh * 13.7) - 0.5) * 2.0);
       float tip  = mix(VEIL_Y - 8.0, mix(26.0, 4.2, fract(hh * 5.1)) - 1.2 * uRot.x, down);
       float st   = sdStalk(vec3(p.x, p.y, cz), base, VEIL_Y + 4.0, tip, 1.5 + 1.3 * hh, min(5.0, 0.16 * (VEIL_Y + 4.0 - tip)), hh + 0.5, vec3(base.x, tip, p.z - cz + base.y), 2.0);
       pickL(d, st, M_COIL, gCoil, 1.0);
       pickL(d, gDrip, M_GOO, vec2(0.5, 0.0), 1.0);
-      // The sway, the lean and the twitch take it up to 10 m out of its cell's middle at most.
+      // The sway, the leans, the twitch and the drop take it up to 9.9 m out of its cell's middle at most.
       d = min(d, 14.0 - abs(cz));
     }
 
@@ -483,7 +444,7 @@ export const broodGlsl = /* glsl */`
     float h    = hash11(ci + 61.0);
     float live = wakeOf(fract(h * 3.7));
     float fl   = fleshOf(live);
-    vec2  base = mix(vec2(-16.0, 0.0), vec2(-15.0 - 15.0 * h, (fract(h * 9.1) - 0.5) * 5.0), live);
+    vec2  base = mix(vec2(-16.0, 0.0), vec2(-15.0 - 15.0 * h, (fract(h * 9.1) - 0.5) * 3.0), live);
     float root = uRot.y - 8.0;
     float top  = mix(2.4, uRot.y + 10.0 + 24.0 * fract(h * 5.3), 0.12 * live + 0.88 * fl);
     float st   = sdLimb(vec3(p.x, p.y, cz), base, root, top, mix(0.7, 1.0 + 1.2 * h, fl), min(0.16 * (top - root), 4.5), h, live, 0.0, vec3(base.x, 1.7, p.z - cz + base.y), 5.0);
@@ -497,6 +458,32 @@ export const broodGlsl = /* glsl */`
       pickL(d, gDrip, M_GOO, vec2(0.5, 0.0), 1.0);
       // And the gantry drips.
       pickL(d, sdDrips(vec3(p.x + 3.0, p.y - 14.4, cz), 17.0, 1.3, 7.0, ci * 31.0 + 5.0), M_GOO, vec2(0.5, 0.0), 1.0);
+
+      // From the second lap, a web in a top corner of the frame, then in the
+      // other: its hub in the corner, made fast down the leg and along the
+      // haunch over it (slope 0.45, the 24 degrees its last spoke runs at),
+      // and its free edge out over the way, 6.6 m up at the lowest. It grows
+      // as it comes, and as the walk comes it fills toward it like a sail
+      // (0.6 m at most, over 3 m from what it is made fast to). The slope of
+      // the bend (1.14) and of the filling (0.34) is what 0.78 allows.
+      float sx  = p.x < 2.0 ? -1.0 : 1.0;
+      float wh  = hash21(vec2(ci, sx + 4.0));
+      float won = smoothstep(0.0, 0.1, uRot.x - 0.36 - 0.45 * wh);
+      if (won > 0.0) {
+        vec2  wq   = vec2(8.9 - abs(p.x - 2.0), p.y - 12.6);
+        float r1   = mix(1.5, 5.4 + 0.6 * fract(wh * 7.0), won);
+        float gz   = p.z - cz;
+        float bow  = (0.2 + 0.32 * (1.0 - smoothstep(6.0, 30.0, abs(gRo.z - gz))) + 0.08 * sin(gT * 0.8 + wh * 20.0))
+                   * clamp(0.2 * (gRo.z - gz), -1.0, 1.0) * sat(wq.x / 3.0) * sat((0.445 * wq.x - wq.y) / 3.3);
+        float web  = max(length(wq) - r1 - 0.35, abs(cz) - 0.8);
+        if (web < 0.4) {
+          float px = 0.7 * gPx * length(p - gRo);
+          web = sdWeb(webBend(wq, 0.1, 0.0, 0.0, wh * 9.0), cz - bow, -0.5 * PI, 1.994, 6.0 + floor(3.0 * fract(wh * 3.7)), 0.25, r1, 0.42,
+                      vec2(0.1, 0.55), wh * 40.0, vec4(0.09, 0.035, 0.022, 0.07), px) * 0.78;
+          pickT(d, web, M_BONE, vec2(gWeb.x, 2.0 + gWeb.y));
+        }
+        else d = min(d, web);
+      }
     }
     d = min(d, 0.5 * CELL - abs(cz) + 2.0);
 
@@ -559,6 +546,40 @@ export const broodGlsl = /* glsl */`
       pickT(d, gBulb, M_EYE, vec2(0.07, h));
     }
     d = min(d, 0.5 * CELL - abs(sz) + 8.0);
+
+    // What has been spun across the bore, from the second lap, here and there:
+    // a web over the crown midway between two ribs, made fast to the shell,
+    // its hub where the walk goes and torn out of it: the inner metres are
+    // gone, and what is left of the inner edge hangs 0.35 m lower than it was
+    // spun, 2.4 m up at the lowest, over the slugs' lanes. One may be in every
+    // other bay, 18 m to 126 m in, which keeps them 6 m from the tears in the
+    // crown and 18 m from the ends: one or two in the second lap, five or so
+    // in the third. It grows in from the shell as it comes, and fills toward
+    // the walk (0.6 m at most, over 2.2 m from the shell). The slope of the
+    // bend (1.42) and of the filling (0.27) is what 0.68 allows.
+    float wi  = floor(z / 6.0 + 0.5);
+    float ws  = z - 6.0 * wi;
+    float wh  = hash11(wi + 211.0);
+    float won = step(0.5, mod(wi, 2.0)) * step(1.5, wi) * step(wi, 22.5) * smoothstep(0.0, 0.08, uRot.x - 0.4 - 0.75 * wh);
+    if (won > 0.0) {
+      vec2  wq  = vec2(p.x, p.y - 1.6);
+      float rq  = length(wq);
+      float r0  = mix(6.3, 3.9 + 0.5 * fract(wh * 3.3), won);
+      float gz  = p.z - ws;
+      float bow = (0.15 + 0.37 * (1.0 - smoothstep(6.0, 30.0, abs(gRo.z - gz))) + 0.08 * sin(gT * 0.7 + wh * 30.0))
+                * clamp(0.2 * (gRo.z - gz), -1.0, 1.0) * sat((7.0 - rq) / 2.2);
+      float web = max(max(r0 - 0.9 - rq, (1.5 - wq.y - 0.3 * abs(wq.x)) * 0.95), abs(ws) - 0.8);
+      if (web < 0.4) {
+        float px = 0.7 * gPx * length(p - gRo);
+        web = sdWeb(webBend(wq, 0.12, 0.35, sat((7.0 - rq) / 2.8), wh * 11.0), ws - bow, 0.35, PI - 0.7, 8.0 + floor(3.0 * fract(wh * 5.9)), r0, 7.1, 0.38,
+                    vec2(1.2, 0.25), wh * 50.0, vec4(0.025, 0.085, 0.02, 0.065), px) * 0.68;
+        pickT(d, web, M_BONE, vec2(gWeb.x, 2.0 + gWeb.y));
+      }
+      else d = min(d, web);
+    }
+    // The next web is a bay away, and fills toward the walk by 0.71 m at most.
+    d = min(d, 6.0 - abs(ws) - 0.8);
+
     // And everything else that crawls it: the floor, the walls, the crown (vermin.ts).
     return sdVermin(p, z, d);
   }
@@ -611,7 +632,7 @@ export const broodGlsl = /* glsl */`
     float h    = hash21(vec2(ci, sx + 3.0));
     float grow = smoothstep(0.0, 0.3, 1.4 * uRot.x - 0.36 - 0.6 * fract(h * 3.7));
     if (grow > 0.0) {
-      vec2  base = vec2(sx * (13.5 + 8.0 * h), (fract(h * 9.1) - 0.5) * 5.0);
+      vec2  base = vec2(sx * (13.5 + 8.0 * h), (fract(h * 9.1) - 0.5) * 4.0);
       float root = uRot.y - 8.0;
       float top  = (4.0 + 30.0 * fract(h * 5.3)) * grow;
       float st   = sdStalk(vec3(p.x, p.y, cz), base, root, top, (0.9 + 1.0 * h) * (0.5 + 0.5 * grow), min(0.16 * (top - root), 4.0), h + sx, vec3(base.x, 6.0, p.z - cz + base.y), 8.5);
@@ -691,4 +712,5 @@ export const broodGlsl = /* glsl */`
 // round it until the march is near and then about ten capsules, tapers and an
 // ellipsoid (a mask and eyes more on some); the thing on the roofs is two
 // ellipsoids, a ball and four capsules behind one box and one ball, on one
-// chapter. No loop runs past two turns.
+// chapter; a sample asks one web at most (threads.ts). No loop runs past two
+// turns.

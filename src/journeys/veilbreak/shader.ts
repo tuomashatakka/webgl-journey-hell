@@ -16,6 +16,7 @@
 //   glsl/breach      the floor a bolt breaks: the hole, and the piece that went
 //   glsl/city        six chapters of architecture and the gates between them
 //   glsl/vermin      what crawls the brood hall, and its skin
+//   glsl/threads     what hangs and what is spun: drips, and the webs
 //   glsl/brood       what has come through
 //   glsl/dispatch    the map: one chapter per sample, and the normal, occlusion and shadow
 //   glsl/sky         the air, the veil, the black tide
@@ -50,6 +51,7 @@ import { grubsGlsl } from './glsl/grubs'
 import { lightGlsl } from './glsl/light'
 import { skyGlsl } from './glsl/sky'
 import { stormGlsl } from './glsl/storm'
+import { threadsGlsl } from './glsl/threads'
 import { twitchGlsl } from './glsl/twitch'
 import { verminGlsl } from './glsl/vermin'
 import { whaleGlsl } from './glsl/whale'
@@ -189,6 +191,7 @@ const CHUNKS = [
   chunk('veilbreak/breach', breachGlsl),
   chunk('veilbreak/city', cityGlsl),
   chunk('veilbreak/vermin', verminGlsl),
+  chunk('veilbreak/threads', threadsGlsl),
   chunk('veilbreak/brood', broodGlsl),
   chunk('veilbreak/dispatch', dispatchGlsl),
   chunk('veilbreak/sky', skyGlsl),

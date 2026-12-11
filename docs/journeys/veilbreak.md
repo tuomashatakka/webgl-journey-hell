@@ -108,7 +108,7 @@ by 45 %; the light through the tears goes from cold white to a sick
 magenta-white (`SUN_CLEAN`, `SUN_ROT`); the film hardens, drains and closes its
 corners (`look.ts`). Drips: the concourse's arcade drips from its soffit and
 the quay's gantries from their beams, in threads with a drop on the end of each
-(`sdDrips`: a slot every 1.1 or 1.3 m, more of them filled and longer every
+(`sdDrips`, `glsl/threads.ts`: a slot every 1.1 or 1.3 m, more of them filled and longer every
 lap, to 4.5 and 7 m), and every tentacle that hangs drips from its tip (below).
 
 The black is a coat, not paint (`glsl/goo.ts`). From `rot` 0.1 (`GOO_FROM`)
@@ -147,18 +147,39 @@ it was taut, a marker leaning) with flesh on the earliest few by its end, and
 the third is flesh. A woken stalk or limb is an octopus's arm (`sdLimb`,
 `tentacleAt`, `glsl/brood.ts`): it tapers smoothly to a thin tip; it sways on a
 slow clock and a smaller wave runs down it to the tip (in the last 18 m of it,
-0.4 m at most); it leans toward the route, on a clock of its own, so that some
-lean in and some do not, and the lean eases to nothing as the walk comes within
-12 m of it along the route and is a lean away at 4 m; from 14 m to 8 m off,
-nothing is let stay within 3.8 m of the route's line below 2.5 m up (less the
-higher, and nothing from 7.5 m up); and on a twitch (`gJump`) it is taken up to
-0.6 m aside. The bound is 0.5 (slope 1.73). Its skin is one dark wet colour,
+0.4 m at most); and it has started to follow. It leans toward the route (to
+`near` metres of its line, three tenths of its length at most) and along it
+toward the walk (all of it from 6.7 m off, 3 m and a quarter of its length at
+most), so its tip swings round after the walk as it passes. Beyond 70 m of the
+walk a clock of its own says how far, so some lean in and some do not; from
+30 m in, every one leans all the way. From 14 m to 8 m off, nothing is let
+stay within 3.8 m of the route's line below 2.5 m up (less the higher, and
+nothing from 7.5 m up); and on a twitch (`gJump`) it is taken up to 0.6 m
+aside. The bound is 0.47 (slope 1.84); every chapter's arms keep within 9.9 m
+of their cell's middle along the route, so the ring road's stand at most 1 m,
+the quay's 1.5 m and the span's 2 m off it. Its skin is one dark wet colour,
 paler on the side that faces the route, and on that side two rows of round
 suckers run down it, smaller toward the tip and seen from 12 to 34 m. A hanging
 one has a drop at its tip (`sdDrip`): a thread swells a drop, which lets go,
 falls and is gone, on a clock of 3.4 to 6 s of its own; the concourse's
 skylight stalks, the ring road's let-down stalks, the quay's hoists and the
 span's hangers all carry one.
+
+From the second lap they have spun (`sdWeb`, `glsl/threads.ts`): webs of silk and
+root, here and there. A web is a fan of spokes in a plane, knotted along their
+length, with a spiral between them a little out of true (each chord up to half
+a gap off), torn where its number says, and a growth on some of the knots; the
+plane is bent (`webBend`: 0.1 to 0.12 m either way, a turn in 4.5 m, and the
+hall's hang 0.35 m lower at their free edge), and as the walk comes a web fills
+toward it like a sail (0.6 m at most). The strands are at least a pixel where
+they are, pale and faintly lit along their length, the growths paler and lit
+from inside, and a pulse runs out from the hub now and then (`M_BONE`, tag
+`y` 2 and 3).
+
+| where | what | how many |
+| --- | --- | --- |
+| the quay's gantries | one in each top corner: hub in the corner, made fast down the leg and along the haunch, six to eight sectors, 5.4 to 6 m out, its free edge 6.6 m up at the lowest | `rot` past `0.36 + 0.45 h`: two or so of seven in the second lap, nearly all in the third |
+| the brood hall | across the crown midway between two ribs, made fast to the shell, its hub on the walk and torn out of it (3.9 to 4.4 m of it gone), eight to ten sectors over the upper 140 degrees, 2.4 m up at the lowest | every other bay from 18 to 126 m, `rot` past `0.4 + 0.75 h`: one or two in the second lap, five or so in the third |
 
 What is not architecture comes late or small: no watcher, no slug, no loop in the sea, no eye on the roofs and nothing standing between
 the far towers in the first lap; the coil is a banded pipe until `rot` 0.3 to
