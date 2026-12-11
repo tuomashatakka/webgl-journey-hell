@@ -6,7 +6,7 @@
 //   uRot    (rot 0..1, tide height in metres, seepage 0..1, collapse 0..1)
 //   uAir    (the air's colour, linear; its density per metre)
 //   uSun    the colour of the light through the tears, linear, with its strength
-//   uPulse  (footfall 0..1, lightning 0..1, heartbeat 0..1)
+//   uPulse  (footfall 0..1, lightning 0..1, heartbeat 0..1, how many strikes there have been: where the last one fell)
 //   uEnd    (how far the ending has unravelled 0..1, every eye open 0..1): zero until the walk stops
 //   uGlitch (which slip 0..5, on 0..1, its own number, seconds since it began): zero between the slips
 //   uSpot   (x, y, metres past the first gate, size): where the slip is, in the lap's own frame
@@ -28,7 +28,7 @@ export const VEILBREAK_UNIFORMS = uniformBlock({
   uRot:     vec4(),
   uAir:     vec4(),
   uSun:     vec3(),
-  uPulse:   vec3(),
+  uPulse:   vec4(),
   uEnd:     vec2(),
   uGlitch:  vec4(),
   uSpot:    vec4(),
@@ -41,5 +41,5 @@ export const VEILBREAK_UNIFORMS = uniformBlock({
   uBugPose: vec4(),
 })
 
-// perf: one block of seventeen uniforms (49 floats), allocated once by the
+// perf: one block of seventeen uniforms (50 floats), allocated once by the
 // simulation (`VEILBREAK_UNIFORMS.create()`) and filled in place every frame.

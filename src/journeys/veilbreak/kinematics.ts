@@ -91,12 +91,13 @@ const TREAD_FAST = 6.2
 const TREAD_RISE = 0.03
 
 /** Lightning strikes a second: at the start, and with the rot complete. */
-const STORM_SLOW = 0.034
-const STORM_FAST = 0.17
+const STORM_SLOW = 0.06
+const STORM_FAST = 0.3
 
-/** A strike's afterglow, seconds, and when some strike again. */
+/** A strike's afterglow, seconds; when most strike again, and when some a third time. */
 const FLASH_TAU = 0.2
 const RESTRIKE  = 0.13
+const THIRD     = 0.31
 
 // ---- the slips ------------------------------------------------------------------
 
@@ -167,8 +168,8 @@ const BREAK_ZONES: readonly (readonly [ number, number ])[] = [
 ]
 
 /** The share of strikes that break the floor: at the start, and with the rot complete. */
-const BREAK_FEW  = 0.4
-const BREAK_MANY = 0.8
+const BREAK_FEW  = 0.35
+const BREAK_MANY = 0.7
 
 /** The jolt a break gives the picture: less than a slip's, so the piece is seen to go. */
 const BREAK_JOLT = 0.4
@@ -495,7 +496,7 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
           jolt = 1
       }
 
-      // A strike when the storm's clock passes a whole number; some strike twice.
+      // A strike when the storm's clock passes a whole number; most strike twice, some three times.
       const before = Math.floor(storm)
       storm       += h * mix(STORM_SLOW, STORM_FAST, rot)
       struck      += h
@@ -520,8 +521,10 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
           jolt     = Math.max(jolt, BREAK_JOLT)
         }
       }
-      else if (struck >= RESTRIKE && struck - h < RESTRIKE && hash1(strike + 0.5) > 0.45)
+      else if (struck >= RESTRIKE && struck - h < RESTRIKE && hash1(strike + 0.5) > 0.3)
         flash = Math.max(flash, 0.4 + 0.4 * hash1(strike + 0.25))
+      else if (struck >= THIRD && struck - h < THIRD && hash1(strike + 0.83) > 0.6)
+        flash = Math.max(flash, 0.3 + 0.4 * hash1(strike + 0.91))
 
       derive()
     },
@@ -601,7 +604,7 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       const sick = 0.5 * view.rot
       set4(out.uAir, mix(r / sum, AIR_ROT[0], sick), mix(g / sum, AIR_ROT[1], sick), mix(b / sum, AIR_ROT[2], sick), den / sum * (1 + 0.45 * view.rot))
       set3(out.uSun, mix(SUN_CLEAN[0], SUN_ROT[0], view.rot), mix(SUN_CLEAN[1], SUN_ROT[1], view.rot), mix(SUN_CLEAN[2], SUN_ROT[2], view.rot))
-      set3(out.uPulse, view.footfall, view.lightning, view.heartbeat)
+      set4(out.uPulse, view.footfall, view.lightning, view.heartbeat, view.strikes)
       set2(out.uEnd, view.unravel, view.eyes)
 
       const slip = slips > 0 ? SLIPS[slips - 1] : undefined

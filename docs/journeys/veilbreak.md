@@ -98,7 +98,7 @@ none of it.
 | collapse (`uRot.w`) | `u^2` | 0 | 0.11 | 0.44 | 1 |
 | how far the picture has lost its way (`uLost`) | `0.72 smoothstep(0.08, 1, u)^1.6`, and 0.28 more over the first 22 s of the ending | 0 | 0.05 | 0.41 | 0.72 |
 | the footfalls of what is never seen | every 11 s, to every 6.2 s | | | | still |
-| lightning | 0.034 strikes a second, to 0.17 | | | | |
+| lightning | 0.06 strikes a second, to 0.3; seven in ten strike again 0.13 s after, and four in ten of those a third time at 0.31 s | | | | |
 
 What the rot does: tears open (one veil cell in five at the start, more than
 half by the end, and wider); the black takes the city (below); strip runs die
@@ -296,13 +296,13 @@ place after.
 Now and then a strike comes down on the floor ahead and a piece of it goes
 (`uBreak`: where across the route, where along it, seconds since, a count;
 `glsl/breach.ts`, `BREAK_ZONES` in `kinematics.ts`). A strike breaks the floor
-with a chance of 0.4 at the start and 0.8 by the end (`BREAK_FEW`,
+with a chance of 0.35 at the start and 0.7 by the end (`BREAK_FEW`,
 `BREAK_MANY`), when the floor 11 to 19 m ahead of the walk is open to the sky
 (the ring road past the cliff, the quay, the long span, lap metres 312 to 376,
 396 to 544 and 708 to 880), the last piece is 3 m behind and more than 60 m of
 the walk is left. It is on either side, 5 to 5.6 m from the middle. There are fourteen of them
-over the walk at 1x (0:49, 1:08, 1:57, 3:23, 3:33, 3:43, 4:21, 4:30, 4:39,
-5:57, 6:04, 6:11, 6:18, 7:04). A fifth arc is the bolt: out of the
+over the walk at 1x (1:15, 1:52, 2:00, 3:41, 3:46, 4:29, 4:34, 6:10, 6:14,
+6:18, 6:56, 6:59, 7:06, 7:10). The fifth arc is the bolt: out of the
 veil and down to the place for 0.3 s, and for 3 s after what is left of it up
 out of the hole. The hole (`breakHole`) has five sides, each its own way off
 the middle, 1.5 to 2.1 m, none past 3.2 m, and goes through the ring road and
@@ -369,7 +369,7 @@ first moment of the ending nearly every slot has one.
 ## How it is built
 
 One fragment shader on the engine's quad (`shader.ts`, written as ES 1.00 and
-converted by `es300`), driven by seventeen uniforms (`uniforms.ts`, 49 floats).
+converted by `es300`), driven by seventeen uniforms (`uniforms.ts`, 50 floats).
 The shader owns geometry and light; the simulation owns pacing, the escalation,
 the air's colour, the camera, and the clocks of the shelf, the broken floor and
 the jolt. The source is cut by what each part owns (the header of `shader.ts`
@@ -413,24 +413,31 @@ its own (`lens.ts`).
   broken floor is `glsl/breach.ts`, called from the ring road, the quay and the
   long span.
 * **The arcs** (`arcsNow`, `arcs`, `arcLight`, `glsl/storm.ts`): what is high
-  and pointed has a charge on it, and it goes to ground. Four sources and the
-  bolt: a spike under the shelf while it hangs and, once it has gone, the spire
-  of a tower let down over the ring road in its place (two arcs, to the
-  cliff's wall or a parapet), a pylon of the long span (a rung of light between
-  its legs that climbs from 24 to 58 m in a second or two, or off its top to the
-  deck), a ring of the mourning's spire (to the other ring, to a stele, across
-  the way), and the fifth, which is the bolt that breaks the floor (above).
-  Each of the first four has its own period (1.7 s, and 0.31 s longer for each
-  after) and takes one turn in three at the start, most by the end
-  (`0.3 + 0.55 rot`), for 0.16 to 0.5 s; all of them strike with the storm
-  (`uPulse.y` over 0.35). An arc is a line kinked at three sizes
-  (`arcAt`, 7.5 % of its length, none at its ends) and re-kinked twenty times
-  a second, with a fork off its middle; a ray takes it in closed form, the
-  nearest of the straight line and then of the line through where the arc is
-  there, behind whatever the march found. Each is a violet light at its own
-  middle on every surface (`26 / (26 + d^2)`). The shader's own, a function of
-  the clock: the simulation carries none of it, and it makes no sound but the
-  storm's.
+  and pointed has a charge on it, and it goes to ground. Five sources, the
+  bolt and the strike: a spike under the shelf while it hangs and, once it has
+  gone, the spire of a tower let down over the ring road in its place (two
+  arcs, to the cliff's wall or a parapet), a pylon of the long span (a rung of
+  light between its legs that climbs from 24 to 58 m in a second or two, or
+  off its top to the deck), a ring of the mourning's spire (to the other ring,
+  to a stele, across the way), one of the quay's three gantries (a rung that
+  climbs between its legs from 1.5 to 13.5 m, or off the end of its beam over
+  the water down to the tide, or off a leg to a bollard), the fifth, which is
+  the bolt that breaks the floor (above), and the seventh, which is every
+  strike seen: while its light is over 0.25 (`uPulse.y`) a bolt three times as
+  thick comes out of the veil 90 to 260 m ahead and up to 60 m to one side,
+  down to the road or onto a roof beside it, at a place hashed from the
+  strike's number (`uPulse.w`), so its second and third strokes come down the
+  same way, kinked anew. Each of the five has its own period (1.7 s, and
+  0.31 s longer for each after) and takes nearly one turn in two at the start,
+  nearly all by the end (`0.45 + 0.5 rot`), for 0.16 to 0.5 s; all of them
+  strike with the storm (`uPulse.y` over 0.35). An arc is a line kinked at
+  three sizes (`arcAt`, 7.5 % of its length, none at its ends) and re-kinked
+  twenty times a second, with a fork off its middle; a ray takes it in closed
+  form, the nearest of the straight line and then of the line through where
+  the arc is there, behind whatever the march found, so a roof hides the
+  strike. Each is a violet light at its own middle on every surface
+  (`26 / (26 + d^2)`). The shader's own, a function of the clock and the
+  strike's number: it makes no sound but the storm's.
 * **The tide is a plane**, not in the map: a ray that reaches `y = uRot.y`
   stops there and mirrors the veil.
 * **What is on the tide at the end** (`seaAt`, `maggots`, `snow`,
