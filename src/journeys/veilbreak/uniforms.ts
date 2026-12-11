@@ -15,6 +15,7 @@
 //   uFall   seconds since the cliff's shelf let go: zero until it does, and it stops counting at 120
 //   uBreak  (x, metres past the first gate, seconds since, its own number): the piece of floor the last bolt broke; w is 0 for none
 //   uJolt   what is left of the last jolt, 0..1: a slip, a break, the shelf landing; it decays in a third of a second
+//   uPlunge seconds since the crust over the chute gave under the walk (chute.ts): zero while it holds, and again once the walk is well into the hall
 //   uBug    (x, y, heading, strides walked): what is on the glass, in heights of the picture from its middle (insects.ts)
 //   uBugPose (kind: 0 none, 1 a fly, 2 a roach; 1 darting, a half turning, 0 still; cleaning 0..1; up off the glass 0..1)
 
@@ -37,9 +38,10 @@ export const VEILBREAK_UNIFORMS = uniformBlock({
   uFall:    float(),
   uBreak:   vec4(),
   uJolt:    float(),
+  uPlunge:  float(),
   uBug:     vec4(),
   uBugPose: vec4(),
 })
 
-// perf: one block of seventeen uniforms (50 floats), allocated once by the
+// perf: one block of eighteen uniforms (51 floats), allocated once by the
 // simulation (`VEILBREAK_UNIFORMS.create()`) and filled in place every frame.

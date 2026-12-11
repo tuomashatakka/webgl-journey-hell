@@ -7,7 +7,8 @@
 // keep clear of its ends, so one cell is asked per sample and the distance to
 // the cell's end, plus that clearance, is handed back for its neighbours.
 //
-// Needs the cliff's own (cliff.ts): the ring road stands under it.
+// Needs the cliff's own (cliff.ts): the ring road stands under it; and the
+// chute's (chute.ts): the quay ends in the heap it is in.
 
 export const cityGlsl = /* glsl */`
   // --- what the route runs on ------------------------------------------------------
@@ -43,7 +44,8 @@ export const cityGlsl = /* glsl */`
   // on its threshold. zg is metres past the boundary, k the chapter it opens.
   //   0, 1  the concourse's two faces, a mouth in each
   //   2, 5  an open frame: two piers and a lintel
-  //   3, 4  the brood hall's bulkheads, bored through, and the bore has teeth
+  //   3     the brood hall's berm, and the chute's foot through it (chute.ts)
+  //   4     the brood hall's far bulkhead, bored through, and the bore has teeth
   float sdGate (vec3 p, float zg, float k) {
     float d = sdBox(vec3(p.x, p.y + 20.0, zg), vec3(64.0, 20.0, 1.5));
     gGate = M_STONE;
@@ -69,6 +71,7 @@ export const cityGlsl = /* glsl */`
       vec2  o    = vec2(p.x, p.y - 1.6);
       float r    = length(o);
       float wall = sdBox(vec3(p.x, p.y - 7.0, zg), vec3(64.0, 7.0, 1.5));
+      if (k < 3.5) return min(d, max(wall, CHUTE_R - length(vec2(p.x, p.y - CHUTE_R))));
       d = min(d, max(wall, 6.6 - r));
       // Eighteen teeth round the bore, no two a length, each leaning in the way the hall lies.
       float sect = TAU / 18.0;
@@ -78,7 +81,7 @@ export const cityGlsl = /* glsl */`
       float len  = 1.3 + 2.0 * hash11(ti + 9.0 * k);
       vec2  q    = vec2(r * cos(a), r * sin(a));
       float h    = clamp((6.9 - q.x) / len, 0.0, 1.0);
-      float lean = (k < 3.5 ? 0.9 : -0.9) * h * h;
+      float lean = -0.9 * h * h;
       float tooth = (length(vec3(q.x - clamp(q.x, 6.9 - len, 6.9), q.y, zg - lean)) - 0.5 * (1.0 - h)) * 0.8;
       if (tooth < d) { d = tooth; gGate = M_BONE; }
     }
@@ -225,7 +228,8 @@ export const cityGlsl = /* glsl */`
   // --- III: BLACKWATER QUAY --------------------------------------------------------
 
   // The ground from the quay's lip to the sheds, a bollard every six metres, a
-  // shed to a cell with a door in it, and a gantry over every other cell.
+  // shed to a cell with a door in it, and a gantry over every other cell; and
+  // at its end the heap, the brood hall's berm and the chute down through it.
   float sdQuay (vec3 p, float z) {
     float ci = floor(z / CELL);
     float cz = z - (ci + 0.5) * CELL;
@@ -253,6 +257,7 @@ export const cityGlsl = /* glsl */`
     float shed = sdBox(vec3(p.x - 39.0, p.y - 9.0 - 3.0 * h, cz), vec3(25.0, 9.0 + 3.0 * h, 11.0));
     shed = max(shed, -sdBox(vec3(p.x - 14.0, p.y - 2.7, cz - 3.0 * (h - 0.5)), vec3(1.6, 2.7, 3.2)));
     if (shed < d) { d = shed; gMat = M_TOWER; gTag.x = 3.0 + h; }
+    d = sdChute(p, z, d);
     return min(d, 0.5 * CELL - abs(cz) + EDGE);
   }
 
@@ -351,5 +356,6 @@ export const cityGlsl = /* glsl */`
 
 // perf: map-side, so the cost of a march step. A sample pays for one chapter
 // (four to ten primitives, no loop and no noise; the ring road's two towers
-// are six hashes) and for the gate on its nearer boundary (three or four
-// boxes, and one atan where the gate is a toothed bore).
+// are six hashes; the quay's last cells add the chute's) and for the gate on
+// its nearer boundary (three or four boxes, and one atan where the gate is a
+// toothed bore).

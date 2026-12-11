@@ -14,6 +14,7 @@
 //   glsl/twitch      when the picture twitches: the scene's and the glitch pass's one formula
 //   glsl/cliff       where the ground let go: the wall, the shelf and its fall, the gap, what comes up
 //   glsl/breach      the floor a bolt breaks: the hole, and the piece that went
+//   glsl/chute       the way down into the brood hall: the heap, the berm, the chute through it
 //   glsl/city        six chapters of architecture and the gates between them
 //   glsl/vermin      what crawls the brood hall, and its skin
 //   glsl/threads     what hangs and what is spun: drips, and the webs
@@ -41,6 +42,7 @@ import { builds } from '𐕣/glsl/program'
 import { breachGlsl } from './glsl/breach'
 import { airGlsl } from './glsl/air'
 import { broodGlsl } from './glsl/brood'
+import { chuteGlsl } from './glsl/chute'
 import { cityGlsl } from './glsl/city'
 import { cliffGlsl } from './glsl/cliff'
 import { dispatchGlsl } from './glsl/dispatch'
@@ -189,6 +191,7 @@ const CHUNKS = [
   chunk('veilbreak/goo', gooGlsl),
   chunk('veilbreak/cliff', cliffGlsl),
   chunk('veilbreak/breach', breachGlsl),
+  chunk('veilbreak/chute', chuteGlsl),
   chunk('veilbreak/city', cityGlsl),
   chunk('veilbreak/vermin', verminGlsl),
   chunk('veilbreak/threads', threadsGlsl),
@@ -232,7 +235,7 @@ const LITE = [
 export const VEILBREAK_BUILDS = builds({ dialect: '300', stage: 'fragment', precision: 'highp', uniforms: VEILBREAK_UNIFORMS, chunks: CHUNKS }, [ FULL, LITE ])
 
 // perf: one draw a frame (the full-screen quad into the scene target), no
-// texture, no buffer but the quad's; fifteen uniforms from the simulation and
+// texture, no buffer but the quad's; eighteen uniforms from the simulation and
 // the engine's six. The fragment cost is the march: 31 to 50 map evaluations a
 // pixel in the mean over the whole walk (40 over all of it; p95 60 to 95; at
 // most 115, which is 96 + 4 + 3 + 12), and 17 to 41 on the light build (at

@@ -11,13 +11,14 @@
 // (and the lack of it under a roof), the tide, the strips' hum, a wet chitter in
 // the brood hall, the congregation, a fly on the glass as it comes and goes,
 // and the blows: footfall, thunder, heart,
-// the crack of rock or road letting go, and the shelf going through the road,
-// which is the heaviest thing in it. The whole mix goes through one lowpass, which is how the tide closes
+// the crack of rock or road letting go, the drop into the chute and the slide
+// down it, and the shelf going through the road, which is the heaviest thing in it. The whole mix goes through one lowpass, which is how the tide closes
 // over it when it closes over the lens.
 
 import { JourneyAudio } from '𐕣/audio/engine'
 import { bandpass, blip, driftingChord, gainAt, lfo, lowpass, osc } from '𐕣/audio/nodes'
 import { smoothstep } from '𐕣/math/scalar'
+import { CRACK, DROP } from './chute'
 import { FLY } from './insects'
 import type { VeilbreakView } from './kinematics'
 import { VEILBREAK_FALL } from './timeline'
@@ -68,6 +69,9 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
   // The shelf's clock and the count of broken floors a frame ago: its crack, its landing and each break are heard once.
   private lastFall = -1
   private lastBreaks = -1
+
+  // The chute's clock a frame ago: the crust giving and the drop onto the chute's floor are heard once.
+  private lastPlunge = -1
 
   // The heart's envelope a frame ago and whether it was rising: a thump lands on each of its two crests.
   private heartWas = 0
@@ -325,6 +329,31 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
     })
   }
 
+  /** Onto the chute's floor, and down it: a blow, and the slide, wet and close, the whole way down. */
+  private slide (): void {
+    if (!this.ctx || !this.dry || !this.wetBus || !this.audible)
+      return
+    blip(this.ctx, {
+      type:    'sine',
+      freq:    62,
+      sweep:   34,
+      sweepAt: 0.3,
+      peak:    0.6,
+      attack:  0.006,
+      decay:   0.5,
+      stop:    0.6,
+      to:      [ this.dry, this.wetBus ],
+    })
+    this.noiseHit({
+      bands:  [{ f: 420, q: 0.6 }, { f: 1300, q: 0.9 }],
+      peak:   0.3,
+      attack: 0.35,
+      decay:  2.4,
+      stop:   2.6,
+      to:     [ this.dry, this.wetBus ],
+    })
+  }
+
   /** One half of a heartbeat. */
   private thump (level: number, freq: number): void {
     if (!this.ctx || !this.dry || !this.audible)
@@ -369,17 +398,20 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
    * plays what it missed; everything else is a `setTargetAtTime` glide guarded
    * by an epsilon.
    */
-  public update (_time: number, { chapter, rot, tide, covered, footfalls, strikes, lightning, heartbeat, unravel, ended, fall, breaks, insect, flight }: VeilbreakView): void {
+  public update (_time: number, { chapter, rot, tide, covered, footfalls, strikes, lightning, heartbeat, unravel, ended, fall, breaks, plunge, insect, flight }: VeilbreakView): void {
     const stepped      = this.lastFootfalls >= 0 && footfalls !== this.lastFootfalls
     const struck       = this.lastStrikes >= 0 && strikes !== this.lastStrikes
     const crest        = this.heartRising && heartbeat < this.heartWas ? this.heartWas : 0
     const loosed       = this.lastFall === 0 && fall > 0
     const landed       = this.lastFall >= 0 && this.lastFall < VEILBREAK_FALL.lands && fall >= VEILBREAK_FALL.lands
     const broke        = this.lastBreaks >= 0 && breaks !== this.lastBreaks
+    const gave         = this.lastPlunge === 0 && plunge > 0
+    const dropped      = this.lastPlunge >= 0 && this.lastPlunge < CRACK + DROP && plunge >= CRACK + DROP
     this.lastFootfalls = footfalls
     this.lastStrikes   = strikes
     this.lastFall      = fall
     this.lastBreaks    = breaks
+    this.lastPlunge    = plunge
     this.heartRising   = heartbeat > this.heartWas
     this.heartWas      = heartbeat
 
@@ -402,6 +434,11 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
       this.landing()
     if (broke)
       this.crack(0.7)
+    // The crust over the chute gives under the walk, and the walk goes down it.
+    if (gave)
+      this.crack(0.85)
+    if (dropped)
+      this.slide()
     // The first of a beat's two is the louder, and the higher.
     if (crest > 0.06)
       this.thump(crest, crest > 0.8 * smoothstep(1, 9, ended) ? 50 : 42)
@@ -444,7 +481,7 @@ export function createVeilbreakAudio (): VeilbreakAudioEngine {
 // perf: no draw. A standing graph of about three dozen nodes, built once on the
 // first unmute. A frame is thirteen `glide`s, each a compare and at most one
 // `setTargetAtTime`, and no allocation; a blow (a footfall, a thunder, a thump,
-// a crack, the shelf's landing, a tick in the hall) makes its few nodes when it lands and lets them go when
+// a crack, the slide, the shelf's landing, a tick in the hall) makes its few nodes when it lands and lets them go when
 // it stops. The scatter of the ticks and the thunder's delay draw on
 // Math.random, as every soundtrack here does: the gate seeds it, the picture
 // never reads it.

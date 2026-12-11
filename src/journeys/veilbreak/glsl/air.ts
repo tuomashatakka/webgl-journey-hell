@@ -80,14 +80,23 @@ export const airGlsl = /* glsl */`
     return acc / s;
   }
 
-  // The clutches' light in the hall's air, each of them a point: the integral
-  // of one over the square of the distance to it along the ray, in closed form.
+  // The clutches' light in the hall's air, each of them a point, and the
+  // chute's on the way down to it: the integral of one over the square of the
+  // distance to it along the ray, in closed form.
   vec3 clutchHaze (vec3 ro, vec3 rd, float T) {
     float zb = gCamZ - Z3;
     if (zb < -60.0 || zb > Z4 - Z3 + 6.0) return vec3(0.0);
     vec3  o     = vec3(ro.x, ro.y, zb);
     float first = max(floor(zb / 6.0) - 1.0, 0.0);
     float acc   = 0.0;
+    // And the chute's (chute.ts), until the walk is out of it: its throat, and the hall's light at its foot.
+    for (int j = 0; j < 2; j++) {
+      if (zb > 10.0) break;
+      vec3  v = (j == 0 ? vec3(0.0, 6.5, BERM_FACE - Z3 + Z2) : vec3(0.0, 1.6, 2.0)) - o;
+      float a = dot(v, rd);
+      float k = sqrt(max(dot(v, v) - a * a, 0.09));
+      acc += (j == 0 ? 0.6 : 0.9) * (atan((T - a) / k) + atan(a / k)) / k;
+    }
     for (int i = 0; i < 12; i++) {
       vec4 c = clutchAt(first + float(i));
       if (c.w <= 0.0) continue;
@@ -192,7 +201,9 @@ export const airGlsl = /* glsl */`
       if (next.x < next.y) { id.x += sg.x; next.x += pace.x; }
       else                 { id.y += sg.y; next.y += pace.y; }
     }
-    return uSun * (acc + 0.5 * under) * uAir.a * phase * 1.5;
+    // Down the chute (chute.ts) the berm is over the eye, and no shaft comes down it.
+    float lid = gCamZ > Z2 + CHUTE_AT && gCamZ < Z3 + 2.0 ? smoothstep(MOUND + 0.5, MOUND - 1.0, ro.y) : 0.0;
+    return uSun * (acc + 0.5 * under) * uAir.a * phase * 1.5 * (1.0 - lid);
   }
 
   // Ash, going up toward the tears. Screen-space and additive: at this size it

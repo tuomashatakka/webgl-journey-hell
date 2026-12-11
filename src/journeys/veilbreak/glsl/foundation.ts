@@ -19,6 +19,7 @@ import { LOD } from '𐕣/glsl/lod'
 import { valueNoise2 } from '𐕣/glsl/noise'
 import { POST_ENCODE } from '𐕣/glsl/post'
 import { ROT, SD_BOX, SD_BOX2, SMIN } from '𐕣/glsl/sdf'
+import { BERM_FACE, BERM_LEAN, CHUTE_AT, CHUTE_R, MOUND } from '../chute'
 import { VEILBREAK_CHAPTERS, VEILBREAK_LAP } from '../timeline'
 
 
@@ -27,6 +28,9 @@ const ENDS = VEILBREAK_CHAPTERS.map((_, i) => VEILBREAK_CHAPTERS.slice(0, i + 1)
 
 /** A length as GLSL spells a float. */
 const f = (n: number): string => n.toFixed(1)
+
+/** A length or a lean to the centimetre, as GLSL spells a float. */
+const cm = (n: number): string => n.toFixed(2)
 
 export const foundationGlsl = /* glsl */`
   uniform vec2  iResolution;
@@ -292,9 +296,10 @@ ${LOD}
     return (1.0 - smoothstep(0.9, 1.9, abs(r.x - 1.2 * sin(lane * 2.4)))) * (1.0 - smoothstep(1.6, 2.8, abs(cz))) * step(EDGE, zr) * step(zr, Z4 - Z3 - EDGE);
   }
 
-  // 1 under a roof: the concourse and the brood hall, between their gates.
+  // 1 under a roof: the concourse, between its gates, and the brood hall from
+  // where the chute down into it goes under the berm (chute.ts) to its far gate.
   float covered (float zw) {
-    return step(zw, Z1) + step(Z3, zw) * step(zw, Z4);
+    return step(zw, Z1) + step(Z2 + ${cm(BERM_FACE)}, zw) * step(zw, Z4);
   }
 
   // The light that reaches a surface, 0..1: through a tear in the open, and
@@ -313,6 +318,11 @@ ${LOD}
       vec3  g     = p + SUN * ((Z1 - zw) / SUN.z);
       float door  = (1.0 - smoothstep(5.2, 6.2, abs(g.x))) * (1.0 - smoothstep(6.8, 7.8, g.y));
       return p.y > 9.8 ? m : hallSky(r) * (share * share + m) + m * door;
+    }
+    if (zw > Z2 + ${cm(CHUTE_AT - 2)} && zw < Z3 && abs(p.x) < ${cm(CHUTE_R + 0.5)}) {
+      // THE CHUTE (chute.ts): lit at its mouth, and dark down it, under the terrace and behind the berm's face.
+      float under = max(${cm(MOUND - 0.3)} - p.y, zw - Z2 - ${cm(BERM_FACE)} - ${cm(BERM_LEAN)} * (p.y - ${cm(MOUND)}));
+      return m * (1.0 - smoothstep(0.0, 2.0, under));
     }
     if (zw >= Z3 && zw < Z4) {
       // THE BROOD HALL.
