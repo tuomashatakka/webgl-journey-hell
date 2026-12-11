@@ -53,7 +53,7 @@ export const airGlsl = /* glsl */`
             float share = 0.2 + 0.8 * hash11(float(i) + 5.0);
             float xa    = r0.x + rv.x * a, xb = r0.x + rv.x * b;
             float slots = 0.5 - 0.4 * cosMean(xa, xb, SLOT_K, 0.0) + 0.1 * cosMean(xa, xb, 0.882, float(i) * 1.7);
-            acc += share * share * slots * (exp(-s * a) - exp(-s * b)) * smoothstep(0.0, 1.6, deep) * (0.75 + 0.5 * vnoise(mid * 1.7 + gT * 0.03));
+            acc += 0.6 * share * share * slots * (exp(-s * a) - exp(-s * b)) * smoothstep(0.0, 1.6, deep) * (0.75 + 0.5 * vnoise(mid * 1.7 + gT * 0.03));
           }
         }
       }
@@ -198,14 +198,16 @@ export const airGlsl = /* glsl */`
   // Ash, going up toward the tears. Screen-space and additive: at this size it
   // is out of focus at every distance.
   vec3 ash (vec2 uv) {
-    vec3 acc = vec3(0.0);
+    vec3  acc  = vec3(0.0);
+    // Under the concourse's roof there is less of it.
+    float rare = chapterAt(gCamZ) < 0.5 ? 0.1 : 0.0;
     for (int i = 0; i < ASH_LAYERS; i++) {
       float fi    = float(i);
       float depth = 0.5 + fi * 0.35;
       vec2  g     = uv * (5.0 + fi * 3.4) + vec2(sin(gT * 0.09 + fi) * 0.5, -gT * 0.1 / depth) + fi * 3.1;
       vec2  id    = floor(g);
       float rnd   = hash21(id + fi * 17.0);
-      if (rnd < 0.82 - 0.2 * uRot.x) continue;
+      if (rnd < 0.82 - 0.2 * uRot.x + rare) continue;
       vec2  off   = vec2(sin(gT * 0.5 + rnd * 30.0), cos(gT * 0.4 + rnd * 21.0)) * 0.3;
       float m     = 1.0 - smoothstep(0.0, 0.045, length(fract(g) - 0.5 - off));
       acc += (uAir.rgb * 3.0 + uSun * 0.012) * m * (0.6 / depth) * (0.3 + 0.7 * rnd);

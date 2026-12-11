@@ -498,7 +498,13 @@ its own (`lens.ts`).
   each alone or mirrored across it (`stripsOf`): red, but the quay's are
   harbour green and the mourning's pale;
   the brood hall has none and is lit by its clutches. A line light and its
-  glint in something wet are both closed forms.
+  glint in something wet are both closed forms. The concourse is kept quiet,
+  since everything else in it is going on at once: its strips are at 0.8 and
+  0.4, its stripe down the floor at 0.5 and the lines under the stair at 1,
+  its floor pools only to 0.62 of the seepage the open floors do (`lip`) and
+  its ripples are a third as steep, its pools give the strips back at 0.75 of
+  another floor's, its skylights' shafts are at 0.6 and a tenth more of its
+  ash is gone.
 * **The clutches** are three eggs webbed together (`smin`, 0.18 of the
   clutch's size) and are the hall's only light: each lights a surface in its
   own bay and the bays either side with a falloff of `1 / (1 + 0.11 d^2)`, so
@@ -566,8 +572,8 @@ its own (`lens.ts`).
   smaller picture counts). What is finer than that where it is seen goes to its
   mean before it can crawl as the walk moves: the surfaces' fine grain
   (`fine`, gone between 0.02 and 0.06 m a pixel), the wet floor's ripples (the
-  tide's normal at 0.9 of its scale, a fifth as steep, and flat by 0.12 m a
-  pixel), the grubs on the tide. A strip about to die stutters five times a
+  tide's normal at 0.9 of its scale, a fifth as steep, 0.07 under the
+  concourse's roof, and flat by 0.12 m a pixel), the grubs on the tide. A strip about to die stutters five times a
   second and a window four: faster reads as a shimmer, not a flicker.
 * **Nine materials** (`M_STONE` to `M_LARVA`): wet concrete, the black, slug,
   bone, a clutch lit from inside, a facade with windows, a coil, stalk or limb

@@ -16,7 +16,7 @@ export const lightGlsl = /* glsl */`
   void stripsOf (float ch, out vec4 a, out vec4 b) {
     a = vec4(0.0);
     b = vec4(0.0);
-    if (ch < 0.5)      { a = vec4(25.0, 0.5, 1.0, 1.0); b = vec4(18.0, 5.2, 1.0, 0.8); }
+    if (ch < 0.5)      { a = vec4(25.0, 0.5, 1.0, 0.8); b = vec4(18.0, 5.2, 1.0, 0.4); }
     else if (ch < 1.5) { a = vec4(7.0, 1.0, 1.0, 1.0); }
     else if (ch < 2.5) { a = vec4(-8.2, 0.2, 0.0, 1.0); b = vec4(14.0, 5.7, 0.0, 0.8); }
     else if (ch < 3.5) { }
@@ -438,7 +438,8 @@ export const lightGlsl = /* glsl */`
     // --- the floor is wet, and then it is under ---
     if (n.y > 0.75 && abs(pu.y) < 0.04) {
       float relief = fbm2(p.xz * 0.42 + 7.0);
-      float lip    = mix(0.36, 0.96, uRot.z);
+      // Under the concourse's roof the floor pools less, and calmer: the hall has enough in it.
+      float lip    = mix(0.36, ch < 0.5 ? 0.62 : 0.96, uRot.z);
       float pool   = (1.0 - smoothstep(lip - 0.03, lip + 0.03, relief)) * (1.0 - sat(coat / 0.04));
       // A joint every three metres, where it is a floor that was laid.
       vec2  slab   = abs(fract(p.xz / 3.0) - 0.5) * 3.0;
@@ -464,7 +465,7 @@ export const lightGlsl = /* glsl */`
       // Heavy water, slow and long. A ripple finer than a few pixels is a
       // shimmer, so the further off it is seen the flatter it lies.
       vec3  rip  = tideNormal(p.xz * 0.9, t);
-      float calm = 0.2 * (1.0 - smoothstep(0.03, 0.12, px));
+      float calm = (ch < 0.5 ? 0.07 : 0.2) * (1.0 - smoothstep(0.03, 0.12, px));
       n = normalize(mix(n, vec3(rip.x * calm, 1.0, rip.z * calm), pool));
     }
 
@@ -531,7 +532,7 @@ export const lightGlsl = /* glsl */`
     float shin = mix(10.0, 260.0, gloss * gloss);
     col += sun * pow(max(dot(n, h), 0.0), shin) * (0.03 + 2.2 * gloss * gloss) * step(0.0, ndl);
     col += envAt(p, r, zw) * (0.03 + 0.97 * fre) * gloss * gloss * (0.4 + 0.6 * ao);
-    col += hue * strip.y * gloss * gloss * (mat > 5.5 ? 0.3 : 1.3) * dim + glint * gloss * ao;
+    col += hue * strip.y * gloss * gloss * (mat > 5.5 ? 0.3 : ch < 0.5 ? 0.75 : 1.3) * dim + glint * gloss * ao;
 
     // --- what it gives off ---
     if (mat < 0.5 || abs(mat - M_TOWER) < 0.5) glow += hue * strip.z * 2.6 * dim;
@@ -541,7 +542,7 @@ export const lightGlsl = /* glsl */`
       float sz     = zw - 104.0;
       float stair  = step(abs(p.x - 18.0), 3.0) * step(abs(sz), 8.0) * step(0.08, p.y) * step(n.y, 0.99)
                    * (1.0 - smoothstep(0.03, 0.07, abs(fract(p.y * 2.5) - 0.5)));
-      glow += RED * (stripe * 1.2 + stair * 1.6) * dim;
+      glow += RED * (stripe * 0.5 + stair * 1.0) * dim;
     }
     return col + glow;
   }
