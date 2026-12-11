@@ -79,18 +79,18 @@ export const stormGlsl = /* glsl */`
       vec3 a, b;
       if (k < 2) {
         // While the shelf hangs, one of its spikes; once it has gone, the spire of
-        // a tower let down in its place. To the wall's face, or to one of the road's parapets.
+        // a tower let down in its place. Across the drop to the wall's face, or to one of the road's parapets.
         float ci = 2.0 * fk + 1.0;
         float zb = (h3 - 0.5) * 30.0;
         float zc = nearZ(Z1 + (ci + 0.5) * CELL);
         if (uFall <= 0.0)
-          a = vec3(-9.0 - 14.0 * h5, SHELF_SOLE - 9.0, zc + 6.0 * (h5 - 0.5));
+          a = vec3(-9.0 - CLIFF_OFF - 14.0 * h5, SHELF_SOLE - 9.0, zc + 6.0 * (h5 - 0.5));
         else {
           vec3 at = hungAt(ci);
           if (at.y > VEIL_Y - 20.0) continue;
           a = vec3(at.x - 17.0 * at.z, at.y - 17.0, zc);
         }
-        b = h4 < 0.45 ? vec3(-13.0, 8.0 + 24.0 * h2, zc + zb) : vec3(h4 < 0.8 || uFall > 0.0 ? 7.2 : -7.2, 1.2, zc + zb);
+        b = h4 < 0.45 ? vec3(-13.0 - CLIFF_OFF, 8.0 + 24.0 * h2, zc + zb) : vec3(h4 < 0.8 || uFall > 0.0 ? 7.2 : -7.2, 1.2, zc + zb);
       }
       else if (k == 2) {
         // A pylon: a rung of light between its legs, climbing; or off its top to the deck.

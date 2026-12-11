@@ -241,25 +241,28 @@ is found from the thigh and the shin, bent out to the side.
 
 ## The ground that lets go
 
-The left of the ring road's first four cells is a wall of the ground on edge
-(`sdCliff`, `glsl/cliff.ts`), asked whole while a sample is in those cells.
-It stands 50 to 68 m (`cliffTop`: three triangle waves, `tri`), its face 10
-to 19 m left of the road's middle and leaning over 0.08 a metre, and is at
-full height from 10 m in to 10 m from its end (94 m into the band). On it is
-a shelf (`sdShelf`): a slab with a flat top at 62 m (`SHELF_TOP`) and a sole at
-42 to 45 m (`SHELF_SOLE`), from inside the wall out over the road's left edge
-to a ragged lip 3.2 to 6.5 m left of the middle, from 27 to 86 m into the
-band, asked through a box. Under it hang spikes, one to a cell of 4.2 by 4.4 m, none within 8.4 m
-of the middle, four to 14 m long. It stands between the road and the tears
-(`shelfLight`): until it falls its shadow lies across the way. Everything cut to
+The left of the ring road's first four cells is a drop sixty metres wide and,
+across it, a wall of the ground on edge (`sdCliff`, `glsl/cliff.ts`), asked
+whole while a sample is in those cells; everything of it stands `CLIFF_OFF`
+(60 m) further out than it would at the road's edge, so what it does is seen
+across the drop, toward the horizon, with the city beyond it. It stands 50 to
+68 m (`cliffTop`: three triangle waves, `tri`), its face 70 to 79 m left of
+the road's middle and leaning over 0.08 a metre, and is at full height from
+10 m in to 10 m from its end (94 m into the band). On it is a shelf
+(`sdShelf`): a slab with a flat top at 62 m (`SHELF_TOP`) and a sole at 42 to
+45 m (`SHELF_SOLE`), from inside the wall out over the drop to a ragged lip
+63 to 66.5 m left of the middle, from 27 to 86 m into the band, asked through
+a box. Under it hang spikes, one to a cell of 4.2 by 4.4 m, none within
+68.4 m of the middle, four to 14 m long. It stands between the drop and the
+tears (`shelfLight`): until it falls its shadow lies across what is under it. Everything cut to
 a triangle wave is a distance divided by the bound of its slopes (1.42, 2.55,
 8.06 at the wall's ends; 1.52, 1.29, 1.24 on the shelf). Rock is `M_STONE` with
 a 1 in its tag: bedded, cracked through (`crackle`, the gap between the two
 nearest of a field of scattered points) and lit violet in runs of its cracks and
 under whatever of it is adrift; the spikes are paler the further down they go.
-Five pieces to a cell, 1 to 5 m across, hang between the wall and what
-hangs over it, turning, each asked through a ball, further along every lap
-(`sdChunks`). Over the first cell a tower is let down out of the veil from `rot`
+Five pieces to a cell, 1 to 5 m across, hang across the drop between the
+wall and what hangs over the road, turning, each asked through a ball,
+further along every lap (`sdChunks`). Over the first cell a tower is let down out of the veil from `rot`
 0.24 to 0.5, to 28 to 38 m over the road and 9 m lower by the end (`hungAt`,
 `sdHung`: a box with two setbacks and an eleven-metre spire as the lowest of it,
 leaning, most of its rooms lit). Over the other three cells the shelf is in the
@@ -271,10 +274,10 @@ since, and the shader reads every part of the fall from it.
 
 | `uFall` s | at 1x | what |
 | ---: | --- | --- |
-| 0 | 3:04 | the count starts and the soundtrack cracks; the walk slows to 0.42 of its speed until 5 s (`FALL_SLOW`), and the eyes go up to it |
+| 0 | 3:04 | the count starts and the soundtrack cracks; the walk slows to 0.42 of its speed until 5 s (`FALL_SLOW`), and the eyes go out across the drop and up to it |
 | 0 to 0.8 | | it cracks (`FALL_CRACK`): a shudder of 5 cm, and a violet line along the wall where its sole joins it |
-| 0.8 on | | it falls by 3.62 s^2 metres, s the seconds since the crack (`FALL_G`), turning a little about the line it hung by (to 0.12 rad), as a rigid motion of the sample point (`shelfRest`), so the distance stays exact; the eyes follow it down |
-| 3.6 | 3:08 | its longest spikes are at the road's level (`FALL_LANDS`): the road's left, from 30 to 84 m into the band, is gone to a ragged edge 1.2 to 3.5 m left of the middle (`sdGap`, taken out of the ring road and not out of `sdDeck`, which the long span shares), with its left strip and the coil's two ends; `uJolt` is 1 and the soundtrack lands it |
+| 0.8 on | | it falls by 3.62 s^2 metres, s the seconds since the crack (`FALL_G`), turning a little about the line it hung by (to 0.12 rad), as a rigid motion of the sample point (`shelfRest`), so the distance stays exact; the eyes follow it down into the drop |
+| 3.6 | 3:08 | its longest spikes are at the road's level (`FALL_LANDS`), and the ground the road stood on goes after it: the road's left, from 30 to 84 m into the band, is gone to a ragged edge 1.2 to 3.5 m left of the middle (`sdGap`, taken out of the ring road and not out of `sdDeck`, which the long span shares), with its left strip and the coil's two ends; `uJolt` is 1 and the soundtrack lands it |
 | 2.8 on | | between lap metres 214 and 296 the walk moves 2.4 m to the right (`GAP_SHIFT`, eased in over 14 m and out over 16) and its sway is halved, in every lap after as well; from 4.2 s the eyes go to what comes up where the shelf went, and are back on the road by 12 s |
 | 4.3 to 12.4 | 3:09 to 3:17 | five arms come up through the gap, one after another, each in 2.5 s |
 | 5 to 25 | | the towers over the other three cells are let down, to 72 to 78 m |
@@ -289,7 +292,7 @@ road by its height over it (nothing under 5 m, eleven at 55), so at the height
 of the walk it keeps to the gap, and each is asked through a bound of its own
 eleven metres. They stay for the third lap. The arcs (below) come off the
 shelf's spikes until it falls, and off the spires of the towers let down in its
-place after.
+place after, across the drop to the wall's face or to a parapet of the road.
 
 ## The floor a bolt breaks
 
@@ -416,7 +419,7 @@ its own (`lens.ts`).
   and pointed has a charge on it, and it goes to ground. Five sources, the
   bolt and the strike: a spike under the shelf while it hangs and, once it has
   gone, the spire of a tower let down over the ring road in its place (two
-  arcs, to the cliff's wall or a parapet), a pylon of the long span (a rung of
+  arcs, across the drop to the cliff's wall or to a parapet), a pylon of the long span (a rung of
   light between its legs that climbs from 24 to 58 m in a second or two, or
   off its top to the deck), a ring of the mourning's spire (to the other ring,
   to a stele, across the way), one of the quay's three gantries (a rung that

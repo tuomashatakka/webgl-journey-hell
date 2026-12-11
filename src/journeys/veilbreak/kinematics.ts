@@ -43,7 +43,7 @@ const TAU = Math.PI * 2
 const GLANCES: readonly (readonly [ number, number, number, number ])[] = [
   [ 62, 30, 0, 0.13 ], // the concourse's skylights, and what hangs through them
   [ 118, 26, 0.2, 0.02 ], // the red stair
-  [ 214, 40, -0.26, 0.5 ], // the cliff, the shelf of it over the road, and what has come off it
+  [ 214, 40, -0.45, 0.28 ], // the cliff across the drop, the shelf of it, and what has come off it
   [ 252, 30, -0.2, 0.2 ], // the coil over the ring road, and what lies along the roofs past it
   [ 300, 34, -0.3, 0.3 ], // its eye, come down over the road
   [ 432, 52, -0.5, 0.03 ], // the sea
@@ -551,8 +551,8 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       if (fall > 0 && fall < 12) {
         const on   = smoothstep(0, 0.7, fall) * (1 - smoothstep(8.5, 12, fall))
         const back = smoothstep(FALL_LANDS + 0.6, 7, fall)
-        yaw       += on * (0.1 - 0.4 * back)
-        pitch     += on * (mix(0.2, -0.45, smoothstep(1.4, FALL_LANDS + 0.4, fall)) + 0.5 * back)
+        yaw       += on * (-0.2 + 0.35 * back)
+        pitch     += on * (mix(0.12, -0.3, smoothstep(1.4, FALL_LANDS + 0.4, fall)) + 0.3 * back)
       }
 
       // A bolt that breaks the floor turns the head to where the piece goes.
