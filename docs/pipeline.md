@@ -9,6 +9,7 @@ renderer.draw(frame, sceneTarget)   the journey's picture, in the corner of the 
   film                              bloom, exposure, tone, vignette, grade, grain: the journey's `look`
   display effects (stage 'display') the same passes, on the film's 8-bit result
   output                            to the canvas: a copy, a sharp upscale, or the CRT
+  glass effects  (stage 'glass')    over the canvas at its own size, blended: what is on the glass
 ```
 
 ## One context
@@ -83,7 +84,7 @@ What is **not** kept: the stillwater service's own occlusion buffers (a full-siz
 
 ## Effects
 
-`EffectSpec { name, stage: 'scene' | 'display', fragment, enabled?(frame), uniforms?(frame, width, height) }`; `uniforms` adds uniforms to this pass alone over the frame's own (what only the journey's camera knows: a view matrix, where the sun is on screen), and is absent for every journey that has no use for it. The fragment is a complete ES 3.00 source with `in vec2 vUv`, and gets `uScene` (unit 0, the colour so far), `uSceneDepth` (unit 1), `iResolution`, `iTime`, `uPointer`, `uHeavy`, `uLod` and the frame's custom uniforms. Effects of a stage run in order, ping-ponged between two targets. Use a 'scene' effect for what wants HDR input (a radial smear, chromatic aberration), a 'display' effect for what is a property of the finished picture.
+`EffectSpec { name, stage: 'scene' | 'display' | 'glass', fragment, enabled?(frame), uniforms?(frame, width, height) }`; `uniforms` adds uniforms to this pass alone over the frame's own (what only the journey's camera knows: a view matrix, where the sun is on screen), and is absent for every journey that has no use for it. The fragment is a complete ES 3.00 source with `in vec2 vUv`, and gets `uScene` (unit 0, the colour so far), `uSceneDepth` (unit 1), `iResolution`, `iTime`, `uPointer`, `uHeavy`, `uLod` and the frame's custom uniforms. Effects of a stage run in order, ping-ponged between two targets. Use a 'scene' effect for what wants HDR input (a radial smear, chromatic aberration), a 'display' effect for what is a property of the finished picture. A 'glass' effect is not part of the picture at all but of what it is seen through: it runs after the output, straight onto the canvas at the canvas's own size (`iResolution` is the canvas's), so it is sharp however small the governor has made the picture and nothing in the film, the display effects or the upscale touches it. It writes premultiplied colour, blended over what the output drew (`ONE, ONE_MINUS_SRC_ALPHA`), and its `uScene` is the finished picture (the display effects' result, through `uSceneView` as ever) for what is seen through it. The veilbreak's insects and grubs on the lens are the one user.
 
 ## The film and the look
 

@@ -15,27 +15,31 @@
 //   uFall   seconds since the cliff's shelf let go: zero until it does, and it stops counting at 120
 //   uBreak  (x, metres past the first gate, seconds since, its own number): the piece of floor the last bolt broke; w is 0 for none
 //   uJolt   what is left of the last jolt, 0..1: a slip, a break, the shelf landing; it decays in a third of a second
+//   uBug    (x, y, heading, strides walked): what is on the glass, in heights of the picture from its middle (insects.ts)
+//   uBugPose (kind: 0 none, 1 a fly, 2 a roach; 1 darting, a half turning, 0 still; cleaning 0..1; up off the glass 0..1)
 
 import { float, uniformBlock, vec2, vec3, vec4 } from '𐕣/glsl/uniforms'
 
 
 export const VEILBREAK_UNIFORMS = uniformBlock({
-  uTrack:  vec4(),
-  uEye:    vec2(),
-  uLook:   vec3(),
-  uRot:    vec4(),
-  uAir:    vec4(),
-  uSun:    vec3(),
-  uPulse:  vec3(),
-  uEnd:    vec2(),
-  uGlitch: vec4(),
-  uSpot:   vec4(),
-  uCrawl:  float(),
-  uLost:   float(),
-  uFall:   float(),
-  uBreak:  vec4(),
-  uJolt:   float(),
+  uTrack:   vec4(),
+  uEye:     vec2(),
+  uLook:    vec3(),
+  uRot:     vec4(),
+  uAir:     vec4(),
+  uSun:     vec3(),
+  uPulse:   vec3(),
+  uEnd:     vec2(),
+  uGlitch:  vec4(),
+  uSpot:    vec4(),
+  uCrawl:   float(),
+  uLost:    float(),
+  uFall:    float(),
+  uBreak:   vec4(),
+  uJolt:    float(),
+  uBug:     vec4(),
+  uBugPose: vec4(),
 })
 
-// perf: one block of fifteen uniforms (41 floats), allocated once by the
+// perf: one block of seventeen uniforms (49 floats), allocated once by the
 // simulation (`VEILBREAK_UNIFORMS.create()`) and filled in place every frame.

@@ -23,7 +23,6 @@
 //   glsl/light       the strips, a surface
 //   glsl/air         the shafts, the haze, the ash
 //   glsl/grubs       what is on the tide at the end
-//   glsl/glass       what is on the lens
 //   glsl/far         the far city, the sea's own
 //   glsl/whale       what swims over the city, and is not there
 //
@@ -47,7 +46,6 @@ import { dispatchGlsl } from './glsl/dispatch'
 import { farGlsl } from './glsl/far'
 import { foundationGlsl } from './glsl/foundation'
 import { gooGlsl } from './glsl/goo'
-import { glassGlsl } from './glsl/glass'
 import { grubsGlsl } from './glsl/grubs'
 import { lightGlsl } from './glsl/light'
 import { skyGlsl } from './glsl/sky'
@@ -74,7 +72,7 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
 
   void main () {
     gT = mod(iTime, 3600.0);
-    // The lens' own picture: what is on the glass is drawn in it, whatever becomes of the view.
+    // The lens' own picture: the tide over the lens and the ash are drawn in it, whatever becomes of the view.
     vec2 uv0 = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
     vec2 uv  = uv0;
 
@@ -177,10 +175,6 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
       col += (uAir.rgb * 3.0 + uSun * 0.02) * exp(-abs(wet) * 90.0) * (1.0 - 0.6 * sunk);
     }
 
-    // A slip: something on the glass, in front of all of it.
-    if (abs(uGlitch.x - 4.0) < 0.5) col = crawler(col, uv0);
-    col = lensGrubs(col, uv0);
-
     if (uEncode > 0.5) col = postEncode(col);
     gl_FragColor = vec4(col, 1.0);
   }
@@ -202,7 +196,6 @@ const CHUNKS = [
   chunk('veilbreak/light', lightGlsl),
   chunk('veilbreak/air', airGlsl),
   chunk('veilbreak/grubs', grubsGlsl),
-  chunk('veilbreak/glass', glassGlsl),
   chunk('veilbreak/far', farGlsl),
   chunk('veilbreak/whale', whaleGlsl),
   SCENE,

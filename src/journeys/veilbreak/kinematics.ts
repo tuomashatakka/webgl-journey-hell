@@ -19,6 +19,8 @@ import { createTrack } from '𐕣/journey/timeline'
 import type { Place } from '𐕣/journey/timeline'
 import type { JourneySimulation, SectionEvent, Writable } from '𐕣/journey/types'
 import { approach, flushTiny, hash1, mix, smoothstep } from '𐕣/math/scalar'
+import { VISITS, insectAt } from './insects'
+import type { InsectPose } from './insects'
 import {
   VEILBREAK_CHAPTERS, VEILBREAK_END, VEILBREAK_FALL, VEILBREAK_HOURS, VEILBREAK_LAP, VEILBREAK_TIMELINE,
   collapseAt, hourOf, lostAt, rotAt, seepAt, tideAt,
@@ -102,7 +104,6 @@ const RESTRIKE  = 0.13
 const WALL_EYE = 1 // an eye opens in a wall
 const JUMP     = 2 // something that was standing still is somewhere else, and then is not
 const STAND    = 3 // the attendant is in the road
-const LENS     = 4 // something small walks on the glass
 const TURN     = 5 // everything standing in the mourning is turned to the lens
 
 /**
@@ -114,20 +115,19 @@ const TURN     = 5 // everything standing in the mourning is turned to the lens
  *   WALL_EYE  (x, y, ahead) is a place on a wall, size the eye's half-width in metres, number 0 for a wall that faces the route
  *   JUMP      (x, ahead) is what jumps, size how far toward the route, number how many times
  *   STAND     (x, ahead) is where he stands, size how tall he is, in his own heights
- *   LENS      (x, y) is where on the glass it starts, in heights of the picture from its middle; size how far it walks; number its heading, radians
  *   TURN      nothing: all of them
+ *
+ * What walks on the glass in a slip is one of the visits (insects.ts).
  */
 const SLIPS: readonly (readonly [ number, number, number, number, number, number, number, number, number ])[] = [
   [ 0, 470, WALL_EYE, 0.13, 14, 8.4, 30, 2, 0 ], // the quay: over a shed's door
   [ 0, 978, JUMP, 0.1, -4.8, 0, 9.5, 1.5, 1 ], // the mourning: one of the markers
   [ 1, 104, JUMP, 0.1, 10.5, 0, 22, 1.1, 1 ], // the concourse: a column
   [ 1, 614, WALL_EYE, 0.13, -7, 2.6, 13, 1.3, 0 ], // the brood hall: in the bore's wall, close
-  [ 1, 760, LENS, 2.3, 0.52, -0.17, 0, 0.21, 2.5 ], // the long span: on the glass
   [ 1, 992, JUMP, 0.26, 4.8, 0, 8, 1.7, 2 ], // the mourning: another, twice
   [ 2, 128, WALL_EYE, 0.16, 25, 7.8, 38, 2.6, 0 ], // the concourse: over the gallery
   [ 2, 314, WALL_EYE, 0.16, -17, 13, 36, 4.2, 0 ], // the ring road: on a tower's face
   [ 2, 606, STAND, 0.13, 0.5, 0, 10, 1.12, 0 ], // the brood hall: the attendant, in the road
-  [ 2, 800, LENS, 1.9, -0.6, 0.2, 0, 0.17, -0.5 ], // the long span: on the glass again
   [ 2, 1002, TURN, 0.2, 0, 0, 0, 0, 0 ], // the mourning: all of them
 ]
 
@@ -225,6 +225,10 @@ interface VeilbreakState {
 
   /** What is left of the last jolt. */
   jolt: number;
+
+  /** How many visits to the glass have begun, and seconds since the last did. */
+  bugs:   number;
+  bugAge: number;
 }
 
 /** What the look and the soundtrack read of the walk (`JourneySimulation.state`): typed, filled in place. */
@@ -272,6 +276,10 @@ export interface VeilbreakView {
   /** The slip that is on, 0 for none, and how many have begun. */
   readonly slip:  number;
   readonly slips: number;
+
+  /** What is on the glass (insects.ts): FLY, ROACH or 0; and 0..1 how far it is up off the glass, in the air. */
+  readonly insect: number;
+  readonly flight: number;
 }
 
 /** How much of a glance is on at `z` metres into the lap: 1 at its centre, across the seam. */
@@ -294,8 +302,6 @@ function airShare (zw: number, from: number, to: number): number {
 function slipOn (slip: typeof SLIPS[number], age: number): number {
   if (age >= slip[3])
     return 0
-  if (slip[2] === LENS)
-    return age / slip[3]
   // An eye's lids: open in a frame, shut in one.
   if (slip[2] === WALL_EYE)
     return Math.min(1, (age + 0.012) / 0.03, (slip[3] - age) / 0.03)
@@ -349,6 +355,8 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
     jolt:      0,
     slip:      0,
     slips:     0,
+    insect:    0,
+    flight:    0,
   }
 
   let distance = 0
@@ -369,6 +377,11 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
   let breakAt  = 0
   let breakAge = 60
   let jolt     = 0
+  let bugs     = 0
+  let bugAge   = 60
+
+  /** What is on the glass this frame (insects.ts), worked out from the visit and its age. */
+  const insect: InsectPose = { kind: 0, x: 0, y: 0, heading: 0, gait: 0, pace: 0, groom: 0, lift: 0 }
 
   /** Where the last slip is, in the lap's own frame (uSpot). */
   const spot: [ number, number, number, number ] = [ 0, 0, 0, 0 ]
@@ -409,10 +422,14 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       const slip = SLIPS[slips - 1]
       spot[0]    = slip[4]
       spot[1]    = slip[5]
-      spot[2]    = slip[2] === LENS ? slip[8] : (slip[1] + slip[6] - GATE + VEILBREAK_LAP) % VEILBREAK_LAP
+      spot[2]    = (slip[1] + slip[6] - GATE + VEILBREAK_LAP) % VEILBREAK_LAP
       spot[3]    = slip[7]
       view.slip  = slipAge < slip[3] ? slip[2] : 0
     }
+
+    insectAt(bugs - 1, bugAge, insect)
+    view.insect = insect.kind
+    view.flight = insect.lift
   }
 
   derive()
@@ -467,6 +484,15 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
         slips  += 1
         slipAge = 0
         jolt    = 1
+      }
+
+      // Something comes onto the glass as the walk passes its mark; a slip's comes with a jolt.
+      bugAge = Math.min(bugAge + h, 60)
+      if (bugs < VISITS.length && distance >= VISITS[bugs][0] * VEILBREAK_LAP + VISITS[bugs][1]) {
+        bugs  += 1
+        bugAge = 0
+        if (VISITS[bugs - 1][4] > 0)
+          jolt = 1
       }
 
       // A strike when the storm's clock passes a whole number; some strike twice.
@@ -587,6 +613,8 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       out.uFall  = fall
       set4(out.uBreak, breakX, (breakAt - GATE + VEILBREAK_LAP) % VEILBREAK_LAP, breakAge, breaks)
       out.uJolt = jolt
+      set4(out.uBug, insect.x, insect.y, insect.heading, insect.gait)
+      set4(out.uBugPose, insect.kind, insect.pace, insect.groom, insect.lift)
       return out
     },
 
@@ -603,7 +631,7 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       return `TIDE ${tide < 0 ? '-' : '+'}${Math.abs(tide).toFixed(1)} M`
     },
 
-    snapshot: () => ({ distance, speed, clock, tread, storm, struck, flash, beat, ended, slips, slipAge, crawl, fall, breaks, breakX, breakAt, breakAge, jolt }),
+    snapshot: () => ({ distance, speed, clock, tread, storm, struck, flash, beat, ended, slips, slipAge, crawl, fall, breaks, breakX, breakAt, breakAge, jolt, bugs, bugAge }),
 
     restore (saved) {
       distance = saved.distance
@@ -624,6 +652,8 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       breakAt  = saved.breakAt
       breakAge = saved.breakAge
       jolt     = saved.jolt
+      bugs     = saved.bugs
+      bugAge   = saved.bugAge
       derive()
     },
   }

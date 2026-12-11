@@ -167,7 +167,7 @@ simulation as `uCrawl`).
 
 ### The slips
 
-Eleven times the picture is wrong for a few frames and then is as it was
+Nine times the picture is wrong for a few frames and then is as it was
 (`SLIPS`, `kinematics.ts`). Each begins when the walk passes a mark, so a seek
 lands on it; where it is, is fixed when it begins (`uGlitch`: which, how much
 of it is on, its number, its age; `uSpot`: where). Each sets `uJolt` to 1, which
@@ -179,12 +179,10 @@ the glitch pass answers (below).
 | 2:24 | the mourning, lap 1 | one marker stands 1.5 m nearer the way | 0.1 s |
 | 2:49 | the concourse, lap 2 | one column stands 1.1 m nearer the way | 0.1 s |
 | 4:06 | the brood hall, lap 2 | an eye in the bore's wall, 13 m ahead at head height | 0.13 s |
-| 4:28 | the long span, lap 2 | something small with six legs walks on the glass in four darts, and is gone | 2.3 s |
 | 5:01 | the mourning, lap 2 | a marker 1.7 m nearer, twice | 0.26 s |
 | 5:28 | the concourse, lap 3 | an eye in the wall over the gallery | 0.16 s |
 | 5:53 | the ring road, lap 3 | an eye 8 m across on a tower's face | 0.16 s |
 | 6:37 | the brood hall, lap 3 | the attendant, in the road, 10 m ahead | 0.13 s |
-| 7:06 | the long span, lap 3 | the thing on the glass again | 1.9 s |
 | 7:41 | the mourning, lap 3 | every one of the standing is turned to the lens | 0.2 s |
 
 The attendant (`docs/the-attendant.md`) is in this journey once a lap: on the
@@ -196,8 +194,50 @@ An eye is drawn in the wall's own plane by `shade` (`wallEye`: lids, a fibred
 teal iris, a slit, its gaze on the camera) on whatever upright face of stone
 or facade is within 7 m of the spot along its normal, and lights the wall
 round it. A jump moves one column (`sdColumn`) or one marker, asked alone
-through a ball (`broodMourning`). The thing on the glass is screen space
-(`crawler`), drawn over the finished picture, a hundredth of its height long.
+through a ball (`broodMourning`). Two more come with a slip's jolt: a roach
+on the glass (below).
+
+### What walks on the glass
+
+Twelve times something is on the lens itself (`VISITS`, `insects.ts`): a
+housefly, seven millimetres on a laptop's screen (`LENGTH`, a 0.032 of the
+picture's height), or a roach of eleven (0.05). Each comes when the walk
+passes its mark and is then a pure function of its age, walked out from its
+number every frame, so a seek lands on it. None comes in the concourse.
+
+| at | chapter | what | for |
+| ---: | --- | --- | ---: |
+| 0:36 | the ring road, lap 1 | a fly | 7.5 s |
+| 1:30 | the brood hall, lap 1 | a roach | 5.5 s |
+| 2:18 | the mourning, lap 1 | a fly | 8.5 s |
+| 3:10 | the ring road, lap 2 | a roach | 5 s |
+| 3:41 | the quay, lap 2 | a fly | 7 s |
+| 4:28 | the long span, lap 2 | a roach, with a jolt, gone in a frame | 2.3 s |
+| 5:03 | the mourning, lap 2 | a fly | 8 s |
+| 5:43 | the ring road, lap 3 | a fly | 6.5 s |
+| 6:04 | the quay, lap 3 | a roach | 5 s |
+| 6:43 | the brood hall, lap 3 | a fly | 7 s |
+| 7:06 | the long span, lap 3 | a roach, with a jolt, gone in a frame | 1.9 s |
+| 7:35 | the mourning, lap 3 | a fly | 6 s |
+
+A fly lands out of the air in front of the glass along the way it faces
+(0.45 s), sits while its wings settle, then turns on the spot, darts (0.07 to
+0.16 of the picture a second), stops, and again; a stop of more than 0.7 s is
+often spent cleaning, its front feet up at its head, rubbing. 0.6 s before its
+time it takes off toward whoever is looking and is gone past them, bigger and
+out of focus as it comes off the glass, and the soundtrack hears it only then.
+A roach runs in over the top or the bottom edge, faster (0.3 to 0.55 of the
+picture a second) and with its feelers held out ahead, wanders, sweeps them
+while it stands, and runs out over the nearer edge. Where they turn is kept
+0.55 of the picture's height from the middle across and 0.4 up and down.
+
+The simulation hands over a pose (`uBug`: where, the way it faces, the strides
+walked; `uBugPose`: its kind, its pace, its cleaning, its lift), and the lens
+pass (`lens.ts`, below) walks its legs out of it: a tripod gait, the front and
+hind legs of one side stepping with the middle leg of the other, half a
+stride apart, a foot on the glass staying where it is while the body goes
+over it, then swinging forward; the tarsus lies along the glass and the knee
+is found from the thigh and the shin, bent out to the side.
 
 ## The ground that lets go
 
@@ -323,13 +363,13 @@ block is a 38th of the picture's height, 6 pixels at least. The pass is not run 
 | about 27 to 29 | 8:17 to 8:19 | the tide reaches the lens: the soundtrack starts to go under at a tide of 1.5 m (497 s), a wet lit line is up the picture from about 1.6 m, and it is over the eye at 1.72 m (499 s); black under it, and only what is brightest comes through |
 | 35 | 8:25 | the picture has gone (`rampSeconds`) |
 
-Grubs climb the lens throughout (`lensGrubs`, below), and from the first moment
-of the ending nearly every slot has one.
+Grubs climb the lens from the second lap (the lens pass, below), and from the
+first moment of the ending nearly every slot has one.
 
 ## How it is built
 
 One fragment shader on the engine's quad (`shader.ts`, written as ES 1.00 and
-converted by `es300`), driven by fifteen uniforms (`uniforms.ts`, 41 floats).
+converted by `es300`), driven by seventeen uniforms (`uniforms.ts`, 49 floats).
 The shader owns geometry and light; the simulation owns pacing, the escalation,
 the air's colour, the camera, and the clocks of the shelf, the broken floor and
 the jolt. The source is cut by what each part owns (the header of `shader.ts`
@@ -337,8 +377,9 @@ lists them): the frame and its noise (`foundation`, `twitch`); the black
 (`goo`); the ground that lets go (`cliff`, `breach`); the six chapters
 (`city`), what crawls the brood hall (`vermin`), what has come through
 (`brood`) and the map that asks them (`dispatch`); the air and the light
-(`sky`, `air`, `light`, `storm`); what is on the tide, the lens and the sky
-(`grubs`, `glass`, `far`, `whale`); and `main()`.
+(`sky`, `air`, `light`, `storm`); what is on the tide and in the sky
+(`grubs`, `far`, `whale`); and `main()`. What is on the glass is a pass of
+its own (`lens.ts`).
 
 * **One chapter per sample.** The chapters are bands of z past the first gate
   (`lapZ`; they end at 168, 360, 528, 672, 864 and 1032 m). A chapter's own
@@ -477,17 +518,39 @@ lists them): the frame and its noise (`foundation`, `twitch`); the black
   arrives and leaves by a glitch of half a second (slices slid sideways, blocks
   gone, cyan and magenta copies beside it, colour crushed, on and off at
   24 Hz), never a fade.
-* **What is on the lens** (`glsl/glass.ts`, drawn over the finished picture in
-  the lens's own frame, whatever has become of the view): the thing that walks
-  on it (`crawler`) in the slips, and grubs (`lensGrubs`): fourteen slots of
-  9 to 17 s, each of which rolls in every cycle whether it has a grub, where
-  it comes in along the bottom and how big it is, against the density the cycle
-  began under, which is the chance a slot has a grub (0.03 from `rot` 0.4, 0.3
-  from 0.905, 0.95 from the stop). A grub is a twentieth of the picture long,
-  pale, segmented, with a little shadow, and climbs by peristalsis (a pulse
-  every 1.3 s, stretching as the head reaches and bunching as the tail comes
-  up) a third to two thirds of the picture's height, and then lets go: it drops,
-  turning, or slides, and is out of the bottom before its cycle ends.
+* **What is on the glass** (`lens.ts`, `glsl/glass.ts`): a glass pass, run
+  after the output straight onto the canvas at the canvas's own size
+  (`docs/pipeline.md`), so it is as sharp as the screen however small the
+  governor has made the picture, and nothing done to the picture (the film,
+  the damage, the twitch, the tilt) is done to it. It is lit by the room, not
+  the scene: as bright as the picture is (nine places on it, averaged), from
+  the upper left and in front, with a gloss that is the room's lamp; the
+  picture's own light comes through where a body is thin (a wing, a shell's
+  rim, a leg, a grub's skin); and each thing casts a shadow down and to the
+  right as far as it stands off the glass, so a foot meets its shadow and a
+  fly in the air has left its own. The fly from above: two dark red eyes with
+  the dark spot a compound eye has, a grey thorax with four stripes and its
+  bristles, a checkered abdomen, clear smoky wings folded in a V, veined, the
+  costa dark, a sheen that breaks into colour, beating to a flickering blur in
+  the air. The roach: one flat oval, the pronotum its front with a pale rim
+  the picture shows through and its back edge across the wings, the wings'
+  seam, a hard gloss, amber legs with spined shins, cerci, and two feelers
+  longer than it is. And the grubs: fourteen slots of 9 to 17 s, worked out on
+  the CPU each frame from the clock and the rot (the pass is told where each
+  one is and never searches), each of which rolls in every cycle whether it
+  has a grub, where it comes in along the bottom and how big it is, against
+  the density the cycle began under, which is the chance a slot has a grub
+  (0.03 from `rot` 0.4, 0.3 from 0.905, 0.95 from the stop). A grub is a
+  maggot 0.042 to 0.064 of the picture long: cream, wet and a little clear,
+  the dark of its gut showing through, eleven segments, a blunt tail with its
+  two spiracles, a pointed head with the black of its mouth hooks inside it.
+  It crawls up out of the bottom edge by peristalsis, 1.3 to 1.9 pulses a
+  second and 0.3 to 0.42 of its length a pulse: the tail is pulled up and a
+  wave runs forward, bunching the segments and fattening the body where it
+  passes, then the head reaches; the head swings as it goes, and a wet line
+  is left on the glass behind it. Three seconds before its cycle ends it lets
+  go: most drop away fast, turning and writhing, the rest slide down the glass,
+  and the line dries in 2.5 s.
 * **Nothing finer than a pixel.** `main()` sets `gPx`, how wide a pixel is a
   metre off (from the lens and the picture's own height, so the governor's
   smaller picture counts). What is finer than that where it is seen goes to its
@@ -549,11 +612,12 @@ hit.
 ### Continuity
 
 The continuity gate (`src/journeys/continuity.test.mjs`) holds every channel to
-C1 but twelve, declared in `journey.ts` with their reasons: `uTrack` (it wraps
+C1 but fourteen, declared in `journey.ts` with their reasons: `uTrack` (it wraps
 at the seam and at each chapter), `uPulse` and `uEnd` (impulses, and zero until
 the stop), `uGlitch` and `uSpot` (a slip is there and gone), `uCrawl` (an
-angle, it wraps), `uBreak` (set when a bolt strikes) and `uJolt` (there at
-once, gone in a third of a second) are `step`; `uAir` (eased 12 m either side
+angle, it wraps), `uBreak` (set when a bolt strikes), `uJolt` (there at
+once, gone in a third of a second), `uBug` and `uBugPose` (what is on the
+glass comes and goes between frames, and walks in darts) are `step`; `uAir` (eased 12 m either side
 of each gate), `uEye` (the walk moves over where the shelf took the road),
 `uLook` (the eyes go to the shelf) and `uFall` (zero, then a count) are `C0`.
 
@@ -574,7 +638,9 @@ lands, lands with the picture. A sub drone (36.7 and 37.4 Hz) that sinks and
 opens with the rot; the air over the city, nearly gone under a roof; the tide;
 the strips' mains hum, which the brood hall does not have; a wet chitter in the
 hall; a choir of four voices that never agree, quiet until the mourning and
-full as the picture comes apart. Five blows: the footfall of what is never seen
+full as the picture comes apart; and a fly in the air in front of the glass,
+landing and taking off (a sawtooth at 170 to 240 Hz through a band at 1.1 kHz,
+its pitch and loudness wavering, silent while it walks). Five blows: the footfall of what is never seen
 (the one that shakes the camera, heard 240 ms after it is counted), thunder
 0.3 to 1.2 s after each strike, a crack (noise at 2.6 kHz and 760 Hz, 0.16 s,
 dry and close) when the shelf lets go and at each floor a bolt breaks, the

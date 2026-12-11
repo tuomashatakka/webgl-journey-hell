@@ -15,6 +15,8 @@
 //   display effects                      the same, on the film's 8-bit result
 //   output                               to the canvas at display resolution:
 //                                        a copy, a sharp upscale, or the CRT
+//   glass effects                        over the canvas at its own size,
+//                                        blended: what is on the glass
 //
 // The targets are allocated once, at the largest size the display can ask for,
 // and a frame is drawn into the rectangle (0, 0, w, h) of them: the governor
@@ -191,6 +193,7 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
   const quad      = createFullscreenQuad(gl)
   const sceneFx   = effects.filter(e => e.spec.stage === 'scene')
   const displayFx = effects.filter(e => e.spec.stage === 'display')
+  const glassFx   = effects.filter(e => e.spec.stage === 'glass')
   const white     = whiteTexture(gl)
   const eight     = rgba8(gl)
   let targets: Targets | null = null
@@ -282,6 +285,37 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
     return tex
   }
 
+  /**
+   * What is on the glass, over the canvas the output has just drawn (still
+   * bound): each pass at the canvas's own size, premultiplied and blended, with
+   * the finished picture `tex` as its `uScene`.
+   */
+  const drawGlass = (tex: WebGLTexture, frame: FrameUniforms) => {
+    const canvas = gl.canvas as HTMLCanvasElement
+    let blending = false
+    for (const { spec: fx, prog } of glassFx) {
+      if (fx.enabled && !fx.enabled(frame))
+        continue
+
+      if (!blending) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        gl.viewport(0, 0, canvas.width, canvas.height)
+        gl.enable(gl.BLEND)
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+        blending = true
+      }
+      prog.use()
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, tex)
+      prog.uniform1i('uScene', 0)
+      prog.uniform4f('uSceneView', ...viewRect(rect.w, rect.h, targets!.w, targets!.h))
+      prog.frame(fx.uniforms ? { ...frame, custom: { ...frame.custom, ...fx.uniforms(frame, canvas.width, canvas.height) }} : frame, canvas.width, canvas.height)
+      quad.draw()
+    }
+    if (blending)
+      gl.disable(gl.BLEND)
+  }
+
   const resetState = () => {
     gl.disable(gl.BLEND)
     gl.disable(gl.CULL_FACE)
@@ -330,6 +364,8 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
 
       tex = runEffects(displayFx, tex, t.dping, eight, frame)
       output.draw(shown(tex), view.crt, up)
+      if (glassFx.length > 0)
+        drawGlass(tex, frame)
     },
 
     setOverlay: source => output.setOverlay(source),

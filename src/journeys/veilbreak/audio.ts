@@ -9,7 +9,8 @@
 //
 // Layers: a sub drone that sinks and opens with the rot, the air over the city
 // (and the lack of it under a roof), the tide, the strips' hum, a wet chitter in
-// the brood hall, the congregation, and the blows: footfall, thunder, heart,
+// the brood hall, the congregation, a fly on the glass as it comes and goes,
+// and the blows: footfall, thunder, heart,
 // the crack of rock or road letting go, and the shelf going through the road,
 // which is the heaviest thing in it. The whole mix goes through one lowpass, which is how the tide closes
 // over it when it closes over the lens.
@@ -17,6 +18,7 @@
 import { JourneyAudio } from '𐕣/audio/engine'
 import { bandpass, blip, driftingChord, gainAt, lfo, lowpass, osc } from '𐕣/audio/nodes'
 import { smoothstep } from '𐕣/math/scalar'
+import { FLY } from './insects'
 import type { VeilbreakView } from './kinematics'
 import { VEILBREAK_FALL } from './timeline'
 
@@ -52,6 +54,8 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
   private tideGain:  GainNode | null = null
   private humGain:   GainNode | null = null
   private choirGain: GainNode | null = null
+  private buzz:      OscillatorNode | null = null
+  private buzzGain:  GainNode | null = null
   private wetBus:    GainNode | null = null
 
   // How often the hall chitters, 0..1, set per frame and read by the timer.
@@ -179,6 +183,25 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
       wowRate:   0.11,
       wowDepth:  16,
     })
+  }
+
+  /** A fly close to the ear: a sawtooth through a band, its pitch and its loudness wavering. Silent until one is in the air. */
+  private buildBuzz (): void {
+    if (!this.ctx || !this.dry)
+      return
+    this.buzz     = osc(this.ctx, 'sawtooth', 180)
+
+    const band    = bandpass(this.ctx, 1100, 0.9)
+    const waver   = gainAt(this.ctx, 1)
+    this.buzzGain = gainAt(this.ctx, 0)
+    lfo(this.ctx, 7.3, 14, this.buzz.frequency)
+    lfo(this.ctx, 3.1, 0.35, waver.gain)
+
+    this.buzz.connect(band)
+    band.connect(waver)
+    waver.connect(this.buzzGain)
+    this.buzzGain.connect(this.dry)
+    this.buzz.start()
   }
 
   // ---- one-shots ----------------------------------------------------------
@@ -322,6 +345,7 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
   protected teardown (): void {
     this.droneLow?.stop()
     this.droneHigh?.stop()
+    this.buzz?.stop()
   }
 
   // ---- construction -------------------------------------------------------
@@ -333,6 +357,7 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
     this.buildTide()
     this.buildHum()
     this.buildChoir()
+    this.buildBuzz()
     this.scheduleChitter()
   }
 
@@ -344,7 +369,7 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
    * plays what it missed; everything else is a `setTargetAtTime` glide guarded
    * by an epsilon.
    */
-  public update (_time: number, { chapter, rot, tide, covered, footfalls, strikes, lightning, heartbeat, unravel, ended, fall, breaks }: VeilbreakView): void {
+  public update (_time: number, { chapter, rot, tide, covered, footfalls, strikes, lightning, heartbeat, unravel, ended, fall, breaks, insect, flight }: VeilbreakView): void {
     const stepped      = this.lastFootfalls >= 0 && footfalls !== this.lastFootfalls
     const struck       = this.lastStrikes >= 0 && strikes !== this.lastStrikes
     const crest        = this.heartRising && heartbeat < this.heartWas ? this.heartWas : 0
@@ -404,6 +429,11 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
     this.glide(this.choirGain?.gain, (chapter === MOURNING ? 0.45 : 0.06 * rot) + 0.5 * unravel, 1.2, GAIN_EPS)
 
     this.chitter = chapter === BROOD ? 0.35 + 0.4 * rot : 0.05 * rot
+
+    // A fly is heard in the air in front of the glass, landing and taking off; on the glass it is quiet.
+    const buzz = insect === FLY ? flight : 0
+    this.glide(this.buzz?.frequency, 170 + 70 * buzz, 0.08, EPS)
+    this.glide(this.buzzGain?.gain, 0.045 * buzz, 0.12, GAIN_EPS)
   }
 }
 
@@ -412,7 +442,7 @@ export function createVeilbreakAudio (): VeilbreakAudioEngine {
 }
 
 // perf: no draw. A standing graph of about three dozen nodes, built once on the
-// first unmute. A frame is eleven `glide`s, each a compare and at most one
+// first unmute. A frame is thirteen `glide`s, each a compare and at most one
 // `setTargetAtTime`, and no allocation; a blow (a footfall, a thunder, a thump,
 // a crack, the shelf's landing, a tick in the hall) makes its few nodes when it lands and lets them go when
 // it stops. The scatter of the ticks and the thunder's delay draw on
