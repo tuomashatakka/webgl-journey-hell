@@ -23,7 +23,9 @@
 // of the bottom edge by peristalsis: the tail is pulled up and a wave runs up
 // the body to the head, which then reaches; its head swings as it goes, and it
 // leaves a wet line on the glass. Three seconds before the cycle ends it lets
-// go: it drops fast, turning, or slides down the glass, and its line dries.
+// go: it drops fast, turning, or slides down the glass, and its line dries. As
+// the finale's static goes white (finale.ts) they all let go at once, and no
+// more come.
 
 import type { CustomUniforms } from '𐕣/gl/uniforms'
 import { HASH21 } from '𐕣/glsl/hash'
@@ -31,6 +33,7 @@ import { chunk } from '𐕣/glsl/chunk'
 import { program } from '𐕣/glsl/program'
 import type { EffectSpec } from '𐕣/journey/render'
 import { clamp, hash1, mix, smoothstep } from '𐕣/math/scalar'
+import { WHITE_FROM } from './finale'
 import { glassGlsl } from './glsl/glass'
 import { FLY, LENGTH, STRIDE } from './insects'
 import type { VeilbreakView } from './kinematics'
@@ -190,12 +193,14 @@ function sweepFeelers (pace: number, time: number): void {
 /**
  * The grubs on the lens at `time`, three vec4 a grub packed into `grubs`, and
  * how many: none in the first lap, a single one now and then from early in
- * the second, several at once on the tide, nearly every slot at the ending.
+ * the second, several at once on the tide, nearly every slot at the ending,
+ * and none once the ending has gone white (`ended` seconds after the stop).
  * `aspect` is the canvas's width over its height: where along the bottom they can come in.
  */
-function grubsAt (time: number, rot: number, end: number, aspect: number): number {
-  const dens = Math.max(rot >= 0.4 ? 0.03 : 0, rot >= 0.905 ? 0.3 : 0, end > 0.001 ? 0.95 : 0)
-  if (dens <= 0)
+function grubsAt (time: number, rot: number, end: number, ended: number, aspect: number): number {
+  const dens  = Math.max(rot >= 0.4 ? 0.03 : 0, rot >= 0.905 ? 0.3 : 0, end > 0.001 ? 0.95 : 0)
+  const leave = ended - WHITE_FROM
+  if (dens <= 0 || leave > 6)
     return 0
 
   let n = 0
@@ -210,7 +215,7 @@ function grubsAt (time: number, rot: number, end: number, aspect: number): numbe
     const rs = rot - tc * 0.0025
     const es = Math.max(end - tc / 15, 0)
     const ds = mix(mix(0.03 * smoothstep(0.4, 0.42, rs), 0.3, smoothstep(0.905, 0.925, rs)), 0.95, smoothstep(0, 0.3, es))
-    if (hash1(sd + 0.5) >= ds)
+    if (hash1(sd + 0.5) >= ds || leave > 0 && tc < leave)
       continue
 
     const len  = 0.042 + 0.022 * hash1(sd + 1.5)
@@ -224,7 +229,7 @@ function grubsAt (time: number, rot: number, end: number, aspect: number): numbe
     // A pulse: the tail pulled up and the wave running forward, then the head reaching.
     const hz    = 1.3 + 0.6 * hash1(sd + 5.5)
     const step  = len * (0.3 + 0.12 * hash1(sd + 6.5))
-    const climb = per - DROP
+    const climb = leave > 0 ? Math.min(per - DROP, tc - leave) : per - DROP
     const pul   = Math.min(tc, climb) * hz
     const k     = Math.floor(pul)
     const p     = pul - k
@@ -264,7 +269,7 @@ function grubsAt (time: number, rot: number, end: number, aspect: number): numbe
 
 /** Whether anything is on the glass this frame. */
 function anyOn (time: number, custom: CustomUniforms | undefined): boolean {
-  return vec(custom, 'uBugPose')[0] > 0 || grubsAt(time, vec(custom, 'uRot')[0], vec(custom, 'uEnd')[0], 1) > 0
+  return vec(custom, 'uBugPose')[0] > 0 || grubsAt(time, vec(custom, 'uRot')[0], vec(custom, 'uEnd')[0], vec(custom, 'uFinale')[2], 1) > 0
 }
 
 /** What the pass is told: the insect's place, its legs and feelers, and the grubs. */
@@ -283,7 +288,7 @@ function lensUniforms (time: number, custom: CustomUniforms | undefined, aspect:
     walkLegs(kind, gait, kind === FLY ? groom : 0, lift, time)
   if (kind > 0 && kind !== FLY)
     sweepFeelers(pace, time)
-  told.uGrubs = grubsAt(time, vec(custom, 'uRot')[0], vec(custom, 'uEnd')[0], aspect)
+  told.uGrubs = grubsAt(time, vec(custom, 'uRot')[0], vec(custom, 'uEnd')[0], vec(custom, 'uFinale')[2], aspect)
   return told
 }
 

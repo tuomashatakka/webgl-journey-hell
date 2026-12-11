@@ -27,6 +27,8 @@
 //   glsl/grubs       what is on the tide at the end
 //   glsl/far         the far city, the sea's own
 //   glsl/whale       what swims over the city, and is not there
+//   glsl/rip         the sky over the white city, and its tearing, and what comes through
+//   glsl/utopia      the static the city goes to, and the white city on its needle (finale.ts)
 //
 // What costs: the march (RM_STEPS, cut by the quality ladder; near a surface
 // the black has taken, the swollen distance closes on it more slowly), seven
@@ -51,10 +53,12 @@ import { foundationGlsl } from './glsl/foundation'
 import { gooGlsl } from './glsl/goo'
 import { grubsGlsl } from './glsl/grubs'
 import { lightGlsl } from './glsl/light'
+import { ripGlsl } from './glsl/rip'
 import { skyGlsl } from './glsl/sky'
 import { stormGlsl } from './glsl/storm'
 import { threadsGlsl } from './glsl/threads'
 import { twitchGlsl } from './glsl/twitch'
+import { utopiaGlsl } from './glsl/utopia'
 import { verminGlsl } from './glsl/vermin'
 import { whaleGlsl } from './glsl/whale'
 import { VEILBREAK_UNIFORMS } from './uniforms'
@@ -76,7 +80,7 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
 
   void main () {
     gT = mod(iTime, 3600.0);
-    // The lens' own picture: the tide over the lens and the ash are drawn in it, whatever becomes of the view.
+    // The lens' own picture: the ash is drawn in it, whatever becomes of the view.
     vec2 uv0 = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
     vec2 uv  = uv0;
 
@@ -96,6 +100,20 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
       if (fract(gTwitch * 23.9) < 0.45 * uLost - 0.22) uv.y = -uv.y;
       if (fract(gTwitch * 31.7) < 0.2 + 0.5 * uLost) gSwap = 2.0;
     }
+
+    // The white city (utopia.ts): its own place, its own camera on the terrace,
+    // and a clean picture, but for the twitches that come back with the mosh.
+    if (uFinale.z > UTOPIA_AT) {
+      gPx = 1.0 / (0.9 * iResolution.y);
+      float uyaw = uLook.x + uPointer.x * 0.5;
+      float upit = uLook.y + uPointer.y * 0.3;
+      ${cameraRay({ yaw: 'uyaw', pitch: 'upit', roll: 'uLook.z', focal: '0.9', fwd: 'uf', rgt: 'ur', up: 'uu', rd: 'urd', indent: 6 })}
+      vec3 white = utopia(vec3(uEye.x, TERRACE + uEye.y, TERRACE_R - BACK), urd);
+      if (uEncode > 0.5) white = postEncode(white);
+      gl_FragColor = vec4(white, 1.0);
+      return;
+    }
+
     // It swims in spells, a few seconds of it now and then, and never much: a
     // picture that wavers all the time is a picture that shakes.
     float spell = smoothstep(0.35, 0.95, 0.5 + 0.5 * sin(gT * 0.13 + 1.3));
@@ -168,16 +186,8 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     col  += stripHaze(ro, rd, reach) + clutchHaze(ro, rd, reach);
     col += ash(uv0);
 
-    // The tide at the lens. The lens is a hand across, so the water takes it
-    // from the bottom of the picture up: a line, wet and lit, and under it the
-    // black, which lets through only what is brightest.
-    float wet = (tide - ro.y) / 0.2 - uv0.y + 0.012 * sin(uv0.x * 9.0 + gT * 1.3) + 0.006 * sin(uv0.x * 23.0 - gT * 2.1);
-    if (wet > -0.06) {
-      float sunk = smoothstep(-0.004, 0.004, wet);
-      vec3  deep = vec3(0.0025, 0.002, 0.004) + col * col * 0.5;
-      col = mix(col, deep, sunk);
-      col += (uAir.rgb * 3.0 + uSun * 0.02) * exp(-abs(wet) * 90.0) * (1.0 - 0.6 * sunk);
-    }
+    // At the end the static comes up out of the tide over all of it, and goes white.
+    col = snowOver(col, ro, rd, reach);
 
     if (uEncode > 0.5) col = postEncode(col);
     gl_FragColor = vec4(col, 1.0);
@@ -204,6 +214,8 @@ const CHUNKS = [
   chunk('veilbreak/grubs', grubsGlsl),
   chunk('veilbreak/far', farGlsl),
   chunk('veilbreak/whale', whaleGlsl),
+  chunk('veilbreak/rip', ripGlsl),
+  chunk('veilbreak/utopia', utopiaGlsl),
   SCENE,
 ]
 
@@ -219,6 +231,8 @@ const FULL = [
   [ 'SHAFT_CELLS', 9 ],
   [ 'SHAFT_REACH', '420.0' ],
   [ 'ASH_LAYERS', 6 ],
+  [ 'U_STEPS', 110 ],
+  [ 'U_SHADOW', 18 ],
 ] as const
 
 const LITE = [
@@ -229,15 +243,19 @@ const LITE = [
   [ 'SHAFT_CELLS', 6 ],
   [ 'SHAFT_REACH', '260.0' ],
   [ 'ASH_LAYERS', 3 ],
+  [ 'U_STEPS', 72 ],
+  [ 'U_SHADOW', 0 ],
   [ 'LITE' ],
 ] as const
 
 export const VEILBREAK_BUILDS = builds({ dialect: '300', stage: 'fragment', precision: 'highp', uniforms: VEILBREAK_UNIFORMS, chunks: CHUNKS }, [ FULL, LITE ])
 
 // perf: one draw a frame (the full-screen quad into the scene target), no
-// texture, no buffer but the quad's; eighteen uniforms from the simulation and
-// the engine's six. The fragment cost is the march: 31 to 50 map evaluations a
-// pixel in the mean over the whole walk (40 over all of it; p95 60 to 95; at
-// most 115, which is 96 + 4 + 3 + 12), and 17 to 41 on the light build (at
-// most 70), which does not swell the city with the black. Everything past the
+// texture, no buffer but the quad's; nineteen uniforms from the simulation and
+// the engine's six. The fragment cost is the march: 21 to 50 map evaluations a
+// pixel in the mean over the whole walk (41 over all of it; p95 26 to 95; at
+// most 115, which is 96 + 4 + 3 + 12), and 17 to 42 on the light build (at
+// most 70), which does not swell the city with the black. The white city at
+// the end is a march of its own in place of all of it: 51 to 52 in the mean,
+// at most 135 (110 + 4 + 3 + 18; 78 on the light build). Everything past the
 // march is a closed form. `wjh probe veilbreak --evals` counts it.

@@ -10,6 +10,13 @@
 // stale copy, sticks a channel, and now and then tears a line or rolls the
 // picture as a vertical hold slips. Digital only: no blur, no scratches.
 //
+// In the finale (finale.ts) the floor lifts while the picture is still, so the
+// white city is clean until the mosh (but for the jolt of each tear); and from the mosh (uFinale.w) the picture is moshed as a
+// stream is that has lost its keyframes: blocks keep what they had and move it
+// by vectors that belong to nothing in the picture, further every frame of a
+// run of a second and a half, then a new run; and in some of the moving blocks
+// the colours are smeared out of one edge along the way it moves.
+//
 // A display pass because the damage belongs to the picture as it is shown: it
 // works on the 8-bit result of the film, where a bit is a bit, and the
 // quantising would be lost on HDR light that the tone curve has yet to meet.
@@ -18,6 +25,7 @@ import type { EffectSpec } from '𐕣/journey/render'
 import { HASH11 } from '𐕣/glsl/hash'
 import { chunk } from '𐕣/glsl/chunk'
 import { program } from '𐕣/glsl/program'
+import { MOSH_AT, SNOW_AT, UTOPIA_AT } from './finale'
 import { twitchGlsl } from './glsl/twitch'
 import type { VeilbreakView } from './kinematics'
 
@@ -26,6 +34,11 @@ import type { VeilbreakView } from './kinematics'
 const ENDING_FLOOR = 0.32
 
 const GLITCH_SOURCE = /* glsl */`
+const float STILL_FROM = ${(SNOW_AT + 2).toFixed(2)};
+const float STILL_TO   = ${UTOPIA_AT.toFixed(2)};
+const float STIRS      = ${(UTOPIA_AT + MOSH_AT - 1).toFixed(2)};
+const float MOSHED     = ${(UTOPIA_AT + MOSH_AT + 2).toFixed(2)};
+
 vec2  gSize;
 float gE;
 float gTick;
@@ -47,12 +60,34 @@ vec3 quant (vec3 c, float bits) {
   return floor(c * n + 0.5) / n;
 }
 
+// The mosh: where the pixel at p fetches from. A block of twice the
+// macroblock moves by its own vector, dragged further every frame of the run;
+// in some the colours are smeared out of the edge it moves away from.
+vec2 moshed (vec2 p, float bs, float M, float t) {
+  float ms  = bs * 2.0;
+  vec2  mb  = floor(p / ms);
+  float run = floor(t * 0.7);
+  float age = fract(t * 0.7);
+  if (hh(mb.x + mb.y * 157.0, run + 211.0) >= M * 0.8)
+    return p;
+  vec2 mv = vec2(sin(mb.y * 0.37 + run * 1.3 + t * 0.6) + sin(mb.x * 0.21 - t * 0.4),
+                 cos(mb.x * 0.29 + run * 2.1 + t * 0.5) - sin(mb.y * 0.17 + t * 0.3));
+  p -= floor(mv * ms * (0.3 + 3.0 * age) * M);
+  if (hh(mb.x * 3.0 + mb.y, run + 223.0) < 0.55 * M) {
+    vec2 dir = mv / max(length(mv), 1e-3);
+    p -= dir * (dot(p - (mb + 0.5) * ms, dir) + 0.5 * ms);
+  }
+  return floor(p);
+}
+
 void main () {
   float t = mod(iTime, 3600.0);
   float e = max(uJolt, twitchAt(t, uLost));
   float tw = gTwitch;
-  float ending = uEnd.x * ${ENDING_FLOOR.toFixed(2)} * (1.0 + 0.4 * sin(t * 1.3) * sin(t * 0.47 + 1.0));
-  gE = clamp(max(e, ending), 0.0, 1.0);
+  float still  = smoothstep(STILL_FROM, STILL_TO, uFinale.z) * (1.0 - smoothstep(STIRS, MOSHED, uFinale.z));
+  float ending = uEnd.x * ${ENDING_FLOOR.toFixed(2)} * (1.0 + 0.4 * sin(t * 1.3) * sin(t * 0.47 + 1.0)) * (1.0 - still);
+  float M      = uFinale.w;
+  gE = clamp(max(max(e, ending), 0.55 * M), 0.0, 1.0);
   if (gE < 0.004) {
     fragColor = texture(uScene, vUv);
     return;
@@ -63,6 +98,8 @@ void main () {
   float E  = gE;
   float bs = max(6.0, floor(gSize.y / 38.0));
   vec2 p   = floor(vUv * gSize);
+  if (M > 0.0)
+    p = moshed(p, bs, M, t);
 
   // A vertical hold slipping: the whole picture rolls, and a band of it tears.
   float hv = hh(gTick, 71.0);
@@ -140,8 +177,10 @@ export const veilbreakEffects: readonly EffectSpec<VeilbreakView>[] = [
     name:    'veilbreak/glitch',
     stage:   'display',
     enabled: ({ custom }) => {
-      const end = custom?.uEnd
-      return Number(custom?.uJolt ?? 0) >= 0.004 || Number(custom?.uLost ?? 0) >= 0.03 || (Array.isArray(end) ? end[0] : Number(end ?? 0)) > 0
+      const end  = custom?.uEnd
+      const fin  = custom?.uFinale
+      const mosh = Array.isArray(fin) ? fin[3] : 0
+      return Number(custom?.uJolt ?? 0) >= 0.004 || Number(custom?.uLost ?? 0) >= 0.03 || (Array.isArray(end) ? end[0] : Number(end ?? 0)) > 0 || mosh > 0
     },
     fragment: program({
       dialect:   '300',
@@ -154,6 +193,7 @@ uniform float iTime;
 uniform float uJolt;
 uniform float uLost;
 uniform vec2 uEnd;
+uniform vec4 uFinale;
 out vec4 fragColor;
 `),
         HASH11,
@@ -167,4 +207,5 @@ out vec4 fragColor;
 // perf: a pixel pays one fetch when the energy is zero (the pass is also skipped
 // while jolt, lost and the unravelling are all quiet). Damaged, it pays three
 // texel fetches (the channels), one more in a mosaic or chroma block, a dozen
-// hashes of block and row, and a few branches: well under a bloom level.
+// hashes of block and row, and a few branches: well under a bloom level. The
+// mosh adds two hashes and four sines a pixel, and no fetch.

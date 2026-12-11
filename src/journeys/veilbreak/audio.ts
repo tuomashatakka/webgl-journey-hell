@@ -12,13 +12,19 @@
 // the brood hall, the congregation, a fly on the glass as it comes and goes,
 // and the blows: footfall, thunder, heart,
 // the crack of rock or road letting go, the drop into the chute and the slide
-// down it, and the shelf going through the road, which is the heaviest thing in it. The whole mix goes through one lowpass, which is how the tide closes
-// over it when it closes over the lens.
+// down it, and the shelf going through the road, which is the heaviest thing in it.
+//
+// The finale (finale.ts) has its own: the static's hiss, which the white cuts
+// off, and with it all of the above; the white city's chord, high and clean,
+// a note for every scan, and the chord pulled flat as the sky tears; each tear
+// a rip, high to low over a falling sub; what comes through them, huge and
+// wet; and then the mosh, chirping, as the dark comes back into the mix.
 
 import { JourneyAudio } from '𐕣/audio/engine'
-import { bandpass, blip, driftingChord, gainAt, lfo, lowpass, osc } from '𐕣/audio/nodes'
+import { bandpass, blip, bufferSource, driftingChord, gainAt, lfo, lowpass, osc, whiteNoise } from '𐕣/audio/nodes'
 import { smoothstep } from '𐕣/math/scalar'
 import { CRACK, DROP } from './chute'
+import { PULSE, REACH_AT, RIP_AT, TEARS, UTOPIA_AT, WHITE_FROM } from './finale'
 import { FLY } from './insects'
 import type { VeilbreakView } from './kinematics'
 import { VEILBREAK_FALL } from './timeline'
@@ -38,12 +44,15 @@ const QUAY     = 2
 const BROOD    = 3
 const MOURNING = 5
 
-/** The tide's height where it reaches the lens, metres: the mix is under between the two. */
-const LENS_DRY = 1.5
-const LENS_WET = 1.86
-
 /** A footfall is heard this long after it is counted: its envelope's rise (kinematics.ts). */
 const TREAD_LAG = 240
+
+/** The white city's chord: A, C sharp, E, B, E, sines; and how far flat each is pulled as the sky tears, cents. */
+const PAD  = [ 220, 277.18, 329.63, 493.88, 659.26 ] as const
+const SOUR = [ 40, 85, 55, 120, 70 ] as const
+
+/** A scan's note, Hz. */
+const PING = 1568
 
 export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
   private droneLow:  OscillatorNode | null = null
@@ -58,6 +67,9 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
   private buzz:      OscillatorNode | null = null
   private buzzGain:  GainNode | null = null
   private wetBus:    GainNode | null = null
+  private snowGain:  GainNode | null = null
+  private padGain:   GainNode | null = null
+  private padVoices: OscillatorNode[] = []
 
   // How often the hall chitters, 0..1, set per frame and read by the timer.
   private chitter = 0
@@ -72,6 +84,10 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
 
   // The chute's clock a frame ago: the crust giving and the drop onto the chute's floor are heard once.
   private lastPlunge = -1
+
+  // The finale's scans counted and its clock a frame ago: a note for each scan, a rip for each tear, one for what comes through.
+  private lastScans = -1
+  private lastEnded = -1
 
   // The heart's envelope a frame ago and whether it was rising: a thump lands on each of its two crests.
   private heartWas = 0
@@ -206,6 +222,39 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
     waver.connect(this.buzzGain)
     this.buzzGain.connect(this.dry)
     this.buzz.start()
+  }
+
+  /** The static: white noise, high and thin, that its front brings up and the white cuts off. */
+  private buildSnow (): void {
+    if (!this.ctx || !this.dry)
+      return
+
+    const src     = bufferSource(this.ctx, whiteNoise(this.ctx, 2), true)
+    const band    = bandpass(this.ctx, 5200, 0.45)
+    this.snowGain = gainAt(this.ctx, 0)
+    src.connect(band)
+    band.connect(this.snowGain)
+    this.snowGain.connect(this.dry)
+    src.start()
+  }
+
+  /** The white city: a chord of sines, high and clean, held in the long room. Silent until then. */
+  private buildPad (): void {
+    if (!this.ctx || !this.wetBus)
+      return
+
+    const lp     = lowpass(this.ctx, 3400, 0.7)
+    this.padGain = gainAt(this.ctx, 0)
+    lp.connect(this.padGain)
+    this.padGain.connect(this.wetBus)
+    for (const f of PAD) {
+      const voice = osc(this.ctx, 'sine', f)
+      const level = gainAt(this.ctx, 0.05)
+      voice.connect(level)
+      level.connect(lp)
+      voice.start()
+      this.padVoices.push(voice)
+    }
   }
 
   // ---- one-shots ----------------------------------------------------------
@@ -354,6 +403,94 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
     })
   }
 
+  /** A scan going out over the white city: one clear note, high, that the tearing pulls flat. */
+  private ping (flat: number): void {
+    if (!this.ctx || !this.dry || !this.wetBus || !this.audible)
+      return
+
+    const f = PING * (1 - 0.3 * flat)
+    blip(this.ctx, {
+      type:    'sine',
+      freq:    f,
+      sweep:   f * 0.985,
+      sweepAt: 0.5,
+      peak:    0.1,
+      attack:  0.004,
+      decay:   1.1,
+      stop:    1.2,
+      to:      [ this.dry, this.wetBus ],
+    })
+  }
+
+  /** The sky tearing: a long rip, high and low at once, over a falling sub. */
+  private rip (level: number): void {
+    if (!this.ctx || !this.dry || !this.wetBus || !this.audible)
+      return
+    this.noiseHit({
+      bands:  [{ f: 2600, q: 1.6 }, { f: 900, q: 1.1 }, { f: 220, q: 0.7 }],
+      peak:   0.55 * level,
+      attack: 0.02,
+      decay:  0.4 + 2.6 * level,
+      stop:   3.2,
+      to:     [ this.dry, this.wetBus ],
+    })
+    blip(this.ctx, {
+      type:    'sine',
+      freq:    64,
+      sweep:   24,
+      sweepAt: 2.2,
+      peak:    0.7 * level,
+      attack:  0.03,
+      decay:   2.8,
+      stop:    3,
+      to:      [ this.dry ],
+    })
+  }
+
+  /** What comes through the tears: something huge and wet moving, low, and a groan under it. */
+  private reach (): void {
+    if (!this.ctx || !this.dry || !this.wetBus || !this.audible)
+      return
+    this.noiseHit({
+      bands:  [{ f: 140, q: 2.2 }, { f: 420, q: 3 }],
+      peak:   0.5,
+      attack: 0.9,
+      decay:  4.5,
+      stop:   5,
+      to:     [ this.dry, this.wetBus ],
+    })
+    blip(this.ctx, {
+      type:    'sawtooth',
+      freq:    46,
+      sweep:   31,
+      sweepAt: 3.5,
+      peak:    0.16,
+      attack:  0.6,
+      decay:   4,
+      stop:    4.2,
+      to:      [ this.wetBus ],
+    })
+  }
+
+  /** The mosh: a chirp of data where there should be picture. */
+  private chirp (): void {
+    if (!this.ctx || !this.dry || !this.audible)
+      return
+
+    const f = 240 * 2 ** (Math.random() * 4)
+    blip(this.ctx, {
+      type:    'square',
+      freq:    f,
+      sweep:   f * (0.5 + Math.random()),
+      sweepAt: 0.05,
+      peak:    0.035,
+      attack:  0.002,
+      decay:   0.04 + Math.random() * 0.1,
+      stop:    0.16,
+      to:      [ this.dry ],
+    })
+  }
+
   /** One half of a heartbeat. */
   private thump (level: number, freq: number): void {
     if (!this.ctx || !this.dry || !this.audible)
@@ -375,6 +512,9 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
     this.droneLow?.stop()
     this.droneHigh?.stop()
     this.buzz?.stop()
+    for (const voice of this.padVoices)
+      voice.stop()
+    this.padVoices = []
   }
 
   // ---- construction -------------------------------------------------------
@@ -387,6 +527,8 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
     this.buildHum()
     this.buildChoir()
     this.buildBuzz()
+    this.buildSnow()
+    this.buildPad()
     this.scheduleChitter()
   }
 
@@ -398,7 +540,7 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
    * plays what it missed; everything else is a `setTargetAtTime` glide guarded
    * by an epsilon.
    */
-  public update (_time: number, { chapter, rot, tide, covered, footfalls, strikes, lightning, heartbeat, unravel, ended, fall, breaks, plunge, insect, flight }: VeilbreakView): void {
+  public update (_time: number, { chapter, rot, tide, covered, footfalls, strikes, lightning, heartbeat, unravel, ended, fall, breaks, plunge, insect, flight, snow, calm, mosh }: VeilbreakView): void {
     const stepped      = this.lastFootfalls >= 0 && footfalls !== this.lastFootfalls
     const struck       = this.lastStrikes >= 0 && strikes !== this.lastStrikes
     const crest        = this.heartRising && heartbeat < this.heartWas ? this.heartWas : 0
@@ -407,6 +549,13 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
     const broke        = this.lastBreaks >= 0 && breaks !== this.lastBreaks
     const gave         = this.lastPlunge === 0 && plunge > 0
     const dropped      = this.lastPlunge >= 0 && this.lastPlunge < CRACK + DROP && plunge >= CRACK + DROP
+    const there        = ended - UTOPIA_AT
+    const scans        = there > 0 ? Math.floor(there / PULSE) + 1 : 0
+    const scanned      = this.lastScans >= 0 && scans > this.lastScans
+    const tore         = this.lastEnded >= 0 ? TEARS.findIndex(at => this.lastEnded < UTOPIA_AT + RIP_AT + at && ended >= UTOPIA_AT + RIP_AT + at) : -1
+    const reached      = this.lastEnded >= 0 && this.lastEnded < UTOPIA_AT + REACH_AT && ended >= UTOPIA_AT + REACH_AT
+    this.lastScans     = scans
+    this.lastEnded     = ended
     this.lastFootfalls = footfalls
     this.lastStrikes   = strikes
     this.lastFall      = fall
@@ -442,30 +591,44 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
     // The first of a beat's two is the louder, and the higher.
     if (crest > 0.06)
       this.thump(crest, crest > 0.8 * smoothstep(1, 9, ended) ? 50 : 42)
+    // The white city: a note for every scan, a rip for every tear, and what comes through.
+
+    const torn = smoothstep(RIP_AT, RIP_AT + 7, there)
+    if (scanned)
+      this.ping(torn)
+    if (tore >= 0)
+      this.rip(tore === 0 ? 1 : 0.6)
+    if (reached)
+      this.reach()
+    if (mosh > 0 && Math.random() < 0.3 * mosh)
+      this.chirp()
 
     const open = 1 - covered
     const near = smoothstep(-14, 0.4, tide)
-    const sunk = smoothstep(LENS_DRY, LENS_WET, tide)
+    // The white takes the dark out of the mix, and the tearing lets it back.
+    const dark = 1 - calm
 
-    // The tide over the lens is the tide over the ears.
-    this.glide(this.masterLP?.frequency, 18000 * Math.pow(0.012, sunk), 0.3, 1)
-    this.glide(this.masterLP?.Q, 0.7 + 1.1 * sunk, 0.3, EPS)
+    // The static hisses as it comes up, and stops dead in the white; the white city's chord is there while it is calm, and soured.
+    this.glide(this.snowGain?.gain, 0.2 * snow * (1 - smoothstep(WHITE_FROM, UTOPIA_AT, ended)), 0.15, GAIN_EPS)
+    this.glide(this.padGain?.gain, 0.9 * calm * (there > 0 ? 1 : 0), 0.8, GAIN_EPS)
+    for (let i = 0; i < this.padVoices.length; i++)
+      this.glide(this.padVoices[i].detune, -SOUR[i] * torn, 0.5, EPS)
 
     // The drone sinks and opens as the rot comes on, and the ending leans on it.
     this.glide(this.droneLow?.frequency, 36.7 - 5 * rot, 1.5, EPS)
     this.glide(this.droneHigh?.frequency, 37.4 - 5.6 * rot, 1.5, EPS)
     this.glide(this.droneFilt?.frequency, 70 + 150 * rot + 70 * unravel, GLIDE, EPS)
-    this.glide(this.droneGain?.gain, 0.17 + 0.1 * rot + 0.1 * unravel, GLIDE, GAIN_EPS)
+    this.glide(this.droneGain?.gain, (0.17 + 0.1 * rot + 0.1 * unravel) * dark, GLIDE, GAIN_EPS)
 
     this.glide(this.airFilt?.frequency, 260 + 420 * open + 160 * rot, GLIDE, EPS)
-    this.glide(this.airGain?.gain, 0.03 + open * (0.07 + 0.07 * rot), GLIDE, GAIN_EPS)
-    this.glide(this.tideGain?.gain, (chapter === QUAY ? 0.1 : 0.02) * open + 0.13 * near * near, GLIDE, GAIN_EPS)
+    this.glide(this.airGain?.gain, (0.03 + open * (0.07 + 0.07 * rot)) * dark, GLIDE, GAIN_EPS)
+    this.glide(this.tideGain?.gain, ((chapter === QUAY ? 0.1 : 0.02) * open + 0.13 * near * near) * dark, GLIDE, GAIN_EPS)
 
     // The brood hall has no strips, and the rest have fewer every lap.
     this.glide(this.humGain?.gain, chapter === BROOD ? 0 : 0.02 * (1 - 0.6 * rot) * (1 - unravel), GLIDE, GAIN_EPS)
-    this.glide(this.choirGain?.gain, (chapter === MOURNING ? 0.45 : 0.06 * rot) + 0.5 * unravel, 1.2, GAIN_EPS)
+    this.glide(this.choirGain?.gain, ((chapter === MOURNING ? 0.45 : 0.06 * rot) + 0.5 * unravel) * dark, 1.2, GAIN_EPS)
 
-    this.chitter = chapter === BROOD ? 0.35 + 0.4 * rot : 0.05 * rot
+    this.chitter = (chapter === BROOD ? 0.35 + 0.4 * rot : 0.05 * rot) * dark
 
     // A fly is heard in the air in front of the glass, landing and taking off; on the glass it is quiet.
     const buzz = insect === FLY ? flight : 0
@@ -478,10 +641,11 @@ export function createVeilbreakAudio (): VeilbreakAudioEngine {
   return new VeilbreakAudioEngine()
 }
 
-// perf: no draw. A standing graph of about three dozen nodes, built once on the
-// first unmute. A frame is thirteen `glide`s, each a compare and at most one
+// perf: no draw. A standing graph of about four dozen nodes, built once on the
+// first unmute. A frame is eighteen `glide`s, each a compare and at most one
 // `setTargetAtTime`, and no allocation; a blow (a footfall, a thunder, a thump,
-// a crack, the slide, the shelf's landing, a tick in the hall) makes its few nodes when it lands and lets them go when
-// it stops. The scatter of the ticks and the thunder's delay draw on
+// a crack, the slide, the shelf's landing, a tick in the hall, a scan's note, a
+// rip, what comes through, a chirp of the mosh) makes its few nodes when it
+// lands and lets them go when it stops. The scatter of the ticks and the thunder's delay draw on
 // Math.random, as every soundtrack here does: the gate seeds it, the picture
 // never reads it.

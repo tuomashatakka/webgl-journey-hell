@@ -354,7 +354,7 @@ up through the surface to the sky (the loop line, the scenic route, skybridges),
 then down without stopping (the switchback, the foundry, the stairwell), and
 under (liminal, the hollow orchard, the natatorium) to the sea the stillwater
 service fades into, and out of the sea onto the road under the veilbreak's torn
-sky, where the night ends with the tide over the lens. After the last, channel
+sky, where the night ends in a white city whose sky tears. After the last, channel
 one comes back.
 
 * **The cues are the journey's.** `CONFIG.broadcast.programmes` is only the

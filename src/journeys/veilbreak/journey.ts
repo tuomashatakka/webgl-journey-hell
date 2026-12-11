@@ -26,6 +26,7 @@ const continuity = {
   uBreak:   'step', // the piece of floor a bolt broke: set when it strikes
   uJolt:    'step', // a jolt: there at once, gone in a third of a second
   uPlunge:  'step', // seconds since the crust over the chute gave: a count, and zero again once the walk is well into the hall
+  uFinale:  'step', // the finale: zero until the walk stops, then the static, the white and the mosh eased, and the seconds counted
   uBug:     'step', // what is on the glass: it comes and goes between frames, and walks in darts
   uBugPose: 'step', // its kind, its pace and its lift: set when it comes, and its legs move fast
 } as const

@@ -8,7 +8,8 @@
 // the collapse and the confusion have come (timeline.ts), the footfalls of
 // what is never seen, the lightning and the floor it breaks, the cliff's shelf
 // coming down, the chute down into the brood hall, the slips, and the ending's
-// own clock.
+// own clock, which runs the finale (finale.ts): the static, the white city on
+// its needle, and the sky over it tearing.
 //
 // Position is an integral (the speed is the chapter's, eased, and falls as the
 // tide comes over the floor), so nothing here is a function of time alone, and
@@ -21,6 +22,7 @@ import type { Place } from '𐕣/journey/timeline'
 import type { JourneySimulation, SectionEvent, Writable } from '𐕣/journey/types'
 import { approach, flushTiny, hash1, mix, smoothstep } from '𐕣/math/scalar'
 import { BERM_FACE, CHUTE_AT, CRACK, DROP, MOUND, MOUND_FROM, chuteFloor, moundAt } from './chute'
+import { MOSH_AT, MOSH_RAMP, RIP_AT, SETTLE, SNOW_AT, SNOW_RISE, TEARS, UTOPIA_AT, WHITE_FROM, calmAt, stillAt } from './finale'
 import { VISITS, insectAt } from './insects'
 import type { InsectPose } from './insects'
 import {
@@ -293,8 +295,18 @@ export interface VeilbreakView {
   readonly eyes:      number;
   readonly ended:     number;
 
-  /** How far the picture has lost its way, 0..1. */
+  /** How far the picture has lost its way, 0..1: none of it while the finale's picture is still. */
   readonly lost: number;
+
+  /**
+   * The finale (finale.ts): how far the static's front has climbed, how white
+   * the picture is, how clean (no twitch, no heart, no dark in the mix), and
+   * how far the mosh has come, each 0..1.
+   */
+  readonly snow:  number;
+  readonly white: number;
+  readonly calm:  number;
+  readonly mosh:  number;
 
   /** Seconds since the cliff's shelf let go (zero until it does), and how many pieces of floor the bolts have broken. */
   readonly fall:   number;
@@ -383,6 +395,10 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
     eyes:      0,
     ended:     0,
     lost:      0,
+    snow:      0,
+    white:     0,
+    calm:      0,
+    mosh:      0,
     fall:      0,
     breaks:    0,
     jolt:      0,
@@ -428,6 +444,7 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
 
     const rot   = rotAt(laps)
     const still = smoothstep(0, 5, ended)
+    const calm  = calmAt(ended)
 
     view.chapter  = place.section
     view.laps     = laps
@@ -441,11 +458,16 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
     view.footfalls = Math.floor(tread)
     view.lightning = flash
     view.strikes   = Math.floor(storm)
-    view.heartbeat = thump(beat % 1) * smoothstep(1, 9, ended)
-    view.unravel   = smoothstep(2, 17, ended)
-    view.eyes      = smoothstep(9, 21, ended)
+    // The heart stops as the static goes white, and comes back as the sky tears.
+    view.heartbeat = thump(beat % 1) * smoothstep(1, 9, ended) * (1 - calm)
+    view.unravel   = smoothstep(2, 11, ended)
+    view.eyes      = smoothstep(3, 9, ended)
     view.ended     = ended
-    view.lost      = lostAt(laps, ended)
+    view.lost      = lostAt(laps, ended) * (1 - stillAt(ended))
+    view.snow      = smoothstep(SNOW_AT, SNOW_AT + SNOW_RISE, ended)
+    view.white     = smoothstep(WHITE_FROM, UTOPIA_AT, ended) * (1 - smoothstep(UTOPIA_AT, UTOPIA_AT + SETTLE, ended))
+    view.calm      = calm
+    view.mosh      = smoothstep(UTOPIA_AT + MOSH_AT, UTOPIA_AT + MOSH_AT + MOSH_RAMP, ended)
     view.fall      = fall
     view.breaks    = breaks
     view.jolt      = jolt
@@ -508,6 +530,12 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
         speed  = 0
         ended += h
         beat  += h * mix(0.85, 1.7, smoothstep(0, 30, ended))
+        // Each tear in the white city's sky jolts the picture as it begins.
+        for (let i = 0; i < TEARS.length; i++) {
+          const at = UTOPIA_AT + RIP_AT + TEARS[i]
+          if (ended - h < at && ended >= at)
+            jolt = 1
+        }
       }
 
       tread += h / mix(TREAD_SLOW, TREAD_FAST, rot)
@@ -654,13 +682,22 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       const tremble = plunge > 0 && plunge < CRACK ? 0.05 * plunge / CRACK * Math.sin(clock * 47) : 0
       const eyeY    = plunge > 0 ? mix(MOUND + EYE, seat, sunk) + tremble : stand
 
+      // The white city: the eyes go out over it and a little down, taking it in
+      // side to side, then up to the sky as it tears, and stay there. The
+      // terrace's frame (glsl/utopia.ts) is taken over under the white, eased.
+      const into  = smoothstep(UTOPIA_AT - 0.5, UTOPIA_AT + 0.6, ended)
+      const there = ended - UTOPIA_AT
+      const up    = smoothstep(RIP_AT + 0.3, RIP_AT + 2.6, there)
+      const uYaw  = 0.2 * Math.sin(0.33 * there - 0.5) * (1 - 0.7 * up) + 0.05 * up + lost * 0.04 * Math.sin(clock * 0.43)
+      const uPit  = mix(-0.16, 0.3, up) + 0.008 * Math.sin(clock * 0.27 + 1) + lost * 0.03 * Math.sin(clock * 0.21 + 2.2)
+
       set4(out.uTrack, z, place.section, local / VEILBREAK_CHAPTERS[place.section].length, view.laps)
       set2(
         out.uEye,
-        sway * (0.9 * Math.sin(TAU * 5 * z / VEILBREAK_LAP) + 0.45 * Math.sin(TAU * 13 * z / VEILBREAK_LAP + 1.1)) + GAP_SHIFT * gap,
-        eyeY + 0.03 * Math.sin(clock * 1.1) + 0.015 * Math.sin(clock * 0.37) + shake * 0.03 * Math.sin(clock * 37),
+        mix(sway * (0.9 * Math.sin(TAU * 5 * z / VEILBREAK_LAP) + 0.45 * Math.sin(TAU * 13 * z / VEILBREAK_LAP + 1.1)) + GAP_SHIFT * gap, 0.03 * Math.sin(clock * 0.4), into),
+        mix(eyeY, EYE, into) + 0.03 * Math.sin(clock * 1.1) + 0.015 * Math.sin(clock * 0.37) + shake * 0.03 * Math.sin(clock * 37),
       )
-      set3(out.uLook, yaw, pitch, roll)
+      set3(out.uLook, mix(yaw, uYaw, into), mix(pitch, uPit, into), mix(roll, 0.004 * Math.sin(clock * 0.23) + tilt * 0.3, into))
       set4(out.uRot, view.rot, view.tide, seepAt(view.laps), view.collapse)
 
       // The air: each chapter's share of it where the camera is, then what the rot does to all of it.
@@ -695,6 +732,7 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       set4(out.uBreak, breakX, (breakAt - GATE + VEILBREAK_LAP) % VEILBREAK_LAP, breakAge, breaks)
       out.uJolt   = jolt
       out.uPlunge = plunge
+      set4(out.uFinale, view.snow, view.white, ended, view.mosh)
       set4(out.uBug, insect.x, insect.y, insect.heading, insect.gait)
       set4(out.uBugPose, insect.kind, insect.pace, insect.groom, insect.lift)
       return out
