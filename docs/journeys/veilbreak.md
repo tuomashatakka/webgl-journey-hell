@@ -67,7 +67,7 @@ simulation gives at 1x: the instant each heading changes.
 | the red concourse | 168 m | 6.4 | 0:00 | 2:35 | 5:12 | a hall 50 m wide under a roof with a barred skylight to a cell, a colonnade of round columns with capitals under an arcade, galleries, a red stair | a third of the columns, which bow between the floor and the roof; stalks through the skylights; from the second lap a watcher by a column and one at the head of the stair |
 | the ring road | 192 m | 7.6 | 0:27 | 3:01 | 5:38 | a deck between towers, red strips on its parapets; on the left of its first four cells a wall of the ground on edge with a shelf of it out over the road, the pieces that have come off it adrift, and a tower let down out of the veil over the first cell | the pipe round the road, which is a coil and is going somewhere; the dark length along three roofs, which wakes and has an eye on a stalk that comes down to whoever is on the road; what is let down from the veil over the road, lower every lap; in lap 2 the shelf lets go (3:04), takes the left of the road, and five arms come up through the gap, which stay |
 | blackwater quay | 168 m | 7.0 | 0:53 | 3:30 | 6:04 | the quay's lip, bollards, sheds, gantries on round legs; the sea to the left; its end heaped up against the brood hall's berm, with a hole at the top | the mooring posts, a line of them in the sea, which are stalks as tall as the sheds; the hoist cable under every gantry; the arch over the way; loops rolling far out, from the second lap |
-| the brood hall | 144 m | 5.6 | 1:16 | 3:54 | 6:28 | a bore of 7 m radius, ribbed, torn through at the crown; the way in is down a chute from the hole at the top of the quay's heap; a toothed bulkhead at the far end | a clutch in every bay it has taken; from the second lap, slugs coming the other way; and over the walls, the crown and the floor either side of the walk everything that crawls (maggots, roaches, leeches, centipedes, ticks), seen into, more and bigger every lap |
+| the brood hall | 144 m | 5.6 | 1:16 | 3:54 | 6:28 | a bore of 7 m radius, ribbed, torn through at the crown; the way in is down a chute from the hole at the top of the quay's heap; a toothed bulkhead at the far end | a clutch in every bay it has taken; from the second lap, slugs coming the other way; and over the walls, the crown and the floor either side of the walk everything that crawls (knots of maggots, leggy roaches, leeches, centipedes, ticks), more and bigger every lap |
 | the long span | 192 m | 8.0 | 1:44 | 4:21 | 6:56 | the deck again, over nothing, between two pylons of octagonal shafts with pointed arches | the hangers, a cable a side to a cell from the deck's edge into the veil, which let go of the deck and hang; stalks up both sides from the second lap; a coil climbing each pylon |
 | the mourning | 168 m | 6.2 | 2:08 | 4:45 | 7:22 | a plaza, an avenue of stelae with shouldered tops and a pointed arch in the broad face, a pale spire ringed twice, and between them four files a side of markers a head shorter than the walk; its air is the darkest of the open chapters | four stelae in ten, which sway; the markers, which are the congregation: people under a wet black shroud, too tall, with heads, shoulders and arms to the knee, who breathe, sway, turn head and body apart and bend to the walk as it passes; some have masks |
 
@@ -574,15 +574,29 @@ its own (`lens.ts`).
   light through where the ray crosses most of it and least at its grazed edge;
   what is in it is a dark mass a way under the skin along the ray, so it
   slides against the skin as the walk passes, and the skin is veined.
-* **What crawls the brood hall** (`glsl/vermin.ts`): maggots as fat as a thigh,
-  roaches, leeches, centipedes and ticks over the bore's walls and crown (four
-  lanes of the bore's own angle) and a lane of floor either side of the walk.
-  One creature to a cell of 7 m of a lane, keeping inside it by 0.5 m, so the
+* **What crawls the brood hall** (`glsl/vermin.ts`): maggots, roaches,
+  leeches, centipedes and ticks over the bore's walls and crown (four lanes of
+  the bore's own angle) and a lane of floor either side of the walk. One
+  creature to a cell of 7 m of a lane, keeping inside it by 0.5 m, so the
   cell's edge stands in for its neighbours; a lane slides along the hall at its
   own pace (0.03 to 0.2 m a second), and takes its cells with it, so the walls
   are never still. A cell has one when its number is under the density,
-  `0.15 + 0.8 rot`, and they thicken and lengthen with it. They are `M_LARVA`,
-  pale, wet and seen into, lit by the clutches (`verminSkin`).
+  `0.15 + 0.8 rot`, and they thicken and lengthen with it; each stands on the
+  coat of the black where the black has swollen what it stands on
+  (`verminLift`), not in it. The maggots are knots of three, 0.6 to 2.4 m,
+  pointed before and blunt behind, twelve rings each, with a wave of squeezing
+  running down them and their fore ends lifting and casting about. A roach (0.6
+  to 1.7 m, the floor's the smaller) is a shield over a small head, wing-cases
+  and two cerci, six legs on a tripod gait with their knees at the height of
+  its back, and two feelers as long as it is, swept out and back; it stands,
+  feelers going, then darts, stops, turns on the spot and darts back. A
+  centipede is eighteen plates with a pair of legs to each, a beat behind the
+  pair before, fangs and feelers, and its last pair trailing. They are
+  `M_LARVA` (`verminSkin`): the maggots, leeches and ticks wet and seen into;
+  the roaches dark mahogany and lacquered, the shield's rim pale, their legs
+  redder; the centipedes' plates near black with paler hind edges, a red head
+  and legs the yellow of old bone. What the clutches' light gets into them
+  comes back as their own colour more than the clutches'.
 * **What swims over the city** (`glsl/whale.ts`): whales 22 to 40 m long, dark
   against the dusk. The shader is stateless, so a whale is a function of the
   clock: three tracks cut it into slots of 30, 36 and 45 s, and a hash of a
