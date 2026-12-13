@@ -231,8 +231,9 @@ export const lightGlsl = /* glsl */`
     vec3  base  = vec3(0.2, 0.205, 0.215) * (0.5 + 0.7 * grime) * (0.82 + 0.36 * fine);
     float gloss = 0.3;
     vec3  glow  = vec3(0.0);
-    // How much of it is smooth as glass, whatever it is made of: a pane.
-    float sheer = 0.0;
+    // How much of it is smooth as glass, whatever it is made of: a pane; and how much a still pool.
+    float sheer  = 0.0;
+    float mirror = 0.0;
 
     if (mat < 0.5) {
       // Concrete: board marks across every upright face, and what has run down it.
@@ -487,6 +488,7 @@ export const lightGlsl = /* glsl */`
         glow += VIOLET * in_ * max(deep, brk) * torn * (0.2 + 0.6 * rot + 2.5 * uPulse.y + 9.0 * brk * exp(-1.4 * uBreak.z)) * (0.6 + 0.4 * sin(gT * 0.9 + 3.0 * relief + 0.2 * p.z));
       }
       gloss  = mix(mix(max(gloss, 0.5), 0.74, damp), 0.985, pool);
+      mirror = gSsr * smoothstep(0.8, 0.95, gloss);
       // Heavy water, slow and long. A ripple finer than a few pixels is a
       // shimmer, so the further off it is seen the flatter it lies.
       vec3  rip  = tideNormal(p.xz * 0.9, t);
@@ -604,10 +606,15 @@ export const lightGlsl = /* glsl */`
     // The surround, along the lobe's own axis (it leans toward the normal as
     // the surface roughens) and blurred toward the air's mean, through the
     // occlusion of the lobe.
-    float sf  = (1.0 - a) * (sqrt(1.0 - a) + a);
-    vec3  env = chute > 0.5 ? uAir.rgb * 0.45 : envAt(p, normalize(mix(n, r, sf)), zw);
-    env  = mix(env, uAir.rgb * mix(1.0, 0.5, cov), smoothstep(0.35, 0.85, pr));
-    col += env * fe * so;
+    // A still pool gives back the city itself, which the wet pass finds in the picture (wet.ts): here, it gives back none of the surround.
+    if (mirror < 1.0) {
+      float sf  = (1.0 - a) * (sqrt(1.0 - a) + a);
+      vec3  env = chute > 0.5 ? uAir.rgb * 0.45 : envAt(p, normalize(mix(n, r, sf)), zw);
+      env  = mix(env, uAir.rgb * mix(1.0, 0.5, cov), smoothstep(0.35, 0.85, pr));
+      col += env * fe * so * (1.0 - mirror);
+    }
+    gWet   = fe * so * mirror * (ch < 0.5 ? -1.0 : 1.0);
+    gPlane = 0.0;
     // The strips in it, as bright as they are, and what the clutches give back.
     col += hue * strip.y * fe * (mat > 5.5 ? 0.8 : ch < 0.5 ? 1.6 : 2.6) * dim + glint * so;
 

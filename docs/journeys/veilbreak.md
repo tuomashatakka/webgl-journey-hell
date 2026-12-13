@@ -529,14 +529,15 @@ converted by `es300`), driven by nineteen uniforms (`uniforms.ts`, 55 floats).
 The shader owns geometry and light; the simulation owns pacing, the escalation,
 the air's colour, the camera, and the clocks of the shelf, the broken floor, the
 chute and the jolt. The source is cut by what each part owns (the header of `shader.ts`
-lists them): the frame and its noise (`foundation`, `twitch`); the black
+lists them): the frame and its noise (`foundation`, `twitch`, `eye`); the black
 (`goo`); the ground that lets go (`cliff`, `breach`); the way down into the
 brood hall (`chute`); the six chapters (`city`), what crawls the brood hall (`vermin`), what has come through
 (`brood`) and the map that asks them (`dispatch`); the air and the light
 (`sky`, `air`, `surface`, `light`, `storm`); what is on the tide and in the sky
 (`grubs`, `far`, `whale`); the finale (`rip`, `utopia`); and `main()`, which
-draws the white city in place of all the rest once it is there. What is on the
-glass is a pass of its own (`lens.ts`).
+draws the white city in place of all the rest once it is there. What still
+water gives back of the city is a pass of its own (`wet.ts`, below), and so is
+what is on the glass (`lens.ts`).
 
 * **One chapter per sample.** The chapters are bands of z past the first gate
   (`lapZ`; they end at 168, 360, 528, 672, 864 and 1032 m). A chapter's own
@@ -596,7 +597,38 @@ glass is a pass of its own (`lens.ts`).
   (`26 / (26 + d^2)`). The shader's own, a function of the clock and the
   strike's number: it makes no sound but the storm's.
 * **The tide is a plane**, not in the map: a ray that reaches `y = uRot.y`
-  stops there and mirrors the veil.
+  stops there and mirrors the veil, or the city where the wet pass may find it
+  (below).
+* **What still water gives back** (`wet.ts`, a scene pass over the HDR picture
+  before the film). The scene cannot march a second ray for every pool, so it
+  leaves the reflection of what stands in the city to this pass and says where,
+  in the picture's alpha: how much still water gives back, halved, and a half
+  more for the tide (less than nought for a pool under the concourse's roof,
+  where it lies calmer), and everywhere else one more than how far off what is
+  seen is. Still water is a pool on the floor (y = 0) as smooth as gloss 0.8 to
+  0.95 (all of it from 0.95: `mirror`), or the tide; how much it gives back is
+  the lobe's Fresnel and occlusion (`envBrdf`, `specOcc`) or the tide's Schlick,
+  through the air it is seen across and behind the far city. The pass finds
+  the point from the ray through its pixel (the lens is `glsl/eye.ts`'s
+  `lensFocal`, the scene's own formula), tilts the mirror by the same swell at
+  the same place in the world (`tideNormal`, `glsl/sky.ts`'s `tideGlsl`: a
+  pool's at 0.9 of its scale and calmed as the scene calms it, the tide's as
+  it is), and walks the reflected ray out through the picture, 24 steps each a
+  quarter longer than the last (`WET_STEPS`, from 0.2 m and a hundredth of the
+  pool's distance), until it passes behind what the picture shows there by
+  less than `0.6 + 0.04 d` and the step; four halvings (`WET_HALVE`) close on
+  it, and it fades out over the picture's last 8 %. A ray that leaves the
+  picture or runs out of steps shows what the picture has where its direction
+  leaves it, past everything (three taps): the veil, mostly, the roof under a
+  roof, the air where that is water itself. So the stalks, the columns, the
+  mourners, the arcs and the lit windows stand in the pools and in the black
+  tide, rippled as the water is. It is the scene's to allow (`gSsr`): with heavy
+  effects, a float picture, no twitch and nothing unravelling; otherwise the
+  scene's water mirrors the surround as it did (`envAt`, `veilAt`), and the pass,
+  which is skipped without heavy effects and once the picture comes apart,
+  returns a pixel without water untouched. A strip's own glint in a pool stays
+  the scene's closed form, so a lit tube is in the water twice over, as bright
+  as it is.
 * **What is on the tide at the end** (`seaAt`, `maggots`, `snow`,
   `glsl/grubs.ts`): from `rot` 0.905, within 96 to 130 m of the middle of the
   mourning, the tide is covered in grubs, in patches at first (`matOf`) and
@@ -786,7 +818,8 @@ glass is a pass of its own (`lens.ts`).
   weighed by the split sum's second factor in Karis's analytic fit (`envBrdf`)
   and by the occlusion taken as a cone (`specOcc`, Lagarde), so a rough wall
   has a sheen where it is grazed and a crevice holds no reflection. The
-  diffuse is what Fresnel leaves. A strip in something wet is the line seen
+  diffuse is what Fresnel leaves; still water leaves the surround to the wet
+  pass (below). A strip in something wet is the line seen
   through a lobe twice the roughness wide (and 0.1 more on a skin's folds),
   with a lobe's long tail and not a Gaussian's, no brighter than the line
   where the lobe is wider than the line is seen, and through the air along the
@@ -838,7 +871,9 @@ city as on the walk (`wjh fps`, 1080p). The other
 raymarched journeys stand at 36 (foundry), 39 (natatorium), 55 (the hollow
 orchard) and 56 (the switchback) over their own probes. The size of the
 program and the call sites of the map are in `perf/shader-stats.json`
-(`wjh stats`).
+(`wjh stats`). The wet pass asks no map: a pixel of still water pays at most 31
+fetches of the picture (24 steps, 4 halvings, 3 taps past everything) and one
+swell, any other pixel one fetch.
 
 What is asleep is asked as what it stands as: a limb asleep is a capsule
 (`sdLimb`), a marker a box (`addStanding`), the span's two cables one shape
@@ -877,7 +912,8 @@ grain 0.028 to 0.05. While the
 finale is calm the contrast loses up to 45 %, the vignette and the grain up to
 70 %, and the rot's cast and drain go; the bloom is a quarter of itself from
 the white city on (a white world blooms into one haze). The shader hands the
-film linear light and does none of this itself. The digital damage
+film linear light and does none of this itself; the wet pass (`wet.ts`, above)
+puts the city into the water before the film. The digital damage
 (`glitch.ts`, above) is a display pass after the film.
 
 ## The sound

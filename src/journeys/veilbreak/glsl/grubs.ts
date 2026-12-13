@@ -93,6 +93,8 @@ export const grubsGlsl = /* glsl */`
     float zw  = lapZ(p.z);
     float mat = uRot.x > 0.9 ? matOf(p.xz, zw) : 0.0;
     if (mat <= 0.0) return col;
+    // Where they are, the tide is not a mirror.
+    gWet *= 1.0 - mat;
 
     if (snow() > 0.5) {
       // Snow: the same every way it is looked at, because it is not out there.

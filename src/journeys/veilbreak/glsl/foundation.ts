@@ -118,6 +118,13 @@ ${LOD}
   float gJump;
   // How many places on the strips' colours are read, on a twitch that swaps them: 0 but then.
   float gSwap;
+  // Whether still water may leave its reflection of the city to the wet pass
+  // (wet.ts; main() says), and how much the water a pixel sees gives back if
+  // it does: a pool on the floor (gPlane 0; signed, less than nought under the
+  // concourse's roof) or the tide (gPlane 1).
+  float gSsr;
+  float gWet;
+  float gPlane;
 
   ${HASH11}
   ${HASH21}

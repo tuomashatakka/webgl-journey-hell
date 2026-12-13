@@ -970,8 +970,8 @@
     {
       "id": "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[0]",
       "journey": "veilbreak",
-      "bytes": 250957,
-      "lines": 5087,
+      "bytes": 261700,
+      "lines": 5286,
       "loops": 44,
       "mapCallSites": 8,
       "raymarch": true
@@ -979,11 +979,20 @@
     {
       "id": "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[1]",
       "journey": "veilbreak",
-      "bytes": 250967,
-      "lines": 5088,
+      "bytes": 261710,
+      "lines": 5287,
       "loops": 44,
       "mapCallSites": 8,
       "raymarch": true
+    },
+    {
+      "id": "src/journeys/veilbreak/wet.ts#veilbreakWet.fragment",
+      "journey": "veilbreak",
+      "bytes": 5506,
+      "lines": 149,
+      "loops": 2,
+      "mapCallSites": 0,
+      "raymarch": false
     },
     {
       "id": "src/packages/delta/browserShader.ts#FRAG",

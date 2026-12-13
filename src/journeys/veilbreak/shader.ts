@@ -12,6 +12,7 @@
 //   glsl/foundation  the frame, the lap and its bands, noise, the light through the veil
 //   glsl/goo         the black: where it has taken a surface, how thick, and how it is drawn
 //   glsl/twitch      when the picture twitches: the scene's and the glitch pass's one formula
+//   glsl/eye         how long the lens is: the scene's and the wet pass's one formula
 //   glsl/cliff       where the ground let go: the wall, the shelf and its fall, the gap, what comes up
 //   glsl/breach      the floor a bolt breaks: the hole, and the piece that went
 //   glsl/chute       the way down into the brood hall: the heap, the berm, the chute through it
@@ -48,6 +49,7 @@ import { broodGlsl } from './glsl/brood'
 import { chuteGlsl } from './glsl/chute'
 import { cityGlsl } from './glsl/city'
 import { cliffGlsl } from './glsl/cliff'
+import { eyeGlsl } from './glsl/eye'
 import { dispatchGlsl } from './glsl/dispatch'
 import { farGlsl } from './glsl/far'
 import { foundationGlsl } from './glsl/foundation'
@@ -69,14 +71,20 @@ import { VEILBREAK_UNIFORMS } from './uniforms'
 const SCENE = chunk('veilbreak/scene', /* glsl */`
   // What is past the march along a ray: the tide out to the horizon, the veil
   // over it, each already in its own air.
+  // What the tide gives back is seen through the same air and behind the same far things (gWet).
   vec3 beyond (vec3 ro, vec3 rd, float tSea) {
     gFar = 1e5;
+    gWet = 0.0;
     vec3 col = tSea < 1e4 ? mix(airAt(rd), seaAt(ro, rd, tSea), exp(-tSea * uAir.a)) : veilAt(ro, rd);
+    gWet    *= exp(-tSea * uAir.a);
     vec4 f   = farSide(ro, rd, 260.0, 1.0);
     col      = mix(col, f.rgb, f.a);
+    gWet    *= 1.0 - f.a;
     f        = farSide(ro, rd, 150.0, 2.0);
     col      = mix(col, f.rgb, f.a);
+    gWet    *= 1.0 - f.a;
     f        = serpents(ro, rd);
+    gWet    *= 1.0 - f.a;
     return mix(col, f.rgb, f.a);
   }
 
@@ -121,7 +129,7 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     float spell = smoothstep(0.35, 0.95, 0.5 + 0.5 * sin(gT * 0.13 + 1.3));
     float swim  = 0.012 * lost * spell + 0.11 * undo;
     uv += swim * vec2(sin(uv.y * 3.1 + gT * 0.43) + 0.5 * sin(uv.y * 7.3 - gT * 0.71), sin(uv.x * 2.7 - gT * 0.37) + 0.5 * sin(uv.x * 6.1 + gT * 0.59));
-    float focal = 0.9 * (1.0 + lost * (0.07 * sin(gT * 0.19) + 0.03 * sin(gT * 0.53 + 1.0)) - 0.3 * undo * (0.5 + 0.5 * sin(gT * 0.6)));
+    float focal = lensFocal(lost, undo);
     gPx = 1.0 / (focal * iResolution.y);
     float band  = floor((uv0.y + 0.5 + 0.08 * sin(gT * 0.31)) * (5.0 + 9.0 * uEnd.x));
     float askew = undo * (hash11(band * 3.7 + 11.0 * floor(gT * 0.8)) - 0.5);
@@ -141,6 +149,12 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     gFwd = fwd;
     gShy = 1.0 - smoothstep(0.62, 0.84, uRot.x);
     arcsNow();
+    // What a pool gives back of the city is the wet pass's (wet.ts), which
+    // finds it in the picture: not on a frame that is the wrong way round or
+    // cut into bands, nor without heavy effects or a float picture to find it in.
+    gSsr   = uHeavy > 0.5 && uEncode < 0.5 && gJump <= 0.0 && uEnd.x <= 0.0 ? 1.0 : 0.0;
+    gWet   = 0.0;
+    gPlane = 0.0;
 
     // The tide is a plane, and not in the map: a ray that reaches it stops there.
     float tide = uRot.y;
@@ -170,8 +184,11 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
       col   = mix(airAt(rd), col, exp(-t * uAir.a));
       // The last of the march's reach gives way to what is past it: nothing arrives at the far plane.
       float gone = smoothstep(0.7 * T_MAX, T_MAX, t);
+      float wet  = gWet;
       if (gone > 0.0) col = mix(col, beyond(ro, rd, tSea), gone);
-      reach = t;
+      reach  = t;
+      gWet   = wet * exp(-t * uAir.a) * (1.0 - gone);
+      gPlane = 0.0;
     }
     else {
       col   = beyond(ro, rd, tSea);
@@ -180,7 +197,9 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     // What swims over the city, in front of whatever is further off than it is.
     col = whales(col, ro, rd, reach);
     col += arcs(ro, rd, reach);
+    float seen = reach;
     col = attendant(col, ro, rd, reach);
+    if (reach < seen - 0.01) gWet = 0.0;
 
     // The air between, as far as the nearest thing seen: the shafts, the strips' haze, the ash.
     col += shafts(ro, rd, min(reach, SHAFT_REACH));
@@ -192,7 +211,12 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     col = snowOver(col, ro, rd, reach);
 
     if (uEncode > 0.5) col = postEncode(col);
-    gl_FragColor = vec4(col, 1.0);
+    // For the wet pass: how much still water gives back, halved, and a half
+    // more for the tide (less than nought for a pool under the concourse's
+    // roof, where it lies calmer), or else one more than how far off what is
+    // seen is.
+    float wet = sign(gWet) * (0.5 * min(abs(gWet), 0.99) + 0.5 * gPlane);
+    gl_FragColor = vec4(col, abs(gWet) > 1e-3 ? wet : 1.0 + min(reach, 4000.0));
   }
 `)
 
@@ -200,6 +224,7 @@ const CHUNKS = [
   WJH_EVALS,
   chunk('veilbreak/foundation', foundationGlsl),
   chunk('veilbreak/twitch', twitchGlsl),
+  chunk('veilbreak/eye', eyeGlsl),
   chunk('veilbreak/goo', gooGlsl),
   chunk('veilbreak/cliff', cliffGlsl),
   chunk('veilbreak/breach', breachGlsl),
