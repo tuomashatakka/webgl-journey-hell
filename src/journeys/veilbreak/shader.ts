@@ -22,6 +22,7 @@
 //   glsl/dispatch    the map: one chapter per sample, and the normal, occlusion and shadow
 //   glsl/sky         the air, the veil, the black tide
 //   glsl/storm       the arcs: what is charged goes to ground
+//   glsl/surface     how a surface gives light back: the lobe, the relief, the room behind a window
 //   glsl/light       the strips, a surface
 //   glsl/air         the shafts, the haze, the ash
 //   glsl/grubs       what is on the tide at the end
@@ -56,6 +57,7 @@ import { lightGlsl } from './glsl/light'
 import { ripGlsl } from './glsl/rip'
 import { skyGlsl } from './glsl/sky'
 import { stormGlsl } from './glsl/storm'
+import { surfaceGlsl } from './glsl/surface'
 import { threadsGlsl } from './glsl/threads'
 import { twitchGlsl } from './glsl/twitch'
 import { utopiaGlsl } from './glsl/utopia'
@@ -209,6 +211,7 @@ const CHUNKS = [
   chunk('veilbreak/dispatch', dispatchGlsl),
   chunk('veilbreak/sky', skyGlsl),
   chunk('veilbreak/storm', stormGlsl),
+  chunk('veilbreak/surface', surfaceGlsl),
   chunk('veilbreak/light', lightGlsl),
   chunk('veilbreak/air', airGlsl),
   chunk('veilbreak/grubs', grubsGlsl),

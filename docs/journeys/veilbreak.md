@@ -533,7 +533,7 @@ lists them): the frame and its noise (`foundation`, `twitch`); the black
 (`goo`); the ground that lets go (`cliff`, `breach`); the way down into the
 brood hall (`chute`); the six chapters (`city`), what crawls the brood hall (`vermin`), what has come through
 (`brood`) and the map that asks them (`dispatch`); the air and the light
-(`sky`, `air`, `light`, `storm`); what is on the tide and in the sky
+(`sky`, `air`, `surface`, `light`, `storm`); what is on the tide and in the sky
 (`grubs`, `far`, `whale`); the finale (`rip`, `utopia`); and `main()`, which
 draws the white city in place of all the rest once it is there. What is on the
 glass is a pass of its own (`lens.ts`).
@@ -772,6 +772,38 @@ glass is a pass of its own (`lens.ts`).
   not is banded steel, a marker concrete, a slug dull, and the skin comes
   through in patches as it wakes. The black's coat is drawn over stone, facades
   and the spire's bone.
+* **How a surface gives light back** (`glsl/surface.ts`, for `shade`): every
+  material is a dielectric (F0 0.04) with one microfacet lobe, so it is lit as
+  a photograph would have it. The roughness is the gloss turned round
+  (`0.03 + 0.85 (1 - gloss)`, perceptual; the lobe's own is its square): a
+  pool is a mirror, dry concrete matte. The tear's light comes back through
+  GGX with Smith's visibility (Hammon's fit) and Schlick's Fresnel (`ggx`), no
+  sharper than 0.06, which is about how wide a tear is seen from the street;
+  the clutches' and the chute's lamps the same, widened by 0.35 over their
+  distance. The surround (the veil, the roof, the air: `envAt`) is read along
+  the lobe's own axis, which leans to the normal as the surface roughens, is
+  blurred toward the air's mean from a roughness of 0.35 to 0.85, and is
+  weighed by the split sum's second factor in Karis's analytic fit (`envBrdf`)
+  and by the occlusion taken as a cone (`specOcc`, Lagarde), so a rough wall
+  has a sheen where it is grazed and a crevice holds no reflection. The
+  diffuse is what Fresnel leaves. A strip in something wet is the line seen
+  through a lobe twice the roughness wide (and 0.1 more on a skin's folds),
+  with a lobe's long tail and not a Gaussian's, no brighter than the line
+  where the lobe is wider than the line is seen, and through the air along the
+  reflected ray. What is built has relief (`reliefOf`): lumps 0.53 m across
+  (0.045 m) and pitting 0.14 m across (0.016 m), as the slope they give the
+  normal, each gone to its mean before a pixel is a fifth of it; rock has 1.8
+  times as much, and none under the black's coat or on glass. Round every
+  pool the concrete is damp for 0.16 of the relief's range: 35 % darker, and
+  gloss 0.74. A facade (`facade`) is streaked with the dirt run down from its
+  sills and weathered in patches; a lit window has a room behind it
+  (`roomBehind`: the window's cell, 3.4 m deep, its walls, floor and ceiling
+  found along the ray in closed form, a lamp under the ceiling, something
+  dark against the back wall), or a blind part way down that the lamp shows
+  through; its lamp is a tube's cold white, the city's teal or a bulb's amber
+  (45, 30 and 25 in a hundred), and red one time in seventy. A strip's tube is
+  brighter than the film holds: its glow is 3.4, a fifth of the way to white,
+  so its core goes over and its colour is in its light.
 
 ### The builds
 
@@ -836,10 +868,12 @@ a count) are `C0`.
 
 ## The film
 
-`look.ts`, a function of the rot, the heart and the finale's calm: ACES at
-exposure 1.1, contrast 0.38 to 0.52, saturation 1.08 to 0.94, a gain that lets
-a little of the green go, bloom over 0.95 at 0.32, a vignette of 0.5 to 0.64
-that closes a further 0.22 on each heartbeat, grain 0.028 to 0.05. While the
+`look.ts`, a function of the rot, the heart and the finale's calm, and
+photographic: ACES at exposure 1.25, contrast 0.2 to 0.34 (the shadows are not
+crushed), saturation 0.96 to 0.84, a gain that lets a little of the green go,
+bloom over 0.6 at 0.3 and a radius of 1.6 (the glare of a lens, wide and
+low), a vignette of 0.36 to 0.5 that closes a further 0.22 on each heartbeat,
+grain 0.028 to 0.05. While the
 finale is calm the contrast loses up to 45 %, the vignette and the grain up to
 70 %, and the rot's cast and drain go; the bloom is a quarter of itself from
 the white city on (a white world blooms into one haze). The shader hands the

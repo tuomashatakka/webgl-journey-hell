@@ -111,7 +111,7 @@ export const grubsGlsl = /* glsl */`
     stripsOf(ch, sa, sb);
     vec3  r     = reflect(rd, n);
     float gw    = 0.05 + 0.0013 * t;
-    vec3  strip = stripAt(p, n, r, sa, zw, 1.0, 0.3, gw) + stripAt(p, n, r, sb, zw, 2.0, 0.3, gw);
+    vec3  strip = stripAt(p, n, r, sa, zw, 1.0, 0.3, t, gw) + stripAt(p, n, r, sb, zw, 2.0, 0.3, t, gw);
     vec3  light = uAir.rgb * (6.0 + 6.0 * n.y) + uSun * leak(p) * sat(dot(n, SUN)) + stripHue(ch) * strip.x * 1.7 * (1.0 - 0.45 * uRot.x) + arcLight(p, n);
     vec3  wet   = (uSun * leak(p) * pow(max(dot(r, SUN), 0.0), 40.0) + stripHue(ch) * strip.y + uAir.rgb * 14.0 * pow(clamp(r.y, 0.0, 1.0), 6.0)) * 0.5;
     return mix(col, m.rgb * light + wet, mat * m.a);
