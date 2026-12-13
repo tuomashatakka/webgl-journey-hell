@@ -137,8 +137,8 @@ function tierUpscale (tier: number): Upscale {
   return { edgeAdaptive, sharpenStops: edgeAdaptive ? CONFIG.pipeline.easuSharpenStops : CONFIG.pipeline.sharpenStops }
 }
 
-/** `source` (ES 3.00) with `EFFECT_PRELUDE` after its `#version` line. */
-function withPrelude (source: string): string {
+/** An effect's `source` (ES 3.00) as it is compiled: `EFFECT_PRELUDE` after its `#version` line (tools/glslang.ts validates it so). */
+export function withEffectPrelude (source: string): string {
   const at = (/^\s*#version[^\n]*\n/).exec(source)?.[0].length ?? 0
   return source.slice(0, at) + EFFECT_PRELUDE + source.slice(at)
 }
@@ -146,7 +146,7 @@ function withPrelude (source: string): string {
 function buildEffects (gl: WebGL2RenderingContext, specs: readonly EffectSpec[]): Effect[] | null {
   const built: Effect[] = []
   for (const spec of specs) {
-    const prog = createGlProgram(gl, QUAD_UV_VS_300, withPrelude(spec.fragment), `effect ${spec.name}`)
+    const prog = createGlProgram(gl, QUAD_UV_VS_300, withEffectPrelude(spec.fragment), `effect ${spec.name}`)
     if (!prog) {
       built.forEach(e => e.prog.dispose())
       return null
