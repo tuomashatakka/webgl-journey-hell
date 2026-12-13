@@ -2,9 +2,9 @@
   {
     "t": 0,
     "label": "at VIth hour · A RED ROOM HOLDING ITS BREATH",
-    "mean": 37.5,
+    "mean": 47.6,
     "dark": 0,
-    "blown": 0.0001,
+    "blown": 0.0002,
     "uniforms": {
       "uTrack": [
         0,
@@ -94,7 +94,7 @@
   {
     "t": 8,
     "label": "at VIth hour · A RED ROOM HOLDING ITS BREATH",
-    "mean": 23.4,
+    "mean": 29,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -186,7 +186,7 @@
   {
     "t": 16,
     "label": "at VIth hour · A RED ROOM HOLDING ITS BREATH",
-    "mean": 30.8,
+    "mean": 37.4,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -278,7 +278,7 @@
   {
     "t": 24,
     "label": "at VIth hour · A RED ROOM HOLDING ITS BREATH",
-    "mean": 23,
+    "mean": 28.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -370,7 +370,7 @@
   {
     "t": 32,
     "label": "at VIIth hour · THE GROUND FORGETS ITS WEIGHT",
-    "mean": 44.1,
+    "mean": 59.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -462,7 +462,7 @@
   {
     "t": 40,
     "label": "at VIIth hour · THE GROUND FORGETS ITS WEIGHT",
-    "mean": 43.4,
+    "mean": 56.7,
     "dark": 0,
     "blown": 0.0002,
     "uniforms": {
@@ -554,7 +554,7 @@
   {
     "t": 48,
     "label": "at VIIth hour · THE GROUND FORGETS ITS WEIGHT",
-    "mean": 43.9,
+    "mean": 56.4,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -646,7 +646,7 @@
   {
     "t": 56,
     "label": "at VIIIth hour · A TIDE WITH NO MOON TO ANSWER",
-    "mean": 34.3,
+    "mean": 45,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -738,7 +738,7 @@
   {
     "t": 64,
     "label": "at VIIIth hour · A TIDE WITH NO MOON TO ANSWER",
-    "mean": 45.4,
+    "mean": 57.8,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -830,7 +830,7 @@
   {
     "t": 72,
     "label": "at VIIIth hour · A TIDE WITH NO MOON TO ANSWER",
-    "mean": 29.3,
+    "mean": 37.1,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -922,7 +922,7 @@
   {
     "t": 80,
     "label": "at IXth hour · A LULLABY FOR THE UNBORN",
-    "mean": 18.8,
+    "mean": 22.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1014,8 +1014,8 @@
   {
     "t": 88,
     "label": "at IXth hour · A LULLABY FOR THE UNBORN",
-    "mean": 16.4,
-    "dark": 0.003,
+    "mean": 20.4,
+    "dark": 0,
     "blown": 0,
     "uniforms": {
       "uTrack": [
@@ -1106,7 +1106,7 @@
   {
     "t": 96,
     "label": "at IXth hour · A LULLABY FOR THE UNBORN",
-    "mean": 18.4,
+    "mean": 22.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1198,7 +1198,7 @@
   {
     "t": 104,
     "label": "at Xth hour · THE LONG WAY OVER NOTHING",
-    "mean": 25.2,
+    "mean": 31.4,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1290,7 +1290,7 @@
   {
     "t": 112,
     "label": "at Xth hour · THE LONG WAY OVER NOTHING",
-    "mean": 47.5,
+    "mean": 62.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1382,7 +1382,7 @@
   {
     "t": 120,
     "label": "at Xth hour · THE LONG WAY OVER NOTHING",
-    "mean": 43.1,
+    "mean": 56.4,
     "dark": 0,
     "blown": 0,
     "uniforms": {
