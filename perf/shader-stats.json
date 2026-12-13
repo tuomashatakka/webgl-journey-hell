@@ -995,16 +995,7 @@
       "raymarch": false
     },
     {
-      "id": "src/packages/delta/node_modules/@wjh/gl/node_modules/@wjh/web/crtRoomShader.ts#ROOM_FRAG",
-      "journey": null,
-      "bytes": 9763,
-      "lines": 278,
-      "loops": 2,
-      "mapCallSites": 6,
-      "raymarch": true
-    },
-    {
-      "id": "src/packages/delta/node_modules/@wjh/gl/quad.ts#QUAD_UV_VS_300",
+      "id": "src/packages/gl/quad.ts#QUAD_UV_VS_300",
       "journey": null,
       "bytes": 158,
       "lines": 8,
@@ -1013,7 +1004,7 @@
       "raymarch": false
     },
     {
-      "id": "src/packages/delta/node_modules/@wjh/gl/quad.ts#QUAD_VS_100",
+      "id": "src/packages/gl/quad.ts#QUAD_VS_100",
       "journey": null,
       "bytes": 85,
       "lines": 6,
@@ -1022,13 +1013,22 @@
       "raymarch": false
     },
     {
-      "id": "src/packages/delta/node_modules/@wjh/gl/quad.ts#QUAD_VS_300",
+      "id": "src/packages/gl/quad.ts#QUAD_VS_300",
       "journey": null,
       "bytes": 114,
       "lines": 6,
       "loops": 0,
       "mapCallSites": 0,
       "raymarch": false
+    },
+    {
+      "id": "src/packages/web/crtRoomShader.ts#ROOM_FRAG",
+      "journey": null,
+      "bytes": 9763,
+      "lines": 278,
+      "loops": 2,
+      "mapCallSites": 6,
+      "raymarch": true
     }
   ]
 }

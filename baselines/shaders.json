@@ -544,24 +544,24 @@
     "norm": "d4a1a15ac3e7fb61",
     "bytes": 11496
   },
-  "src/packages/delta/node_modules/@wjh/gl/node_modules/@wjh/web/crtRoomShader.ts#ROOM_FRAG": {
-    "raw": "3df09a0bc41f0303",
-    "norm": "225ef0e1fdbc6043",
-    "bytes": 9761
-  },
-  "src/packages/delta/node_modules/@wjh/gl/quad.ts#QUAD_UV_VS_300": {
+  "src/packages/gl/quad.ts#QUAD_UV_VS_300": {
     "raw": "a1e645642f3a560b",
     "norm": "69b9862c7080f38c",
     "bytes": 158
   },
-  "src/packages/delta/node_modules/@wjh/gl/quad.ts#QUAD_VS_100": {
+  "src/packages/gl/quad.ts#QUAD_VS_100": {
     "raw": "ae14448217798107",
     "norm": "3e2fdbd1e9bcfa0a",
     "bytes": 85
   },
-  "src/packages/delta/node_modules/@wjh/gl/quad.ts#QUAD_VS_300": {
+  "src/packages/gl/quad.ts#QUAD_VS_300": {
     "raw": "22440202ac5b58ae",
     "norm": "32d3346378f58c2e",
     "bytes": 114
+  },
+  "src/packages/web/crtRoomShader.ts#ROOM_FRAG": {
+    "raw": "3df09a0bc41f0303",
+    "norm": "225ef0e1fdbc6043",
+    "bytes": 9761
   }
 }
