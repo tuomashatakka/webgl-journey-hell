@@ -7,7 +7,9 @@
 // uploaded: where the camera is and where it looks, how far the rot, the tide,
 // the collapse and the confusion have come (timeline.ts), the footfalls of
 // what is never seen, the lightning and the floor it breaks, the cliff's shelf
-// coming down, the slips, and the ending's own clock.
+// coming down, the chute down into the brood hall, the slips, and the ending's
+// own clock, which runs the finale (finale.ts): the static, the white city on
+// its needle, and the sky over it tearing.
 //
 // Position is an integral (the speed is the chapter's, eased, and falls as the
 // tide comes over the floor), so nothing here is a function of time alone, and
@@ -19,6 +21,10 @@ import { createTrack } from '𐕣/journey/timeline'
 import type { Place } from '𐕣/journey/timeline'
 import type { JourneySimulation, SectionEvent, Writable } from '𐕣/journey/types'
 import { approach, flushTiny, hash1, mix, smoothstep } from '𐕣/math/scalar'
+import { BERM_FACE, CHUTE_AT, CRACK, DROP, MOUND, MOUND_FROM, chuteFloor, moundAt } from './chute'
+import { MOSH_AT, MOSH_RAMP, RIP_AT, SETTLE, SNOW_AT, SNOW_RISE, TEARS, UTOPIA_AT, WHITE_FROM, calmAt, stillAt } from './finale'
+import { VISITS, insectAt } from './insects'
+import type { InsectPose } from './insects'
 import {
   VEILBREAK_CHAPTERS, VEILBREAK_END, VEILBREAK_FALL, VEILBREAK_HOURS, VEILBREAK_LAP, VEILBREAK_TIMELINE,
   collapseAt, hourOf, lostAt, rotAt, seepAt, tideAt,
@@ -41,7 +47,7 @@ const TAU = Math.PI * 2
 const GLANCES: readonly (readonly [ number, number, number, number ])[] = [
   [ 62, 30, 0, 0.13 ], // the concourse's skylights, and what hangs through them
   [ 118, 26, 0.2, 0.02 ], // the red stair
-  [ 214, 40, -0.26, 0.5 ], // the cliff, the shelf of it over the road, and what has come off it
+  [ 214, 40, -0.45, 0.28 ], // the cliff across the drop, the shelf of it, and what has come off it
   [ 252, 30, -0.2, 0.2 ], // the coil over the ring road, and what lies along the roofs past it
   [ 300, 34, -0.3, 0.3 ], // its eye, come down over the road
   [ 432, 52, -0.5, 0.03 ], // the sea
@@ -89,12 +95,13 @@ const TREAD_FAST = 6.2
 const TREAD_RISE = 0.03
 
 /** Lightning strikes a second: at the start, and with the rot complete. */
-const STORM_SLOW = 0.034
-const STORM_FAST = 0.17
+const STORM_SLOW = 0.06
+const STORM_FAST = 0.3
 
-/** A strike's afterglow, seconds, and when some strike again. */
+/** A strike's afterglow, seconds; when most strike again, and when some a third time. */
 const FLASH_TAU = 0.2
 const RESTRIKE  = 0.13
+const THIRD     = 0.31
 
 // ---- the slips ------------------------------------------------------------------
 
@@ -102,7 +109,6 @@ const RESTRIKE  = 0.13
 const WALL_EYE = 1 // an eye opens in a wall
 const JUMP     = 2 // something that was standing still is somewhere else, and then is not
 const STAND    = 3 // the attendant is in the road
-const LENS     = 4 // something small walks on the glass
 const TURN     = 5 // everything standing in the mourning is turned to the lens
 
 /**
@@ -114,20 +120,19 @@ const TURN     = 5 // everything standing in the mourning is turned to the lens
  *   WALL_EYE  (x, y, ahead) is a place on a wall, size the eye's half-width in metres, number 0 for a wall that faces the route
  *   JUMP      (x, ahead) is what jumps, size how far toward the route, number how many times
  *   STAND     (x, ahead) is where he stands, size how tall he is, in his own heights
- *   LENS      (x, y) is where on the glass it starts, in heights of the picture from its middle; size how far it walks; number its heading, radians
  *   TURN      nothing: all of them
+ *
+ * What walks on the glass in a slip is one of the visits (insects.ts).
  */
 const SLIPS: readonly (readonly [ number, number, number, number, number, number, number, number, number ])[] = [
   [ 0, 470, WALL_EYE, 0.13, 14, 8.4, 30, 2, 0 ], // the quay: over a shed's door
   [ 0, 978, JUMP, 0.1, -4.8, 0, 9.5, 1.5, 1 ], // the mourning: one of the markers
   [ 1, 104, JUMP, 0.1, 10.5, 0, 22, 1.1, 1 ], // the concourse: a column
   [ 1, 614, WALL_EYE, 0.13, -7, 2.6, 13, 1.3, 0 ], // the brood hall: in the bore's wall, close
-  [ 1, 760, LENS, 2.3, 0.52, -0.17, 0, 0.21, 2.5 ], // the long span: on the glass
   [ 1, 992, JUMP, 0.26, 4.8, 0, 8, 1.7, 2 ], // the mourning: another, twice
   [ 2, 128, WALL_EYE, 0.16, 25, 7.8, 38, 2.6, 0 ], // the concourse: over the gallery
   [ 2, 314, WALL_EYE, 0.16, -17, 13, 36, 4.2, 0 ], // the ring road: on a tower's face
   [ 2, 606, STAND, 0.13, 0.5, 0, 10, 1.12, 0 ], // the brood hall: the attendant, in the road
-  [ 2, 800, LENS, 1.9, -0.6, 0.2, 0, 0.17, -0.5 ], // the long span: on the glass again
   [ 2, 1002, TURN, 0.2, 0, 0, 0, 0, 0 ], // the mourning: all of them
 ]
 
@@ -158,23 +163,47 @@ const GAP_SHIFT = 2.4
 
 /**
  * Where a bolt may break the floor, metres into the lap: the ring road past
- * the cliff, the quay, the long span. Open to the sky, and clear of the gates.
+ * the cliff, the quay to the foot of its heap, the long span. Open to the sky,
+ * and clear of the gates.
  */
 const BREAK_ZONES: readonly (readonly [ number, number ])[] = [
   [ 312, 376 ],
-  [ 396, 544 ],
+  [ 396, 506 ],
   [ 708, 880 ],
 ]
 
 /** The share of strikes that break the floor: at the start, and with the rot complete. */
-const BREAK_FEW  = 0.4
-const BREAK_MANY = 0.8
+const BREAK_FEW  = 0.35
+const BREAK_MANY = 0.7
 
 /** The jolt a break gives the picture: less than a slip's, so the piece is seen to go. */
 const BREAK_JOLT = 0.4
 
 /** How long a jolt takes to go, seconds. */
 const JOLT_TAU = 0.3
+
+// ---- the way down ---------------------------------------------------------------
+
+/** Where the quay's band begins, metres into the lap as the track counts them: the chute's numbers (chute.ts) count from it. */
+const QUAY = GATE + VEILBREAK_CHAPTERS[0].length + VEILBREAK_CHAPTERS[1].length
+
+/** The quay's length: where its band ends, and the hall's begins, the chute's foot is past. */
+const QUAY_END = VEILBREAK_CHAPTERS[2].length
+
+/** Where the walk begins to slow for the hole, and how slowly it comes to the lip, metres a second. */
+const HESITATE = 136
+const EDGING   = 0.8
+
+/** How fast the chute takes the walk once it is down on its floor, metres a second along the route, and how soon (seconds). */
+const SLIDE     = 7
+const SLIDE_TAU = 0.45
+
+/** The eye over the chute's floor while the walk is in it, sat, metres; and how far into the hall it has stood up by. */
+const SEAT  = 1.05
+const STOOD = 9
+
+/** How far into the hall the chute is forgotten, metres: the next lap finds its crust whole. */
+const PASSED = 30
 
 // ---- the state ----------------------------------------------------------------
 
@@ -225,6 +254,13 @@ interface VeilbreakState {
 
   /** What is left of the last jolt. */
   jolt: number;
+
+  /** Seconds since the crust over the chute gave under the walk: zero while it holds, and again once the walk is well into the hall. */
+  plunge: number;
+
+  /** How many visits to the glass have begun, and seconds since the last did. */
+  bugs:   number;
+  bugAge: number;
 }
 
 /** What the look and the soundtrack read of the walk (`JourneySimulation.state`): typed, filled in place. */
@@ -259,8 +295,18 @@ export interface VeilbreakView {
   readonly eyes:      number;
   readonly ended:     number;
 
-  /** How far the picture has lost its way, 0..1. */
+  /** How far the picture has lost its way, 0..1: none of it while the finale's picture is still. */
   readonly lost: number;
+
+  /**
+   * The finale (finale.ts): how far the static's front has climbed, how white
+   * the picture is, how clean (no twitch, no heart, no dark in the mix), and
+   * how far the mosh has come, each 0..1.
+   */
+  readonly snow:  number;
+  readonly white: number;
+  readonly calm:  number;
+  readonly mosh:  number;
 
   /** Seconds since the cliff's shelf let go (zero until it does), and how many pieces of floor the bolts have broken. */
   readonly fall:   number;
@@ -269,9 +315,16 @@ export interface VeilbreakView {
   /** What is left of the last jolt, 0..1. */
   readonly jolt: number;
 
+  /** Seconds since the crust over the chute gave under the walk (zero while it holds). */
+  readonly plunge: number;
+
   /** The slip that is on, 0 for none, and how many have begun. */
   readonly slip:  number;
   readonly slips: number;
+
+  /** What is on the glass (insects.ts): FLY, ROACH or 0; and 0..1 how far it is up off the glass, in the air. */
+  readonly insect: number;
+  readonly flight: number;
 }
 
 /** How much of a glance is on at `z` metres into the lap: 1 at its centre, across the seam. */
@@ -294,8 +347,6 @@ function airShare (zw: number, from: number, to: number): number {
 function slipOn (slip: typeof SLIPS[number], age: number): number {
   if (age >= slip[3])
     return 0
-  if (slip[2] === LENS)
-    return age / slip[3]
   // An eye's lids: open in a frame, shut in one.
   if (slip[2] === WALL_EYE)
     return Math.min(1, (age + 0.012) / 0.03, (slip[3] - age) / 0.03)
@@ -315,10 +366,10 @@ function thump (phase: number): number {
   return Math.exp(-(((phase - 0.22) * 9) ** 2)) + 0.6 * Math.exp(-(((phase - 0.44) * 9) ** 2))
 }
 
-/** 0..1, how far under a roof a place `z` metres into the lap is: between the gates of the concourse and of the brood hall. */
+/** 0..1, how far under a roof a place `z` metres into the lap is: between the concourse's gates, and from the chute's going under the berm to the brood hall's far gate. */
 function coveredAt (z: number): number {
   const hall  = smoothstep(GATE - 4, GATE + 8, z) * (1 - smoothstep(GATE + 160, GATE + 172, z))
-  const brood = smoothstep(GATE + 524, GATE + 536, z) * (1 - smoothstep(GATE + 664, GATE + 676, z))
+  const brood = smoothstep(QUAY + BERM_FACE - 2, QUAY + BERM_FACE + 2, z) * (1 - smoothstep(GATE + 664, GATE + 676, z))
   return Math.max(hall, brood)
 }
 
@@ -344,11 +395,18 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
     eyes:      0,
     ended:     0,
     lost:      0,
+    snow:      0,
+    white:     0,
+    calm:      0,
+    mosh:      0,
     fall:      0,
     breaks:    0,
     jolt:      0,
+    plunge:    0,
     slip:      0,
     slips:     0,
+    insect:    0,
+    flight:    0,
   }
 
   let distance = 0
@@ -369,6 +427,12 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
   let breakAt  = 0
   let breakAge = 60
   let jolt     = 0
+  let plunge   = 0
+  let bugs     = 0
+  let bugAge   = 60
+
+  /** What is on the glass this frame (insects.ts), worked out from the visit and its age. */
+  const insect: InsectPose = { kind: 0, x: 0, y: 0, heading: 0, gait: 0, pace: 0, groom: 0, lift: 0 }
 
   /** Where the last slip is, in the lap's own frame (uSpot). */
   const spot: [ number, number, number, number ] = [ 0, 0, 0, 0 ]
@@ -380,6 +444,7 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
 
     const rot   = rotAt(laps)
     const still = smoothstep(0, 5, ended)
+    const calm  = calmAt(ended)
 
     view.chapter  = place.section
     view.laps     = laps
@@ -393,14 +458,20 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
     view.footfalls = Math.floor(tread)
     view.lightning = flash
     view.strikes   = Math.floor(storm)
-    view.heartbeat = thump(beat % 1) * smoothstep(1, 9, ended)
-    view.unravel   = smoothstep(2, 17, ended)
-    view.eyes      = smoothstep(9, 21, ended)
+    // The heart stops as the static goes white, and comes back as the sky tears.
+    view.heartbeat = thump(beat % 1) * smoothstep(1, 9, ended) * (1 - calm)
+    view.unravel   = smoothstep(2, 11, ended)
+    view.eyes      = smoothstep(3, 9, ended)
     view.ended     = ended
-    view.lost      = lostAt(laps, ended)
+    view.lost      = lostAt(laps, ended) * (1 - stillAt(ended))
+    view.snow      = smoothstep(SNOW_AT, SNOW_AT + SNOW_RISE, ended)
+    view.white     = smoothstep(WHITE_FROM, UTOPIA_AT, ended) * (1 - smoothstep(UTOPIA_AT, UTOPIA_AT + SETTLE, ended))
+    view.calm      = calm
+    view.mosh      = smoothstep(UTOPIA_AT + MOSH_AT, UTOPIA_AT + MOSH_AT + MOSH_RAMP, ended)
     view.fall      = fall
     view.breaks    = breaks
     view.jolt      = jolt
+    view.plunge    = plunge
 
     // The last slip: its place is its mark's, so it is the same from every frame of it.
     view.slips = slips
@@ -409,10 +480,14 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       const slip = SLIPS[slips - 1]
       spot[0]    = slip[4]
       spot[1]    = slip[5]
-      spot[2]    = slip[2] === LENS ? slip[8] : (slip[1] + slip[6] - GATE + VEILBREAK_LAP) % VEILBREAK_LAP
+      spot[2]    = (slip[1] + slip[6] - GATE + VEILBREAK_LAP) % VEILBREAK_LAP
       spot[3]    = slip[7]
       view.slip  = slipAge < slip[3] ? slip[2] : 0
     }
+
+    insectAt(bugs - 1, bugAge, insect)
+    view.insect = insect.kind
+    view.flight = insect.lift
   }
 
   derive()
@@ -434,10 +509,19 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       // While the shelf is coming down the walk all but stops to watch it.
       const hush   = fall > 0 && fall < FALL_LANDS + 1.4 ? FALL_SLOW : 1
       const cruise = VEILBREAK_CHAPTERS[place.section].speed * wade * breath * hush
-      const target = Math.min(cruise, (VEILBREAK_END - distance) * 0.42 + 0.05)
+      let target   = Math.min(cruise, (VEILBREAK_END - distance) * 0.42 + 0.05)
+
+      // The way down: the walk comes slowly to the hole at the top of the heap,
+      // all but stops as the crust gives under it, and the chute takes it.
+      const zq      = place.within - QUAY
+      const sliding = plunge >= CRACK + DROP && zq < QUAY_END
+      if (plunge === 0 && zq > HESITATE && zq < CHUTE_AT + 2)
+        target = Math.min(target, mix(cruise, EDGING, smoothstep(HESITATE, CHUTE_AT - 1, zq)))
+      else if (plunge > 0 && zq < QUAY_END)
+        target = sliding ? SLIDE : 0.3
 
       if (distance < VEILBREAK_END) {
-        speed    = approach(speed, target, h, 0.9)
+        speed    = approach(speed, target, h, sliding ? SLIDE_TAU : 0.9)
         distance = Math.min(VEILBREAK_END, distance + speed * h)
         if (VEILBREAK_END - distance < 0.02)
           distance = VEILBREAK_END
@@ -446,6 +530,12 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
         speed  = 0
         ended += h
         beat  += h * mix(0.85, 1.7, smoothstep(0, 30, ended))
+        // Each tear in the white city's sky jolts the picture as it begins.
+        for (let i = 0; i < TEARS.length; i++) {
+          const at = UTOPIA_AT + RIP_AT + TEARS[i]
+          if (ended - h < at && ended >= at)
+            jolt = 1
+        }
       }
 
       tread += h / mix(TREAD_SLOW, TREAD_FAST, rot)
@@ -469,7 +559,27 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
         jolt    = 1
       }
 
-      // A strike when the storm's clock passes a whole number; some strike twice.
+      // The crust over the chute gives as the walk comes onto it, with a jolt, and the drop onto the chute's floor is another.
+      if (plunge > 0) {
+        if (plunge < CRACK + DROP && plunge + h >= CRACK + DROP)
+          jolt = 1
+        plunge = zq > QUAY_END + PASSED ? 0 : Math.min(plunge + h, 60)
+      }
+      else if (zq >= CHUTE_AT && zq < QUAY_END) {
+        plunge = h
+        jolt   = Math.max(jolt, 0.5)
+      }
+
+      // Something comes onto the glass as the walk passes its mark; a slip's comes with a jolt.
+      bugAge = Math.min(bugAge + h, 60)
+      if (bugs < VISITS.length && distance >= VISITS[bugs][0] * VEILBREAK_LAP + VISITS[bugs][1]) {
+        bugs  += 1
+        bugAge = 0
+        if (VISITS[bugs - 1][4] > 0)
+          jolt = 1
+      }
+
+      // A strike when the storm's clock passes a whole number; most strike twice, some three times.
       const before = Math.floor(storm)
       storm       += h * mix(STORM_SLOW, STORM_FAST, rot)
       struck      += h
@@ -494,8 +604,10 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
           jolt     = Math.max(jolt, BREAK_JOLT)
         }
       }
-      else if (struck >= RESTRIKE && struck - h < RESTRIKE && hash1(strike + 0.5) > 0.45)
+      else if (struck >= RESTRIKE && struck - h < RESTRIKE && hash1(strike + 0.5) > 0.3)
         flash = Math.max(flash, 0.4 + 0.4 * hash1(strike + 0.25))
+      else if (struck >= THIRD && struck - h < THIRD && hash1(strike + 0.83) > 0.6)
+        flash = Math.max(flash, 0.3 + 0.4 * hash1(strike + 0.91))
 
       derive()
     },
@@ -522,9 +634,22 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       if (fall > 0 && fall < 12) {
         const on   = smoothstep(0, 0.7, fall) * (1 - smoothstep(8.5, 12, fall))
         const back = smoothstep(FALL_LANDS + 0.6, 7, fall)
-        yaw       += on * (0.1 - 0.4 * back)
-        pitch     += on * (mix(0.2, -0.45, smoothstep(1.4, FALL_LANDS + 0.4, fall)) + 0.5 * back)
+        yaw       += on * (-0.2 + 0.35 * back)
+        pitch     += on * (mix(0.12, -0.3, smoothstep(1.4, FALL_LANDS + 0.4, fall)) + 0.3 * back)
       }
+
+      // The way down: the eyes go down into the hole, then away from it, as if
+      // there were another way; as the crust gives they come back with a jerk,
+      // go down the chute with the walk, and come up as the hall opens.
+      const zq    = z - QUAY
+      const held  = 1 - smoothstep(0.02, 0.22, plunge)
+      const sunk  = plunge > CRACK ? Math.min(1, (plunge - CRACK) / DROP) ** 2 : 0
+      const away  = Math.exp(-(((zq - 151.2) / 1.6) ** 2))
+      const peer  = Math.exp(-(((zq - 146.5) / 3) ** 2))
+      const ahead = (chuteFloor(zq + 0.5) - chuteFloor(zq + 3.5)) / 3
+      const jerk  = 1 - smoothstep(CRACK + DROP, CRACK + DROP + 0.7, plunge)
+      yaw        -= 0.75 * held * away
+      pitch      += held * (0.06 * away - 0.3 * peer) - sunk * (0.66 * Math.atan(ahead) + 0.16 * jerk)
 
       // A bolt that breaks the floor turns the head to where the piece goes.
       if (breaks > 0 && breakAge < 3) {
@@ -540,20 +665,39 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       pitch      += lost * 0.06 * Math.sin(clock * 0.21 + 2.2)
       pitch      += shake * 0.011 * Math.sin(clock * 31)
 
-      const tilt = lost * (0.24 * Math.sin(clock * 0.13 + 0.4) + 0.1 * Math.sin(clock * 0.31 + 2))
-      const roll = 0.006 * Math.sin(clock * 0.23) + 0.004 * Math.sin(clock * 0.61 + 0.7) + shake * 0.009 * Math.sin(clock * 27 + 1) + tilt
+      const tilt = lost * (0.12 * Math.sin(clock * 0.13 + 0.4) + 0.05 * Math.sin(clock * 0.31 + 2))
+      const ride = sunk * 0.045 * Math.sin(clock * 2.1) * (1 - smoothstep(QUAY_END - 6, QUAY_END + 4, zq))
+      const roll = 0.006 * Math.sin(clock * 0.23) + 0.004 * Math.sin(clock * 0.61 + 0.7) + shake * 0.009 * Math.sin(clock * 27 + 1) + tilt + ride
 
-      // Where the shelf took the road, the walk keeps to what is left of it.
-      const gap  = fall > 0 ? smoothstep(FALL_LANDS - 0.8, FALL_LANDS + 1.2, fall) * smoothstep(GAP_FROM, GAP_FROM + 14, z) * (1 - smoothstep(GAP_TO - 16, GAP_TO, z)) : 0
-      const sway = 1 - 0.5 * gap
+      // Where the shelf took the road, the walk keeps to what is left of it; up
+      // the heap and down the chute it keeps to the middle.
+      const gap    = fall > 0 ? smoothstep(FALL_LANDS - 0.8, FALL_LANDS + 1.2, fall) * smoothstep(GAP_FROM, GAP_FROM + 14, z) * (1 - smoothstep(GAP_TO - 16, GAP_TO, z)) : 0
+      const narrow = smoothstep(132, 146, zq) * (1 - smoothstep(QUAY_END + 4, QUAY_END + 14, zq))
+      const sway   = (1 - 0.5 * gap) * (1 - narrow)
+
+      // The ground under the eye: the heap, the crust (which trembles as it
+      // gives), a notch down onto the chute's floor, sat, and the hall's, stood up again.
+      const stand   = (zq > MOUND_FROM && zq < BERM_FACE ? moundAt(zq) : 0) + EYE
+      const seat    = chuteFloor(zq) + mix(SEAT, EYE, smoothstep(QUAY_END + 2, QUAY_END + STOOD, zq))
+      const tremble = plunge > 0 && plunge < CRACK ? 0.05 * plunge / CRACK * Math.sin(clock * 47) : 0
+      const eyeY    = plunge > 0 ? mix(MOUND + EYE, seat, sunk) + tremble : stand
+
+      // The white city: the eyes go out over it and a little down, taking it in
+      // side to side, then up to the sky as it tears, and stay there. The
+      // terrace's frame (glsl/utopia.ts) is taken over under the white, eased.
+      const into  = smoothstep(UTOPIA_AT - 0.5, UTOPIA_AT + 0.6, ended)
+      const there = ended - UTOPIA_AT
+      const up    = smoothstep(RIP_AT + 0.3, RIP_AT + 2.6, there)
+      const uYaw  = 0.2 * Math.sin(0.33 * there - 0.5) * (1 - 0.7 * up) + 0.05 * up + lost * 0.04 * Math.sin(clock * 0.43)
+      const uPit  = mix(-0.16, 0.3, up) + 0.008 * Math.sin(clock * 0.27 + 1) + lost * 0.03 * Math.sin(clock * 0.21 + 2.2)
 
       set4(out.uTrack, z, place.section, local / VEILBREAK_CHAPTERS[place.section].length, view.laps)
       set2(
         out.uEye,
-        sway * (0.9 * Math.sin(TAU * 5 * z / VEILBREAK_LAP) + 0.45 * Math.sin(TAU * 13 * z / VEILBREAK_LAP + 1.1)) + GAP_SHIFT * gap,
-        EYE + 0.03 * Math.sin(clock * 1.1) + 0.015 * Math.sin(clock * 0.37) + shake * 0.03 * Math.sin(clock * 37),
+        mix(sway * (0.9 * Math.sin(TAU * 5 * z / VEILBREAK_LAP) + 0.45 * Math.sin(TAU * 13 * z / VEILBREAK_LAP + 1.1)) + GAP_SHIFT * gap, 0.03 * Math.sin(clock * 0.4), into),
+        mix(eyeY, EYE, into) + 0.03 * Math.sin(clock * 1.1) + 0.015 * Math.sin(clock * 0.37) + shake * 0.03 * Math.sin(clock * 37),
       )
-      set3(out.uLook, yaw, pitch, roll)
+      set3(out.uLook, mix(yaw, uYaw, into), mix(pitch, uPit, into), mix(roll, 0.004 * Math.sin(clock * 0.23) + tilt * 0.3, into))
       set4(out.uRot, view.rot, view.tide, seepAt(view.laps), view.collapse)
 
       // The air: each chapter's share of it where the camera is, then what the rot does to all of it.
@@ -575,7 +719,7 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       const sick = 0.5 * view.rot
       set4(out.uAir, mix(r / sum, AIR_ROT[0], sick), mix(g / sum, AIR_ROT[1], sick), mix(b / sum, AIR_ROT[2], sick), den / sum * (1 + 0.45 * view.rot))
       set3(out.uSun, mix(SUN_CLEAN[0], SUN_ROT[0], view.rot), mix(SUN_CLEAN[1], SUN_ROT[1], view.rot), mix(SUN_CLEAN[2], SUN_ROT[2], view.rot))
-      set3(out.uPulse, view.footfall, view.lightning, view.heartbeat)
+      set4(out.uPulse, view.footfall, view.lightning, view.heartbeat, view.strikes)
       set2(out.uEnd, view.unravel, view.eyes)
 
       const slip = slips > 0 ? SLIPS[slips - 1] : undefined
@@ -586,7 +730,11 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       out.uLost  = view.lost
       out.uFall  = fall
       set4(out.uBreak, breakX, (breakAt - GATE + VEILBREAK_LAP) % VEILBREAK_LAP, breakAge, breaks)
-      out.uJolt = jolt
+      out.uJolt   = jolt
+      out.uPlunge = plunge
+      set4(out.uFinale, view.snow, view.white, ended, view.mosh)
+      set4(out.uBug, insect.x, insect.y, insect.heading, insect.gait)
+      set4(out.uBugPose, insect.kind, insect.pace, insect.groom, insect.lift)
       return out
     },
 
@@ -603,7 +751,7 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       return `TIDE ${tide < 0 ? '-' : '+'}${Math.abs(tide).toFixed(1)} M`
     },
 
-    snapshot: () => ({ distance, speed, clock, tread, storm, struck, flash, beat, ended, slips, slipAge, crawl, fall, breaks, breakX, breakAt, breakAge, jolt }),
+    snapshot: () => ({ distance, speed, clock, tread, storm, struck, flash, beat, ended, slips, slipAge, crawl, fall, breaks, breakX, breakAt, breakAge, jolt, plunge, bugs, bugAge }),
 
     restore (saved) {
       distance = saved.distance
@@ -624,6 +772,9 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       breakAt  = saved.breakAt
       breakAge = saved.breakAge
       jolt     = saved.jolt
+      plunge   = saved.plunge
+      bugs     = saved.bugs
+      bugAge   = saved.bugAge
       derive()
     },
   }

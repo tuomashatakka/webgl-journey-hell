@@ -20,11 +20,15 @@ import type { DebugParams } from '𐕣/web/debugParams'
  * 1; the scene's depth, where the journey has any), `iResolution`, `iTime`,
  * `uPointer`, `uHeavy`, `uLod` and the frame's custom uniforms, and writes
  * `out vec4`. Stage 'scene' runs on the HDR scene before the film; 'display'
- * on the film's 8-bit result, after it.
+ * on the film's 8-bit result, after it; 'glass' over the canvas itself, after
+ * the output, at the canvas's own size: what is on the glass in front of the
+ * picture, sharp however small the governor has made the picture. A glass pass
+ * writes premultiplied colour, blended over the canvas, and its `uScene` is the
+ * finished picture, for what is seen through it.
  */
 export interface EffectSpec<V = unknown> {
   name:     string;
-  stage:    'scene' | 'display';
+  stage:    'scene' | 'display' | 'glass';
   fragment: string;
 
   /** Skip the pass on frames where this says no. */

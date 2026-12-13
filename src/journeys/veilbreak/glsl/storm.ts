@@ -10,17 +10,18 @@ export const stormGlsl = /* glsl */`
 
   // What is high and pointed in this city has a charge on it: the spikes
   // under the ring road's shelf and then the spires of the towers let down where it was, the long span's pylons, the
-  // ringed spire of the mourning. It goes to ground in arcs, a quarter of a
+  // ringed spire of the mourning, the quay's gantries. It goes to ground in arcs, a quarter of a
   // second at a time, each on its own clock and to somewhere else every time,
-  // more often every lap, and all of them when the storm strikes.
+  // more often every lap, and all of them when the storm strikes. And every
+  // strike is seen: a bolt out of the veil, ahead and off to one side.
 
   // The arcs there are to draw: ARCS of them, from gArcA to gArcB, struck as
   // hard as gArcP (0: not at all). Filled once a pixel by arcsNow(), before
   // anything is shaded, so a surface can be lit by the nearest of them.
-  const int ARCS = 5;
-  vec3  gArcA[5];
-  vec3  gArcB[5];
-  float gArcP[5];
+  const int ARCS = 7;
+  vec3  gArcA[7];
+  vec3  gArcB[7];
+  float gArcP[7];
 
   // The world's z of a place zw metres past the first gate: the lap of it nearest the eye.
   float nearZ (float zw) { return gRo.z + lapDz(zw, gCamZ); }
@@ -46,6 +47,19 @@ export const stormGlsl = /* glsl */`
         }
         continue;
       }
+      if (k == 6) {
+        // The strike itself, while its light lasts: out of the veil, 90 to 260 m
+        // ahead and up to 60 m off to one side, down the way to the road or
+        // onto a roof beside it; where it falls is the strike's own, so its
+        // second and third strokes come down the same way, kinked anew.
+        if (uPulse.y < 0.25) continue;
+        float hs = hash11(uPulse.w * 1.37 + 0.5);
+        float sx = (hash11(uPulse.w * 2.11 + 1.7) < 0.5 ? -1.0 : 1.0) * (4.0 + 56.0 * fract(hs * 7.3));
+        gArcB[k] = vec3(sx, abs(sx) < 14.0 ? 0.0 : 30.0 + 40.0 * fract(hs * 3.1), gRo.z + 90.0 + 170.0 * hs);
+        gArcA[k] = vec3(gArcB[k].x + 60.0 * (fract(hs * 5.7) - 0.5), VEIL_Y, gArcB[k].z + 40.0 * (fract(hs * 9.3) - 0.5));
+        gArcP[k] = 1.6 * uPulse.y;
+        continue;
+      }
       // Each has its own period, and a turn to strike in every one of them.
       float per = 1.7 + 0.31 * fk;
       float ph  = gT / per + fk * 0.37;
@@ -53,11 +67,11 @@ export const stormGlsl = /* glsl */`
       float age = fract(ph) * per;
       float h   = hash21(vec2(ev, fk + 3.0));
       float h2  = fract(h * 7.3), h3 = fract(h * 13.7), h4 = fract(h * 29.1), h5 = fract(h * 53.3);
-      // A pylon's rung of light between its legs takes its time; the others are a crack.
-      bool  rung = k == 2 && h4 < 0.55;
+      // A rung of light between a pylon's legs or a gantry's takes its time; the others are a crack.
+      bool  rung = (k == 2 && h4 < 0.55) || (k == 5 && h4 < 0.4);
       float dur  = rung ? 1.1 + 0.8 * h2 : 0.16 + 0.34 * h2;
-      // It takes one turn in three at the start and most of them by the end, and any turn the storm strikes in.
-      float p = step(age, dur) * step(fract(h * 71.9), 0.3 + 0.55 * uRot.x);
+      // It takes nearly one turn in two at the start and nearly all of them by the end, and any turn the storm strikes in.
+      float p = step(age, dur) * step(fract(h * 71.9), 0.45 + 0.5 * uRot.x);
       p = max(p * (0.55 + 0.45 * hash11(floor(gT * 24.0) + fk * 7.0)), step(0.35, uPulse.y) * uPulse.y);
       // Most of the time it is not struck, and where it would go is not worked out.
       if (p <= 0.0) continue;
@@ -65,18 +79,18 @@ export const stormGlsl = /* glsl */`
       vec3 a, b;
       if (k < 2) {
         // While the shelf hangs, one of its spikes; once it has gone, the spire of
-        // a tower let down in its place. To the wall's face, or to one of the road's parapets.
+        // a tower let down in its place. Across the drop to the wall's face, or to one of the road's parapets.
         float ci = 2.0 * fk + 1.0;
         float zb = (h3 - 0.5) * 30.0;
         float zc = nearZ(Z1 + (ci + 0.5) * CELL);
         if (uFall <= 0.0)
-          a = vec3(-9.0 - 14.0 * h5, SHELF_SOLE - 9.0, zc + 6.0 * (h5 - 0.5));
+          a = vec3(-9.0 - CLIFF_OFF - 14.0 * h5, SHELF_SOLE - 9.0, zc + 6.0 * (h5 - 0.5));
         else {
           vec3 at = hungAt(ci);
           if (at.y > VEIL_Y - 20.0) continue;
           a = vec3(at.x - 17.0 * at.z, at.y - 17.0, zc);
         }
-        b = h4 < 0.45 ? vec3(-13.0, 8.0 + 24.0 * h2, zc + zb) : vec3(h4 < 0.8 || uFall > 0.0 ? 7.2 : -7.2, 1.2, zc + zb);
+        b = h4 < 0.45 ? vec3(-13.0 - CLIFF_OFF, 8.0 + 24.0 * h2, zc + zb) : vec3(h4 < 0.8 || uFall > 0.0 ? 7.2 : -7.2, 1.2, zc + zb);
       }
       else if (k == 2) {
         // A pylon: a rung of light between its legs, climbing; or off its top to the deck.
@@ -90,6 +104,25 @@ export const stormGlsl = /* glsl */`
           float sx = h3 < 0.5 ? -1.0 : 1.0;
           a = vec3(sx * 9.0, 64.0, zc);
           b = vec3(sx * 7.2 * (h2 < 0.5 ? 1.0 : -1.0), 1.2, zc + (h3 - 0.5) * 44.0);
+        }
+      }
+      else if (k == 5) {
+        // A gantry of the quay: a rung of light climbing between its legs; or
+        // off the end of its beam over the water, down to the tide; or off a
+        // leg to a bollard.
+        float zc = nearZ(Z2 + (1.0 + 2.0 * floor(h5 * 3.0) + 0.5) * CELL);
+        if (rung) {
+          float y = mix(1.5, 13.5, sat(age / dur));
+          a = vec3(-7.6, y, zc);
+          b = vec3(11.6, y + 2.5 * (h3 - 0.5), zc);
+        }
+        else if (h4 < 0.75) {
+          a = vec3(-20.0, 14.4, zc);
+          b = vec3(-20.0 + 8.0 * (h2 - 0.5), uRot.y, zc + 10.0 * (h3 - 0.5));
+        }
+        else {
+          a = vec3(-7.0, 6.0 + 6.0 * h2, zc);
+          b = vec3(-8.0, 0.85, zc + 6.0 * floor((h3 - 0.5) * 4.0 + 0.5));
         }
       }
       else {
@@ -128,8 +161,9 @@ export const stormGlsl = /* glsl */`
     return a + ab * s + (e1 * j.x + e2 * j.y) * 0.075 * L * sqrt(max(sin(PI * s), 0.0));
   }
 
-  // How much of one arc a ray sees, as far as 'reach': a thread, and the air round it.
-  float arcGlow (vec3 ro, vec3 rd, float reach, vec3 a, vec3 b, float seed) {
+  // How much of one arc a ray sees, as far as 'reach': a thread, and the air
+  // round it; wide is how much thicker than a coil's arc it is (a bolt's is three times).
+  float arcGlow (vec3 ro, vec3 rd, float reach, vec3 a, vec3 b, float seed, float wide) {
     vec3  ab  = b - a;
     vec3  w0  = ro - a;
     float bq  = dot(rd, ab), cq = dot(ab, ab);
@@ -143,7 +177,7 @@ export const stormGlsl = /* glsl */`
     t = dot(c - ro, rd);
     if (t < 0.0 || t > reach) return 0.0;
     float dist = length(c - ro - rd * t);
-    float w    = 0.035 + 0.0015 * t;
+    float w    = (0.035 + 0.0015 * t) * wide;
     float g    = w / (dist + w);
     return (g * g * 2.2 + 0.1 * exp(-dist * 0.55)) * exp(-t * 0.004) * (1.0 - smoothstep(reach - 1.5, reach, t));
   }
@@ -155,13 +189,14 @@ export const stormGlsl = /* glsl */`
       float p = gArcP[k];
       if (p <= 0.0) continue;
       float fk = float(k) * 9.0;
+      float wd = k == 6 ? 3.0 : 1.0;
       vec3  a  = gArcA[k], b = gArcB[k];
-      sum += p * arcGlow(ro, rd, reach, a, b, fk);
+      sum += p * arcGlow(ro, rd, reach, a, b, fk, wd);
       vec3  f  = arcAt(a, b, 0.42, fk);
       vec3  ab = b - a;
       float h  = hash11(fk + floor(gT * 6.0));
       vec3  to = f + 0.38 * ab + 0.3 * length(ab) * normalize(vec3(h - 0.5, -0.35, fract(h * 9.1) - 0.5));
-      sum += 0.45 * p * arcGlow(ro, rd, reach, f, to, fk + 3.0);
+      sum += 0.45 * p * arcGlow(ro, rd, reach, f, to, fk + 3.0, wd);
     }
     return mix(VIOLET, vec3(0.86, 0.74, 1.0), sat(sum * 0.5)) * sum * 1.6;
   }
@@ -179,6 +214,8 @@ export const stormGlsl = /* glsl */`
   }
 `
 
-// perf: arcsNow is four hashes and, for an arc that is struck, a handful more;
-// an arc along a ray is two closed-form nearest points (twelve hashes each) and
-// its fork the same again, only while it is struck. No map.
+// perf: arcsNow is four hashes for each of the five coils and, for an arc
+// that is struck, a handful more; the bolt and the strike are a compare each
+// until there is one. An arc along a ray is two closed-form nearest points
+// (twelve hashes each) and its fork the same again, only while it is struck.
+// No map.

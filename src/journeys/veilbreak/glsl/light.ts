@@ -16,7 +16,7 @@ export const lightGlsl = /* glsl */`
   void stripsOf (float ch, out vec4 a, out vec4 b) {
     a = vec4(0.0);
     b = vec4(0.0);
-    if (ch < 0.5)      { a = vec4(25.0, 0.5, 1.0, 1.0); b = vec4(18.0, 5.2, 1.0, 0.8); }
+    if (ch < 0.5)      { a = vec4(25.0, 0.5, 1.0, 0.8); b = vec4(18.0, 5.2, 1.0, 0.4); }
     else if (ch < 1.5) { a = vec4(7.0, 1.0, 1.0, 1.0); }
     else if (ch < 2.5) { a = vec4(-8.2, 0.2, 0.0, 1.0); b = vec4(14.0, 5.7, 0.0, 0.8); }
     else if (ch < 3.5) { }
@@ -38,7 +38,7 @@ export const lightGlsl = /* glsl */`
     float seg  = floor(zw / 12.0);
     float h    = hash21(vec2(seg, side + 4.0));
     float dead = 0.8 * uRot.x - 0.08;
-    float stut = step(h, dead + 0.14) * step(0.35, hash11(floor(gT * 11.0) + seg * 7.0));
+    float stut = step(h, dead + 0.14) * step(0.35, hash11(floor(gT * 5.0) + seg * 7.0));
     return smoothstep(dead, dead + 0.02, h) * (1.0 - 0.7 * stut);
   }
 
@@ -105,6 +105,8 @@ export const lightGlsl = /* glsl */`
       if (b.z > 0.5) acc += lineHaze(ro, rd, vec2(-b.x, b.y), T) * b.w;
     }
     float e = smoothstep(0.0, 16.0, gCamZ - ab.x) * smoothstep(0.0, 16.0, ab.y - gCamZ);
+    // Nor down the chute (chute.ts), once the walk has dropped into it.
+    e *= 1.0 - smoothstep(CRACK, CRACK + DROP, uPlunge);
     return stripHue(ch) * acc * uAir.a * 1.6 * (1.0 - 0.6 * uRot.x) * e;
   }
 
@@ -216,8 +218,10 @@ export const lightGlsl = /* glsl */`
     vec3  pu  = p - n * coat;
 
     // --- what it is made of ---
+    // The fine grain goes to its mean before a pixel is wider than a fifth of it: it would crawl.
+    float px    = t * gPx;
     float grime = fbm3(p * 0.85);
-    float fine  = vnoise3(p * 6.5);
+    float fine  = mix(vnoise3(p * 6.5), 0.5, smoothstep(0.02, 0.06, px));
     vec3  base  = vec3(0.2, 0.205, 0.215) * (0.5 + 0.7 * grime) * (0.82 + 0.36 * fine);
     float gloss = 0.3;
     vec3  glow  = vec3(0.0);
@@ -236,7 +240,7 @@ export const lightGlsl = /* glsl */`
         if (tag.y > 1.5) {
           q     = shelfRest(q);
           grime = fbm3(q * 0.85);
-          fine  = vnoise3(q * 6.5);
+          fine  = mix(vnoise3(q * 6.5), 0.5, smoothstep(0.02, 0.06, px));
         }
         float bed = vnoise(vec2(q.y * 1.6 + 2.5 * grime, 0.3 * (q.x + q.z)));
         base = vec3(0.19, 0.175, 0.18) * (0.4 + 0.8 * bed) * (0.8 + 0.4 * fine);
@@ -285,6 +289,18 @@ export const lightGlsl = /* glsl */`
     else if (mat < 3.5) {
       base  = vec3(0.62, 0.6, 0.55) * (0.72 + 0.36 * grime);
       gloss = 0.42;
+      if (tag.y > 1.5) {
+        // A web (brood.ts): silk and root, wet, pale where it is new and
+        // greyed where it has caught things, and faintly lit along all of it,
+        // the way a rot glows. Its growths are paler and lit from inside, and
+        // now and then a pulse runs out along it from the hub, as if
+        // something were coming.
+        float g   = tag.y - 2.0;
+        float run = smoothstep(0.8, 1.0, sin(tag.x * 1.3 - gT * 2.2));
+        base  = mix(vec3(0.46, 0.5, 0.42) * (0.55 + 0.8 * grime), vec3(0.75, 0.8, 0.64), g);
+        gloss = 0.85;
+        glow += TEAL * (0.025 + 0.12 * run + g * (0.3 + 0.2 * sin(gT * 1.3 + tag.x * 3.0))) * (0.4 + 0.8 * rot);
+      }
     }
     else if (mat < 4.5) {
       // A clutch: lit from inside. It lets most through where the ray crosses
@@ -379,7 +395,7 @@ export const lightGlsl = /* glsl */`
         // A floor is lit or it is not, most of it: then a window here and there. Fewer every lap, and the sheds have theirs high up only.
         float flr  = hash11(id.y * 7.0 + tag.x * 131.0);
         float on   = step(0.82 + 0.17 * rot - 0.3 * step(0.72, flr) - 0.42 * hung, h) * (tag.x > 2.5 ? step(9.5, p.y) : 1.0);
-        on *= 1.0 - 0.7 * step(0.965, h) * step(0.5, hash11(floor(gT * 9.0) + h * 91.0));
+        on *= 1.0 - 0.7 * step(0.965, h) * step(0.5, hash11(floor(gT * 4.0) + h * 91.0));
         // What is in the room: a blind part way down, a lamp that is strong or is not.
         float lamp = hash21(id + 9.0);
         float room = smoothstep(0.0, 0.5, f.y - 0.34 + 0.4 * hash21(id + 5.0)) * (0.12 + 0.88 * lamp * lamp);
@@ -433,10 +449,26 @@ export const lightGlsl = /* glsl */`
       }
     }
 
+    // --- the crust over the chute's top end (chute.ts): cracked, thickest at the
+    // lip, lit from under in runs, and all of it blazes as it gives ---
+    float zq    = zw - Z2;
+    float chute = ch > 1.5 && ch < 2.5 && zq > CHUTE_AT - 2.0 && abs(p.x) < CHUTE_R + 0.5 && (p.y < MOUND - 0.3 || zq > bermFace(p)) ? 1.0 : 0.0;
+    if (ch > 1.5 && ch < 2.5 && abs(zq - LIP + 1.4) < 1.9 && abs(p.x) < CHUTE_R + 1.2 && abs(pu.y - MOUND) < 0.3 && n.y > 0.6) {
+      vec2  u    = vec2(p.x, zq);
+      float ck   = crackle(u * 1.1 + 0.9 * vec2(vnoise(u * 1.3), vnoise(u * 1.3 + 17.0)));
+      float w    = 0.016 + 0.0011 * t;
+      float near = smoothstep(149.4, LIP - 0.2, zq) * (1.0 - smoothstep(CHUTE_R - 0.6, CHUTE_R + 1.2, abs(p.x)));
+      float in_  = (1.0 - smoothstep(w, 2.0 * w, ck)) * near;
+      float deep = smoothstep(0.42, 0.7, vnoise(u * 0.8 + 31.0));
+      base *= 1.0 - 0.9 * in_;
+      glow += VIOLET * in_ * (deep * (0.08 + 0.3 * rot) * (0.7 + 0.3 * sin(gT * 1.9 + zq)) + 5.0 * smoothstep(0.0, CRACK, uPlunge));
+    }
+
     // --- the floor is wet, and then it is under ---
     if (n.y > 0.75 && abs(pu.y) < 0.04) {
       float relief = fbm2(p.xz * 0.42 + 7.0);
-      float lip    = mix(0.36, 0.96, uRot.z);
+      // Under the concourse's roof the floor pools less, and calmer: the hall has enough in it.
+      float lip    = mix(0.36, ch < 0.5 ? 0.62 : 0.96, uRot.z);
       float pool   = (1.0 - smoothstep(lip - 0.03, lip + 0.03, relief)) * (1.0 - sat(coat / 0.04));
       // A joint every three metres, where it is a floor that was laid.
       vec2  slab   = abs(fract(p.xz / 3.0) - 0.5) * 3.0;
@@ -459,15 +491,18 @@ export const lightGlsl = /* glsl */`
         glow += VIOLET * in_ * max(deep, brk) * torn * (0.2 + 0.6 * rot + 2.5 * uPulse.y + 9.0 * brk * exp(-1.4 * uBreak.z)) * (0.6 + 0.4 * sin(gT * 0.9 + 3.0 * relief + 0.2 * p.z));
       }
       gloss  = mix(max(gloss, 0.5), 0.985, pool);
-      vec3 rip = tideNormal(p.xz * 2.2, t);
-      n = normalize(mix(n, vec3(rip.x * 0.35, 1.0, rip.z * 0.35), pool));
+      // Heavy water, slow and long. A ripple finer than a few pixels is a
+      // shimmer, so the further off it is seen the flatter it lies.
+      vec3  rip  = tideNormal(p.xz * 0.9, t);
+      float calm = (ch < 0.5 ? 0.07 : 0.2) * (1.0 - smoothstep(0.03, 0.12, px));
+      n = normalize(mix(n, vec3(rip.x * calm, 1.0, rip.z * calm), pool));
     }
 
     // --- the light it is in ---
     vec3  r   = reflect(rd, n);
     float ndv = sat(dot(n, -rd));
     float fre = pow(clamp(1.0 - ndv, 0.0, 1.0), 5.0);
-    float cov = covered(zw) * step(p.y, 9.8);
+    float cov = max(covered(zw), chute) * step(p.y, 9.8);
 
     // The air's own light: from above in the open, from everywhere and less of it under a roof.
     vec3 amb = uAir.rgb * mix(0.7 + 0.9 * sat(0.5 + 0.5 * n.y), 0.5, cov);
@@ -486,7 +521,7 @@ export const lightGlsl = /* glsl */`
     // The strips.
     vec4 sa, sb;
     stripsOf(ch, sa, sb);
-    float rough = (mat > 5.5 ? 0.16 : 0.035) + 0.25 * (1.0 - gloss) * (1.0 - gloss);
+    float rough = (mat > 5.5 ? 0.16 : 0.05) + 0.25 * (1.0 - gloss) * (1.0 - gloss);
     float gw    = 0.05 + 0.0013 * t;
     vec3 strip  = stripAt(pu, n, r, sa, zw, 1.0, rough, gw) + stripAt(pu, n, r, sb, zw, 2.0, rough, gw);
     float dim   = 1.0 - 0.45 * rot;
@@ -513,6 +548,26 @@ export const lightGlsl = /* glsl */`
       if (mat < 0.5) gloss = max(gloss, 0.62);
     }
 
+    // Down the chute (chute.ts) no strip reaches. The hall's light comes up it
+    // from its foot, and its throat has a light of its own: what is slid on is
+    // black and runs wet, and what runs down it glows as the hall does.
+    if (chute > 0.5) {
+      float slick = sat(2.0 * n.y - 0.4);
+      float runs  = smoothstep(0.64, 0.9, vnoise(vec2(p.x * 3.4, zq * 0.35 - gT * 0.8))) * slick;
+      strip = vec3(0.0);
+      base  = mix(base, vec3(0.006, 0.007, 0.008), 0.85 * slick);
+      gloss = mix(gloss, 0.94, slick);
+      glow += GEL * runs * (0.16 + 0.2 * rot);
+      for (int i = 0; i < 2; i++) {
+        vec3  v    = i == 0 ? vec3(-p.x, 1.6 - p.y, Z3 - Z2 + 3.0 - zq) : vec3(-p.x, 6.5 - p.y, BERM_FACE - zq);
+        float d2   = dot(v, v);
+        vec3  l    = v * inversesqrt(d2);
+        float beat = (i == 0 ? 2.0 : 0.8) * (0.55 + 0.5 * rot) / (1.0 + (i == 0 ? 0.06 : 0.25) * d2);
+        clutch += GEL * beat * max(dot(n, l), 0.0);
+        glint  += GEL * beat * pow(max(dot(n, normalize(l - rd)), 0.0), 36.0);
+      }
+    }
+
     // Round the standing, once they stir, the air gives less.
     if (ch > 4.5) amb *= 1.0 - 0.35 * smoothstep(0.3, 0.62, rot);
 
@@ -525,8 +580,8 @@ export const lightGlsl = /* glsl */`
     vec3  h    = normalize(SUN - rd);
     float shin = mix(10.0, 260.0, gloss * gloss);
     col += sun * pow(max(dot(n, h), 0.0), shin) * (0.03 + 2.2 * gloss * gloss) * step(0.0, ndl);
-    col += envAt(p, r, zw) * (0.03 + 0.97 * fre) * gloss * gloss * (0.4 + 0.6 * ao);
-    col += hue * strip.y * gloss * gloss * (mat > 5.5 ? 0.3 : 1.3) * dim + glint * gloss * ao;
+    col += (chute > 0.5 ? uAir.rgb * 0.45 : envAt(p, r, zw)) * (0.03 + 0.97 * fre) * gloss * gloss * (0.4 + 0.6 * ao);
+    col += hue * strip.y * gloss * gloss * (mat > 5.5 ? 0.3 : ch < 0.5 ? 0.75 : 1.3) * dim + glint * gloss * ao;
 
     // --- what it gives off ---
     if (mat < 0.5 || abs(mat - M_TOWER) < 0.5) glow += hue * strip.z * 2.6 * dim;
@@ -536,7 +591,7 @@ export const lightGlsl = /* glsl */`
       float sz     = zw - 104.0;
       float stair  = step(abs(p.x - 18.0), 3.0) * step(abs(sz), 8.0) * step(0.08, p.y) * step(n.y, 0.99)
                    * (1.0 - smoothstep(0.03, 0.07, abs(fract(p.y * 2.5) - 0.5)));
-      glow += RED * (stripe * 1.2 + stair * 1.6) * dim;
+      glow += RED * (stripe * 0.5 + stair * 1.0) * dim;
     }
     return col + glow;
   }

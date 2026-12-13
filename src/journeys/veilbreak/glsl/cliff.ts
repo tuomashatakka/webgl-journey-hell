@@ -1,9 +1,11 @@
 // Where the ground let go: the left of the ring road's first four cells. A
-// wall of the ground on edge, as tall as the towers, and on it a shelf: a
-// slab the size of a city block, flat on top, hung with spikes underneath,
-// out over the road's left edge. On the second lap it lets go (uFall), comes down as
-// one piece beside the walk and takes the left of the road with it; and what
-// was under the road comes up through the gap.
+// wall of the ground on edge, as tall as the towers, across a drop sixty
+// metres wide from the road, and on it a shelf: a slab the size of a city
+// block, flat on top, hung with spikes underneath, out over the drop. On the
+// second lap it lets go (uFall), comes down as one piece out there, away from
+// the walk, and goes into the black at the bottom; the left of the road, which
+// stood on the same ground, goes with it; and what was under the road comes
+// up through the gap.
 //
 // The wall, the shelf and the gap are asked whole while a sample is in those
 // four cells; what hangs and what is adrift are a cell's own. Everything cut
@@ -28,17 +30,20 @@ export const cliffGlsl = /* glsl */`
   // --- the wall ----------------------------------------------------------------------
 
   // The cliff: what the ground on the left of the ring road's first four cells
-  // has become. It let go of the city, and stands on edge beside the road,
+  // has become. It let go of the city, and stands on edge across the drop,
   // fifty to sixty-eight metres of it, leaning over a little. Its face and
   // its top are cut to triangle waves, so each is a distance divided by the
   // bound of its slopes (1.42, 2.55), and its two ends are steep ramps (8.06):
-  // it is at its full height from ten metres in to ten from its end.
+  // it is at its full height from ten metres in to ten from its end. CLIFF_OFF
+  // is how much further out than the road's edge it all stands: the wall, the
+  // shelf and the line the shelf hangs by.
   const float CLIFF_END = 94.0;
+  const float CLIFF_OFF = 60.0;
   float cliffTop (float z) {
     return 50.0 + 12.0 * tri(z / 41.0 + 0.2) + 5.0 * tri(z / 12.7) + 1.6 * tri(z / 3.3);
   }
   float sdCliff (vec3 p, float z) {
-    float face = 14.5 + 2.6 * tri(z / 14.3) + 1.1 * tri(z / 4.7 + 0.3) + 0.9 * tri(p.y / 4.1) - 0.08 * p.y;
+    float face = CLIFF_OFF + 14.5 + 2.6 * tri(z / 14.3) + 1.1 * tri(z / 4.7 + 0.3) + 0.9 * tri(p.y / 4.1) - 0.08 * p.y;
     float d    = max((p.x + face) / 1.42, (p.y - cliffTop(z)) / 2.55);
     return max(d, (p.y + 4.0 - 8.0 * min(z - 2.0, CLIFF_END - z)) / 8.06);
   }
@@ -46,12 +51,12 @@ export const cliffGlsl = /* glsl */`
   // --- the shelf ---------------------------------------------------------------------
 
   // The shelf juts from the wall from z 27 to 86, its top at 62 m and its sole
-  // at about 42, from inside the wall out to a ragged lip over the road's left
-  // edge. uFall is the seconds since it let go: it cracks for FALL_CRACK of
+  // at about 42, from inside the wall out to a ragged lip over the drop.
+  // uFall is the seconds since it let go: it cracks for FALL_CRACK of
   // them and shudders, and then it falls as something that size does
   // (FALL_G, half of 7.24 m/s2: slowly, to the eye), turning a little about
   // the line it hung by: its longest spikes are down at the road's level at
-  // FALL_LANDS, which is when the road goes, and the slab itself is through
+  // FALL_LANDS, which is when the road goes, and the slab itself is past
   // it half a second later. A while after that it is too far down to ask.
   const float SHELF_TOP  = 62.0;
   const float SHELF_SOLE = 42.0;
@@ -68,8 +73,8 @@ export const cliffGlsl = /* glsl */`
     float s    = max(uFall - FALL_CRACK, 0.0);
     float jar  = 0.05 * sin(uFall * 71.0) * (1.0 - smoothstep(FALL_CRACK, FALL_CRACK + 0.4, uFall));
     float a    = min(0.016 * s * s, 0.12);
-    vec2  v    = vec2(q.x + 16.0 + jar, q.y - 52.0 + FALL_G * s * s + 0.6 * jar);
-    return vec3(cos(a) * v.x - sin(a) * v.y - 16.0, sin(a) * v.x + cos(a) * v.y + 52.0, q.z);
+    vec2  v    = vec2(q.x + CLIFF_OFF + 16.0 + jar, q.y - 52.0 + FALL_G * s * s + 0.6 * jar);
+    return vec3(cos(a) * v.x - sin(a) * v.y - 16.0 - CLIFF_OFF, sin(a) * v.x + cos(a) * v.y + 52.0, q.z);
   }
 
   // The shelf, asked through a box. Its lip, its sole and its two ends are cut
@@ -81,12 +86,12 @@ export const cliffGlsl = /* glsl */`
   float sdShelf (vec3 p, float z) {
     if (uFall > FALL_GONE) return 1e5;
     vec3  r  = shelfRest(vec3(p.x, p.y, z));
-    float bb = sdBox(r - vec3(-18.5, 0.5 * (SHELF_TOP + SHELF_SOLE) - 7.4, 56.5), vec3(16.0, 0.5 * (SHELF_TOP - SHELF_SOLE) + 7.6, 30.0));
+    float bb = sdBox(r - vec3(-18.5 - CLIFF_OFF, 0.5 * (SHELF_TOP + SHELF_SOLE) - 7.4, 56.5), vec3(16.0, 0.5 * (SHELF_TOP - SHELF_SOLE) + 7.6, 30.0));
     if (bb > 3.0) return bb;
-    float lip  = -3.2 - 2.4 * tri(r.z / 9.3) - 0.9 * tri(r.z / 2.9 + 0.4);
+    float lip  = -3.2 - CLIFF_OFF - 2.4 * tri(r.z / 9.3) - 0.9 * tri(r.z / 2.9 + 0.4);
     float sole = SHELF_SOLE + 1.8 * tri(r.x / 6.1 + 0.3) + 1.2 * tri(r.z / 4.3);
     float ends = max(27.0 + 1.5 * tri(r.x / 5.3) - r.z, r.z - 86.0 + 1.5 * tri(r.x / 4.1 + 0.2));
-    float d    = max(max((r.x - lip) / 1.52, (sole - r.y) / 1.29), max(max(r.y - SHELF_TOP, -34.0 - r.x), ends / 1.24));
+    float d    = max(max((r.x - lip) / 1.52, (sole - r.y) / 1.29), max(max(r.y - SHELF_TOP, -34.0 - CLIFF_OFF - r.x), ends / 1.24));
     if (r.y < SHELF_SOLE - 15.0) return min(d, SHELF_SOLE - 14.0 - r.y);
 
     vec2  g   = vec2(r.x / 4.2, r.z / 4.4);
@@ -95,7 +100,7 @@ export const cliffGlsl = /* glsl */`
     float h   = hash21(id + 7.0);
     vec2  c   = (id + 0.5) * vec2(4.2, 4.4);
     float gap = min(2.1 - abs(l.x), 2.2 - abs(l.y)) + 0.4;
-    if (c.x > -8.4 || c.x < -32.0 || c.y < 30.0 || c.y > 83.0) return min(d, gap);
+    if (c.x > -8.4 - CLIFF_OFF || c.x < -32.0 - CLIFF_OFF || c.y < 30.0 || c.y > 83.0) return min(d, gap);
     float len = 4.0 + 10.0 * h;
     float R   = 0.5 + 0.5 * fract(h * 7.3);
     float an  = h * 40.0;
@@ -108,12 +113,12 @@ export const cliffGlsl = /* glsl */`
   }
 
   // What the shelf leaves of the light through the tears at q (x, y, metres
-  // into the ring road), 0..1: it stands between the road and the light until
-  // it falls, and its shadow lies ahead of it and across the way.
+  // into the ring road), 0..1: it stands between what is under it and the
+  // light until it falls, and its shadow lies ahead of it.
   float shelfLight (vec3 q) {
     if (uFall > FALL_LANDS || q.y > SHELF_SOLE) return 1.0;
     vec2  at = q.xz + SUN.xz * ((SHELF_SOLE - q.y) / SUN.y);
-    float in_ = (1.0 - smoothstep(-6.5, -2.5, at.x)) * smoothstep(-36.0, -32.0, at.x) * smoothstep(25.0, 29.0, at.y) * (1.0 - smoothstep(84.0, 88.0, at.y));
+    float in_ = (1.0 - smoothstep(-6.5 - CLIFF_OFF, -2.5 - CLIFF_OFF, at.x)) * smoothstep(-36.0 - CLIFF_OFF, -32.0 - CLIFF_OFF, at.x) * smoothstep(25.0, 29.0, at.y) * (1.0 - smoothstep(84.0, 88.0, at.y));
     return 1.0 - in_ * (1.0 - smoothstep(FALL_CRACK, FALL_LANDS, uFall));
   }
 
@@ -133,10 +138,10 @@ export const cliffGlsl = /* glsl */`
   }
 
   // What has come off the cliff and not fallen: five pieces to a cell, each
-  // hanging where it is and turning. They are on their way from the wall's
-  // face to whatever hangs over it: most have only just left, one is down
-  // beside the road, and every lap they are further along. Each is asked
-  // through a ball. Those under the shelf go down with it.
+  // hanging where it is and turning. They are on their way across the drop
+  // from the wall's face to whatever hangs over the road: most have only just
+  // left, one is beside the road, and every lap they are further along. Each
+  // is asked through a ball. Those under the shelf go down with it.
   float sdChunks (vec3 p, float cz, float ci) {
     if (p.x > 2.5) return p.x - 1.4;
     float s0   = max(uFall - FALL_CRACK, 0.0);
@@ -149,7 +154,7 @@ export const cliffGlsl = /* glsl */`
       float s  = 0.7 + 2.1 * fract(h * 7.3);
       float up = fract(h * 5.7);
       float w  = min((0.03 + up * up) * (0.5 + 1.1 * uRot.x), 0.96);
-      vec3  c  = mix(vec3(-10.6, 8.0 + 26.0 * fract(h * 2.3), 0.0), vec3(to.x - 5.0, min(to.y, 58.0) - 9.0, 0.0), w)
+      vec3  c  = mix(vec3(-10.6 - CLIFF_OFF, 8.0 + 26.0 * fract(h * 2.3), 0.0), vec3(to.x - 5.0, min(to.y, 58.0) - 9.0, 0.0), w)
                + vec3(2.5 * (fract(h * 3.1) - 0.5), 0.5 * sin(gT * 0.23 + h * 40.0) - drop, (fract(h * 11.9) - 0.5) * 11.0);
       if (i == 0) { c.xy = vec2(-9.4 - 1.8 * fract(h * 3.1), 1.4 + 4.5 * up + 0.3 * sin(gT * 0.23 + h * 40.0) - drop); s *= 0.6; }
       vec3  q  = vec3(p.x, p.y, cz) - c;

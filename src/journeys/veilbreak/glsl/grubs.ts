@@ -53,7 +53,7 @@ export const grubsGlsl = /* glsl */`
         float up  = sat(-d / r) + 0.3 * h;
         if (d < aa && up > best) {
           best = up;
-          band = 0.8 + 0.2 * sin(u * 52.0 + h * 9.0);
+          band = 0.8 + 0.2 * sin(u * 52.0 + h * 9.0) * (1.0 - smoothstep(0.01, 0.04, aa));
           tone = 0.75 + 0.5 * fract(h * 17.9);
           lean = vec2(-dir.y, dir.x) * v / r;
         }
@@ -63,9 +63,11 @@ export const grubsGlsl = /* glsl */`
     float dome  = sqrt(sat(1.0 - dot(lean, lean)));
     n = normalize(vec3(lean.x, 1.2 * dome + 0.25, lean.y));
     vec3 col = vec3(0.8, 0.72, 0.56) * tone * band * (0.22 + 0.78 * dome);
-    // Past where one can be told from the next: their mean, and it seethes.
-    float blur = smoothstep(0.25, 1.1, aa);
-    float see  = hashAt(floor(gl_FragCoord.xy) + 19.0 * floor(gT * 14.0));
+    // Past where one can be told from the next: their mean, which heaves in
+    // slow swells over the tide. Never a noise of the pixel's own: that is a
+    // shimmer, and the whole floor would boil with it.
+    float blur = smoothstep(0.15, 0.6, aa);
+    float see  = 0.6 * vnoise(x * 2.3 + vec2(gT * 0.4, -gT * 0.3)) + 0.4 * vnoise(x * 0.7 - gT * 0.2);
     col   = mix(col, vec3(0.8, 0.72, 0.56) * (0.3 + 0.4 * see), blur);
     cover = mix(cover, 0.7 + 0.3 * see, blur);
     n     = normalize(mix(n, vec3(0.0, 1.0, 0.0), blur));

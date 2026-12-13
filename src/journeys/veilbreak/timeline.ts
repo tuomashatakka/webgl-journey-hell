@@ -10,6 +10,7 @@
 
 import type { TimelineSpec } from '𐕣/journey/timeline'
 import { clamp01, smoothstep } from '𐕣/math/scalar'
+import { FINALE_HOLD, SNOW_AT } from './finale'
 
 /**
  * The chapters of a lap: what each place is (the name the code and the spec
@@ -71,10 +72,11 @@ export const VEILBREAK_END = VEILBREAK_LAPS * VEILBREAK_LAP
 
 /**
  * Seconds the ending plays at full picture before the signal's own clock
- * starts: the unravelling. The picture begins to fail `CONFIG.signal.graceSeconds`
- * after that, with the eyes open and the tide at the lens.
+ * starts: the unravelling, the static, the white city and its tearing
+ * (finale.ts). The picture begins to fail `CONFIG.signal.graceSeconds` after
+ * that, with what came through the tears hanging over the city, moshed.
  */
-const VEILBREAK_HOLD = 12
+const VEILBREAK_HOLD = FINALE_HOLD
 
 /**
  * The lap the cliff's shelf lets go in, from zero, how far into that lap the
@@ -103,11 +105,12 @@ export function rotAt (laps: number): number {
  * The black tide, metres against the route's floor. Fourteen metres down at
  * the start, a little over a metre under the quay's lip by the end of the
  * second lap, over the floor from the brood hall of the third; then `ended`
- * seconds of the ending bring it up the lens.
+ * seconds of the ending bring it up a metre more, to the chest, as the static
+ * comes up out of it.
  */
 export function tideAt (laps: number, ended: number): number {
   const u = rotAt(laps)
-  return -14 * (1 - u) ** 2.2 + 0.4 * u ** 8 + 1.75 * smoothstep(5, 36, ended) ** 2
+  return -14 * (1 - u) ** 2.2 + 0.4 * u ** 8 + smoothstep(1, SNOW_AT + 2, ended) ** 1.5
 }
 
 /** How much of every floor stands under seepage, 0..1: the puddles join before the tide arrives to cover them. */

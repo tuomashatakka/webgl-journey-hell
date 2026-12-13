@@ -53,7 +53,7 @@ export const airGlsl = /* glsl */`
             float share = 0.2 + 0.8 * hash11(float(i) + 5.0);
             float xa    = r0.x + rv.x * a, xb = r0.x + rv.x * b;
             float slots = 0.5 - 0.4 * cosMean(xa, xb, SLOT_K, 0.0) + 0.1 * cosMean(xa, xb, 0.882, float(i) * 1.7);
-            acc += share * share * slots * (exp(-s * a) - exp(-s * b)) * smoothstep(0.0, 1.6, deep) * (0.75 + 0.5 * vnoise(mid * 1.7 + gT * 0.03));
+            acc += 0.6 * share * share * slots * (exp(-s * a) - exp(-s * b)) * smoothstep(0.0, 1.6, deep) * (0.75 + 0.5 * vnoise(mid * 1.7 + gT * 0.03));
           }
         }
       }
@@ -80,14 +80,23 @@ export const airGlsl = /* glsl */`
     return acc / s;
   }
 
-  // The clutches' light in the hall's air, each of them a point: the integral
-  // of one over the square of the distance to it along the ray, in closed form.
+  // The clutches' light in the hall's air, each of them a point, and the
+  // chute's on the way down to it: the integral of one over the square of the
+  // distance to it along the ray, in closed form.
   vec3 clutchHaze (vec3 ro, vec3 rd, float T) {
     float zb = gCamZ - Z3;
     if (zb < -60.0 || zb > Z4 - Z3 + 6.0) return vec3(0.0);
     vec3  o     = vec3(ro.x, ro.y, zb);
     float first = max(floor(zb / 6.0) - 1.0, 0.0);
     float acc   = 0.0;
+    // And the chute's (chute.ts), until the walk is out of it: its throat, and the hall's light at its foot.
+    for (int j = 0; j < 2; j++) {
+      if (zb > 10.0) break;
+      vec3  v = (j == 0 ? vec3(0.0, 6.5, BERM_FACE - Z3 + Z2) : vec3(0.0, 1.6, 2.0)) - o;
+      float a = dot(v, rd);
+      float k = sqrt(max(dot(v, v) - a * a, 0.09));
+      acc += (j == 0 ? 0.6 : 0.9) * (atan((T - a) / k) + atan(a / k)) / k;
+    }
     for (int i = 0; i < 12; i++) {
       vec4 c = clutchAt(first + float(i));
       if (c.w <= 0.0) continue;
@@ -192,20 +201,24 @@ export const airGlsl = /* glsl */`
       if (next.x < next.y) { id.x += sg.x; next.x += pace.x; }
       else                 { id.y += sg.y; next.y += pace.y; }
     }
-    return uSun * (acc + 0.5 * under) * uAir.a * phase * 1.5;
+    // Down the chute (chute.ts) the berm is over the eye, and no shaft comes down it.
+    float lid = gCamZ > Z2 + CHUTE_AT && gCamZ < Z3 + 2.0 ? smoothstep(MOUND + 0.5, MOUND - 1.0, ro.y) : 0.0;
+    return uSun * (acc + 0.5 * under) * uAir.a * phase * 1.5 * (1.0 - lid);
   }
 
   // Ash, going up toward the tears. Screen-space and additive: at this size it
   // is out of focus at every distance.
   vec3 ash (vec2 uv) {
-    vec3 acc = vec3(0.0);
+    vec3  acc  = vec3(0.0);
+    // Under the concourse's roof there is less of it.
+    float rare = chapterAt(gCamZ) < 0.5 ? 0.1 : 0.0;
     for (int i = 0; i < ASH_LAYERS; i++) {
       float fi    = float(i);
       float depth = 0.5 + fi * 0.35;
       vec2  g     = uv * (5.0 + fi * 3.4) + vec2(sin(gT * 0.09 + fi) * 0.5, -gT * 0.1 / depth) + fi * 3.1;
       vec2  id    = floor(g);
       float rnd   = hash21(id + fi * 17.0);
-      if (rnd < 0.82 - 0.2 * uRot.x) continue;
+      if (rnd < 0.82 - 0.2 * uRot.x + rare) continue;
       vec2  off   = vec2(sin(gT * 0.5 + rnd * 30.0), cos(gT * 0.4 + rnd * 21.0)) * 0.3;
       float m     = 1.0 - smoothstep(0.0, 0.045, length(fract(g) - 0.5 - off));
       acc += (uAir.rgb * 3.0 + uSun * 0.012) * m * (0.6 / depth) * (0.3 + 0.7 * rnd);
