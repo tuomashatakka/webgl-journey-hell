@@ -629,12 +629,14 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
         pitch     += look[3] * g
       }
 
-      // The shelf: the eyes go up to it as it lets go, come down with it, and go back to the road.
-      // Then they go to what is coming up where it went through.
+      // The shelf: the eyes go out across the drop and up to it as it lets go
+      // (with the cliff's glance, nearly a radian, where its middle is), come
+      // down with it, and go back to the road. Then they go to what is coming
+      // up where it went through.
       if (fall > 0 && fall < 12) {
         const on   = smoothstep(0, 0.7, fall) * (1 - smoothstep(8.5, 12, fall))
         const back = smoothstep(FALL_LANDS + 0.6, 7, fall)
-        yaw       += on * (-0.2 + 0.35 * back)
+        yaw       += on * (-0.5 + 0.65 * back)
         pitch     += on * (mix(0.12, -0.3, smoothstep(1.4, FALL_LANDS + 0.4, fall)) + 0.3 * back)
       }
 

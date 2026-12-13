@@ -830,7 +830,7 @@
   {
     "t": 72,
     "label": "at VIIIth hour · A TIDE WITH NO MOON TO ANSWER",
-    "mean": 29.1,
+    "mean": 29.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -922,8 +922,8 @@
   {
     "t": 80,
     "label": "at IXth hour · A LULLABY FOR THE UNBORN",
-    "mean": 14.5,
-    "dark": 0.001,
+    "mean": 18.8,
+    "dark": 0,
     "blown": 0,
     "uniforms": {
       "uTrack": [

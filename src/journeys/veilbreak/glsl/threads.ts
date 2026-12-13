@@ -85,14 +85,23 @@ export const threadsGlsl = /* glsl */`
     float rs = max(mix(thick.x, thick.y, (sp - r0) / (r1 - r0)) * (1.0 + 0.25 * sin(sp * 5.0 + ki * 2.3)), px);
     float d  = length(vec2(length(f - sp * cs), s)) - rs;
     gWeb     = vec2(sp, 0.0);
+    // The spiral hangs slack between the spokes: each chord bows in toward
+    // the hub, by a quarter of its half-length at its middle and not at all
+    // where it is made fast, so the net is scalloped as silk is and not
+    // ruled across like a ladder. That is a warp of the sector across (ex),
+    // whose slope is half across and 1.09 along at most (1.19), so the
+    // spiral's distances are scaled 0.84.
+    float hc = r * cs.y;
+    float tt = clamp(e.y / max(hc, 1e-4), -1.0, 1.0);
+    float ex = e.x + 0.25 * hc * (1.0 - tt * tt);
     // The spiral, counted in gaps: chord j is at j and up to half a gap past
     // it, so the nearest below and above the point are among j - 1 to j + 1,
     // and every other one is a gap off at least.
-    float u    = (e.x / cs.x - r0 - 0.3) / gap - k / n;
+    float u    = (ex / cs.x - r0 - 0.3) / gap - k / n;
     float j    = floor(u);
     float last = floor((r1 - r0 - 0.45) / gap - k / n - 0.5);
     float rc   = max(thick.z, px);
-    d = min(d, (min(u - j + 1.5, j + 2.0 - u) * gap * cs.x - rc));
+    d = min(d, (min(u - j + 1.5, j + 2.0 - u) * gap * cs.x - rc) * 0.84);
     for (int i = -1; i < 2; i++) {
       float ji = j + float(i);
       if (ji < 0.0 || ji > last) continue;
@@ -100,7 +109,7 @@ export const threadsGlsl = /* glsl */`
       float rho = r0 + 0.3 + gap * (ji + 0.5 * fract(h * 3.1) + k / n);
       float x   = sat((rho - r0) / (r1 - r0));
       if (h < mix(tear.x, tear.y, x * (2.0 - x))) continue;
-      float dc = length(vec2(length(vec2(e.x - rho * cs.x, max(abs(e.y) - rho * cs.y, 0.0))), s)) - rc;
+      float dc = (length(vec2(length(vec2(ex - rho * cs.x, max(abs(e.y) - rho * cs.y, 0.0))), s)) - rc) * 0.84;
       if (dc < d) { d = dc; gWeb = vec2(rho, 0.0); }
       if (fract(h * 13.7) < 0.45) {
         float dk = length(vec3(f - rho * cs, s)) - max(thick.w * (0.6 + 0.8 * fract(h * 5.3)), px);

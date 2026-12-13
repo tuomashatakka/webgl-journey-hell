@@ -970,8 +970,8 @@
     {
       "id": "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[0]",
       "journey": "veilbreak",
-      "bytes": 248898,
-      "lines": 5057,
+      "bytes": 250957,
+      "lines": 5087,
       "loops": 44,
       "mapCallSites": 8,
       "raymarch": true
@@ -979,8 +979,8 @@
     {
       "id": "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[1]",
       "journey": "veilbreak",
-      "bytes": 248908,
-      "lines": 5058,
+      "bytes": 250967,
+      "lines": 5088,
       "loops": 44,
       "mapCallSites": 8,
       "raymarch": true

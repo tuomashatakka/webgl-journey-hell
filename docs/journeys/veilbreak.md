@@ -173,7 +173,10 @@ span's hangers all carry one.
 From the second lap they have spun (`sdWeb`, `glsl/threads.ts`): webs of silk and
 root, here and there. A web is a fan of spokes in a plane, knotted along their
 length, with a spiral between them a little out of true (each chord up to half
-a gap off), torn where its number says, and a growth on some of the knots; the
+a gap off) and slack, bowing in toward the hub by a quarter of its half-length
+at its middle, so the net is scalloped as silk is and not ruled like a ladder
+(a warp of the sector, so the spiral's distances are scaled 0.84), torn where
+its number says, and a growth on some of the knots; the
 plane is bent (`webBend`: 0.1 to 0.12 m either way, a turn in 4.5 m, and the
 hall's hang 0.35 m lower at their free edge), and as the walk comes a web fills
 toward it like a sail (0.6 m at most). The strands are at least a pixel where
@@ -300,7 +303,7 @@ since, and the shader reads every part of the fall from it.
 
 | `uFall` s | at 1x | what |
 | ---: | --- | --- |
-| 0 | 3:07 | the count starts and the soundtrack cracks; the walk slows to 0.42 of its speed until 5 s (`FALL_SLOW`), and the eyes go out across the drop and up to it |
+| 0 | 3:07 | the count starts and the soundtrack cracks; the walk slows to 0.42 of its speed until 5 s (`FALL_SLOW`), and the eyes go out across the drop and up to it: 0.5 rad to the left on top of the cliff's glance, nearly a radian in all, where the shelf's middle is |
 | 0 to 0.8 | | it cracks (`FALL_CRACK`): a shudder of 5 cm, and a violet line along the wall where its sole joins it |
 | 0.8 on | | it falls by 3.62 s^2 metres, s the seconds since the crack (`FALL_G`), turning a little about the line it hung by (to 0.12 rad), as a rigid motion of the sample point (`shelfRest`), so the distance stays exact; the eyes follow it down into the drop |
 | 3.6 | 3:10 | its longest spikes are at the road's level (`FALL_LANDS`), and the ground the road stood on goes after it: the road's left, from 30 to 84 m into the band, is gone to a ragged edge 1.2 to 3.5 m left of the middle (`sdGap`, taken out of the ring road and not out of `sdDeck`, which the long span shares), with its left strip and the coil's two ends; `uJolt` is 1 and the soundtrack lands it |
@@ -363,8 +366,13 @@ hole is the 2.6 m between it and the face. The heap, the berm and the chute
 are rock; what is slid on is black and wet, with green runs going down it. No
 strip reaches into the chute, no shaft comes down it and nothing in it shows
 the sky: the hall's light comes up it from its foot, and its throat has a
-green light of its own, which the air takes up (`clutchHaze`), so the hole is
-a glow at the top of the heap from down the quay. The crust is cracked, the
+green light of its own, which the air takes up (`clutchHaze`). That light
+comes up out of the hole too, from a metre under the terrace between the crust
+and the face: it is on the face over the hole and on the lip, it breathes, and
+it stands over the hole in the air until the walk goes in; and what runs down
+the chute has come up over its lip, runs of it glowing as the hall does,
+creeping out over the terrace round the hole and up the face. So the hole is
+a mouth that glows at the top of the heap from down the quay. The crust is cracked, the
 cracks thickest at the lip and lit violet in runs. Bolts break the quay only
 short of the heap.
 

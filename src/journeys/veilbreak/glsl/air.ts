@@ -89,13 +89,16 @@ export const airGlsl = /* glsl */`
     vec3  o     = vec3(ro.x, ro.y, zb);
     float first = max(floor(zb / 6.0) - 1.0, 0.0);
     float acc   = 0.0;
-    // And the chute's (chute.ts), until the walk is out of it: its throat, and the hall's light at its foot.
-    for (int j = 0; j < 2; j++) {
+    // And the chute's (chute.ts), until the walk is out of it: its throat, the
+    // hall's light at its foot, and the glow that stands over the hole while
+    // the walk comes up the heap to it (gone as the walk goes in).
+    float mouth = 0.45 * (1.0 - smoothstep(Z2 + 149.5 - Z3, Z2 + 153.5 - Z3, zb));
+    for (int j = 0; j < 3; j++) {
       if (zb > 10.0) break;
-      vec3  v = (j == 0 ? vec3(0.0, 6.5, BERM_FACE - Z3 + Z2) : vec3(0.0, 1.6, 2.0)) - o;
+      vec3  v = (j == 0 ? vec3(0.0, 6.5, BERM_FACE - Z3 + Z2) : j == 1 ? vec3(0.0, 1.6, 2.0) : vec3(0.0, MOUND + 0.4, 0.5 * (LIP + BERM_FACE) - Z3 + Z2)) - o;
       float a = dot(v, rd);
       float k = sqrt(max(dot(v, v) - a * a, 0.09));
-      acc += (j == 0 ? 0.6 : 0.9) * (atan((T - a) / k) + atan(a / k)) / k;
+      acc += (j == 0 ? 0.6 : j == 1 ? 0.9 : mouth) * (atan((T - a) / k) + atan(a / k)) / k;
     }
     for (int i = 0; i < 12; i++) {
       vec4 c = clutchAt(first + float(i));
@@ -229,5 +232,5 @@ export const airGlsl = /* glsl */`
 
 // perf: once a pixel, and no map: SHAFT_CELLS cells of the veil along a ray
 // (9, light 6), each one tear's bell as a polynomial chord, the roofs'
-// openings as sheared boxes, the clutches' haze as three closed forms, and
-// ASH_LAYERS of ash (6, light 3).
+// openings as sheared boxes, the haze of the chute's three lights and of up
+// to twelve clutches as closed forms, and ASH_LAYERS of ash (6, light 3).

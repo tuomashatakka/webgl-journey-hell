@@ -567,6 +567,24 @@ export const lightGlsl = /* glsl */`
         glint  += GEL * beat * pow(max(dot(n, normalize(l - rd)), 0.0), 36.0);
       }
     }
+    // And up out of the hole: the throat's light, from a metre under the
+    // terrace between the crust and the face, is on the berm's face over the
+    // hole, on the hole's lip and on what stands round it, so that from down
+    // the quay the way in is a mouth that glows, and breathes. And what runs
+    // in the chute has come up over its lip: runs of it that glow as the hall
+    // does, creeping out over the terrace round the hole and up the face.
+    else if (ch > 1.5 && ch < 2.5 && zq > MOUND_TO - 12.0) {
+      vec3  v    = vec3(-p.x, MOUND - 1.1 - p.y, 0.5 * (LIP + BERM_FACE) - zq);
+      float d2   = dot(v, v);
+      vec3  l    = v * inversesqrt(d2);
+      float beat = 0.8 + 0.2 * sin(gT * 1.1);
+      float k    = 5.0 * (0.55 + 0.5 * rot) * beat / (1.0 + 0.18 * d2);
+      clutch += GEL * k * max(dot(n, l), 0.0);
+      glint  += GEL * k * pow(max(dot(n, normalize(l - rd)), 0.0), 36.0);
+      float off  = length(vec2(max(abs(p.x) - CHUTE_R, 0.0), max(LIP - zq, 0.0) + max(p.y - MOUND, 0.0)));
+      float runs = smoothstep(0.6, 0.85, vnoise(vec2(p.x * 2.2, (zq - p.y) * 0.9 + gT * 0.35)));
+      glow += GEL * runs * (1.0 - smoothstep(0.2, 1.8, off)) * (0.25 + 0.25 * rot) * beat;
+    }
 
     // Round the standing, once they stir, the air gives less.
     if (ch > 4.5) amb *= 1.0 - 0.35 * smoothstep(0.3, 0.62, rot);
@@ -599,6 +617,7 @@ export const lightGlsl = /* glsl */`
 
 // perf: once a pixel. A hit is shaded with one or two fbm3 (the grime, the
 // big skin), the black's field (goo.ts), one `leak`, each strip as a
-// closed-form line light, and in the brood hall the three nearest clutches;
+// closed-form line light, in the brood hall the three nearest clutches, and
+// on the quay's heap the hole's light (one point and one noise for its runs);
 // the shadow march is behind uHeavy and behind the tear. The strips' haze is a
 // line integral. No march here and no texture.
