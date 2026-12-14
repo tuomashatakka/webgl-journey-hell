@@ -130,7 +130,7 @@ export const airGlsl = /* glsl */`
   // A shaft's own bell, across it and along it: (1 - r^2 / SHAFT_R2)^4 in the
   // tear's frame, where r = 1 is the tear's lip. It is the Gaussian
   // exp(-2.6 r^2) to within a few hundredths, and it is nothing at 1.28 tear
-  // lengths: 33.3 m at the most, and a tear keeps 33.5 m clear of its cell's
+  // lengths: 51.2 m at the most, and a tear keeps 51.6 m clear of its cell's
   // ends. So a tear lights no ray that does not cross its own cell, and the
   // walk below, which asks only the cells a ray crosses, leaves no edge in the
   // veil where it steps from one to the next.

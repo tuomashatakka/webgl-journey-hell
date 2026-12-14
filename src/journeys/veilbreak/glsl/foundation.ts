@@ -240,34 +240,53 @@ ${LOD}
 
   // --- the light through the veil ------------------------------------------------
 
-  // The tears are slashes in the veil, one to a cell at most and kept inside
-  // it so no neighbour need be asked: one cell in five has one at the start,
-  // and more of them open, and wider, as the rot comes on. The cells divide
-  // the lap.
-  const float TEAR   = 86.0;
-  const float TEAR_N = 12.0;
+  // The tears are fractures in the veil. Where one has opened it is a slash,
+  // one to a cell at most and kept inside it so no neighbour need be asked for
+  // its light: three cells in ten have one at the start and eight in ten by
+  // the end. The cells divide the lap. A fracture is longer than its opening:
+  // a hairline runs on from both ends of it and forks (sky.ts draws that), and
+  // is there before the veil has opened along it at all.
+  const float TEAR   = 129.0;
+  const float TEAR_N = 8.0;
+  // It does not open smoothly: it rips. How far past its threshold a cell is
+  // (it rises with the rot, so with the distance walked) is taken in steps of
+  // RIP, each torn in about a second and then held: one rip to a fracture
+  // every half minute of walking.
+  const float RIP = 0.03;
   // How hard what comes through them is: on what it lands on (light.ts),
   // and in the air it comes down through (air.ts).
   const float LEAK_LIT = 1.9;
   const float LEAK     = 2.6;
 
+  // How the last cell asked has got on (tearOf leaves it): x how far its
+  // hairline has run, 0..1; y the rip, 1 at the instant it tears on and gone
+  // within two seconds; z the cell's own number.
+  vec3 gTear;
+
   // The tear a cell has: how far open it is, 0..1 (0 is none), where in its
   // cell, the way it runs, and its half-length and half-width. It breathes: a
-  // tear is a wound, and it works.
+  // tear is a wound, and it works; and as it rips on, more comes through it
+  // for a moment.
   float tearOf (vec2 id, out vec2 c, out vec2 dir, out vec2 size) {
     id.y      = mod(id.y, TEAR_N);
     float h   = hash21(id + 3.7);
-    float a   = sat((h - 0.8 + 0.34 * uRot.x) * 6.0);
+    float k   = (h - 0.7 + 0.5 * uRot.x) / RIP;
+    float f   = fract(k);
+    float on  = 1.0 - sat(f / 0.035);
+    float e   = (floor(k) + 1.0 - on * on * on) * RIP;
+    float a   = sat(e * 6.0);
+    float rip = smoothstep(0.0, 0.004, f) * exp(-f * 42.0) * step(-0.12, e);
     float ang = hash21(id + 41.9) * PI;
-    c    = (0.5 + (vec2(hash21(id + 11.1), hash21(id + 27.3)) - 0.5) * 0.22) * TEAR;
-    dir  = vec2(cos(ang), sin(ang));
-    size = vec2(26.0 * (0.45 + 0.55 * a), (1.6 + 2.8 * a) * (0.86 + 0.14 * sin(gT * 0.23 + h * 40.0)));
-    return a;
+    c     = (0.5 + (vec2(hash21(id + 11.1), hash21(id + 27.3)) - 0.5) * 0.2) * TEAR;
+    dir   = vec2(cos(ang), sin(ang));
+    size  = vec2(40.0 * (0.45 + 0.55 * a), (1.2 + 3.2 * a) * (0.86 + 0.14 * sin(gT * 0.23 + h * 40.0)));
+    gTear = vec3(sat((e + 0.12) / 0.34), rip, h);
+    return a * (1.0 + 0.6 * rip);
   }
 
-  // The light a tear lets down, 0..1: q is where the light through a point
-  // lands on the floor. gHalo is left holding how near the tear is, for the
-  // veil's own skin round it.
+  // The light a tear lets down, 0..1 (and over, for the moment of a rip): q is
+  // where the light through a point lands on the floor. gHalo is left holding
+  // how near the tear is, for the veil's own skin round it.
   float gHalo;
   float tears (vec2 q) {
     vec2 id = floor(q / TEAR);
@@ -347,6 +366,6 @@ ${LOD}
 `
 
 // perf: no draw of its own. What a pixel pays for here is `leak`: one tear's
-// cell (four hashes) and, under a roof, two box tests and a hash more. fbm3 is
+// cell (four hashes, an exponential) and, under a roof, two box tests and a hash more. fbm3 is
 // eight hashes an octave, three octaves (two on the light build), and it is
 // asked only while shading, never by the map.

@@ -75,7 +75,7 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
   vec3 beyond (vec3 ro, vec3 rd, float tSea) {
     gFar = 1e5;
     gWet = 0.0;
-    vec3 col = tSea < 1e4 ? mix(airAt(rd), seaAt(ro, rd, tSea), exp(-tSea * uAir.a)) : veilAt(ro, rd);
+    vec3 col = tSea < 1e4 ? mix(airAt(rd), seaAt(ro, rd, tSea), exp(-tSea * uAir.a)) : veilSeen(ro, rd);
     gWet    *= exp(-tSea * uAir.a);
     vec4 f   = farSide(ro, rd, 260.0, 1.0);
     col      = mix(col, f.rgb, f.a);
@@ -180,7 +180,7 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
       if (!(dot(n, n) > 0.5)) n = -rd;
       col   = shade(p, rd, n, t, mat, tag, liv);
       // What reaches up into the veil goes into it, as what stands far off does (far.ts): no line where it ends.
-      if (p.y > VEIL_Y - 30.0) col = mix(veilAt(ro, rd), col, veilMelt(vec2(p.x + p.z, p.y)));
+      if (p.y > VEIL_Y - 30.0) col = mix(veilSeen(ro, rd), col, veilMelt(vec2(p.x + p.z, p.y)));
       col   = mix(airAt(rd), col, exp(-t * uAir.a));
       // The last of the march's reach gives way to what is past it: nothing arrives at the far plane.
       float gone = smoothstep(0.7 * T_MAX, T_MAX, t);

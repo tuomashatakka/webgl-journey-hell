@@ -105,8 +105,9 @@ none of it.
 | the footfalls of what is never seen | every 11 s, to every 6.2 s | | | | still |
 | lightning | 0.06 strikes a second, to 0.3; seven in ten strike again 0.13 s after, and four in ten of those a third time at 0.31 s | | | | |
 
-What the rot does: tears open (one veil cell in five at the start, more than
-half by the end, and wider); the black takes the city (below); strip runs die
+What the rot does: the veil fractures (three of its cells in ten have an open
+tear at the start and eight in ten by the end, longer and wider, and every one
+of them rips on as the walk goes: below); the black takes the city (below); strip runs die
 (`stripOn`: a run about to go stutters first, and the ring road's left strip is
 gone where the road is); windows go out; the air takes on violet and thickens
 by 45 %; the light through the tears goes from cold white to a sick
@@ -684,9 +685,16 @@ what is on the glass (`lens.ts`).
 * **What walks is never drawn.** The simulation counts its footfalls (every
   11 s, to every 6.2 s) and the camera and the soundtrack take them; no shader
   reads them. The index's preview hangs two dark tendrils from the veil.
-* **The light is the tears.** The veil is 86 m cells, twelve to the lap, at
-  most one slash to a cell and kept inside it (`tearOf`), so no neighbour is
-  asked. `leak` is what a surface gets: the tear its own light comes through,
+* **The light is the tears.** The veil is 129 m cells, eight to the lap
+  (`TEAR`, `TEAR_N`), at most one open slash to a cell and kept inside it
+  (`tearOf`: up to 80 m long and 8.8 m across, its middle within 12.9 m of its
+  cell's), so no neighbour is asked for its light. A cell is past its
+  threshold by `h - 0.7 + 0.5 rot` (`h` its own number) and is open by six
+  times that; but it does not open smoothly, it rips: that number is taken in
+  steps of 0.03 (`RIP`), each torn in about a second and then held, so a
+  fracture tears on once in every half minute of walking (28.6 s at 1x), and
+  for a moment more comes through it (its light is up to 1.6 times itself,
+  gone in two seconds). `leak` is what a surface gets: the tear its own light comes through,
   and under a roof only what the roof has had cut or torn in it (the
   concourse's skylights, barred by joists 2.74 m apart; the brood hall's
   rips) and the far mouth. One short shadow march toward the light, where the
@@ -694,7 +702,28 @@ what is on the glass (`lens.ts`).
   what it lands on (`LEAK_LIT`) and 2.6 in the air it comes down through
   (`LEAK`), scattered most toward the eye that looks into it (`0.34 + 2.4
   g^3`, g the cosine to the light), and a tear seen in the veil burns at 3.6
-  times its light, its lips and the skin round it lit through.
+  times its light.
+* **The fractures** (`crack`, `veilSeen`, `glsl/sky.ts`) are what is seen of
+  the tears in the veil: no ray but the eye's own draws them (something wet
+  gives the veil back through `veilAt`, which takes a tear as its light). A
+  fracture is longer than its opening. It runs along a line kinked at three
+  sizes (`crackLine`: 2.4 m in 23, 0.9 in 7.3, 0.3 in 2.6); the opening is
+  widest at its middle and pointed at its ends, each lip ragged in its own
+  way; and a hairline runs on from both ends of it, up to 85 m from the
+  middle (170 m from tip to tip), with three forks of 8 to 30 m that leave it
+  once its tip has passed them. The hairline is there before the veil opens
+  along it: it starts 0.12 before the cell's threshold, about two minutes of
+  walking, and has run its length 0.22 past it. All of it keeps within 92 m
+  of the tear's middle along either axis, so the four cells about a place
+  are all that are asked. Round an opening the skin is pulled toward it,
+  streaked across the lip and bruised, and lit through; the lip that faces
+  the light shows the pale underside of the skin and the other is in its own
+  shadow, the swollen edge dark behind both; fibres are frayed off the lips
+  into the opening; and through it is the light, dimmed in slow patches by
+  what moves behind. A hairline is a crease with the veil's violet leaking
+  along it, white only within some ten metres of an opening, at least a
+  pixel wide where it is seen; and the tip of a fracture that is tearing on
+  flares, white and violet.
 * **The shafts are closed form** (`shafts`, `glsl/air.ts`): no march and no
   grain. A tear's shaft is a compact bump about its line in the light's own
   sheared frame, `(1.64 - r^2)^4` and nothing past `r^2 = 1.64` (`SHAFT_R2`),
