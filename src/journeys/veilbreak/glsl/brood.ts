@@ -8,7 +8,7 @@
 // Nothing here is exact, so each returns its distance scaled by the bound of
 // what bends it: a stalk or a limb (an arm: it sways, waves, leans toward the
 // route, turns after the walk, and drips if it hangs) by a little under half,
-// a coil by its pitch, a web by what bends its plane.
+// a coil by its pitch, a growth by what bends its plane.
 //
 // Everything comes on with the rot (uRot.x), and little of it is there to be
 // seen as what it is in the first lap. What stands in the city then is posts,
@@ -459,7 +459,7 @@ export const broodGlsl = /* glsl */`
       // And the gantry drips.
       pickL(d, sdDrips(vec3(p.x + 3.0, p.y - 14.4, cz), 17.0, 1.3, 7.0, ci * 31.0 + 5.0), M_GOO, vec2(0.5, 0.0), 1.0);
 
-      // From the second lap, a web in a top corner of the frame, then in the
+      // From the second lap, a growth (threads.ts) in a top corner of the frame, then in the
       // other: its hub in the corner, made fast down the leg and along the
       // haunch over it (slope 0.45, the 24 degrees its last spoke runs at),
       // and its free edge out over the way, 6.6 m up at the lowest. It grows
@@ -475,12 +475,16 @@ export const broodGlsl = /* glsl */`
         float gz   = p.z - cz;
         float bow  = (0.2 + 0.32 * (1.0 - smoothstep(6.0, 30.0, abs(gRo.z - gz))) + 0.08 * sin(gT * 0.8 + wh * 20.0))
                    * clamp(0.2 * (gRo.z - gz), -1.0, 1.0) * sat(wq.x / 3.0) * sat((0.445 * wq.x - wq.y) / 3.3);
-        float web  = max(length(wq) - r1 - 0.35, abs(cz) - 0.8);
+        // Its slime hangs under its free edge, 1.2 m of thread at the most and a drop that falls 2 m: a box under the fan holds all of it.
+        float web  = max(min(length(wq) - r1 - 0.35, sdBox2(wq - vec2(0.5 * r1, -0.5 * (r1 + 3.5)), vec2(0.5 * r1, 0.5 * (r1 + 3.5)))), abs(cz) - 0.8);
         if (web < 0.4) {
           float px = 0.7 * gPx * length(p - gRo);
-          web = sdWeb(webBend(wq, 0.1, 0.0, 0.0, wh * 9.0), cz - bow, -0.5 * PI, 1.994, 6.0 + floor(3.0 * fract(wh * 3.7)), 0.25, r1, 0.42,
-                      vec2(0.1, 0.55), wh * 40.0, vec4(0.09, 0.035, 0.022, 0.07), px) * 0.78;
-          pickT(d, web, M_BONE, vec2(gWeb.x, 2.0 + gWeb.y));
+          vec2  wb = webBend(wq, 0.14, 0.0, 0.0, wh * 9.0);
+          web = sdWeb(wb, cz - bow, -0.5 * PI, 1.994, 5.0 + floor(3.0 * fract(wh * 3.7)), 0.25, r1, 0.46,
+                      vec2(0.06, 0.72), wh * 40.0, vec4(0.17, 0.055, 0.045, 0.1), px, 0.0);
+          float oz = sdOoze(wb, cz - bow, r1, -1.0, vec2(0.6, 0.96 * r1), 1.2, 2.0, wh * 70.0);
+          if (oz < web) { web = oz; gWeb = vec2(wb.x, 3.0); }
+          pickT(d, web * 0.78, M_BONE, vec2(gWeb.x, 2.0 + gWeb.y));
         }
         else d = min(d, web);
       }
@@ -548,7 +552,7 @@ export const broodGlsl = /* glsl */`
     d = min(d, 0.5 * CELL - abs(sz) + 8.0);
 
     // What has been spun across the bore, from the second lap, here and there:
-    // a web over the crown midway between two ribs, made fast to the shell,
+    // a growth (threads.ts) over the crown midway between two ribs, made fast to the shell,
     // its hub where the walk goes and torn out of it: the inner metres are
     // gone, and what is left of the inner edge hangs 0.35 m lower than it was
     // spun, 2.4 m up at the lowest, over the slugs' lanes. One may be in every
@@ -568,12 +572,16 @@ export const broodGlsl = /* glsl */`
       float gz  = p.z - ws;
       float bow = (0.15 + 0.37 * (1.0 - smoothstep(6.0, 30.0, abs(gRo.z - gz))) + 0.08 * sin(gT * 0.7 + wh * 30.0))
                 * clamp(0.2 * (gRo.z - gz), -1.0, 1.0) * sat((7.0 - rq) / 2.2);
-      float web = max(max(r0 - 0.9 - rq, (1.5 - wq.y - 0.3 * abs(wq.x)) * 0.95), abs(ws) - 0.8);
+      // Its slime hangs from its inner edge over the middle of the bore, 0.9 m of thread and a metre's fall, which is all 2.6 m inside the edge.
+      float web = max(max(r0 - 2.6 - rq, (1.5 - wq.y - 0.3 * abs(wq.x)) * 0.95), abs(ws) - 0.8);
       if (web < 0.4) {
         float px = 0.7 * gPx * length(p - gRo);
-        web = sdWeb(webBend(wq, 0.12, 0.35, sat((7.0 - rq) / 2.8), wh * 11.0), ws - bow, 0.35, PI - 0.7, 8.0 + floor(3.0 * fract(wh * 5.9)), r0, 7.1, 0.38,
-                    vec2(1.2, 0.25), wh * 50.0, vec4(0.025, 0.085, 0.02, 0.065), px) * 0.68;
-        pickT(d, web, M_BONE, vec2(gWeb.x, 2.0 + gWeb.y));
+        vec2  wb = webBend(wq, 0.16, 0.35, sat((7.0 - rq) / 2.8), wh * 11.0);
+        web = sdWeb(wb, ws - bow, 0.35, PI - 0.7, 7.0 + floor(3.0 * fract(wh * 5.9)), r0, 7.1, 0.44,
+                    vec2(0.75, 0.12), wh * 50.0, vec4(0.05, 0.17, 0.045, 0.1), px, 1.0);
+        float oz = sdOoze(wb, ws - bow, r0, 1.0, vec2(-0.6 * r0, 0.6 * r0), 0.9, 1.0, wh * 90.0);
+        if (oz < web) { web = oz; gWeb = vec2(wb.x, 3.0); }
+        pickT(d, web * 0.68, M_BONE, vec2(gWeb.x, 2.0 + gWeb.y));
       }
       else d = min(d, web);
     }
@@ -712,5 +720,5 @@ export const broodGlsl = /* glsl */`
 // round it until the march is near and then about ten capsules, tapers and an
 // ellipsoid (a mask and eyes more on some); the thing on the roofs is two
 // ellipsoids, a ball and four capsules behind one box and one ball, on one
-// chapter; a sample asks one web at most (threads.ts). No loop runs past two
+// chapter; a sample asks one growth and its slime at most (threads.ts). No loop runs past two
 // turns.

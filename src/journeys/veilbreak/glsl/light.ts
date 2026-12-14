@@ -305,16 +305,26 @@ export const lightGlsl = /* glsl */`
       base  = vec3(0.62, 0.6, 0.55) * (0.72 + 0.36 * grime);
       gloss = 0.42;
       if (tag.y > 1.5) {
-        // A web (brood.ts): silk and root, wet, pale where it is new and
-        // greyed where it has caught things, and faintly lit along all of it,
-        // the way a rot glows. Its growths are paler and lit from inside, and
-        // now and then a pulse runs out along it from the hub, as if
-        // something were coming.
-        float g   = tag.y - 2.0;
-        float run = smoothstep(0.8, 1.0, sin(tag.x * 1.3 - gT * 2.2));
-        base  = mix(vec3(0.46, 0.5, 0.42) * (0.55 + 0.8 * grime), vec3(0.75, 0.8, 0.64), g);
-        gloss = 0.85;
-        glow += TEAL * (0.025 + 0.12 * run + g * (0.3 + 0.2 * sin(gT * 1.3 + tag.x * 3.0))) * (0.4 + 0.8 * rot);
+        // A growth (brood.ts, threads.ts): a fungus, wet. Its cords are the
+        // colour of old rope, fibred along their length; its lace is paler
+        // and thin, spotted where it has begun to rot, and lets what is
+        // behind it through at its rolled rims; a cap is ochre on top and
+        // pale under, where its gills are; its slime is brown and clear.
+        // All of it has a cold green light of its own, as rotten wood has,
+        // and breathes, most under the caps and in the lace.
+        float kind = tag.y - 2.0;
+        float thin = 1.0 - sat(dot(n, -rd));
+        float fib  = vnoise(vec2(tag.x * 13.0, (p.x + p.y + p.z) * 2.6));
+        float spot = smoothstep(0.6, 0.8, vnoise3(p * 6.0 + 3.0));
+        float gill = sat(0.5 - 0.6 * n.y);
+        vec3  cord = mix(vec3(0.3, 0.25, 0.16), vec3(0.7, 0.66, 0.53), 0.3 + 0.7 * fib) * (0.6 + 0.6 * grime);
+        vec3  lace = vec3(0.78, 0.74, 0.6) * (0.75 + 0.35 * fine) * (1.0 - 0.5 * spot);
+        vec3  cap  = mix(vec3(0.46, 0.2, 0.06) * (1.0 - 0.45 * spot), vec3(0.8, 0.7, 0.48), gill);
+        base  = kind < 0.5 ? cord : kind < 1.5 ? cap : kind < 2.5 ? lace : vec3(0.36, 0.3, 0.13);
+        gloss = kind > 2.5 ? 0.96 : kind > 1.5 ? 0.8 : kind > 0.5 ? 0.62 : 0.7;
+        float own = kind > 2.5 ? 0.02 : kind > 1.5 ? 0.03 : kind > 0.5 ? 0.02 + 0.12 * gill : 0.02;
+        glow += GEL * own * (0.6 + 0.4 * sin(gT * 0.5 + tag.x * 0.9)) * (0.4 + 0.8 * rot);
+        glow += (uAir.rgb * 1.5 + uSun * 0.015) * vec3(0.95, 0.82, 0.55) * thin * (kind > 2.5 ? 1.6 : kind > 1.5 ? 0.6 : 0.15);
       }
     }
     else if (mat < 4.5) {

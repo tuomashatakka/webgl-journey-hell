@@ -1,13 +1,17 @@
-// Threads: what hangs and what is spun. A thread of the black with a drop on
+// Threads: what hangs and what has grown. A thread of the black with a drop on
 // its end, from a tentacle's tip (sdDrip, asked by sdLimb) and from a beam
-// (sdDrips); and the webs, a net of silk and root that the brood has spun
-// where it could make it fast. brood.ts asks all of them where they are, and
-// shade draws a web as M_BONE with tag y 2 or 3.
+// (sdDrips); and the growths: what the brood has spun where it could make it
+// fast has taken as a fungus takes, and is one. brood.ts asks all of them
+// where they are, and shade draws a growth as M_BONE with tag y 2 to 5.
 //
-// A web is a fan of spokes in a plane and a spiral between them. The spokes
-// are its sectors' edges, so a point is asked of its own sector only, and the
-// spiral of the chords either side of it; what bends the plane is the
-// caller's, through webBend, and so is the slope that adds.
+// A growth is a fan of cords in a plane, lumpy and thickest where they are
+// made fast, a lace between them (a thin flesh full of round holes, each with
+// a rolled rim, as a stinkhorn's veil is), a slack cord along its free edge,
+// fruiting bodies on some of the cords, and slime that hangs from the free
+// edge in threads and drips (sdOoze). The cords are its sectors' edges, so a
+// point is asked of its own sector only, and of the lace the one cell it is
+// in; what bends the plane is the caller's, through webBend, and so is the
+// slope that adds.
 
 export const threadsGlsl = /* glsl */`
   // The drop on the end of a hanging tentacle. q is from the tip and y is up;
@@ -55,22 +59,27 @@ export const threadsGlsl = /* glsl */`
     return min((length(vec2(length(o), q.y - clamp(q.y, -len, 0.0))) - r) * 0.9, gap);
   }
 
-  // A web: what the stalks have spun where they could make it fast, a net of
-  // silk and root. In its own plane q is from its hub (x across, y up), and s
-  // is off the plane. Its spokes fan from the angle 'from' across 'span', n
-  // sectors of them, from r0 out to r1, knotted along their length like a
-  // root. Between them a spiral about 'gap' apart, from 0.3 m past r0, each
-  // chord of it up to half a gap out of true; a chord is gone where its
-  // number is under 'tear', which is tear.x at r0 and tear.y at r1 (over 1
-  // where it was torn through). On some of the knots where a chord meets a
-  // spoke a growth has come up. 'thick' is the spokes' radius at r0 and at
-  // r1, the chords', the growths'; px the least any of it may be, a pixel
-  // where it is. The caller bends the plane it is in (webBend). The spokes
-  // are the sectors' edges, so a point is asked of its own sector only: the
-  // chords either side of it, and of the rest how far off the nearest could
-  // be. gWeb: x how far out along it the point is, y 1 on a growth.
+  // A growth: what the stalks spun where they could make it fast, and what
+  // has taken it since. In its own plane q is from its hub (x across, y up),
+  // and s is off the plane. Its cords fan from the angle 'from' across
+  // 'span', n sectors of them, from r0 out to r1, lumpy along their length.
+  // Between them, from a quarter metre past r0, a lace: rows 'gap' deep of
+  // two cells to a sector, each a thin flesh with one round hole in it, the
+  // hole's rim rolled thick; a cell is torn (its hole is nearly all of it)
+  // where its number is under 'tear', which is tear.x at r0 and tear.y at r1
+  // (over 1 where all of it is gone). Along the free edge (r1, or r0 where
+  // 'inner' is 1) a cord hangs slack from spoke to spoke, bowing in toward
+  // the hub by a quarter of its half-length. On some of the cords a fruiting
+  // body has come up, a cap and a smaller one beside it. 'thick' is the
+  // cords' radius at r0 and at r1, the edge cord's, the caps'; px the least
+  // any of it may be, a pixel where it is. The caller bends the plane it is
+  // in (webBend). The slack cord is a warp of the sector across (slope 1.19:
+  // its distance is scaled 0.84), and the lace's rim, its ruffle and what
+  // puts its cells out of true slopes of 0.4, 0.3 and 0.3 (0.75).
+  // gWeb: x how far out along it the point is; y what of it: 0 a cord, 1 a
+  // cap, 2 the lace.
   vec2 gWeb;
-  float sdWeb (vec2 q, float s, float from, float span, float n, float r0, float r1, float gap, vec2 tear, float seed, vec4 thick, float px) {
+  float sdWeb (vec2 q, float s, float from, float span, float n, float r0, float r1, float gap, vec2 tear, float seed, vec4 thick, float px, float inner) {
     float r  = length(q);
     float w  = span / n;
     float a  = mod(atan(q.y, q.x) - from - 0.5 * span + PI, TAU) - PI + 0.5 * span;
@@ -78,49 +87,106 @@ export const threadsGlsl = /* glsl */`
     float b  = a - (k + 0.5) * w;
     vec2  e  = r * vec2(cos(b), sin(b));
     vec2  cs = vec2(cos(0.5 * w), sin(0.5 * w));
-    // The nearer spoke: the one on the point's side of its sector's middle.
+    // The nearer cord: the one on the point's side of its sector's middle.
     vec2  f  = vec2(e.x, abs(e.y));
     float sp = clamp(dot(f, cs), r0, r1);
     float ki = k + step(0.0, e.y);
-    float rs = max(mix(thick.x, thick.y, (sp - r0) / (r1 - r0)) * (1.0 + 0.25 * sin(sp * 5.0 + ki * 2.3)), px);
+    float rs = max(mix(thick.x, thick.y, (sp - r0) / (r1 - r0)) * (1.0 + 0.3 * sin(sp * 5.0 + ki * 2.3) + 0.2 * sin(sp * 13.0 + ki * 5.1)), px);
     float d  = length(vec2(length(f - sp * cs), s)) - rs;
     gWeb     = vec2(sp, 0.0);
-    // The spiral hangs slack between the spokes: each chord bows in toward
-    // the hub, by a quarter of its half-length at its middle and not at all
-    // where it is made fast, so the net is scalloped as silk is and not
-    // ruled across like a ladder. That is a warp of the sector across (ex),
-    // whose slope is half across and 1.09 along at most (1.19), so the
-    // spiral's distances are scaled 0.84.
+
+    // The lace: the one cell the point is in, looked up a little out of
+    // true (11 cm either way, a turn in two or three metres), so that the
+    // holes do not stand in ranks. A hole keeps inside its cell, so within
+    // it the nearest flesh is its own rim; where a cell is torn its hole is
+    // nearly all of it, and what is left between such holes is a net of
+    // strands a few centimetres through.
+    float rw   = r + 0.11 * sin(b * r * 2.3 + 1.7 * k + seed);
+    float bw   = b + 0.11 / max(r, 1.0) * sin(r * 2.9 + 2.3 * k + seed);
+    float X    = rw - r0 - 0.25;
+    float i    = floor(X / gap);
+    float rows = floor((r1 - r0 - 0.25) / gap);
+    if (i >= 0.0 && i < rows) {
+      float rm   = r0 + 0.25 + (i + 0.5) * gap;
+      float gy   = 0.5 * rm * w;
+      float j    = bw < 0.0 ? 0.0 : 1.0;
+      float h    = hash21(vec2(i * 7.0 + k + 31.0 * j, seed));
+      float xr   = sat((rm - r0) / (r1 - r0));
+      float gone = step(h, mix(tear.x, tear.y, xr * (2.0 - xr)));
+      // The flesh is not flat: it ruffles off its plane by 7 cm (a slope of 0.3).
+      float ruf  = 0.07 * sin(r * 3.1 + 2.0 * k + seed) * sin(b * r * 4.3 + i);
+      vec2  c    = vec2(rm, (j - 0.5) * gy) + (1.0 - gone) * 0.2 * vec2(gap * (fract(h * 3.1) - 0.5), gy * (fract(h * 5.7) - 0.5));
+      vec2  hr   = mix(vec2(min(gap, gy) * (0.1 + 0.2 * fract(h * 9.3))), vec2(0.45 * gap, 0.45 * gy), gone);
+      vec2  o    = vec2(rw - c.x, bw * r - c.y) / hr;
+      float mem  = (1.0 - length(o)) * min(hr.x, hr.y);
+      float t    = max(0.014 + 0.03 * smoothstep(0.08, 0.0, -mem), px);
+      float dl   = max(abs(s - ruf) - t, mem) * 0.75;
+      if (dl < d) { d = dl; gWeb = vec2(r, 2.0); }
+    }
+    else d = min(d, length(vec2(max(-X, X - rows * gap) + 0.05, max(abs(s) - 0.09, 0.0))));
+
+    // The cord along the free edge, slack between the spokes.
+    float rf = inner > 0.5 ? r0 : r1;
     float hc = r * cs.y;
     float tt = clamp(e.y / max(hc, 1e-4), -1.0, 1.0);
     float ex = e.x + 0.25 * hc * (1.0 - tt * tt);
-    // The spiral, counted in gaps: chord j is at j and up to half a gap past
-    // it, so the nearest below and above the point are among j - 1 to j + 1,
-    // and every other one is a gap off at least.
-    float u    = (ex / cs.x - r0 - 0.3) / gap - k / n;
-    float j    = floor(u);
-    float last = floor((r1 - r0 - 0.45) / gap - k / n - 0.5);
-    float rc   = max(thick.z, px);
-    d = min(d, (min(u - j + 1.5, j + 2.0 - u) * gap * cs.x - rc) * 0.84);
-    for (int i = -1; i < 2; i++) {
-      float ji = j + float(i);
-      if (ji < 0.0 || ji > last) continue;
-      float h   = hash21(vec2(ji * 7.0 + k, seed));
-      float rho = r0 + 0.3 + gap * (ji + 0.5 * fract(h * 3.1) + k / n);
-      float x   = sat((rho - r0) / (r1 - r0));
-      if (h < mix(tear.x, tear.y, x * (2.0 - x))) continue;
-      float dc = (length(vec2(length(vec2(ex - rho * cs.x, max(abs(e.y) - rho * cs.y, 0.0))), s)) - rc) * 0.84;
-      if (dc < d) { d = dc; gWeb = vec2(rho, 0.0); }
-      if (fract(h * 13.7) < 0.45) {
-        float dk = length(vec3(f - rho * cs, s)) - max(thick.w * (0.6 + 0.8 * fract(h * 5.3)), px);
-        if (dk < d) { d = dk; gWeb = vec2(rho, 1.0); }
-      }
+    float rc = max(thick.z * (1.0 + 0.3 * sin(b * r * 9.0 + 2.0 * k)), px);
+    float dc = (length(vec2(length(vec2(ex - rf * cs.x, max(abs(e.y) - rf * cs.y, 0.0))), s)) - rc) * 0.84;
+    if (dc < d) { d = dc; gWeb = vec2(rf, 0.0); }
+
+    // What has fruited on the nearer cord, in the point's row and the rows either side.
+    for (int m = -1; m < 2; m++) {
+      float im = i + float(m);
+      if (im < 0.0 || im >= rows) continue;
+      float h = hash21(vec2(im * 13.0 + ki, seed + 7.0));
+      if (fract(h * 13.7) > 0.42) continue;
+      float rho = r0 + 0.25 + (im + 0.3 + 0.4 * fract(h * 3.3)) * gap;
+      float R   = max(thick.w * (0.6 + 0.9 * fract(h * 5.3)), px);
+      float sd  = fract(h * 7.7) < 0.5 ? -1.0 : 1.0;
+      float dk  = min(length(vec3(f - rho * cs, s - sd * 0.6 * R)) - R, length(vec3(f - (rho + 1.1 * R) * cs, s + sd * 0.5 * R)) - 0.6 * R);
+      if (dk < d) { d = dk; gWeb = vec2(rho, 1.0); }
     }
     return d;
   }
 
-  // The plane a web is in, bent: q wanders up to 'wave' metres either way, a
-  // turn in about 4.5 m, so that its spokes run like roots and its spiral is
+  // What a growth drips: slime, from its free edge. In the growth's own
+  // plane (q, with y up, and s off it) the edge is the arc of radius rf about
+  // the hub, its under side (sg -1) or its upper (sg 1), between x = xs.x and
+  // xs.y; a slot every half metre along x has a thread or has none, more of
+  // them with the rot. A thread hangs from a quarter metre up inside the
+  // growth down to its own length under the edge ('reach' at the most,
+  // breathing), thinning, and swells a bead on its end, which lets go, falls
+  // 'fall' metres and is gone, on a clock of its own (2.6 to 5.6 s). It
+  // keeps 0.13 m either side of its slot's middle, and that stands in for the
+  // next.
+  float sdOoze (vec2 q, float s, float rf, float sg, vec2 xs, float reach, float fall, float seed) {
+    float xi = floor(q.x * 2.0);
+    float xc = (xi + 0.5) * 0.5;
+    float xl = q.x - xc;
+    float t  = sg * sqrt(max(rf * rf - xc * xc, 0.0)) - q.y;
+    float next = 0.37 - abs(xl);
+    float h  = hash11(xi * 3.7 + seed);
+    float on = smoothstep(0.0, 0.2, 1.1 * uRot.x - 0.3 - 0.6 * h) * step(xs.x, xc) * step(xc, xs.y);
+    if (on <= 0.0) return next;
+    float box = max(max(abs(xl) - 0.13, abs(s) - 0.1), max(-0.3 - t, t - reach - fall - 0.1));
+    if (box > 0.1) return min(box, next);
+    float len = reach * (0.12 + 0.88 * fract(h * 7.1) * fract(h * 7.1)) * on * (0.92 + 0.08 * sin(gT * 0.6 + h * 40.0));
+    float per = 2.6 + 3.0 * fract(h * 5.3);
+    float ph  = fract(gT / per + fract(h * 11.3));
+    float sw  = sat(ph / 0.7);
+    float tau = max(ph - 0.7, 0.0) * per;
+    vec2  o   = vec2(xl - 0.12 * (fract(h * 13.3) - 0.5), s);
+    float tc  = clamp(t, -0.25, len);
+    float th  = length(vec2(length(o), t - tc)) - mix(0.028, 0.009, sat(tc / len));
+    float bd  = length(vec3(o, t - len)) - (ph < 0.7 ? 0.018 + 0.034 * sw * sw : 0.018);
+    float d   = smin(th, bd, 0.03);
+    float yf  = len + 0.04 + 4.9 * tau * tau;
+    if (ph >= 0.7 && yf < len + fall) d = min(d, length(vec3(o, t - yf)) - 0.045);
+    return min(d * 0.9, next);
+  }
+
+  // The plane a growth is in, bent: q wanders up to 'wave' metres either way, a
+  // turn in about 4.5 m, so that its cords run like roots and its lace is
   // out of true, and the whole of it hangs 'sag' lower toward its free edge,
   // where 'free' is 1. What that adds to the slope is 1.4 wave, and 2 sag
   // over the metres 'free' rises in: the caller divides by it.
@@ -131,6 +197,9 @@ export const threadsGlsl = /* glsl */`
 
 // perf: map-side. A drop is a thread, a ball and a smooth minimum, inside a
 // cylinder about where it can be; a beam's drips one slot of them, behind a
-// slab. A web only within its reach (brood.ts keeps it behind a ball or a
-// ring, and a half-plane): an atan, two sines and two cosines, a spoke, and up
-// to three chords, each a hash, two lengths and a growth's one.
+// slab. A growth only within its reach (brood.ts keeps it behind a ball or a
+// ring, and a half-plane, and what it drips behind a box): an atan, four
+// sines and two cosines, a cord, one cell of lace (a hash, a length and a
+// smoothstep), the edge cord, and up to three caps, each a hash and two
+// lengths; its slime one slot, a hash, and inside the slot's box a thread, a
+// bead and a drop.

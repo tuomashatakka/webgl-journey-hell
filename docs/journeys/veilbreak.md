@@ -171,24 +171,36 @@ falls and is gone, on a clock of 3.4 to 6 s of its own; the concourse's
 skylight stalks, the ring road's let-down stalks, the quay's hoists and the
 span's hangers all carry one.
 
-From the second lap they have spun (`sdWeb`, `glsl/threads.ts`): webs of silk and
-root, here and there. A web is a fan of spokes in a plane, knotted along their
-length, with a spiral between them a little out of true (each chord up to half
-a gap off) and slack, bowing in toward the hub by a quarter of its half-length
-at its middle, so the net is scalloped as silk is and not ruled like a ladder
-(a warp of the sector, so the spiral's distances are scaled 0.84), torn where
-its number says, and a growth on some of the knots; the
-plane is bent (`webBend`: 0.1 to 0.12 m either way, a turn in 4.5 m, and the
-hall's hang 0.35 m lower at their free edge), and as the walk comes a web fills
-toward it like a sail (0.6 m at most). The strands are at least a pixel where
-they are, pale and faintly lit along their length, the growths paler and lit
-from inside, and a pulse runs out from the hub now and then (`M_BONE`, tag
-`y` 2 and 3).
+From the second lap they have spun, and what they spun has been taken as a
+fungus takes (`sdWeb`, `sdOoze`, `glsl/threads.ts`): growths, here and there.
+A growth is a fan of cords in a plane, lumpy along their length and thickest
+where they are made fast (17 cm, to 5 at the free end); between them a lace, a
+thin flesh in rows 0.44 to 0.46 m deep of two cells to a sector, each cell with
+one hole in it, the hole's rim rolled thick (1.4 cm of flesh, 4.4 at a rim), no
+two holes a size, and the cells looked up 11 cm out of true so that the holes
+do not stand in ranks; where a cell is torn (its number says) its hole is
+nearly all of it, and what is left between such holes is a net of strands, as
+a stinkhorn's veil is; the flesh ruffles 7 cm off its plane; along the free
+edge a cord hangs slack from spoke to spoke, bowing in toward the hub by a
+quarter of its half-length; and on four in ten of the places along a cord
+something has fruited, a cap of 6 to 15 cm and a smaller one beside it. The
+plane is bent (`webBend`: 0.14 to 0.16 m either way, a turn in 4.5 m, and the
+hall's hangs 0.35 m lower at its free edge), and as the walk comes a growth
+fills toward it like a sail (0.6 m at most). It drips: from the free edge,
+slime, a slot every half metre along it with a thread or with none (more of
+them with the rot), each a thread of its own length that thins to its end and
+swells a bead there, which lets go, falls and is gone, on a clock of 2.6 to
+5.6 s. Nothing of it is finer than a pixel where it is. The cords are the
+colour of old rope, fibred; the lace paler, spotted where it rots, and lit
+through at its rims; a cap ochre on top and pale under; the slime brown and
+clear; and all of it has a cold green light of its own, as rotten wood has,
+breathing, most under the caps (`M_BONE`, tag `y` 2 to 5: a cord, a cap, the
+lace, the slime).
 
 | where | what | how many |
 | --- | --- | --- |
-| the quay's gantries | one in each top corner: hub in the corner, made fast down the leg and along the haunch, six to eight sectors, 5.4 to 6 m out, its free edge 6.6 m up at the lowest | `rot` past `0.36 + 0.45 h`: two or so of seven in the second lap, nearly all in the third |
-| the brood hall | across the crown midway between two ribs, made fast to the shell, its hub on the walk and torn out of it (3.9 to 4.4 m of it gone), eight to ten sectors over the upper 140 degrees, 2.4 m up at the lowest | every other bay from 18 to 126 m, `rot` past `0.4 + 0.75 h`: one or two in the second lap, five or so in the third |
+| the quay's gantries | one in each top corner: hub in the corner, made fast down the leg and along the haunch, five to seven sectors, 5.4 to 6 m out, its free edge 6.6 m up at the lowest and torn most there; its slime hangs under that edge, 1.2 m of thread at the most and a drop that falls 2 m | `rot` past `0.36 + 0.45 h`: two or so of seven in the second lap, nearly all in the third |
+| the brood hall | across the crown midway between two ribs, made fast to the shell, its hub on the walk and torn out of it (3.9 to 4.4 m of it gone, and three cells in four torn along that inner edge), seven to nine sectors over the upper 140 degrees, 2.4 m up at the lowest; its slime hangs from the inner edge over the middle of the bore, 0.9 m of thread and a metre's fall, none of it under 2.6 m over the walk | every other bay from 18 to 126 m, `rot` past `0.4 + 0.75 h`: one or two in the second lap, five or so in the third |
 
 What is not architecture comes late or small: no watcher, no slug, no loop in the sea, no eye on the roofs and nothing standing between
 the far towers in the first lap; the coil is a banded pipe until `rot` 0.3 to

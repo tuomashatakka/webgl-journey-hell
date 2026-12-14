@@ -18,7 +18,7 @@
 //   glsl/chute       the way down into the brood hall: the heap, the berm, the chute through it
 //   glsl/city        six chapters of architecture and the gates between them
 //   glsl/vermin      what crawls the brood hall, and its skin
-//   glsl/threads     what hangs and what is spun: drips, and the webs
+//   glsl/threads     what hangs and what has grown: drips, and the fungus that was webs
 //   glsl/brood       what has come through
 //   glsl/dispatch    the map: one chapter per sample, and the normal, occlusion and shadow
 //   glsl/sky         the air, the veil, the black tide
