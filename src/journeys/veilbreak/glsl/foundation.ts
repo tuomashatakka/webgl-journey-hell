@@ -246,6 +246,10 @@ ${LOD}
   // the lap.
   const float TEAR   = 86.0;
   const float TEAR_N = 12.0;
+  // How hard what comes through them is: on what it lands on (light.ts),
+  // and in the air it comes down through (air.ts).
+  const float LEAK_LIT = 1.9;
+  const float LEAK     = 2.6;
 
   // The tear a cell has: how far open it is, 0..1 (0 is none), where in its
   // cell, the way it runs, and its half-length and half-width. It breathes: a

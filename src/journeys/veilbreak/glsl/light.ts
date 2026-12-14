@@ -520,7 +520,7 @@ export const lightGlsl = /* glsl */`
 #if SHADOW_STEPS > 0
     if (uHeavy > 0.5 && lit * ndl > 0.012) sh = softShadow(p + n * 0.04, SUN);
 #endif
-    vec3 sun = uSun * lit * sh;
+    vec3 sun = uSun * lit * sh * LEAK_LIT;
 
     // The strips.
     vec4 sa, sb;

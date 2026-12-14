@@ -50,9 +50,9 @@ export const skyGlsl = /* glsl */`
     vec3 under = uAir.rgb * (0.25 + 0.75 * skin);
     under += vec3(0.22, 0.09, 0.42) * vein * (0.04 + 0.4 * uRot.x + 2.0 * uPulse.y);
     // The skin round a tear is lit through, and its lips by what is behind it.
-    under += uSun * (0.05 + 0.3 * skin) * halo;
-    under += uSun * 0.22 * smoothstep(0.0, 0.4, m);
-    under  = mix(under, uSun * 2.2, smoothstep(0.3, 0.95, m));
+    under += uSun * (0.08 + 0.45 * skin) * halo;
+    under += uSun * 0.35 * smoothstep(0.0, 0.4, m);
+    under  = mix(under, uSun * 3.6, smoothstep(0.3, 0.95, m));
     return mix(col, under, exp(-s * 0.0055) * smoothstep(0.015, 0.11, rd.y));
   }
 

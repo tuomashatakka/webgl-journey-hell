@@ -690,7 +690,11 @@ what is on the glass (`lens.ts`).
   and under a roof only what the roof has had cut or torn in it (the
   concourse's skylights, barred by joists 2.74 m apart; the brood hall's
   rips) and the far mouth. One short shadow march toward the light, where the
-  build has one.
+  build has one. What comes through is hard: 1.9 times the tears' light on
+  what it lands on (`LEAK_LIT`) and 2.6 in the air it comes down through
+  (`LEAK`), scattered most toward the eye that looks into it (`0.34 + 2.4
+  g^3`, g the cosine to the light), and a tear seen in the veil burns at 3.6
+  times its light, its lips and the skin round it lit through.
 * **The shafts are closed form** (`shafts`, `glsl/air.ts`): no march and no
   grain. A tear's shaft is a compact bump about its line in the light's own
   sheared frame, `(1.64 - r^2)^4` and nothing past `r^2 = 1.64` (`SHAFT_R2`),
