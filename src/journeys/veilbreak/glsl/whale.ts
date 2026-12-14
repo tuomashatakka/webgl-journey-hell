@@ -15,16 +15,27 @@
 // beside it, colour crushed to a few steps, and the whole of it on and off at
 // 24 Hz. Between those it is solid.
 //
+// It is built as a whale is, a humpback with a rorqual's length: a hull on
+// its own lines (the girth a third of the way back, a stock that narrows to a
+// blade, a flat rostrum set inside a deep bowed jaw, so the lip is a ledge),
+// flukes a third of its length across with a notch between them, flippers as
+// long, wings with a chord and a knobbed leading edge, a small hooked fin on
+// a hump and knuckles down the stock behind it. It swims: a wave runs back
+// down it, the stock heaves and the flukes pitch by the wave's slope.
+//
 // Its hide is a whale's, and lit as the city is (surface.ts): near black on
-// the back and pale under, mottled and raked with old scars, grooved along
-// the throat and crusted on the head, the chin and the knobbed edges of its
-// fins; the sky in its sheen, a tear's light on it only where one comes down,
-// the strips' from below, and the air between it and the eye.
+// the back and pale under, the line between them ragged, blotched, wrinkled,
+// raked and ringed with old scars, grooved in broad pleats along the throat,
+// knobbed over the rostrum and crusted on the head, the chin and the edges
+// of its fins; the flippers white under and each fluke with its own white;
+// the sky in its sheen, a tear's light on it only where one comes down, the
+// strips' and the ground's from below, and the air between it and the eye.
 //
 // And it is not a whale. It has six eyes, three a side in a row over the line
 // of its mouth, lit violet and the middle one of each three cyan, and seen
 // from a long way off; its maw opens on a hinge under them, and there are
-// fangs in it; arms hang from its belly and trail, longer every lap. Most
+// fangs in it; arms hang from its belly and stream back under it, longer
+// every lap. Most
 // drift and look, and now and then gape. Some come for the walk, more with the
 // rot: out of the distance and down at it, head on, or sweeping low across in
 // front of it and turning to it as they pass, the maw opening as they come;
@@ -175,11 +186,11 @@ export const whaleGlsl = /* glsl */`
   // knuckles down the stock behind it, and the guard before the blowholes.
   vec3 whaleGirth (float z) {
     z = clamp(z, -14.8, 14.9);
-    float w = z < 4.5 ? 0.2 + 2.8 * pow(max(1.0 - pow(max(4.5 - z, 0.0) / 19.5, 1.5), 1e-4), 1.7)
-                      : 3.0 * sqrt(max(1.0 - pow(max(z - 4.5, 0.0) / 10.5, 2.2), 1e-4));
-    float t = z < 3.0 ? 0.25 + 2.45 * (1.0 - pow(max(3.0 - z, 0.0) / 18.0, 1.6))
-                      : 0.15 + 2.55 * (1.0 - pow(max(z - 3.0, 0.0) / 12.0, 1.6));
-    float b = z < 6.0 ? 0.25 + 2.9 * (1.0 - pow(max(6.0 - z, 0.0) / 21.0, 1.5))
+    float w = z < 4.5 ? 0.2 + 2.8 * pow(max(1.0 - pow(max((4.5 - z) / 19.5, 0.0), 1.5), 1e-4), 1.7)
+                      : 3.0 * sqrt(max(1.0 - pow(max((z - 4.5) / 10.5, 0.0), 2.2), 1e-4));
+    float t = z < 3.0 ? 0.25 + 2.45 * (1.0 - pow(max((3.0 - z) / 18.0, 0.0), 1.6))
+                      : 0.15 + 2.55 * (1.0 - pow(max((z - 3.0) / 12.0, 0.0), 1.6));
+    float b = z < 6.0 ? 0.25 + 2.9 * (1.0 - pow(max((6.0 - z) / 21.0, 0.0), 1.5))
                       : 0.5 + 2.65 * pow(max(1.0 - (z - 6.0) * (z - 6.0) / 81.0, 1e-4), 0.7);
     float hz = z + 4.4, bz = z - 8.7;
     t += 0.3 * exp(-hz * hz * 0.34) + 0.2 * exp(-bz * bz * 1.3)
@@ -215,7 +226,7 @@ export const whaleGlsl = /* glsl */`
   // the rim's own angle, 0.2 through at the root and 'len' long. The nearest
   // two are asked.
   float whaleFangs (float x, float s, float dn, float len) {
-    float th = atan(pow(max(s + 2.0, 0.0) / 10.1, 1.1), max(abs(x), 1e-4) / 2.35);
+    float th = atan(pow(max((s + 2.0) / 10.1, 0.0), 1.1), max(abs(x), 1e-4) / 2.35);
     float w  = (1.5708 - 0.2) / 12.0;
     float i  = clamp(floor((th - 0.2) / w), 0.0, 11.0);
     float j  = clamp(i + (th - 0.2 > (i + 0.5) * w ? 1.0 : -1.0), 0.0, 11.0);
@@ -223,7 +234,7 @@ export const whaleGlsl = /* glsl */`
     for (int n = 0; n < 2; n++) {
       float m  = n == 0 ? i : j;
       float a  = 0.2 + (m + 0.5) * w;
-      vec2  c  = vec2(2.35 * cos(a), 10.1 * pow(sin(a), 0.909) - 2.0);
+      vec2  c  = vec2(2.35 * cos(a), 10.1 * pow(max(sin(a), 0.0), 0.909) - 2.0);
       float q  = length(vec2(abs(x) - c.x, s - c.y));
       // No two the same: some broken short, the long ones toward the front.
       float l  = len * (0.45 + 0.35 * sat(m / 6.0) + 0.5 * hash11(m * 7.3 + step(0.0, x) * 31.0 + len * 5.0 + gWseed));
@@ -237,8 +248,8 @@ export const whaleGlsl = /* glsl */`
   // a line towed through the air does, sinking the further back, a wave
   // running down each to its point. A point is on one by how far it is behind
   // the arm's root: an arm reaches 0.8 of its length back and half of it
-  // down. The slope of the sink (to 0.9), the sway and the wave is under 1.5,
-  // so 0.55 of the distance is short of true.
+  // down. The slope of the sink (to 0.9) and of the wave (half a unit at the
+  // point, a turn in seven) is under 1.5, so 0.55 of the distance is short of true.
   float whaleArms (vec3 p) {
     if (p.y > -1.2) return p.y + 1.3;
     // A box round all they can reach stands in for them from outside it.
@@ -254,8 +265,9 @@ export const whaleGlsl = /* glsl */`
       float L  = gWarm * (0.8 + 0.12 * fi);
       float s  = clamp(R.z - p.z, 0.0, 0.8 * L);
       float h  = s / (0.8 * L);
-      vec2  c  = R.xy + vec2(0.1 * L * h * h * sin(gWt * 1.3 + fi * 1.7 - s * 0.3),
-                             -0.3 * s - 0.3 * s * h + 0.07 * L * h * h * cos(gWt * 1.1 + fi * 2.3 - s * 0.3));
+      float wv = min(0.1 * L, 0.55) * h;
+      vec2  c  = R.xy + vec2(wv * sin(gWt * 1.6 + fi * 1.7 - s * 0.9),
+                             -0.3 * s - 0.3 * s * h + 0.6 * wv * cos(gWt * 1.3 + fi * 2.3 - s * 0.7));
       float dz = p.z - clamp(p.z, R.z - 0.8 * L, R.z);
       d = min(d, (length(vec2(length(p.xy - c), dz)) - mix(0.26, 0.03, sqrt(h))) * 0.55);
     }
@@ -309,7 +321,7 @@ export const whaleGlsl = /* glsl */`
     if (bb > 0.5) return bb;
     float u  = min(ax / 5.6, 1.0);
     float v  = 1.0 - u;
-    float le = 0.5 - 3.5 * pow(u, 1.4);
+    float le = 0.5 - 3.5 * pow(max(u, 0.0), 1.4);
     float te = -3.1 - 0.25 * sin(PI * u) + 0.75 * v * v * v * v;
     float hc = max(0.5 * (le - te), 0.05);
     float cz = f.z - 0.5 * (le + te);
@@ -400,8 +412,10 @@ export const whaleGlsl = /* glsl */`
   // The light of the eyes along a ray in the whale's frame, before what it
   // hits at tHit: a small hot core and a wide halo round each, for the eyes
   // on the side of it that faces the ray, so they are seen from a long way
-  // off. Violet, and the middle one of each three cyan; they swell and ebb.
-  vec3 whaleGlare (vec3 oL, vec3 dL, float tHit) {
+  // off ('far' is 1 from seventy metres, and nought within twenty, where an
+  // eye is an eye and not a lamp). Violet, and the middle one of each three
+  // cyan; they swell and ebb.
+  vec3 whaleGlare (vec3 oL, vec3 dL, float tHit, float far) {
     vec3 sum = vec3(0.0);
     for (int i = 0; i < 6; i++) {
       float side = i < 3 ? 1.0 : -1.0;
@@ -413,7 +427,7 @@ export const whaleGlsl = /* glsl */`
       float dd   = length(oL + dL * tc - E);
       vec3  hue  = m == 1 ? vec3(0.25, 0.9, 1.0) : vec3(0.85, 0.25, 1.0);
       float beat = 0.75 + 0.25 * sin(gT * 2.3 + float(i) * 1.9);
-      sum += hue * face * beat * (exp(-dd * dd * 14.0) * 1.5 + exp(-dd * dd * 0.6) * 0.07);
+      sum += hue * face * beat * (exp(-dd * dd * mix(34.0, 14.0, far)) * mix(0.45, 1.5, far) + exp(-dd * dd * 0.6) * mix(0.012, 0.07, far));
     }
     return sum * gWeye;
   }
@@ -447,7 +461,7 @@ export const whaleGlsl = /* glsl */`
     }
     // Out of steps and close: it was sliding along the hide, and that is what is seen.
     if (!hit && t < tEnd && d < 0.08 + 0.002 * t) hit = true;
-    glare = whaleGlare(oL, dL, hit ? t : min(tEnd, lim / gWs));
+    glare = whaleGlare(oL, dL, hit ? t : min(tEnd, lim / gWs), smoothstep(20.0, 70.0, length(o)));
     if (!hit || t * gWs > lim) return vec4(0.0);
 
     vec3  pL = oL + dL * t;
@@ -476,8 +490,8 @@ export const whaleGlsl = /* glsl */`
     vec3  tang = vec3(cos(ang), sin(ang), 0.0);
     float mott = fbm3(bp * 0.3 + gWseed);
     float spot = vnoise3(bp * 1.7 + 4.0);
-    float ven  = (1.0 - smoothstep(0.75, 1.4, aa + 1.1 * (mott - 0.5) + 0.25 * (spot - 0.5))) * (0.35 + 0.65 * smoothstep(-12.0, -6.0, bp.z));
-    vec3  dark = vec3(0.05, 0.056, 0.068);
+    float ven  = (1.0 - smoothstep(0.7, 1.45, aa + 1.2 * (mott - 0.5) + 0.5 * (spot - 0.5))) * (0.35 + 0.65 * smoothstep(-12.0, -6.0, bp.z));
+    vec3  dark = vec3(0.036, 0.04, 0.05);
     vec3  pale = vec3(0.46, 0.46, 0.47);
     vec3  base = mix(dark, pale, ven) * (0.7 + 0.6 * mott);
     base = mix(base, base * 1.9 + 0.012, smoothstep(0.62, 0.74, vnoise3(bp * 0.55 + 9.0 + gWseed)) * (1.0 - ven) * 0.6);
@@ -616,10 +630,10 @@ export const whaleGlsl = /* glsl */`
     // from below by the route's strips, as much as how near it is to them.
     float up  = 0.5 + 0.5 * n.y;
     vec3  sun = uSun * leak(pw3);
-    vec3  amb = uAir.rgb * (0.9 + 1.0 * up) + uSun * 0.01 * up + vec3(0.3, 0.22, 0.55) * uPulse.y * up;
+    vec3  amb = uAir.rgb * (0.75 + 1.15 * up) + uSun * 0.01 * up + vec3(0.3, 0.22, 0.55) * uPulse.y * up;
     amb += stripHue(chapterAt(gCamZ)) * 0.1 * sat(-n.y) / (1.0 + pw3.y * pw3.y * 0.01);
     // And what the tears land on gives some of it back up: more of it as more of them open.
-    amb += uSun * 0.014 * (0.5 - 0.5 * n.y) * (0.5 + 0.5 * uRot.x);
+    amb += uSun * 0.011 * (0.5 - 0.5 * n.y) * (0.5 + 0.5 * uRot.x);
     vec3  col = base * (1.0 - fe) * (amb * ao + sun * sat(dot(n, SUN)));
     col += sun * PI * ggx(n, v, SUN, max(a, 0.05)) + uSun * 0.012 * so * PI * ggx(n, v, SUN, a + 0.2);
     // The sky over it in its sheen, along the lobe and blurred as the hide roughens.
@@ -630,7 +644,7 @@ export const whaleGlsl = /* glsl */`
     col += vec3(0.8, 0.18, 0.12) * sun * thin * 0.06 * pow(max(dot(rd, SUN), 0.0), 3.0);
     col += hot;
     // The air between: as the march's own hits are seen through it, a little thinner.
-    col = mix(airAt(rd), col, exp(-dist * uAir.a * 0.7));
+    col = mix(airAt(rd), col, exp(-dist * uAir.a * 0.6));
     return vec4(col, 1.0);
   }
 
@@ -722,12 +736,15 @@ export const whaleGlsl = /* glsl */`
 // perf: a pixel pays three slot hashes (twelve hashes and a few sin and cos
 // each, only when a whale is in its slot), and where a whale is on at all one
 // ray and sphere test against it, so most of the screen pays for no more. Inside
-// the bounding sphere: at most 30 steps of its small field (a profile, a jaw, a
-// fin, a dorsal and the flukes: five shapes, no noise; with the maw open the
-// profile and jaw twice and four fangs near its faces; and five arms under the
-// belly, behind a box), four taps for the normal, one for what was hit and
-// one for its occlusion, and six eyes along the ray. Its hide where the ray
-// meets it: fbm3, eight more noise taps (twelve on the crust), the veil once
-// for its sheen and the tears once for its light. The glitch, about a second in a
+// the bounding sphere: at most 40 steps of its small field (the hull on its
+// lines: six powers, two exponentials and the swim's sine and cosine; three
+// balls for its eyes, only round the head; a flipper and the flukes, each a
+// wing behind a box; the fin, an ellipsoid; no noise; with the maw open the
+// hull twice and four fangs near its faces; and five arms under the belly,
+// behind a box), four taps for the normal, one for what was hit and one for
+// its occlusion, and six eyes along the ray. Its hide where the ray meets it:
+// the hull's lines once more, fbm3, ten more noise taps (fourteen on the
+// crust) and six hashes, the veil once for its sheen and the tears once for
+// its light. The glitch, about a second in a
 // whale's life, pays that three times over where the whale is not (its copies
 // either side) and once where it is, and some hashes. Nothing under a roof.

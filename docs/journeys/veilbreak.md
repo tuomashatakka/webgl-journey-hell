@@ -808,45 +808,76 @@ what is on the glass (`lens.ts`).
   redder; the centipedes' plates near black with paler hind edges, a red head
   and legs the yellow of old bone. What the clutches' light gets into them
   comes back as their own colour more than the clutches'.
-* **What swims over the city** (`glsl/whale.ts`): whales 22 to 40 m long, dark
-  against the dusk. The shader is stateless, so a whale is a function of the
+* **What swims over the city** (`glsl/whale.ts`): whales 30 to 48 m long (24
+  to 36 the ones that come), dark against the dusk. The shader is stateless, so a whale is a function of the
   clock: three tracks cut it into slots of 30, 36 and 45 s, and a hash of a
   slot says whether a whale is in it, when, and where it hangs. The first track
   has one nearly every slot; the second joins as `rot` goes from 0.3 to 0.65,
   the third from 0.5 to 0.9, and `uLost` lifts the chance of both to
-  `0.9 uLost`. It is not in the map: a short trace of its own (30 steps)
-  against its own small field inside a bounding sphere of 19 of its units,
+  `0.9 uLost`. It is not in the map: a short trace of its own (40 steps)
+  against its own small field inside a bounding sphere of 20.5 of its units,
   laid over what the march and the far field found where it is nearer, and
   nothing under a roof. It arrives and leaves by a glitch of half a second
   (slices slid sideways, blocks gone, cyan and magenta copies beside it,
   colour crushed, on and off at 24 Hz), never a fade.
 
   It is not a whale. Six eyes, three a side in a row over its mouth's line,
-  lit violet and the middle one of each three cyan, each with a hot core and
+  balls set in the hide and lidded by it, each a lit ring round a hot middle,
+  violet and the middle one of each three cyan, and each with a hot core and
   a wide halo traced along the ray, so they are seen from a long way off
-  (brighter with the rot, and brightest on one that comes). Its maw opens on a
+  (all of it from 70 m; within 20 m a third of the core and a sixth of the
+  halo, so that near to an eye is an eye and not a lamp; brighter with the
+  rot, and brightest on one that comes). Its maw opens on a
   hinge under the eyes: in front of it, what is under the mouth's line is the
   lower jaw, turned down about the hinge (0.62 rad at most), the faces of the
   cut dark and ridged and lit crimson from down the throat; twelve fangs a side
-  on each jaw stand 0.35 in from the rim (a superellipse 3.5 across and 8.65
-  along, power 2.5). Five arms hang from three places down its belly, 3 of its
-  units long in the first lap to 11 in the third, trailing and swaying, with a
-  violet in their tips. No two fangs are the same length.
+  on each jaw stand a fifth of the way in from the jaw's own rim (2.35 across
+  at the hinge, closing to the snout's point 8.1 along). Five arms hang from
+  three places down its belly, 3 of its units long in the first lap to 11 in
+  the third, and stream back under it as a line towed through the air does
+  (0.8 of their length back and half of it down), a wave running down each to
+  its point, with a violet in their tips. No two fangs are the same length.
 
-  Its hide is a whale's, its head flat on top and its stock narrow and deep:
-  near black on the back and pale under the throat and belly, the line between
-  them never clean, mottled, wrinkled, raked with old scars, grooved in pleats
-  round the throat from the chin to the navel, and crusted with barnacles on
-  the head, the chin and the knobbed leading edges of its fins. It is lit as
-  the city is (`surface.ts`): the air, more from above; a tear's light only
-  where one comes down on it (`leak`); the route's strips from below, as near
-  as it is to them; the veil in its sheen through the same lobe; what is thin
-  red when a tear is behind it; and it is seen through the air as the march's
-  own hits are, at 0.7 of their thickness.
+  It is built as a whale is, a humpback with a rorqual's length, thirty of
+  its units from the notch of its flukes to the point of its snout
+  (`whaleGirth`, `whaleHull`): its section is two half ellipses on its own
+  lines, 6 across and 5.8 deep at the girth, a third of the way back from the
+  snout; behind that the stock narrows to a blade deeper than it is wide (0.4
+  by 0.7 where the flukes begin); the head flattens to a broad rostrum over a
+  deep bowed jaw and a throat that hangs, and the rostrum is set 12 % inside
+  the jaw along the line of the mouth, so the lip is a ledge. The flukes
+  (`whaleFlukes`) are 11.2 from point to point with a notch between them, the
+  leading edge swept back in a curve and the trailing edge swelling behind
+  each lobe, 2.9 through the chord at the root; the flippers
+  (`whaleFlipper`) are 9.6 long, as a humpback's are, wings with an elliptical
+  section, broadest a third of the way out, knobbed along the leading edge,
+  held out, down (0.42 rad) and swept back (0.5); a small hooked fin leans
+  back on a hump two thirds of the way down the back, and there are knuckles
+  down the stock behind it and a guard before the blowholes. It swims
+  (`whaleWave`): a wave runs back down it, a stroke in five seconds, next to
+  nothing in the head and 2.2 units in the stock, and the flukes pitch by the
+  wave's slope, 0.8 as much again about where the stock ends.
+
+  Its hide is a whale's: near black on the back and pale under the throat and
+  belly, the line between them ragged, blotched where old skin has come away,
+  wrinkled, raked with old scars and ringed with healed bites, grooved in
+  broad pleats round the throat from the chin to the navel, knobbed in rows
+  over the rostrum with two slits behind them, and crusted with barnacles on
+  the head, the chin, the leading edges of the flippers and the points of the
+  flukes. A flipper is white under, and each fluke has its own white, in from
+  a black edge; over, they are the back's dark, and nicked along the trailing
+  edge. It is lit as the city is (`surface.ts`): the air, more from above
+  (`0.75 + 1.15 up`); a tear's light only where one comes down on it
+  (`leak`); from below the route's strips, as near as it is to them, and what
+  the tears land on gives back up (`0.011 uSun` on what faces down, half of
+  it at the start and all of it by the end); the veil in its sheen through
+  the same lobe, and a broad glint of where the light comes from; what is
+  thin red when a tear is behind it; and it is seen through the air as the
+  march's own hits are, at 0.6 of their thickness.
 
   | kind | share | swim | where | maw |
   | --- | --- | --- | --- | --- |
-  | drifts | the rest | 6 to 12 s | 55 to 130 m ahead and 28 to 76 m up, across the route or along beside it | opens now and then, `0.12 + 0.4 rot` |
+  | drifts | the rest | 6 to 12 s | 42 to 95 m ahead and 24 to 66 m up, across the route or along beside it | opens now and then, `0.12 + 0.4 rot` |
   | comes head on | half of `mix(0.12, 0.5, rot)` | 4.5 to 6.5 s | from 105 to 120 m ahead and 30 to 38 m up to 26 m ahead and 7.5 m up, aimed at the walk | opens from a quarter to three quarters of the way |
   | sweeps across | the other half | 4.5 to 6.5 s | from 55 m to one side, 60 to 72 m ahead and 20 to 28 m up, to 14 m to the other, 32 m ahead and 8 to 11 m up, turning to the walk | as above |
 
