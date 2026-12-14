@@ -69,11 +69,11 @@ simulation gives at 1x: the instant each heading changes.
 | chapter | length | speed | lap 1 | lap 2 | lap 3 | what stands there | what it turns out to be |
 | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
 | the red concourse | 168 m | 6.4 | 0:00 | 2:35 | 5:12 | a hall 50 m wide under a roof with a barred skylight to a cell, a colonnade of round columns with capitals under an arcade, galleries, a red stair | a third of the columns, which bow between the floor and the roof; stalks through the skylights; from the second lap a watcher by a column and one at the head of the stair |
-| the ring road | 192 m | 7.6 | 0:27 | 3:01 | 5:38 | a deck between towers, red strips on its parapets; on the left of its first four cells a wall of the ground on edge with a shelf of it out over the road, the pieces that have come off it adrift, and a tower let down out of the veil over the first cell | the pipe round the road, which is a coil and is going somewhere; the dark length along three roofs, which wakes and has an eye on a stalk that comes down to whoever is on the road; what is let down from the veil over the road, lower every lap; in lap 2 the shelf lets go (3:04), takes the left of the road, and five arms come up through the gap, which stay |
+| the ring road | 192 m | 7.6 | 0:27 | 3:01 | 5:38 | a deck between towers, red strips on its parapets; on the left of its first four cells a wall of the ground on edge with a shelf of it out over the road, the pieces that have come off it adrift, and a tower let down out of the veil over the first cell | the pipe round the road, which is a coil and is going somewhere; the dark length along three roofs, which wakes and raises two eyes on stalks that look out over the city to the horizon, away from the road and slowly along it and back (`colossusGaze`), and never at whoever is on it; what is let down from the veil over the road, lower every lap; in lap 2 the shelf lets go (3:04), takes the left of the road, and five arms come up through the gap, which stay |
 | blackwater quay | 168 m | 7.0 | 0:53 | 3:30 | 6:04 | the quay's lip, bollards, sheds, gantries on round legs; the sea to the left; its end heaped up against the brood hall's berm, with a hole at the top | the mooring posts, a line of them in the sea, which are stalks as tall as the sheds; the hoist cable under every gantry; the arch over the way; loops rolling far out, from the second lap |
 | the brood hall | 144 m | 5.6 | 1:16 | 3:54 | 6:28 | a bore of 7 m radius, ribbed, torn through at the crown; the way in is down a chute from the hole at the top of the quay's heap; a toothed bulkhead at the far end | a clutch in every bay it has taken; from the second lap, slugs coming the other way; and over the walls, the crown and the floor either side of the walk everything that crawls (knots of maggots, leggy roaches, leeches, centipedes, ticks), more and bigger every lap |
 | the long span | 192 m | 8.0 | 1:44 | 4:21 | 6:56 | the deck again, over nothing, between two pylons of octagonal shafts with pointed arches | the hangers, a cable a side to a cell from the deck's edge into the veil, which let go of the deck and hang; stalks up both sides from the second lap; a coil climbing each pylon |
-| the mourning | 168 m | 6.2 | 2:08 | 4:45 | 7:22 | a plaza, an avenue of stelae with shouldered tops and a pointed arch in the broad face, a pale spire ringed twice, and between them four files a side of markers a head shorter than the walk; its air is the darkest of the open chapters | four stelae in ten, which sway; the markers, which are the congregation: people under a wet black shroud, too tall, with heads, shoulders and arms to the knee, who breathe, sway, turn head and body apart and bend to the walk as it passes; some have masks |
+| the mourning | 168 m | 6.2 | 2:08 | 4:45 | 7:22 | a plaza, an avenue of stelae with shouldered tops and a pointed arch in the broad face, a pale spire ringed twice, and between them four files a side of markers a head shorter than the walk; its air is the darkest of the open chapters | four stelae in ten, which sway; the markers, which are the congregation: people under a wet black shroud, too tall, with heads, shoulders and arms to the knee, who breathe, sway, turn head and body apart and bend to the walk as it passes; they have no faces, no masks and no eyes, and are black, without shine: silhouettes; and one to every 11.2 m does not keep to its file (the wanderers, below) |
 
 The walk stops at 7:56 (476 s), and the heading then reads XII · NO HOUR ANSWERS
 TO ITS NAME. The static comes up at 8:04, the white city is there at 8:09 and
@@ -109,7 +109,8 @@ What the rot does: the veil fractures (three of its cells in ten have an open
 tear at the start and eight in ten by the end, longer and wider, and every one
 of them rips on as the walk goes: below); the black takes the city (below); strip runs die
 (`stripOn`: a run about to go stutters first, and the ring road's left strip is
-gone where the road is); windows go out; the air takes on violet and thickens
+gone where the road is; the mourning's go out all together the second time the
+walk comes to the stones, and flicker from then on: `mournOn`, below); windows go out; the air takes on violet and thickens
 by 45 %; the light through the tears goes from cold white to a sick
 magenta-white (`SUN_CLEAN`, `SUN_ROT`); the film hardens, drains and closes its
 corners (`look.ts`). Drips: the concourse's arcade drips from its soffit and
@@ -215,6 +216,32 @@ twentieth proud of the next, no two a tone and the joints dark: `sdCoil`'s
 `stone`, and the quay's arch over the way the same), and then it rounds,
 goes dark and wet from patches, and screws round the road at 0.035 rad/s
 (`CRAWL`, integrated by the simulation as `uCrawl`).
+
+The thing on the roofs does not look at the walk. Its two stalks rise from its
+head (0.6 and 0.42 of its half length) and lean the way it looks, out over the
+city to the horizon and slowly along the road and back (`colossusGaze`: about
+60 degrees off the road's line to 85, on 57 and 22 s), and the slit of each
+eye is where that is and not on the lens.
+
+The standing have no faces. Once one is flesh it is a silhouette: black (0.08
+of the light it stands in comes back from it), without shine, and with no mask
+and no eyes (`M_GOO`, tag `y` 4). And one to every 11.2 m of the avenue does
+not keep to its file (the wanderers, `broodMourning`):
+
+| what | value |
+| --- | --- |
+| its clock | 8 to 14 s, its own; in its place for the first 0.42 of it, away until 0.94, and back |
+| where it goes | between the files: half stand 0.3 to 1.8 m off the middle of the way, half walk across it, 2.7 m one side to 2.7 m the other, in 4.2 to 7.3 s |
+| how it goes and comes back | in no time: for about a tenth of a second it is in both places by turns, 24 times a second |
+| how far off | only between 24 to 27 m and 130 m ahead of the walk: one that is in the way as the walk comes that near is back at the edge, by the same glitch |
+| which | of the two middle rows of its block, the file second or third from the way, on one side; none before 11.2 m in, and only one that is flesh by more than 0.3 |
+
+The mourning's lights are on the first time round. The second time the walk
+comes to the stones they go out, all at once, 6 m in, and stay out for 22 m of
+walking; from then on, and all of the third time, they flicker: out for spells
+of a second or so (four tenths of the time), and in between on and off seven
+times a second (`mournOn`, `glsl/light.ts`: the strips, what they light and
+their haze).
 
 ### The slips
 

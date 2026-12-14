@@ -183,12 +183,19 @@ export const broodGlsl = /* glsl */`
     return d * 0.85;
   }
 
+  // The way the thing on the roofs looks, in its own frame (x across as the
+  // world's, z toward its head): out over the city to the horizon, away from
+  // the road, and slowly along it and back. It is not looking at the walk.
+  vec3 colossusGaze () {
+    return normalize(vec3(-0.85, 0.2, 0.45 + 0.35 * sin(gT * 0.11) + 0.12 * sin(gT * 0.29 + 1.0)));
+  }
+
   // The thing on the roofs: a slug the length of a street. q is from the middle
-  // of its foot, its head at +z, L half its length. It has two eyes on stalks:
-  // one comes down over the road to whoever is on it, the other keeps watch
-  // past them. 'eye' is where that is, in q's frame. Until it wakes ('live')
-  // it is a dark length along three roofs and has neither. gBulb again.
-  float sdColossus (vec3 q, float L, vec3 eye, float live) {
+  // of its foot, its head at +z, L half its length. It has two eyes on stalks,
+  // which rise from its head and lean the way it looks (colossusGaze): neither
+  // comes down to the road. Until it wakes ('live') it is a dark length along
+  // three roofs and has neither. gBulb again.
+  float sdColossus (vec3 q, float L, float live) {
     float wave = 1.0 + 0.05 * live * sin(q.z * 5.0 / L - gT * 0.6);
     float d    = sdEllipsoid(vec3(q.x, q.y - 0.12 * L, q.z), vec3(0.4 * L, 0.34 * L * wave, L));
     d = smin(d, sdEllipsoid(vec3(q.x, q.y - 0.3 * L, q.z - 0.15 * L), vec3(0.3 * L, 0.26 * L, 0.5 * L)), 0.2 * L);
@@ -198,10 +205,9 @@ export const broodGlsl = /* glsl */`
     for (int i = 0; i < 2; i++) {
       float sx   = i == 0 ? 1.0 : -1.0;
       vec3  root = vec3(sx * 0.1 * L, 0.36 * L, 0.98 * L);
-      vec3  aim  = eye + (i == 0 ? vec3(0.0, 5.0, -14.0) : vec3(-5.0, 24.0, -52.0)) - root;
-      float far  = length(aim);
-      float len  = min(0.9 * far, (i == 0 ? 1.15 : 0.7) * L) * live;
-      vec3  tip  = root + aim * (len / far) + 0.02 * L * live * vec3(sin(gT * 0.7 + sx), cos(gT * 0.53), sin(gT * 0.41 + 2.0 * sx));
+      float len  = (i == 0 ? 0.6 : 0.42) * L * live;
+      vec3  tip  = root + normalize(colossusGaze() + (i == 0 ? vec3(0.0, 0.9, 0.0) : vec3(0.25, 1.3, -0.3))) * len
+                 + 0.02 * L * live * vec3(sin(gT * 0.7 + sx), cos(gT * 0.53), sin(gT * 0.41 + 2.0 * sx));
       vec3  knee = 0.5 * (root + tip) + vec3(0.0, 0.16 * len, 0.0);
       d = smin(d, min(sdCapsule(q, root, knee, 0.05 * L), sdCapsule(q, knee, tip, 0.038 * L)), 0.08 * L);
       gBulb = min(gBulb, length(q - tip) - (i == 0 ? 0.075 : 0.042) * L * live);
@@ -261,8 +267,8 @@ export const broodGlsl = /* glsl */`
   // too long, with the hands down by the knees. Too tall (2.2 to 3.3 m), and
   // narrow, the head a little small. Each is built to its seed (height, build,
   // a stoop, a tilt of the head, one arm that lifts or none) and one in seven
-  // is a bowed one, the tallest, whose head hangs forward and has no mask. Some
-  // of the rest have a pale mask on the head and two eyes in it. Each moves to
+  // is a bowed one, the tallest, whose head hangs forward. None has a face: no
+  // mask, no eyes; it is a black shape (its tag's y is 4). Each moves to
   // its own time: it breathes (always), sways from the foot, turns its head and
   // body apart from each other, lets an arm up and down, shifts its weight and
   // now and then lurches, and while it hides (unseen) it does none of that but
@@ -274,7 +280,7 @@ export const broodGlsl = /* glsl */`
     float t0   = 1.2 + 0.55 * fract(seed * 3.3);
     // Asleep it is the stone, and costs what a stone does.
     if (live <= 0.0) {
-      pickL(d, sdBox(q - vec3(0.0, 0.5 * t0, 0.0), vec3(0.27, 0.5 * t0, 0.16)) - 0.03, M_GOO, vec2(seed, 0.0), 0.0);
+      pickL(d, sdBox(q - vec3(0.0, 0.5 * t0, 0.0), vec3(0.27, 0.5 * t0, 0.16)) - 0.03, M_GOO, vec2(seed, 4.0), 0.0);
       return;
     }
     float flesh = fleshOf(live);
@@ -298,7 +304,7 @@ export const broodGlsl = /* glsl */`
     vec3  s    = vec3(q.x - off.x, q.y, q.z - off.y);
 
     float stone = sdBox(s - vec3(0.0, 0.5 * t0, 0.0), vec3(0.27, 0.5 * t0, 0.16)) - 0.03;
-    if (flesh <= 0.0) { pickL(d, stone * 0.85, M_GOO, vec2(seed, 0.0), live); return; }
+    if (flesh <= 0.0) { pickL(d, stone * 0.85, M_GOO, vec2(seed, 4.0), live); return; }
 
     // Its own frame: the body turned a part of the way to the walk, and a
     // little off the line of the others; the head turned the rest of it.
@@ -339,15 +345,8 @@ export const broodGlsl = /* glsl */`
     float lift = smoothstep(0.25, 0.95, sin(0.23 * gT + seed * 50.0 + sd * 1.9)) * wl * m * min(1.0, 2.6 / tall);
     float swg  = 0.05 * m * sin(1.1 * th + sd * 2.0);
     p = smin(p, sdArm(vec3(abs(b.x - hx), b.y, b.z), vec3(0.27 * bw, sy - 0.04, 0.6 * stoop), tall, lift, swg), 0.06);
-    pickL(d, mix(stone, p, flesh) * 0.85, M_GOO, vec2(seed, 0.0), live);
-
-    // A mask, for some of those that are not bowed, once they are awake.
-    if (reed < 0.5 && live > 0.8 && fract(seed * 29.0) > 0.45) {
-      float k = smoothstep(0.8, 0.98, live);
-      vec3  c = l - vec3(0.0, 0.0, 0.085);
-      pickT(d, sdEllipsoid(c, vec3(0.085, 0.12, 0.05) * k) * 0.85, M_BONE, vec2(seed, 1.0));
-      pickT(d, (length(vec3(abs(l.x) - 0.036, l.y - 0.025, l.z - 0.122)) - 0.018 * k) * 0.85, M_EYE, vec2(1.0, seed));
-    }
+    // It has no face: no mask and no eyes. A silhouette (its tag's y is 4: shade draws it black).
+    pickL(d, mix(stone, p, flesh) * 0.85, M_GOO, vec2(seed, 4.0), live);
   }
 
   // --- I: THE RED CONCOURSE --------------------------------------------------------
@@ -434,7 +433,7 @@ export const broodGlsl = /* glsl */`
     vec3  q    = vec3(p.x - COLOSSUS_X, p.y - COLOSSUS_Y, COLOSSUS_Z - z);
     float bb   = min(sdBox(q - vec3(0.0, 5.3, 1.6), vec3(15.0, 14.7, 35.2)), length(q - vec3(0.0, 0.36 * L, 0.98 * L)) - 1.4 * L - 1.5);
     if (bb > 1.5) return min(d, bb);
-    float sl = sdColossus(q, L, vec3(gRo.x - COLOSSUS_X, gRo.y - COLOSSUS_Y, COLOSSUS_Z - (gCamZ - Z1)), wake);
+    float sl = sdColossus(q, L, wake);
     pickL(d, sl, M_SLUG, vec2(0.61, 1.0), wake);
     pickT(d, gBulb, M_EYE, vec2(0.5, 7.0));
     return d;
@@ -691,6 +690,44 @@ export const broodGlsl = /* glsl */`
     }
 
     if (p.y > 4.0) return min(d, p.y - 3.6);
+
+    // The wanderers. To every 11.2 m of the avenue one of the standing, once
+    // it is flesh, does not keep to its file. On a clock of its own (8 to 14
+    // s) it is in its place for the first two fifths; then it is not: it is
+    // in the way, between the files, standing a little off the middle or
+    // (half of them) walking across it from one side to the other, the whole
+    // width in five to seven seconds; and then it is back in its place. It
+    // goes and comes back in no time at all, as a picture glitches: for a
+    // tenth of a second it is in both places by turns, 24 times a second.
+    // And only far off: one that is in the way when the walk comes within 24
+    // to 27 m of it is back at the edge, by the same glitch. It moves only
+    // across the way, in one of its block's two middle rows, so it keeps
+    // 2.7 m inside its own 11.2, and that stands in for the next block's.
+    float bi    = floor(z / 11.2);
+    float hb    = hash11(bi * 5.3 + 77.0);
+    float wsx   = hb < 0.5 ? -1.0 : 1.0;
+    float wrow  = 4.0 * bi + 1.0 + step(0.5, fract(hb * 7.7));
+    float wcol  = step(0.5, fract(hb * 3.1));
+    float wh    = hash21(vec2(wrow, (wcol + 2.0) * wsx));
+    float wlive = wakeOf(fract(wh * 13.7));
+    vec3  wcell = vec3(-9.0);
+    if (bi > 0.5 && bi < 13.5 && fract(wh * 19.3) > 0.125 && fleshOf(wlive) > 0.3) {
+      wcell = vec3(wrow, wcol, wsx);
+      vec2  jit   = (vec2(fract(wh * 7.1), fract(wh * 13.3)) - 0.5) * 0.5;
+      float zrow  = (wrow + 0.5) * 2.8 + jit.y;
+      float ahead = lapDz(Z5 + zrow, gCamZ);
+      float tick  = hash11(floor(gT * 24.0) * 1.7 + wh * 31.0);
+      float ph    = fract(gT / (8.0 + 6.0 * fract(wh * 5.9)) + fract(wh * 23.3) + 0.024 * (tick - 0.5));
+      float wx    = wsx * (3.5 + 2.6 * (wcol + 0.5)) + jit.x;
+      if (ph > 0.42 && ph < 0.94 && ahead > 24.0 + 3.0 * tick && ahead < 130.0)
+        wx = fract(wh * 41.3) < 0.5 ? wsx * (0.3 + 1.5 * fract(wh * 9.1)) : wsx * mix(2.7, -2.7, (ph - 0.42) / 0.52);
+      vec3  q  = vec3(p.x - wx, p.y, z - zrow);
+      float bb = length(q - vec3(0.0, 1.7, 0.0)) - 2.3;
+      if (bb < 0.4) addStanding(d, q, p.xz - q.xz, mix(6.0 + 12.0 * uRot.x, 1e4, turn), wh, wlive, vec3(p.x - q.x, 1.7, p.z - q.z));
+      else d = min(d, bb);
+    }
+    d = min(d, 5.6 - abs(z - (bi + 0.5) * 11.2) + 2.7);
+
     float ax  = abs(p.x);
     float sx  = p.x < 0.0 ? -1.0 : 1.0;
     float col = clamp(floor((ax - 3.5) / 2.6), 0.0, 4.0);
@@ -702,7 +739,8 @@ export const broodGlsl = /* glsl */`
 
     float h    = hash21(vec2(wi, (col + 2.0) * sx));
     // The middle file is where the stelae stand, and a place in eight is empty.
-    bool  here = abs(col - 2.0) > 0.5 && fract(h * 19.3) > 0.125 && (abs(wi - gone.x) + abs(col - gone.y) + abs(sx - gone.z)) > 0.5;
+    bool  here = abs(col - 2.0) > 0.5 && fract(h * 19.3) > 0.125 && (abs(wi - gone.x) + abs(col - gone.y) + abs(sx - gone.z)) > 0.5
+              && (abs(wi - wcell.x) + abs(col - wcell.y) + abs(sx - wcell.z)) > 0.5;
     if (here) {
       vec2 jit = (vec2(fract(h * 7.1), fract(h * 13.3)) - 0.5) * 0.5;
       vec3 q   = vec3(lx * sx - jit.x, p.y, wz - jit.y);
@@ -731,7 +769,7 @@ export const broodGlsl = /* glsl */`
 // tip can be, and then a thread, a ball and a smooth minimum for the drop. A
 // coil is one atan, one of the standing a capsule asleep, or, awake, a capsule
 // round it until the march is near and then about ten capsules, tapers and an
-// ellipsoid (a mask and eyes more on some); the thing on the roofs is two
+// ellipsoid, and one more of them in a block of the avenue (the wanderer); the thing on the roofs is two
 // ellipsoids, a ball and four capsules behind one box and one ball, on one
 // chapter; a sample asks one growth and its slime at most (threads.ts). No loop runs past two
 // turns.

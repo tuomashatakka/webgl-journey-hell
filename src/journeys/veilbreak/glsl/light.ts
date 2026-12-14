@@ -31,6 +31,20 @@ export const lightGlsl = /* glsl */`
     return ch > 1.5 && ch < 2.5 ? vec3(0.1, 0.8, 0.62) : ch > 4.5 ? vec3(0.62, 0.56, 0.9) : RED;
   }
 
+  // The mourning's lights, all of them together, 0 or 1. They are on the
+  // first time round. The second time the walk comes to the stones they go
+  // out, at once, as it passes the first of them (6 m in); they stay out for
+  // 22 m of walking, and then they flicker, for good: out for spells, and in
+  // between on and off seven times a second.
+  float mournOn () {
+    float lap  = floor(uTrack.w - uTrack.x / LAP + 0.5);
+    float pass = floor((lap * LAP + uTrack.x - GATE) / LAP);
+    float s    = gCamZ - Z5 - 6.0;
+    if (pass < 0.5 || (pass < 1.5 && s < 0.0)) return 1.0;
+    if (pass < 1.5 && s < 22.0) return 0.0;
+    return step(0.42, vnoise(vec2(gT * 0.9, 3.0))) * step(0.45, hash11(floor(gT * 7.0) * 1.3 + 0.7));
+  }
+
   // Whether a strip's twelve-metre run is lit, 0..1. Runs die with the rot, and the ones about to, stutter.
   float stripOn (float zw, float side) {
     // The ring road's left strip went with the road, a stretch at a time.
@@ -39,7 +53,7 @@ export const lightGlsl = /* glsl */`
     float h    = hash21(vec2(seg, side + 4.0));
     float dead = 0.8 * uRot.x - 0.08;
     float stut = step(h, dead + 0.14) * step(0.35, hash11(floor(gT * 5.0) + seg * 7.0));
-    return smoothstep(dead, dead + 0.02, h) * (1.0 - 0.7 * stut);
+    return smoothstep(dead, dead + 0.02, h) * (1.0 - 0.7 * stut) * (zw > Z5 ? mournOn() : 1.0);
   }
 
   // What a line of light along the route at 'at' gives a point: the cosine over the distance.
@@ -113,7 +127,7 @@ export const lightGlsl = /* glsl */`
     float e = smoothstep(0.0, 16.0, gCamZ - ab.x) * smoothstep(0.0, 16.0, ab.y - gCamZ);
     // Nor down the chute (chute.ts), once the walk has dropped into it.
     e *= 1.0 - smoothstep(CRACK, CRACK + DROP, uPlunge);
-    return stripHue(ch) * acc * uAir.a * 1.6 * (1.0 - 0.6 * uRot.x) * e;
+    return stripHue(ch) * acc * uAir.a * 1.6 * (1.0 - 0.6 * uRot.x) * e * (ch > 4.5 ? mournOn() : 1.0);
   }
 
   // --- what a roof does to a reflection ------------------------------------------------
@@ -341,6 +355,8 @@ export const lightGlsl = /* glsl */`
       float fl = fleshOf(live);
       base  = mix(base * 1.15, vec3(0.007, 0.007, 0.01), fl);
       gloss = mix(0.3, 0.93, fl);
+      // One of the standing (its tag's y is 4) is a silhouette: it has no shine.
+      if (tag.y > 3.5) gloss = mix(0.3, 0.1, fl);
     }
     else if (mat < 2.5) {
       // A slug, and the one the size of a street (tag.y): the same skin, grown.
@@ -412,9 +428,11 @@ export const lightGlsl = /* glsl */`
       base  = vec3(0.0);
       gloss = 0.95;
       if (tag.y > 1.5) {
-        float at   = sat(dot(n, -rd));
-        vec3  side = normalize(cross(vec3(0.0, 1.0, 0.0), rd));
-        vec2  e    = vec2(dot(n, side), dot(n, cross(rd, side)));
+        // The thing on the roofs: its iris is where it looks (colossusGaze, whose z is the world's the other way), not on the lens.
+        vec3  gz   = colossusGaze() * vec3(-1.0, -1.0, 1.0);
+        float at   = sat(dot(n, -gz));
+        vec3  side = normalize(cross(vec3(0.0, 1.0, 0.0), gz));
+        vec2  e    = vec2(dot(n, side), dot(n, cross(gz, side)));
         float slit = (1.0 - smoothstep(0.02, 0.05, abs(e.x) - 0.05 * (1.0 - e.y * e.y * 6.0))) * (1.0 - smoothstep(0.34, 0.4, abs(e.y)));
         float fib  = 0.55 + 0.45 * sin(atan(e.y, e.x) * 19.0 + 3.0 * vnoise(e * 9.0));
         lit   = smoothstep(0.8, 0.84, at) * (1.0 - slit) * fib * (0.35 + 0.65 * smoothstep(0.84, 0.97, at));
@@ -711,6 +729,8 @@ export const lightGlsl = /* glsl */`
                    * (1.0 - smoothstep(0.03, 0.07, abs(fract(p.y * 2.5) - 0.5)));
       glow += RED * (stripe * 0.5 + stair * 1.0) * dim;
     }
+    // One of the standing, once it is flesh, is black: nothing of the light it is in comes back from it.
+    if (mat > 0.5 && mat < 1.5 && tag.y > 3.5) col *= 1.0 - 0.92 * fleshOf(live);
     return col + glow;
   }
 `
