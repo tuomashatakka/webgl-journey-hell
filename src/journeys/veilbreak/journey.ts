@@ -10,6 +10,7 @@ import { veilbreakLook } from './look'
 import meta from './meta'
 import { VEILBREAK_BUILDS } from './shader'
 import { VEILBREAK_TIMELINE } from './timeline'
+import { veilbreakWet } from './wet'
 
 
 const continuity = {
@@ -33,7 +34,7 @@ const continuity = {
 
 const veilbreak = defineJourney({
   meta,
-  render:           raymarch(VEILBREAK_BUILDS[0], { lite: VEILBREAK_BUILDS.slice(1), mobileFrom: 0, look: veilbreakLook, effects: [ ...veilbreakEffects, veilbreakLens ]}),
+  render:           raymarch(VEILBREAK_BUILDS[0], { lite: VEILBREAK_BUILDS.slice(1), mobileFrom: 0, look: veilbreakLook, effects: [ veilbreakWet, ...veilbreakEffects, veilbreakLens ]}),
   createAudio:      createVeilbreakAudio,
   createSimulation: createVeilbreakSimulation,
   timeline:         VEILBREAK_TIMELINE,

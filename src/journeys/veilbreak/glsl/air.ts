@@ -183,7 +183,7 @@ export const airGlsl = /* glsl */`
   // openings is added whole (roofShafts).
   vec3 shafts (vec3 ro, vec3 rd, float tEnd) {
     float g     = max(dot(rd, SUN), 0.0);
-    float phase = 0.34 + 1.5 * g * g * g;
+    float phase = 0.34 + 2.4 * g * g * g;
     float under = roofShafts(ro, rd, min(tEnd, T_MAX));
     if (rd.y > 1e-4) tEnd = min(tEnd, (VEIL_Y - ro.y) / rd.y);
     vec2  roof  = underRoof(ro, rd, tEnd);
@@ -206,7 +206,7 @@ export const airGlsl = /* glsl */`
     }
     // Down the chute (chute.ts) the berm is over the eye, and no shaft comes down it.
     float lid = gCamZ > Z2 + CHUTE_AT && gCamZ < Z3 + 2.0 ? smoothstep(MOUND + 0.5, MOUND - 1.0, ro.y) : 0.0;
-    return uSun * (acc + 0.5 * under) * uAir.a * phase * 1.5 * (1.0 - lid);
+    return uSun * (acc + 0.5 * under) * uAir.a * phase * LEAK * (1.0 - lid);
   }
 
   // Ash, going up toward the tears. Screen-space and additive: at this size it

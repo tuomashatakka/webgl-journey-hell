@@ -118,6 +118,13 @@ ${LOD}
   float gJump;
   // How many places on the strips' colours are read, on a twitch that swaps them: 0 but then.
   float gSwap;
+  // Whether still water may leave its reflection of the city to the wet pass
+  // (wet.ts; main() says), and how much the water a pixel sees gives back if
+  // it does: a pool on the floor (gPlane 0; signed, less than nought under the
+  // concourse's roof) or the tide (gPlane 1).
+  float gSsr;
+  float gWet;
+  float gPlane;
 
   ${HASH11}
   ${HASH21}
@@ -239,6 +246,10 @@ ${LOD}
   // the lap.
   const float TEAR   = 86.0;
   const float TEAR_N = 12.0;
+  // How hard what comes through them is: on what it lands on (light.ts),
+  // and in the air it comes down through (air.ts).
+  const float LEAK_LIT = 1.9;
+  const float LEAK     = 2.6;
 
   // The tear a cell has: how far open it is, 0..1 (0 is none), where in its
   // cell, the way it runs, and its half-length and half-width. It breathes: a

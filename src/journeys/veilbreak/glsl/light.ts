@@ -49,19 +49,25 @@ export const lightGlsl = /* glsl */`
     return max(dot(n, v) / max(d, 1e-3), 0.0) / (0.7 + d);
   }
 
-  // The same line seen in something wet: how near the reflected ray passes it.
-  float lineGlint (vec2 p, vec2 r, vec2 at, float rough) {
-    vec2  v = at - p;
-    float l = length(r);
+  // The same line seen in something wet: how near the reflected ray passes it,
+  // spread as a microfacet lobe spreads it (a long tail, not a Gaussian's) by
+  // 'spread' radians, and no brighter than the line itself where the lobe is
+  // wider than the line is seen. Seen through the air along the reflected ray.
+  float lineGlint (vec2 p, vec2 r, vec2 at, float spread, float t) {
+    vec2  v     = at - p;
+    float l     = length(r);
     float along = dot(v, r) / max(l, 1e-3);
     if (along <= 0.0) return 0.0;
-    float miss = abs(v.x * r.y - v.y * r.x) / max(l, 1e-3);
-    float w    = 0.05 + rough * along;
-    return exp(-miss * miss / (w * w)) / (1.0 + 0.12 * along);
+    float miss  = abs(v.x * r.y - v.y * r.x) / max(l, 1e-3);
+    float path  = along / max(l, 0.05);
+    float wl    = 0.05 + 0.0013 * (t + path);
+    float w     = wl + spread * path;
+    float k2    = 1.0 + miss * miss / (w * w);
+    return wl / (w * k2 * sqrt(k2)) * exp(-path * uAir.a);
   }
 
-  // One strip's light, glint and glow at a point. g is the half-width its glow is drawn at.
-  vec3 stripAt (vec3 p, vec3 n, vec3 r, vec4 s, float zw, float tagSide, float rough, float g) {
+  // One strip's light, glint and glow at a point t metres off. g is the half-width its glow is drawn at.
+  vec3 stripAt (vec3 p, vec3 n, vec3 r, vec4 s, float zw, float tagSide, float spread, float t, float g) {
     if (s.w <= 0.0) return vec3(0.0);
     vec3 acc = vec3(0.0);
     for (int i = 0; i < 2; i++) {
@@ -70,7 +76,7 @@ export const lightGlsl = /* glsl */`
       vec2  at = vec2(s.x * sx, s.y);
       float on = stripOn(zw, sx * tagSide) * s.w;
       acc.x += lineLight(p.xy, n.xy, at) * on;
-      acc.y += lineGlint(p.xy, r.xy, at, rough) * on;
+      acc.y += lineGlint(p.xy, r.xy, at, spread, t) * on;
       acc.z += (1.0 - smoothstep(g, g * 1.7, length(p.xy - at))) * on;
     }
     return acc;
@@ -225,6 +231,9 @@ export const lightGlsl = /* glsl */`
     vec3  base  = vec3(0.2, 0.205, 0.215) * (0.5 + 0.7 * grime) * (0.82 + 0.36 * fine);
     float gloss = 0.3;
     vec3  glow  = vec3(0.0);
+    // How much of it is smooth as glass, whatever it is made of: a pane; and how much a still pool.
+    float sheer  = 0.0;
+    float mirror = 0.0;
 
     if (mat < 0.5) {
       // Concrete: board marks across every upright face, and what has run down it.
@@ -383,28 +392,7 @@ export const lightGlsl = /* glsl */`
       // One let down out of the veil is paler, and most of its rooms are lit.
       float hung = step(tag.x, -1.5);
       base *= 0.62 + 0.5 * hung;
-      if (abs(n.y) < 0.5) {
-        vec2  g    = (abs(n.x) > abs(n.z) ? vec2(p.z, p.y) : vec2(p.x, p.y)) / vec2(2.5, 3.1);
-        vec2  id   = floor(g);
-        vec2  f    = fract(g);
-        float far  = smoothstep(50.0, 120.0, t);
-        base *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.07, f.y)) * (1.0 - far);
-        float pane = smoothstep(0.12, 0.16, f.x) * (1.0 - smoothstep(0.84, 0.88, f.x)) * smoothstep(0.34, 0.38, f.y) * (1.0 - smoothstep(0.76, 0.8, f.y))
-                   * smoothstep(0.012, 0.03, abs(f.x - 0.5));
-        float h    = hash21(id + tag.x * 53.0);
-        // A floor is lit or it is not, most of it: then a window here and there. Fewer every lap, and the sheds have theirs high up only.
-        float flr  = hash11(id.y * 7.0 + tag.x * 131.0);
-        float on   = step(0.82 + 0.17 * rot - 0.3 * step(0.72, flr) - 0.42 * hung, h) * (tag.x > 2.5 ? step(9.5, p.y) : 1.0);
-        on *= 1.0 - 0.7 * step(0.965, h) * step(0.5, hash11(floor(gT * 4.0) + h * 91.0));
-        // What is in the room: a blind part way down, a lamp that is strong or is not.
-        float lamp = hash21(id + 9.0);
-        float room = smoothstep(0.0, 0.5, f.y - 0.34 + 0.4 * hash21(id + 5.0)) * (0.12 + 0.88 * lamp * lamp);
-        // A pane far off is less than a pixel: it goes to its mean before it can crawl.
-        vec3 hueW = mix(mix(TEAL, vec3(0.3, 0.9, 0.95), lamp), RED, step(0.985, h));
-        glow += hueW * mix(pane * on * room, 0.018 * (1.0 - rot), far) * 0.75;
-        base  = mix(base, vec3(0.012), pane * (1.0 - far));
-        gloss = mix(gloss, 0.9, pane * (1.0 - far));
-      }
+      if (abs(n.y) < 0.5) glow += facade(p, n, rd, t, px, tag.x, hung, base, gloss, sheer);
     }
 
     // What lies along three of the ring road's roofs has run down them.
@@ -464,17 +452,26 @@ export const lightGlsl = /* glsl */`
       glow += VIOLET * in_ * (deep * (0.08 + 0.3 * rot) * (0.7 + 0.3 * sin(gT * 1.9 + zq)) + 5.0 * smoothstep(0.0, CRACK, uPlunge));
     }
 
+    // --- its relief: what is built is not smooth, but where the black lies
+    // thick on it or the glass of a window is; rock is rougher than concrete ---
+    if (mat < 0.5 || abs(mat - M_TOWER) < 0.5) {
+      float k = (1.0 + 0.8 * step(0.5, tag.x) * step(mat, 0.5)) * (1.0 - sat(coat / 0.04)) * (1.0 - sheer);
+      if (k > 0.0) n = normalize(n - k * reliefOf(pu, n, px));
+    }
+
     // --- the floor is wet, and then it is under ---
-    if (n.y > 0.75 && abs(pu.y) < 0.04) {
+    if (n.y > 0.7 && abs(pu.y) < 0.04) {
       float relief = fbm2(p.xz * 0.42 + 7.0);
       // Under the concourse's roof the floor pools less, and calmer: the hall has enough in it.
       float lip    = mix(0.36, ch < 0.5 ? 0.62 : 0.96, uRot.z);
       float pool   = (1.0 - smoothstep(lip - 0.03, lip + 0.03, relief)) * (1.0 - sat(coat / 0.04));
+      // Round every pool the concrete is damp: darker, and with a sheen, before it is under.
+      float damp   = (1.0 - smoothstep(lip, lip + 0.16, relief)) * (1.0 - pool) * (1.0 - sat(coat / 0.04));
       // A joint every three metres, where it is a floor that was laid.
       vec2  slab   = abs(fract(p.xz / 3.0) - 0.5) * 3.0;
       float joint  = (1.0 - smoothstep(0.012, 0.03 + 0.0012 * t, min(slab.x, slab.y))) * (1.0 - smoothstep(25.0, 60.0, t));
       base  *= 1.0 - 0.55 * joint * step(mat, 0.5) * (ch > 2.5 && ch < 3.5 ? 0.0 : 1.0);
-      base  *= 1.0 - 0.6 * pool;
+      base  *= (1.0 - 0.6 * pool) * (1.0 - 0.35 * damp);
       // Where the ground let go the road is cracked through too, and lit from
       // under; and as the city comes down, so is every other floor that is open
       // to the veil.
@@ -490,7 +487,8 @@ export const lightGlsl = /* glsl */`
         float deep = smoothstep(0.45, 0.7, vnoise(p.xz * 0.09 + 31.0));
         glow += VIOLET * in_ * max(deep, brk) * torn * (0.2 + 0.6 * rot + 2.5 * uPulse.y + 9.0 * brk * exp(-1.4 * uBreak.z)) * (0.6 + 0.4 * sin(gT * 0.9 + 3.0 * relief + 0.2 * p.z));
       }
-      gloss  = mix(max(gloss, 0.5), 0.985, pool);
+      gloss  = mix(mix(max(gloss, 0.5), 0.74, damp), 0.985, pool);
+      mirror = gSsr * smoothstep(0.8, 0.95, gloss);
       // Heavy water, slow and long. A ripple finer than a few pixels is a
       // shimmer, so the further off it is seen the flatter it lies.
       vec3  rip  = tideNormal(p.xz * 0.9, t);
@@ -499,9 +497,15 @@ export const lightGlsl = /* glsl */`
     }
 
     // --- the light it is in ---
+    // How rough it is, from its gloss: a pool is a mirror and dry concrete is
+    // matte. pr is the perceptual roughness, a the microfacets' own (its square).
+    float pr  = 0.03 + 0.85 * (1.0 - gloss);
+    float a   = pr * pr;
+    vec3  v   = -rd;
     vec3  r   = reflect(rd, n);
-    float ndv = sat(dot(n, -rd));
-    float fre = pow(clamp(1.0 - ndv, 0.0, 1.0), 5.0);
+    float ndv = max(dot(n, v), 1e-3);
+    float fe  = envBrdf(pr, ndv);
+    float so  = specOcc(ndv, ao, pr);
     float cov = max(covered(zw), chute) * step(p.y, 9.8);
 
     // The air's own light: from above in the open, from everywhere and less of it under a roof.
@@ -516,14 +520,15 @@ export const lightGlsl = /* glsl */`
 #if SHADOW_STEPS > 0
     if (uHeavy > 0.5 && lit * ndl > 0.012) sh = softShadow(p + n * 0.04, SUN);
 #endif
-    vec3 sun = uSun * lit * sh;
+    vec3 sun = uSun * lit * sh * LEAK_LIT;
 
     // The strips.
     vec4 sa, sb;
     stripsOf(ch, sa, sb);
-    float rough = (mat > 5.5 ? 0.16 : 0.05) + 0.25 * (1.0 - gloss) * (1.0 - gloss);
-    float gw    = 0.05 + 0.0013 * t;
-    vec3 strip  = stripAt(pu, n, r, sa, zw, 1.0, rough, gw) + stripAt(pu, n, r, sb, zw, 2.0, rough, gw);
+    // A glint is spread by the lobe: twice the roughness, in radians, and a skin's folds spread it more.
+    float spread = (mat > 5.5 ? 0.1 : 0.0) + 2.0 * a;
+    float gw     = 0.05 + 0.0013 * t;
+    vec3 strip   = stripAt(pu, n, r, sa, zw, 1.0, spread, t, gw) + stripAt(pu, n, r, sb, zw, 2.0, spread, t, gw);
     float dim   = 1.0 - 0.45 * rot;
 
     // The clutches, in the hall: the bay the point is in and the two either side of it.
@@ -540,7 +545,7 @@ export const lightGlsl = /* glsl */`
         vec3  l    = v / sqrt(d2);
         float beat = c.w * (0.65 + 0.35 * sin(gT * 1.1 + fract(c.z * 0.37) * 31.0)) / (1.0 + 0.11 * d2);
         clutch += GEL * beat * max(dot(n, l), 0.0);
-        glint  += GEL * beat * pow(max(dot(n, normalize(l - rd)), 0.0), 36.0);
+        glint  += GEL * beat * PI * ggx(n, v, l, min(a + 0.35 * inversesqrt(d2), 1.0));
       }
       clutch *= 1.4 * (0.55 + 0.5 * rot);
       glint  *= 1.6 * (0.55 + 0.5 * rot);
@@ -564,7 +569,7 @@ export const lightGlsl = /* glsl */`
         vec3  l    = v * inversesqrt(d2);
         float beat = (i == 0 ? 2.0 : 0.8) * (0.55 + 0.5 * rot) / (1.0 + (i == 0 ? 0.06 : 0.25) * d2);
         clutch += GEL * beat * max(dot(n, l), 0.0);
-        glint  += GEL * beat * pow(max(dot(n, normalize(l - rd)), 0.0), 36.0);
+        glint  += GEL * beat * PI * ggx(n, v, l, min(a + 0.35 * inversesqrt(d2), 1.0));
       }
     }
     // And up out of the hole: the throat's light, from a metre under the
@@ -580,7 +585,7 @@ export const lightGlsl = /* glsl */`
       float beat = 0.8 + 0.2 * sin(gT * 1.1);
       float k    = 5.0 * (0.55 + 0.5 * rot) * beat / (1.0 + 0.18 * d2);
       clutch += GEL * k * max(dot(n, l), 0.0);
-      glint  += GEL * k * pow(max(dot(n, normalize(l - rd)), 0.0), 36.0);
+      glint  += GEL * k * PI * ggx(n, v, l, min(a + 0.35 * inversesqrt(d2), 1.0));
       float off  = length(vec2(max(abs(p.x) - CHUTE_R, 0.0), max(LIP - zq, 0.0) + max(p.y - MOUND, 0.0)));
       float runs = smoothstep(0.6, 0.85, vnoise(vec2(p.x * 2.2, (zq - p.y) * 0.9 + gT * 0.35)));
       glow += GEL * runs * (1.0 - smoothstep(0.2, 1.8, off)) * (0.25 + 0.25 * rot) * beat;
@@ -590,19 +595,32 @@ export const lightGlsl = /* glsl */`
     if (ch > 4.5) amb *= 1.0 - 0.35 * smoothstep(0.3, 0.62, rot);
 
     vec3 hue = stripHue(ch);
-    vec3 col = base * (amb * ao + sun * ndl + (hue * strip.x * 1.7 * dim + clutch) * ao + arcLight(p, n));
+    // What is not given back at the surface goes into it: the diffuse is what Fresnel leaves.
+    vec3 col = base * (1.0 - fe) * (amb * ao + sun * ndl + (hue * strip.x * 1.7 * dim + clutch) * ao + arcLight(p, n));
     // What the black lets through at its edges: the light it is in, stained.
     col += vec3(0.5, 0.26, 0.8) * jelly * (amb * 0.6 + sun * 0.05 + (hue * strip.x * dim + clutch) * 0.5);
 
-    // What is glossy shows the tear, the strips and the air itself.
-    vec3  h    = normalize(SUN - rd);
-    float shin = mix(10.0, 260.0, gloss * gloss);
-    col += sun * pow(max(dot(n, h), 0.0), shin) * (0.03 + 2.2 * gloss * gloss) * step(0.0, ndl);
-    col += (chute > 0.5 ? uAir.rgb * 0.45 : envAt(p, r, zw)) * (0.03 + 0.97 * fre) * gloss * gloss * (0.4 + 0.6 * ao);
-    col += hue * strip.y * gloss * gloss * (mat > 5.5 ? 0.3 : ch < 0.5 ? 0.75 : 1.3) * dim + glint * gloss * ao;
+    // What is given back at the surface. The tear's light through the lobe,
+    // no sharper than the tear is wide seen from here.
+    col += sun * PI * ggx(n, v, SUN, max(a, 0.06));
+    // The surround, along the lobe's own axis (it leans toward the normal as
+    // the surface roughens) and blurred toward the air's mean, through the
+    // occlusion of the lobe.
+    // A still pool gives back the city itself, which the wet pass finds in the picture (wet.ts): here, it gives back none of the surround.
+    if (mirror < 1.0) {
+      float sf  = (1.0 - a) * (sqrt(1.0 - a) + a);
+      vec3  env = chute > 0.5 ? uAir.rgb * 0.45 : envAt(p, normalize(mix(n, r, sf)), zw);
+      env  = mix(env, uAir.rgb * mix(1.0, 0.5, cov), smoothstep(0.35, 0.85, pr));
+      col += env * fe * so * (1.0 - mirror);
+    }
+    gWet   = fe * so * mirror * (ch < 0.5 ? -1.0 : 1.0);
+    gPlane = 0.0;
+    // The strips in it, as bright as they are, and what the clutches give back.
+    col += hue * strip.y * fe * (mat > 5.5 ? 0.8 : ch < 0.5 ? 1.6 : 2.6) * dim + glint * so;
 
     // --- what it gives off ---
-    if (mat < 0.5 || abs(mat - M_TOWER) < 0.5) glow += hue * strip.z * 2.6 * dim;
+    // A tube is brighter than the film can hold: its core goes over, toward white, and its colour is in its light.
+    if (mat < 0.5 || abs(mat - M_TOWER) < 0.5) glow += mix(hue, vec3(1.0, 0.8, 0.75), 0.2) * strip.z * 3.4 * dim;
     if (ch < 0.5) {
       // The concourse's stripe down the floor, and a line of light under every step of the stair.
       float stripe = (1.0 - smoothstep(0.07, 0.13, abs(p.x + 2.6))) * step(abs(pu.y), 0.04) * stripOn(zw, 5.0);

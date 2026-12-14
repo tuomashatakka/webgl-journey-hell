@@ -499,24 +499,45 @@ front 0..1, the white 0..1, seconds since the stop, the mosh 0..1).
   where it passes through anything (2 m and 0.8 % of its radius wide), leaving
   the grid it reads, 6 m, cyan on what it has passed for 140 m behind it, and
   what is further off than it has gone is a little in its light.
+* **The sky's cloud** (`cloudsOver`): a thin deck of cirrus, the only thing in
+  the white city's sky, on a plane so it crowds toward the horizon: patches
+  (`fbm2`) of wisps drawn out along the wind, at most 0.42 over the sky, none
+  under 0.12 of elevation, where a wisp would be finer than a pixel.
 * **The tearing** (from `RIP_AT`, 4.6 s into the white city): three tears in
   the sky's own angles (azimuth and elevation), each a jagged line that runs
   out both ways from where it starts at 0.75 rad a second, up to 1.35 rad each
-  way, and opens, up to 0.07 rad either side of its line. Inside, black,
-  something slow and violet moving
-  in it, and eyes that open and shut; at the lips, violet (`TORN`); round them
-  the sky bruised; and from the lower lip the black runs down, in thin drips of
-  their own lengths with a drop at the foot (a few of them lit violet), and in
-  smoke that sinks. The day goes with it: the sun loses 45 %, and the sky, the
-  haze and the shadows go violet.
+  way, and opens, up to 0.07 rad either side of its line, less low in the sky
+  (half as much at the horizon: the sky is a roof over the city, and what is
+  low in it is further off). The three are one wound (`wound`): each bruises
+  the sky round it and runs down it, but where any is open the sky is gone,
+  and the edge drawn is the nearest of their edges, so two that cross are one
+  hole. The sky there is a skin: round the wound it is stretched, streaked
+  across the lip and veined; at the lip it turns in, a thin pale edge of its
+  underside (`TISSUE`) where it faces the sun and a shadow where it turns
+  away; and inside the lip it is cut through, a band of its flesh (`FLESH`;
+  up to 0.26 of the opening, three times as much inside the far lip as the
+  near one) fibrous along the cut, with a seam of violet (`TORN`) in runs
+  where the flesh meets the black. Inside, black, the sky's light spilt a
+  little way into it, something slow and violet moving in it, and eyes that
+  open and shut; where a tear is still narrow, strands of the skin across it
+  that are gone as it opens. From the lower lip the black runs down, in thin
+  drips of their own lengths with a drop at the foot, glossy, the white sky
+  along their sides (a few of them lit violet), and in smoke that sinks, lit
+  from over it; and pieces of the skin break off along each tear and fall,
+  turning, the sky's side and the flesh's by turns (`flakesOver`, seven a
+  tear). The cloud draws back from the wound and is lit violet at the edge of
+  the clearing, and all of it is behind the haze: half gone into it at the
+  horizon. The day goes with it: the sun loses 45 %, and the sky, the haze and
+  the shadows go violet.
 * **What comes through** (from `REACH_AT`, 6.6 s in): eight arms out of the
   first tear, tubes in the sky's angles 4 to 8 degrees across that come down
   0.35 to 0.75 rad over 4 s and writhe as they come; black and wet, the white sky in
   them at their rims and in one stripe down the side the sun is on, violet at
   their edges near the tear, suckers down the side toward the city, a sheen
   running down them. The last two are thin and long (0.85 rad) and end in an
-  eye, lit, with a slit, that looks about. They come out of the black: the
-  inside of the tear is drawn over them.
+  eye, lit, with a slit, that looks about. They come out of the black (the
+  inside of the wound is drawn over them) and down in front of the cloud and
+  most of the haze (a fifth of it).
 * **The camera** is the terrace's from 0.5 s before the white city to 0.6 s
   into it, eased (`uEye`, `uLook`): out over the city and down 0.16 rad,
   taking it in side to side, and from 0.3 s after the tearing begins up to 0.3
@@ -529,14 +550,15 @@ converted by `es300`), driven by nineteen uniforms (`uniforms.ts`, 55 floats).
 The shader owns geometry and light; the simulation owns pacing, the escalation,
 the air's colour, the camera, and the clocks of the shelf, the broken floor, the
 chute and the jolt. The source is cut by what each part owns (the header of `shader.ts`
-lists them): the frame and its noise (`foundation`, `twitch`); the black
+lists them): the frame and its noise (`foundation`, `twitch`, `eye`); the black
 (`goo`); the ground that lets go (`cliff`, `breach`); the way down into the
 brood hall (`chute`); the six chapters (`city`), what crawls the brood hall (`vermin`), what has come through
 (`brood`) and the map that asks them (`dispatch`); the air and the light
-(`sky`, `air`, `light`, `storm`); what is on the tide and in the sky
+(`sky`, `air`, `surface`, `light`, `storm`); what is on the tide and in the sky
 (`grubs`, `far`, `whale`); the finale (`rip`, `utopia`); and `main()`, which
-draws the white city in place of all the rest once it is there. What is on the
-glass is a pass of its own (`lens.ts`).
+draws the white city in place of all the rest once it is there. What still
+water gives back of the city is a pass of its own (`wet.ts`, below), and so is
+what is on the glass (`lens.ts`).
 
 * **One chapter per sample.** The chapters are bands of z past the first gate
   (`lapZ`; they end at 168, 360, 528, 672, 864 and 1032 m). A chapter's own
@@ -596,7 +618,38 @@ glass is a pass of its own (`lens.ts`).
   (`26 / (26 + d^2)`). The shader's own, a function of the clock and the
   strike's number: it makes no sound but the storm's.
 * **The tide is a plane**, not in the map: a ray that reaches `y = uRot.y`
-  stops there and mirrors the veil.
+  stops there and mirrors the veil, or the city where the wet pass may find it
+  (below).
+* **What still water gives back** (`wet.ts`, a scene pass over the HDR picture
+  before the film). The scene cannot march a second ray for every pool, so it
+  leaves the reflection of what stands in the city to this pass and says where,
+  in the picture's alpha: how much still water gives back, halved, and a half
+  more for the tide (less than nought for a pool under the concourse's roof,
+  where it lies calmer), and everywhere else one more than how far off what is
+  seen is. Still water is a pool on the floor (y = 0) as smooth as gloss 0.8 to
+  0.95 (all of it from 0.95: `mirror`), or the tide; how much it gives back is
+  the lobe's Fresnel and occlusion (`envBrdf`, `specOcc`) or the tide's Schlick,
+  through the air it is seen across and behind the far city. The pass finds
+  the point from the ray through its pixel (the lens is `glsl/eye.ts`'s
+  `lensFocal`, the scene's own formula), tilts the mirror by the same swell at
+  the same place in the world (`tideNormal`, `glsl/sky.ts`'s `tideGlsl`: a
+  pool's at 0.9 of its scale and calmed as the scene calms it, the tide's as
+  it is), and walks the reflected ray out through the picture, 24 steps each a
+  quarter longer than the last (`WET_STEPS`, from 0.2 m and a hundredth of the
+  pool's distance), until it passes behind what the picture shows there by
+  less than `0.6 + 0.04 d` and the step; four halvings (`WET_HALVE`) close on
+  it, and it fades out over the picture's last 8 %. A ray that leaves the
+  picture or runs out of steps shows what the picture has where its direction
+  leaves it, past everything (three taps): the veil, mostly, the roof under a
+  roof, the air where that is water itself. So the stalks, the columns, the
+  mourners, the arcs and the lit windows stand in the pools and in the black
+  tide, rippled as the water is. It is the scene's to allow (`gSsr`): with heavy
+  effects, a float picture, no twitch and nothing unravelling; otherwise the
+  scene's water mirrors the surround as it did (`envAt`, `veilAt`), and the pass,
+  which is skipped without heavy effects and once the picture comes apart,
+  returns a pixel without water untouched. A strip's own glint in a pool stays
+  the scene's closed form, so a lit tube is in the water twice over, as bright
+  as it is.
 * **What is on the tide at the end** (`seaAt`, `maggots`, `snow`,
   `glsl/grubs.ts`): from `rot` 0.905, within 96 to 130 m of the middle of the
   mourning, the tide is covered in grubs, in patches at first (`matOf`) and
@@ -637,7 +690,11 @@ glass is a pass of its own (`lens.ts`).
   and under a roof only what the roof has had cut or torn in it (the
   concourse's skylights, barred by joists 2.74 m apart; the brood hall's
   rips) and the far mouth. One short shadow march toward the light, where the
-  build has one.
+  build has one. What comes through is hard: 1.9 times the tears' light on
+  what it lands on (`LEAK_LIT`) and 2.6 in the air it comes down through
+  (`LEAK`), scattered most toward the eye that looks into it (`0.34 + 2.4
+  g^3`, g the cosine to the light), and a tear seen in the veil burns at 3.6
+  times its light, its lips and the skin round it lit through.
 * **The shafts are closed form** (`shafts`, `glsl/air.ts`): no march and no
   grain. A tear's shaft is a compact bump about its line in the light's own
   sheared frame, `(1.64 - r^2)^4` and nothing past `r^2 = 1.64` (`SHAFT_R2`),
@@ -712,7 +769,18 @@ glass is a pass of its own (`lens.ts`).
   on each jaw stand 0.35 in from the rim (a superellipse 3.5 across and 8.65
   along, power 2.5). Five arms hang from three places down its belly, 3 of its
   units long in the first lap to 11 in the third, trailing and swaying, with a
-  violet in their tips.
+  violet in their tips. No two fangs are the same length.
+
+  Its hide is a whale's, its head flat on top and its stock narrow and deep:
+  near black on the back and pale under the throat and belly, the line between
+  them never clean, mottled, wrinkled, raked with old scars, grooved in pleats
+  round the throat from the chin to the navel, and crusted with barnacles on
+  the head, the chin and the knobbed leading edges of its fins. It is lit as
+  the city is (`surface.ts`): the air, more from above; a tear's light only
+  where one comes down on it (`leak`); the route's strips from below, as near
+  as it is to them; the veil in its sheen through the same lobe; what is thin
+  red when a tear is behind it; and it is seen through the air as the march's
+  own hits are, at 0.7 of their thickness.
 
   | kind | share | swim | where | maw |
   | --- | --- | --- | --- | --- |
@@ -772,6 +840,39 @@ glass is a pass of its own (`lens.ts`).
   not is banded steel, a marker concrete, a slug dull, and the skin comes
   through in patches as it wakes. The black's coat is drawn over stone, facades
   and the spire's bone.
+* **How a surface gives light back** (`glsl/surface.ts`, for `shade`): every
+  material is a dielectric (F0 0.04) with one microfacet lobe, so it is lit as
+  a photograph would have it. The roughness is the gloss turned round
+  (`0.03 + 0.85 (1 - gloss)`, perceptual; the lobe's own is its square): a
+  pool is a mirror, dry concrete matte. The tear's light comes back through
+  GGX with Smith's visibility (Hammon's fit) and Schlick's Fresnel (`ggx`), no
+  sharper than 0.06, which is about how wide a tear is seen from the street;
+  the clutches' and the chute's lamps the same, widened by 0.35 over their
+  distance. The surround (the veil, the roof, the air: `envAt`) is read along
+  the lobe's own axis, which leans to the normal as the surface roughens, is
+  blurred toward the air's mean from a roughness of 0.35 to 0.85, and is
+  weighed by the split sum's second factor in Karis's analytic fit (`envBrdf`)
+  and by the occlusion taken as a cone (`specOcc`, Lagarde), so a rough wall
+  has a sheen where it is grazed and a crevice holds no reflection. The
+  diffuse is what Fresnel leaves; still water leaves the surround to the wet
+  pass (below). A strip in something wet is the line seen
+  through a lobe twice the roughness wide (and 0.1 more on a skin's folds),
+  with a lobe's long tail and not a Gaussian's, no brighter than the line
+  where the lobe is wider than the line is seen, and through the air along the
+  reflected ray. What is built has relief (`reliefOf`): lumps 0.53 m across
+  (0.045 m) and pitting 0.14 m across (0.016 m), as the slope they give the
+  normal, each gone to its mean before a pixel is a fifth of it; rock has 1.8
+  times as much, and none under the black's coat or on glass. Round every
+  pool the concrete is damp for 0.16 of the relief's range: 35 % darker, and
+  gloss 0.74. A facade (`facade`) is streaked with the dirt run down from its
+  sills and weathered in patches; a lit window has a room behind it
+  (`roomBehind`: the window's cell, 3.4 m deep, its walls, floor and ceiling
+  found along the ray in closed form, a lamp under the ceiling, something
+  dark against the back wall), or a blind part way down that the lamp shows
+  through; its lamp is a tube's cold white, the city's teal or a bulb's amber
+  (45, 30 and 25 in a hundred), and red one time in seventy. A strip's tube is
+  brighter than the film holds: its glow is 3.4, a fifth of the way to white,
+  so its core goes over and its colour is in its light.
 
 ### The builds
 
@@ -806,7 +907,9 @@ city as on the walk (`wjh fps`, 1080p). The other
 raymarched journeys stand at 36 (foundry), 39 (natatorium), 55 (the hollow
 orchard) and 56 (the switchback) over their own probes. The size of the
 program and the call sites of the map are in `perf/shader-stats.json`
-(`wjh stats`).
+(`wjh stats`). The wet pass asks no map: a pixel of still water pays at most 31
+fetches of the picture (24 steps, 4 halvings, 3 taps past everything) and one
+swell, any other pixel one fetch.
 
 What is asleep is asked as what it stands as: a limb asleep is a capsule
 (`sdLimb`), a marker a box (`addStanding`), the span's two cables one shape
@@ -836,14 +939,17 @@ a count) are `C0`.
 
 ## The film
 
-`look.ts`, a function of the rot, the heart and the finale's calm: ACES at
-exposure 1.1, contrast 0.38 to 0.52, saturation 1.08 to 0.94, a gain that lets
-a little of the green go, bloom over 0.95 at 0.32, a vignette of 0.5 to 0.64
-that closes a further 0.22 on each heartbeat, grain 0.028 to 0.05. While the
+`look.ts`, a function of the rot, the heart and the finale's calm, and
+photographic: ACES at exposure 1.25, contrast 0.2 to 0.34 (the shadows are not
+crushed), saturation 0.96 to 0.84, a gain that lets a little of the green go,
+bloom over 0.6 at 0.3 and a radius of 1.6 (the glare of a lens, wide and
+low), a vignette of 0.36 to 0.5 that closes a further 0.22 on each heartbeat,
+grain 0.028 to 0.05. While the
 finale is calm the contrast loses up to 45 %, the vignette and the grain up to
 70 %, and the rot's cast and drain go; the bloom is a quarter of itself from
 the white city on (a white world blooms into one haze). The shader hands the
-film linear light and does none of this itself. The digital damage
+film linear light and does none of this itself; the wet pass (`wet.ts`, above)
+puts the city into the water before the film. The digital damage
 (`glitch.ts`, above) is a display pass after the film.
 
 ## The sound
