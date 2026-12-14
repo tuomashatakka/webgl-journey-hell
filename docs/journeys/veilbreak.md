@@ -300,18 +300,23 @@ way, and they are let down only once it has gone.
 
 The shelf lets go as the walk passes a mark: 206 m into lap 2, 12 m into the
 ring road's band (`VEILBREAK_FALL`: 3:07, 186.6 s at 1x). `uFall` is the seconds
-since, and the shader reads every part of the fall from it.
+since, and the shader reads every part of the fall from it. Nothing of it goes
+at once: the shelf comes down in five blocks, the road after it in plates.
 
 | `uFall` s | at 1x | what |
 | ---: | --- | --- |
 | 0 | 3:07 | the count starts and the soundtrack cracks; the walk slows to 0.42 of its speed until 5 s (`FALL_SLOW`), and the eyes go out across the drop and up to it: 0.5 rad to the left on top of the cliff's glance, nearly a radian in all, where the shelf's middle is |
-| 0 to 0.8 | | it cracks (`FALL_CRACK`): a shudder of 5 cm, and a violet line along the wall where its sole joins it |
-| 0.8 on | | it falls by 3.62 s^2 metres, s the seconds since the crack (`FALL_G`), turning a little about the line it hung by (to 0.12 rad), as a rigid motion of the sample point (`shelfRest`), so the distance stays exact; the eyes follow it down into the drop |
-| 3.6 | 3:10 | its longest spikes are at the road's level (`FALL_LANDS`), and the ground the road stood on goes after it: the road's left, from 30 to 84 m into the band, is gone to a ragged edge 1.2 to 3.5 m left of the middle (`sdGap`, taken out of the ring road and not out of `sdDeck`, which the long span shares), with its left strip and the coil's two ends; `uJolt` is 1 and the soundtrack lands it |
+| 0 to 0.8 | | it cracks (`FALL_CRACK`): a shudder of 5 cm, a violet line along the wall where its sole joins it, and the four faces it is about to break across (`blockCut`, 11.8 m apart, `BLOCK`, each ragged by 1.4 m) lit from inside |
+| 0.15 on | | rubble (`sdRubble`): two pieces to every 5.9 m of the shelf, 0.6 to 1.4 m across, loose in its lip until 0.6 s before to 0.8 s after their block lets go, then thrown out from the wall at 2 to 6 m/s (14 m at most) and down, tumbling |
+| 0.8, 1.6, 1.8, 2.4, 2.6 | | the blocks let go (`blockGo`): the middle one, then the near and the far one beside it, then the two ends, each `FALL_STEP` (0.8 s) behind the last and the far ones 0.2 s behind the near. A block falls by 3.62 s^2 metres, s the seconds since it let go (`FALL_G`), turning about the line it hung by (0.08 to 0.22 rad at most) and drifting out from the wall (5 m at most), each by its own number, as a rigid motion of the sample point in the plane across the road (`shelfRest`), so the distance stays exact; the eyes follow the first of them down into the drop |
+| 0.8 on | | dust (`dustOver`) stands where each block tore off the wall, 6 m through and spreading at 2 m/s, sinking, gone in some twenty seconds |
+| 3.6 | 3:10 | the middle block's longest spikes are at the road's level (`FALL_LANDS`), and the ground the road stood on begins to go after it; `uJolt` is 1 and the soundtrack lands it |
+| 3.6 to 5.2 | | the road's left, from 30 to 84 m into the band, goes in a wave out both ways from its middle at 17 m/s (`roadGo`): it is in twelve slices across (`roadCut`, about 4.5 m, no two a width), each an outer plate that carries the parapet and an inner one (`sdPlates`), and a plate lets go 0.08 to 0.58 s after the wave reaches it (the inner 0.25 s behind the outer), tips about its own middle, its outer edge down, and drops at 9.8 m/s2, gone 3.6 s later. What is left is the ragged edge 1.2 to 3.5 m left of the middle (`sdGap`, taken out of the ring road and not out of `sdDeck`, which the long span shares). The left strip goes out stretch by stretch as the wave passes, the coil's two ends draw back out of the gap over 2.2 s, and dust comes up out of the gap behind the wave |
+| 4.4, 5.2 | | the stretches further out go: a jolt of 0.55 and then of 0.4, and a crack for each |
 | 2.8 on | | between lap metres 214 and 296 the walk moves 2.4 m to the right (`GAP_SHIFT`, eased in over 14 m and out over 16) and its sway is halved, in every lap after as well; from 4.2 s the eyes go to what comes up where the shelf went, and are back on the road by 12 s |
-| 4.3 to 12.4 | 3:11 to 3:19 | five arms come up through the gap, one after another, each in 2.5 s |
+| 4.3 to 12.4 | 3:11 to 3:19 | five arms come up through the gap, one after another, each in 2.5 s, none before the road over it has gone |
 | 5 to 25 | | the towers over the other three cells are let down, to 72 to 78 m |
-| 7.2 | | the shelf is not asked again (`FALL_GONE`); the count stops at 120 s |
+| 9 | | the shelf is not asked again (`FALL_GONE`); the count stops at 120 s |
 
 The five arms (`sdArms`) stand one to every eleven metres of the gap, 9.5 m
 left of the road's middle: 2.6 to 3 m through at the root, 80 to 100 m long and
@@ -339,10 +344,15 @@ middle. There are twelve of them over the walk at 1x (1:52, 2:01, 3:42, 3:48,
 veil and down to the place for 0.3 s, and for 3 s after what is left of it up
 out of the hole. The hole (`breakHole`) has five sides, each its own way off
 the middle, 1.5 to 2.1 m, none past 3.2 m, and goes through the ring road and
-the span and five metres down in the quay. Its edge and the cracks round it
-blaze violet and fade over a few seconds (`breakNear`, the rim in `shade`). The
-piece (`sdBreakPiece`) is a slab about 2.6 m across and 1.4 m thick, rock adrift,
-that falls and turns for 2.2 s and is gone. The break gives the picture a jolt of
+the span and five metres down in the quay. It does not open at once: the bolt
+punches out its middle, 0.38 of it, and each side then breaks back to its own
+line in its turn, 0.15 s apart and each in a seventh of a second, the last
+0.82 s after the strike. Its edge and the cracks round it blaze violet and
+fade over a few seconds (`breakNear`, the rim in `shade`). Three pieces go
+down (`sdBreakPiece`): slabs 1.3 to 2.2 m across, rock adrift, the middle one
+with the bolt and the others 0.25 and 0.5 s after it from a metre off the
+middle, each falling and turning for some two seconds; and the hole smokes for
+seven (`dustOver`). The break gives the picture a jolt of
 0.4 and the head turns 0.3 rad toward it and 0.16 down for 3 s. Only the last
 is carried by the uniform, so a hole closes as the next opens.
 
@@ -413,7 +423,7 @@ the shader and in `kinematics.ts` alike.
 
 The digital damage (`glitch.ts`) is a display pass over the finished picture,
 on the film's 8-bit result, where a bit is a bit. Its energy is the strongest
-of `uJolt` (a slip beginning, a floor broken, the shelf landing), the twitch
+of `uJolt` (a slip beginning, a floor broken, each stretch of the road going after the shelf), the twitch
 (the same `twitchAt`, on the scene's clock) and, once the walk has stopped, a
 floor that rises with the unravelling to 0.32 and flickers by 40 %, so the
 ending decays without a seam. At zero energy it returns its input. Otherwise,
@@ -589,7 +599,9 @@ what is on the glass (`lens.ts`).
   The light build has none of it. Other noise is for shading only. So the march
   can step 0.92 of the distance, and 96 steps reach 150 m.
 * **The ground that lets go** (`glsl/cliff.ts`, called from `sdRingRoad`; the
-  section above): the wall, the shelf and its fall, the gap, the arms. The
+  section above): the wall, the shelf and its fall in blocks, its rubble, the
+  gap and the plates the road goes in, the arms, and the dust (a closed form
+  over the picture: ten Gaussians along the ray, no map). The
   broken floor is `glsl/breach.ts`, called from the ring road, the quay and the
   long span.
 * **The arcs** (`arcsNow`, `arcs`, `arcLight`, `glsl/storm.ts`): what is high
@@ -943,8 +955,10 @@ swell, any other pixel one fetch.
 What is asleep is asked as what it stands as: a limb asleep is a capsule
 (`sdLimb`), a marker a box (`addStanding`), the span's two cables one shape
 until the first of them stirs, an arc that is not struck is not worked out (`arcsNow`), the
-shelf a box test until a sample is within 3 m of it and nothing once it has
-fallen, the arms nothing until it has landed, and the black's coat nothing
+shelf a box test until a sample is within 3 m of it (a block's while it is
+coming down, and a second block's beside a cut) and nothing once it has
+fallen, its rubble and the road's plates nothing but for the ten seconds of
+the fall, the arms nothing until the road has begun to go, and the black's coat nothing
 beyond half a metre of its thickest. The coat is the dear one: its swollen
 distance is at worst 0.46 of the true one at the end of the third lap, so a hit
 there takes more steps to close on; and the shade asks its field once more per
@@ -993,7 +1007,8 @@ landing and taking off (a sawtooth at 170 to 240 Hz through a band at 1.1 kHz,
 its pitch and loudness wavering, silent while it walks). Six blows: the footfall of what is never seen
 (the one that shakes the camera, heard 240 ms after it is counted), thunder
 0.3 to 1.2 s after each strike, a crack (noise at 2.6 kHz and 760 Hz, 0.16 s,
-dry and close) when the shelf lets go, at each floor a bolt breaks and as the
+dry and close) when the shelf lets go, as each of the two further stretches of
+the road goes after the first, at each floor a bolt breaks and as the
 crust over the chute gives, the drop onto the chute's floor and the slide down
 it (a sine at 62 Hz falling to 34 in half a second, and noise at 420 Hz and
 1.3 kHz that swells for 0.35 s and is gone by 2.4 s), the shelf's landing, and

@@ -54,6 +54,9 @@ const SOUR = [ 40, 85, 55, 120, 70 ] as const
 /** A scan's note, Hz. */
 const PING = 1568
 
+/** Seconds into the shelf's fall at which a further stretch of the road goes after the first, each with a crack. */
+const PARTS = [ VEILBREAK_FALL.lands + VEILBREAK_FALL.step, VEILBREAK_FALL.lands + 2 * VEILBREAK_FALL.step ] as const
+
 export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
   private droneLow:  OscillatorNode | null = null
   private droneHigh: OscillatorNode | null = null
@@ -546,6 +549,7 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
     const crest        = this.heartRising && heartbeat < this.heartWas ? this.heartWas : 0
     const loosed       = this.lastFall === 0 && fall > 0
     const landed       = this.lastFall >= 0 && this.lastFall < VEILBREAK_FALL.lands && fall >= VEILBREAK_FALL.lands
+    const parted       = this.lastFall > 0 ? PARTS.findIndex(at => this.lastFall < at && fall >= at) : -1
     const broke        = this.lastBreaks >= 0 && breaks !== this.lastBreaks
     const gave         = this.lastPlunge === 0 && plunge > 0
     const dropped      = this.lastPlunge >= 0 && this.lastPlunge < CRACK + DROP && plunge >= CRACK + DROP
@@ -581,6 +585,8 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
       this.crack(1)
     if (landed)
       this.landing()
+    if (parted >= 0)
+      this.crack(0.75 - 0.15 * (parted % 2))
     if (broke)
       this.crack(0.7)
     // The crust over the chute gives under the walk, and the walk goes down it.

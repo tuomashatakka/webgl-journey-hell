@@ -2,23 +2,38 @@
 // wall of the ground on edge, as tall as the towers, across a drop sixty
 // metres wide from the road, and on it a shelf: a slab the size of a city
 // block, flat on top, hung with spikes underneath, out over the drop. On the
-// second lap it lets go (uFall), comes down as one piece out there, away from
-// the walk, and goes into the black at the bottom; the left of the road, which
-// stood on the same ground, goes with it; and what was under the road comes
-// up through the gap.
+// second lap it lets go (uFall), and not all at once: it cracks, sheds what is
+// loose, and comes down in five blocks, the middle one first and the others
+// after it outward, each turning its own way, out there, away from the walk,
+// into the black at the bottom. The left of the road, which stood on the same
+// ground, goes after it in plates, a wave of them out both ways from the
+// middle of what goes, each tipping off the edge and down; dust stands where
+// the shelf tore off the wall and comes up out of where the road went; and
+// what was under the road comes up through the gap.
 //
 // The wall, the shelf and the gap are asked whole while a sample is in those
 // four cells; what hangs and what is adrift are a cell's own. Everything cut
-// to a triangle wave is a distance divided by the bound of its slopes, the
-// shelf's fall is a rigid motion of the sample point, and what comes up is a
-// bent tube scaled by the bound of its bend.
+// to a triangle wave is a distance divided by the bound of its slopes. What
+// falls is a rigid motion of the sample point in the plane across the road,
+// so the distance stays exact and nothing leaves the slice of the road it was
+// in: a block, a plate or a piece of rubble is asked of its own slice, and of
+// the next where a sample is beside the cut. What comes up is a bent tube
+// scaled by the bound of its bend.
 //
-// Needs hash11, hash21, sdBox.
+// Needs hash11, hash21, sdBox, sdBox2. The deck the ring road and the long
+// span share (sdDeck) is here, since the plates are made of it.
 
 import { VEILBREAK_FALL } from '../timeline'
 
 
 export const cliffGlsl = /* glsl */`
+  // The deck the ring road and the long span share: a slab and two parapets.
+  float sdDeck (vec3 p) {
+    float slab = sdBox2(vec2(p.x, p.y + 0.8), vec2(7.4, 0.8));
+    float wall = sdBox2(vec2(abs(p.x) - 7.2, p.y - 0.5), vec2(0.2, 0.65));
+    return min(slab, wall);
+  }
+
   // A triangle wave between 0 and 1, of period 1: what a broken edge is cut to. Its slope is 2.
   float tri (float u) { return abs(fract(u) - 0.5) * 2.0; }
 
@@ -52,40 +67,58 @@ export const cliffGlsl = /* glsl */`
 
   // The shelf juts from the wall from z 27 to 86, its top at 62 m and its sole
   // at about 42, from inside the wall out to a ragged lip over the drop.
-  // uFall is the seconds since it let go: it cracks for FALL_CRACK of
-  // them and shudders, and then it falls as something that size does
-  // (FALL_G, half of 7.24 m/s2: slowly, to the eye), turning a little about
-  // the line it hung by: its longest spikes are down at the road's level at
-  // FALL_LANDS, which is when the road goes, and the slab itself is past
-  // it half a second later. A while after that it is too far down to ask.
+  // uFall is the seconds since it let go. It cracks for FALL_CRACK of them
+  // and shudders, and then it comes down in five blocks of BLOCK metres of
+  // the road each: the middle one first, the two beside it FALL_STEP later
+  // and the two ends FALL_STEP after those (the far ones a fifth of a second
+  // behind the near). A block falls as something that size does (FALL_G,
+  // half of 7.24 m/s2: slowly, to the eye), turning about the line it hung
+  // by and drifting out from the wall, each its own amount: the middle
+  // block's longest spikes are down at the road's level at FALL_LANDS, which
+  // is when the road begins to go. A while after the last it is all too far
+  // down to ask.
   const float SHELF_TOP  = 62.0;
   const float SHELF_SOLE = 42.0;
   const float FALL_CRACK = 0.8;
   const float FALL_G     = 3.62;
   const float FALL_LANDS = ${VEILBREAK_FALL.lands.toFixed(1)};
-  const float FALL_GONE  = 7.2;
+  const float FALL_STEP  = ${VEILBREAK_FALL.step.toFixed(1)};
+  const float FALL_GONE  = 9.0;
+  const float BLOCK      = 11.8;
 
-  // Where a point q (x, y, metres into the ring road) is in the shelf's own
-  // frame, the one it was at rest in: the fall is a rigid motion, so the
-  // distance taken there is exact here.
-  vec3 shelfRest (vec3 q) {
+  // Which of the shelf's five blocks a place z metres into the ring road is in, 0..4.
+  float blockOf (float z) { return clamp(floor((z - 27.0) / BLOCK), 0.0, 4.0); }
+
+  // When block k lets go, seconds into the count.
+  float blockGo (float k) { return FALL_CRACK + FALL_STEP * abs(k - 2.0) + 0.2 * step(2.5, k); }
+
+  // When the road z metres into the ring road goes after it: from the middle
+  // of what goes, out both ways at 17 m a second.
+  float roadGo (float z) { return FALL_LANDS + 0.06 * abs(z - 57.0); }
+
+  // Where a point q (x, y, metres into the ring road) is in the frame block k
+  // of the shelf was at rest in: its fall is a rigid motion in the plane
+  // across the road, so the distance taken there is exact here, and q.z is
+  // its own.
+  vec3 shelfRest (vec3 q, float k) {
     if (uFall <= 0.0) return q;
-    float s    = max(uFall - FALL_CRACK, 0.0);
-    float jar  = 0.05 * sin(uFall * 71.0) * (1.0 - smoothstep(FALL_CRACK, FALL_CRACK + 0.4, uFall));
-    float a    = min(0.016 * s * s, 0.12);
-    vec2  v    = vec2(q.x + CLIFF_OFF + 16.0 + jar, q.y - 52.0 + FALL_G * s * s + 0.6 * jar);
+    float hk   = hash11(k * 3.1 + 17.0);
+    float go   = blockGo(k);
+    float s    = max(uFall - go, 0.0);
+    float jar  = 0.05 * sin(uFall * 71.0 + 2.0 * k) * (1.0 - smoothstep(go, go + 0.4, uFall));
+    float a    = min((0.01 + 0.016 * hk) * s * s, 0.08 + 0.14 * hk);
+    vec2  v    = vec2(q.x + CLIFF_OFF + 16.0 + jar - min(0.3 * hk * s * s, 5.0), q.y - 52.0 + FALL_G * s * s + 0.6 * jar);
     return vec3(cos(a) * v.x - sin(a) * v.y - 16.0 - CLIFF_OFF, sin(a) * v.x + cos(a) * v.y + 52.0, q.z);
   }
 
-  // The shelf, asked through a box. Its lip, its sole and its two ends are cut
-  // to triangle waves (bounds 1.52, 1.29, 1.24); its top is flat. Under it,
-  // spikes: one to a cell of 4.2 by 4.4 m, a four-sided point of its own
-  // length (4 to 14 m), width and turn, rooted in the sole. A spike keeps
-  // 0.4 m inside its cell, which stands in for the next one, and below
-  // the longest of them there is only the distance up to it.
-  float sdShelf (vec3 p, float z) {
-    if (uFall > FALL_GONE) return 1e5;
-    vec3  r  = shelfRest(vec3(p.x, p.y, z));
+  // The shelf at r, a place in the frame it hung in, asked through a box. Its
+  // lip, its sole and its two ends are cut to triangle waves (bounds 1.52,
+  // 1.29, 1.24); its top is flat. Under it, spikes: one to a cell of 4.2 by
+  // 4.4 m, a four-sided point of its own length (4 to 14 m), width and turn,
+  // rooted in the sole. A spike keeps 0.4 m inside its cell, which stands in
+  // for the next one, and below the longest of them there is only the
+  // distance up to it.
+  float shelfBody (vec3 r) {
     float bb = sdBox(r - vec3(-18.5 - CLIFF_OFF, 0.5 * (SHELF_TOP + SHELF_SOLE) - 7.4, 56.5), vec3(16.0, 0.5 * (SHELF_TOP - SHELF_SOLE) + 7.6, 30.0));
     if (bb > 3.0) return bb;
     float lip  = -3.2 - CLIFF_OFF - 2.4 * tri(r.z / 9.3) - 0.9 * tri(r.z / 2.9 + 0.4);
@@ -110,6 +143,66 @@ export const cliffGlsl = /* glsl */`
     float w   = R * (r.y - tip) / (SHELF_SOLE + 3.5 - tip);
     float ice = max((max(abs(o.x), abs(o.y)) - w) * 0.94, r.y - SHELF_SOLE - 3.5);
     return min(min(d, ice), gap);
+  }
+
+  // The face the shelf breaks along between block k - 1 and block k, at x in
+  // the frame it hung in: across the road, and ragged (1.4 m either way; its
+  // slope is under 0.84, so a distance to it is divided by 1.3).
+  float blockCut (float k, float x) {
+    return 27.0 + BLOCK * k + 1.4 * (2.0 * tri(x / 6.7 + 0.37 * k) - 1.0);
+  }
+
+  // Block k of the shelf at q, wherever it has got to.
+  float sdShelfBlock (vec3 q, float k) {
+    vec3  r  = shelfRest(q, k);
+    float lo = k > 0.5 ? blockCut(k, r.x) - r.z : -1e5;
+    float hi = k < 3.5 ? r.z - blockCut(k + 1.0, r.x) : -1e5;
+    return max(shelfBody(r), max(lo, hi) / 1.3);
+  }
+
+  // The shelf: whole until it lets go, and then its five blocks. A sample is
+  // in one block's slice of the road and asks that block, and the next one
+  // where it is within 1.9 m of the cut between them; how far off the cut is,
+  // less what the cut strays, stands in for a block that is not asked.
+  float sdShelf (vec3 p, float z) {
+    if (uFall > FALL_GONE) return 1e5;
+    vec3  q = vec3(p.x, p.y, z);
+    if (uFall <= 0.0) return shelfBody(q);
+    float k = blockOf(z);
+    float u = z - 27.0 - BLOCK * k;
+    float d = sdShelfBlock(q, k);
+    if (k > 0.5) d = min(d, u < 1.9 ? sdShelfBlock(q, k - 1.0) : u - 1.5);
+    if (k < 3.5) d = min(d, BLOCK - u < 1.9 ? sdShelfBlock(q, k + 1.0) : BLOCK - u - 1.5);
+    return d;
+  }
+
+  // What comes off the shelf as it goes: two pieces to every 5.9 m of it,
+  // loose in its lip until a little before or after their block lets go, then
+  // thrown out from the wall and down, tumbling. Each is asked through a
+  // ball, moves only in the plane across the road and keeps 0.4 m inside its
+  // own 5.9 m, which stands in for the next.
+  float sdRubble (vec3 p, float z) {
+    if (uFall < 0.15 || uFall > FALL_GONE + 1.0) return 1e5;
+    if (p.x > -46.0) return p.x + 50.0;
+    if (z < 26.0 || z > 87.0) return max(26.0 - z, z - 87.0) + 1.0;
+    float ci = clamp(floor((z - 27.0) / 5.9), 0.0, 9.0);
+    float lz = z - 27.0 - 5.9 * (ci + 0.5);
+    float d  = 2.95 - abs(lz) + 0.4;
+    for (int i = 0; i < 2; i++) {
+      float h  = hash21(vec2(ci, float(i) + 43.0));
+      float sz = 0.45 + 0.65 * fract(h * 7.3);
+      float s  = uFall - blockGo(blockOf(z)) + 0.6 - 1.4 * fract(h * 3.7);
+      if (s <= 0.0) continue;
+      vec3  c  = vec3(-CLIFF_OFF - 5.5 - 3.0 * fract(h * 5.1) + min((2.0 + 4.0 * fract(h * 9.7)) * s, 14.0),
+                      44.0 + 15.0 * fract(h * 2.3) - (1.0 + 3.0 * fract(h * 13.3)) * s - FALL_G * s * s,
+                      1.1 * (2.0 * fract(h * 11.9) - 1.0));
+      vec3  v  = vec3(p.x, p.y, lz) - c;
+      float bb = length(v) - 1.3 * sz;
+      if (bb > 0.4) { d = min(d, bb); continue; }
+      vec3 ax = normalize(vec3(h - 0.5, fract(h * 17.0) - 0.5, fract(h * 29.0) - 0.5) + 1e-3);
+      d = min(d, sdBox(turned(v, ax, s * (0.8 + 1.6 * fract(h * 13.0)) + h * 30.0), vec3(0.92, 0.5, 0.74) * sz) - 0.06 * sz);
+    }
+    return d;
   }
 
   // What the shelf leaves of the light through the tears at q (x, y, metres
@@ -196,6 +289,99 @@ export const cliffGlsl = /* glsl */`
     return max((p.x - edge) / 1.43, max(30.0 + 1.6 * tri(p.x / 3.1) - z, z - 84.0 + 1.6 * tri(p.x / 2.7 + 0.5)) / 1.6);
   }
 
+  // Where the road's left breaks across as it goes: plate k of twelve lies
+  // from roadCut(k) to roadCut(k + 1), no two a width.
+  float roadCut (float k) { return 30.0 + 4.5 * (k + 0.5 * (hash11(k * 7.7 + 3.0) - 0.5)); }
+
+  // The two plates of slice k of what goes: the outer, which carries the
+  // parapet, and the inner, split along the road a metre or so either side of
+  // 4.4 m left of the middle. Each lets go a tenth to seven tenths of a
+  // second after the wave has reached its slice (the inner a quarter second
+  // behind the outer), tips about its own middle, its outer edge down, and
+  // drops (9.8 m/s2: it is small, and near). The deck's own slab, cut by
+  // the gap's edge, the split and the slice's two cuts, in the frame it lay
+  // in.
+  float platePair (vec3 p, float z, float k) {
+    float za = roadCut(k), zb = roadCut(k + 1.0);
+    float go = roadGo(0.5 * (za + zb));
+    float xs = -4.4 + 0.9 * (hash11(k * 3.3 + 1.0) - 0.5);
+    float d  = 1e5;
+    for (int i = 0; i < 2; i++) {
+      float h = hash21(vec2(k, float(i) + 5.0));
+      float s = uFall - go - 0.08 - 0.5 * h - 0.25 * float(i);
+      if (s > 3.6) continue;
+      vec2  r = p.xy;
+      if (s > 0.0) {
+        vec2  c = vec2(i == 0 ? -5.9 : -3.0, -0.8);
+        float a = (fract(h * 3.1) < 0.8 ? 1.0 : -0.6) * (0.5 + 1.3 * fract(h * 7.3)) * s;
+        vec2  v = p.xy - c - vec2(-0.6 * fract(h * 5.1) * s, -1.5 * s - 4.9 * s * s);
+        r = vec2(cos(a) * v.x + sin(a) * v.y, cos(a) * v.y - sin(a) * v.x) + c;
+      }
+      float side = i == 0 ? r.x - xs : xs - r.x;
+      d = min(d, max(max(sdDeck(vec3(r, 0.0)), side), max(sdGap(vec3(r, 0.0), z), max(za - z, z - zb))));
+    }
+    return d;
+  }
+
+  // The left of the road as it goes, from FALL_LANDS: what sdGap takes out
+  // of the ring road is here in plates until each has let go and fallen. A
+  // plate moves only in the plane across the road, so a sample asks its own
+  // slice's two, and the next slice's where it is within a metre of the cut;
+  // further off, the cut stands in.
+  float sdPlates (vec3 p, float z) {
+    if (uFall > FALL_LANDS + 6.6) return 1e5;
+    if (p.x > 2.0) return p.x - 1.0;
+    if (p.y > 2.6) return p.y - 1.4;
+    if (z < 27.0 || z > 87.0) return max(27.0 - z, z - 87.0) + 1.0;
+    float k = clamp(floor((z - 30.0) / 4.5), 0.0, 11.0);
+    if (z < roadCut(k)) k = max(k - 1.0, 0.0);
+    else if (z > roadCut(k + 1.0)) k = min(k + 1.0, 11.0);
+    float lo = z - roadCut(k), hi = roadCut(k + 1.0) - z;
+    float d  = platePair(p, z, k);
+    if (k > 0.5)  d = min(d, lo < 1.0 ? platePair(p, z, k - 1.0) : lo);
+    if (k < 10.5) d = min(d, hi < 1.0 ? platePair(p, z, k + 1.0) : hi);
+    return d;
+  }
+
+  // --- the dust ---------------------------------------------------------------------------
+
+  // How much of what is behind it a ball of dust at c hides along a ray from
+  // o as far as T: R metres through, k thick. A Gaussian's own integral.
+  float dustBall (vec3 o, vec3 rd, vec3 c, float R, float k, float T) {
+    vec3  v  = c - o;
+    float tc = dot(v, rd);
+    float b2 = dot(v, v) - tc * tc;
+    return k * R * exp(-b2 / (R * R)) * smoothstep(-R, R, min(tc, T - tc));
+  }
+
+  // The dust of what has broken, over the picture as far as T: where each
+  // block of the shelf tore off the wall it stands and sinks, and spreads,
+  // for some twenty seconds; out of the gap it comes up where each stretch
+  // of the road went; and a floor that a bolt broke (breach.ts) smokes for a
+  // few seconds. Lit as the air is.
+  vec3 dustOver (vec3 col, vec3 ro, vec3 rd, float T) {
+    float tau = 0.0;
+    float zr  = gCamZ - Z1;
+    if (uFall > 0.0 && uFall < 30.0 && zr > -60.0 && zr < 150.0) {
+      vec3 o = vec3(ro.x, ro.y, zr);
+      for (int i = 0; i < 5; i++) {
+        float k  = float(i);
+        float s  = uFall - blockGo(k);
+        if (s > 0.0) tau += dustBall(o, rd, vec3(-CLIFF_OFF - 15.0, 45.0 - 1.4 * s, 27.0 + BLOCK * (k + 0.5)), 6.0 + 2.0 * s, 0.07 * (1.0 - exp(-3.0 * s)) * exp(-0.2 * s), T);
+        float zc = 35.4 + 10.8 * k;
+        s = uFall - roadGo(zc) - 0.3;
+        if (s > 0.0) tau += dustBall(o, rd, vec3(-6.0, -1.5 + 0.9 * s, zc), 2.4 + 0.8 * s, 0.13 * (1.0 - exp(-4.0 * s)) * exp(-0.7 * s), T);
+      }
+    }
+    if (uBreak.w > 0.5 && uBreak.z < 7.0) {
+      float s = uBreak.z;
+      tau += dustBall(vec3(ro.x, ro.y, 0.0), rd, vec3(uBreak.x, 0.2 + 0.7 * s, lapDz(uBreak.y, gCamZ)), 1.5 + 1.2 * s, 0.34 * (1.0 - exp(-6.0 * s)) * exp(-0.7 * s), T);
+    }
+    if (tau <= 0.0) return col;
+    vec3 lit = uAir.rgb * 2.3 + uSun * 0.04 + vec3(0.3, 0.22, 0.55) * uPulse.y * 0.25;
+    return mix(col, lit, 1.0 - exp(-tau));
+  }
+
   // What the nearest of the arms carries, as a stalk does (brood.ts): x counts its suckers, y has the cosine of the angle round it, about -4 where a stalk's is about -2.
   vec2 gArm;
 
@@ -246,7 +432,16 @@ export const cliffGlsl = /* glsl */`
 
 // perf: map-side, and only in the ring road's first four cells. The wall is
 // eight triangle waves. The shelf is a box test until a sample is within three
-// metres of it, then seven waves and one spike (two hashes); nothing once it
-// has fallen. The pieces adrift are five balls to a cell, a box behind each.
-// The arms are nothing until the shelf has landed, then three sines and two
-// lengths for the one whose eleven metres the sample is in.
+// metres of it, then seven waves and one spike (two hashes); while it is
+// coming down (nine seconds) that is a block's, with a hash, a sine and a
+// cosine for where the block has got to and two waves for its cuts, and a
+// second block's within 1.9 m of a cut; nothing once it has fallen. Its
+// rubble is two balls to 5.9 m, a box behind each, for ten seconds, left of
+// the drop's middle only. The road's plates are asked for 6.6 s, left of the
+// road's middle and under 2.6 m: two to a slice (the deck's two boxes, the
+// gap's four waves, a sine and a cosine each), four beside a cut. The pieces
+// adrift are five balls to a cell, a box behind each. The arms are nothing
+// until the road has begun to go, then three sines and two lengths for the
+// one whose eleven metres the sample is in. The dust is once a pixel and no
+// map: ten Gaussians while the shelf's count is under thirty seconds, one for
+// seven seconds after a bolt breaks the floor.

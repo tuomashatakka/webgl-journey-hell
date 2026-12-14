@@ -144,9 +144,17 @@ const CRAWL = 0.035
 /** Metres walked when the cliff's shelf lets go. */
 const FALL_AT = VEILBREAK_FALL.lap * VEILBREAK_LAP + VEILBREAK_FALL.at
 
-/** Seconds after it lets go that it is through the road, and where the count stops. */
+/**
+ * Seconds after it lets go that the first of it is through the road, the
+ * seconds between that and each stretch of the road that goes after it, and
+ * where the count stops.
+ */
 const FALL_LANDS = VEILBREAK_FALL.lands
+const FALL_STEP  = VEILBREAK_FALL.step
 const FALL_CAP   = 120
+
+/** The jolt as each further stretch of the road goes: less every time. */
+const FALL_AFTER = [ 0.55, 0.4 ] as const
 
 /** The share of its speed the walk keeps while the shelf is coming down. */
 const FALL_SLOW = 0.42
@@ -545,6 +553,11 @@ export function createVeilbreakSimulation (): JourneySimulation<VeilbreakState, 
       if (fall > 0) {
         if (fall < FALL_LANDS && fall + h >= FALL_LANDS)
           jolt = 1
+        for (let k = 0; k < FALL_AFTER.length; k++) {
+          const at = FALL_LANDS + FALL_STEP * (k + 1)
+          if (fall < at && fall + h >= at)
+            jolt = Math.max(jolt, FALL_AFTER[k])
+        }
         fall = Math.min(fall + h, FALL_CAP)
       }
       else if (distance >= FALL_AT)

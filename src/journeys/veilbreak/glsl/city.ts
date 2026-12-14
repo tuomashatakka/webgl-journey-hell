@@ -13,12 +13,7 @@
 export const cityGlsl = /* glsl */`
   // --- what the route runs on ------------------------------------------------------
 
-  // The deck the ring road and the long span share: a slab and two parapets.
-  float sdDeck (vec3 p) {
-    float slab = sdBox2(vec2(p.x, p.y + 0.8), vec2(7.4, 0.8));
-    float wall = sdBox2(vec2(abs(p.x) - 7.2, p.y - 0.5), vec2(0.2, 0.65));
-    return min(slab, wall);
-  }
+  // (The deck the ring road and the long span share is cliff.ts's sdDeck: what the road breaks into is made of it.)
 
   // Open ground out to 64 m either side: the plaza's, and what the concourse stands on.
   float sdGround (vec3 p) {
@@ -200,7 +195,7 @@ export const cityGlsl = /* glsl */`
     // The left of the first four cells is the cliff's, and what hangs over it;
     // and once the shelf has come down through the road, the left of the road is not there.
     bool  torn = ci < 3.5;
-    if (torn && uFall >= FALL_LANDS) d = max(d, -sdGap(p, z));
+    if (torn && uFall >= FALL_LANDS) d = min(max(d, -sdGap(p, z)), sdPlates(p, z));
     d = max(d, -breakHole(p, z + Z1));
     gMat = M_STONE;
     gTag = vec2(0.0, 1e5);
@@ -211,7 +206,7 @@ export const cityGlsl = /* glsl */`
     if (torn) {
       // Rock is stone with a 1 in its tag; a piece of it adrift has another in y, and the shelf a 2.
       float cl = sdCliff(p, z);
-      float fl = sdChunks(p, cz, ci);
+      float fl = min(sdChunks(p, cz, ci), sdRubble(p, z));
       float sh = sdShelf(p, z);
       if (min(min(cl, fl), sh) < d) { d = min(min(cl, fl), sh); gMat = M_STONE; gTag = vec2(1.0, sh < min(cl, fl) ? 2.0 : step(fl, cl)); }
       float rest;

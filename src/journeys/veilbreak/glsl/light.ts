@@ -33,8 +33,8 @@ export const lightGlsl = /* glsl */`
 
   // Whether a strip's twelve-metre run is lit, 0..1. Runs die with the rot, and the ones about to, stutter.
   float stripOn (float zw, float side) {
-    // The ring road's left strip went with the road.
-    if (uFall >= FALL_LANDS && abs(side + 1.0) < 0.5 && zw > Z1 + 29.0 && zw < Z1 + 85.0) return 0.0;
+    // The ring road's left strip went with the road, a stretch at a time.
+    if (abs(side + 1.0) < 0.5 && zw > Z1 + 29.0 && zw < Z1 + 85.0 && uFall >= roadGo(zw - Z1)) return 0.0;
     float seg  = floor(zw / 12.0);
     float h    = hash21(vec2(seg, side + 4.0));
     float dead = 0.8 * uRot.x - 0.08;
@@ -246,10 +246,15 @@ export const lightGlsl = /* glsl */`
         // whatever of a piece faces down.
         // The shelf is read in the frame it hung in, so what it is made of falls with it.
         vec3 q = vec3(p.x, p.y, zw - Z1);
+        float seam = 0.0;
         if (tag.y > 1.5) {
-          q     = shelfRest(q);
+          float k = blockOf(q.z);
+          q     = shelfRest(q, k);
           grime = fbm3(q * 0.85);
           fine  = mix(vnoise3(q * 6.5), 0.5, smoothstep(0.02, 0.06, px));
+          // Where it is about to break across, it is lit from inside before it parts.
+          float cut = min(k > 0.5 ? abs(q.z - blockCut(k, q.x)) : 1e5, k < 3.5 ? abs(q.z - blockCut(k + 1.0, q.x)) : 1e5);
+          seam = exp(-2.2 * cut) * smoothstep(0.0, FALL_CRACK, uFall);
         }
         float bed = vnoise(vec2(q.y * 1.6 + 2.5 * grime, 0.3 * (q.x + q.z)));
         base = vec3(0.19, 0.175, 0.18) * (0.4 + 0.8 * bed) * (0.8 + 0.4 * fine);
@@ -268,6 +273,7 @@ export const lightGlsl = /* glsl */`
         // They are charged, too; and where the shelf tore off the wall, the wall is
         // lit for a while: a line under it as it cracks, and then the whole of the scar.
         glow += VIOLET * fang * fang * (0.05 + 0.2 * rot + 1.6 * uPulse.y) * (0.7 + 0.3 * sin(gT * 2.3 + 0.9 * q.x + 1.3 * q.z));
+        glow += VIOLET * seam * (2.2 + 0.8 * sin(gT * 17.0 + q.x));
         if (tag.y < 0.5 && uFall > 0.0 && q.z > 25.0 && q.z < 88.0) {
           float torn = exp(-abs(q.y - SHELF_SOLE + 0.5) * 1.1) * smoothstep(0.0, 0.25, uFall) + step(SHELF_SOLE, q.y) * smoothstep(FALL_CRACK, 2.0, uFall) * (0.04 + 0.6 * in_);
           glow += VIOLET * torn * (1.6 - 1.4 * smoothstep(3.0, 30.0, uFall)) * (0.7 + 0.3 * sin(gT * 9.0 + q.z));

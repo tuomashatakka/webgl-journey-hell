@@ -205,6 +205,8 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
     col += shafts(ro, rd, min(reach, SHAFT_REACH));
     reach = min(reach, T_MAX);
     col  += stripHaze(ro, rd, reach) + clutchHaze(ro, rd, reach);
+    // The dust of what has just broken, in front of all of it.
+    col   = dustOver(col, ro, rd, reach);
     col += ash(uv0);
 
     // At the end the static comes up out of the tide over all of it, and goes white.

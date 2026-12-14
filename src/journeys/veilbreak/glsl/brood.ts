@@ -402,7 +402,7 @@ export const broodGlsl = /* glsl */`
     float life  = smoothstep(0.3, 0.6, uRot.x);
     float taper = smoothstep(2.0, 30.0, z) * smoothstep(2.0, 30.0, Z2 - Z1 - z);
     // Where the shelf came down through the road it took the coil with it: its two ends taper off into the gap.
-    if (uFall >= FALL_LANDS) taper *= 1.0 - smoothstep(14.0, 34.0, z) * (1.0 - smoothstep(80.0, 100.0, z));
+    if (uFall >= FALL_LANDS) taper *= 1.0 - smoothstep(14.0, 34.0, z) * (1.0 - smoothstep(80.0, 100.0, z)) * smoothstep(FALL_LANDS, FALL_LANDS + 2.2, uFall);
     float c     = sdCoil(vec2(p.x, p.y + 1.0), z, 10.4, 48.0, 0.75 + 1.55 * uRot.x, taper, 0.6 + uCrawl);
     pickL(d, c, M_COIL, gCoil, life);
 
