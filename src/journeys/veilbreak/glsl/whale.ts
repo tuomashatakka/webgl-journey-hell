@@ -15,6 +15,12 @@
 // beside it, colour crushed to a few steps, and the whole of it on and off at
 // 24 Hz. Between those it is solid.
 //
+// Its hide is a whale's, and lit as the city is (surface.ts): near black on
+// the back and pale under, mottled and raked with old scars, grooved along
+// the throat and crusted on the head, the chin and the knobbed edges of its
+// fins; the sky in its sheen, a tear's light on it only where one comes down,
+// the strips' from below, and the air between it and the eye.
+//
 // And it is not a whale. It has six eyes, three a side in a row over the line
 // of its mouth, lit violet and the middle one of each three cyan, and seen
 // from a long way off; its maw opens on a hinge under them, and there are
@@ -60,7 +66,8 @@ export const whaleGlsl = /* glsl */`
   float gWseed;
   // How far its maw is open (radians), how long its arms are (in its own
   // units), how bright its eyes; and, set by whaleMap, what of it the point
-  // last asked was nearest: 0 its hide, 1 an arm, 2 the inside of its maw, 3 a fang.
+  // last asked was nearest: 0 its hide, 1 an arm, 2 the inside of its maw, 3
+  // a fang, 4 a fin or the flukes.
   float gWgape;
   float gWarm;
   float gWeye;
@@ -160,7 +167,11 @@ export const whaleGlsl = /* glsl */`
     r = mix(r, 2.5, smoothstep(0.86, 0.95, t));
     float nz   = sat((t - 0.93) / 0.07);
     r *= sqrt(1.0 - nz * nz);
-    float body = (length(vec2(p.x, (p.y + 0.15) * 1.12)) - r) * 0.7;
+    // Round through the girth, but the stock is narrow and deep (a keel to
+    // the flukes) and the head flat on top, broad as a spade seen from above.
+    float stock = 1.0 - smoothstep(0.12, 0.4, t);
+    float spade = smoothstep(0.72, 0.95, t) * step(-0.15, p.y);
+    float body  = (length(vec2(p.x * (1.0 + 0.4 * stock), (p.y + 0.15) * (1.12 - 0.2 * stock) * (1.0 + 0.3 * spade))) - r) * 0.6;
     float jaw  = sdEllipsoid(p - vec3(0.0, -1.35, 10.2), vec3(2.6, 1.5, 4.8));
     return smin(body, jaw, 0.6);
   }
@@ -179,10 +190,13 @@ export const whaleGlsl = /* glsl */`
     float j  = clamp(i + (th > (i + 0.5) * w ? 1.0 : -1.0), 0.0, 11.0);
     float d  = 1e5;
     for (int n = 0; n < 2; n++) {
-      float a  = ((n == 0 ? i : j) + 0.5) * w;
+      float m  = n == 0 ? i : j;
+      float a  = (m + 0.5) * w;
       vec2  c  = vec2(3.15 * pow(max(cos(a), 0.0), 0.8), 8.3 * pow(max(sin(a), 0.0), 0.8));
       float q  = length(vec2(abs(x) - c.x, s - c.y));
-      d = min(d, max((q + 0.2 / len * dn - 0.2) * len / length(vec2(len, 0.2)), -dn));
+      // No two the same: some broken short, the long ones toward the front.
+      float l  = len * (0.45 + 0.35 * sat(m / 6.0) + 0.5 * hash11(m * 7.3 + step(0.0, x) * 31.0 + len * 5.0 + gWseed));
+      d = min(d, max((q + 0.2 / l * dn - 0.2) * l / length(vec2(l, 0.2)), -dn));
     }
     return d;
   }
@@ -215,18 +229,24 @@ export const whaleGlsl = /* glsl */`
     return d;
   }
 
+  // The swim: a slow wave down the body, none in the head and a long swing in
+  // the tail. How far it lifts the body at z (x), and its slope there (y).
+  vec2 whaleWave (float z) {
+    float kz    = sat((2.0 - z) / 17.0);
+    float amp   = 0.15 + 2.2 * kz * kz;
+    float phase = z * 0.2 - gWt * 1.6;
+    return amp * vec2(sin(phase), 0.2 * cos(phase));
+  }
+
   // The whale in its own frame, thirty units long: nose at +z, back up, the
   // swim along the body and tail. A distance, a little short of true. The
   // maw: in front of the hinge, what is under the mouth's line is the lower
   // jaw, and it is turned down about the hinge by gWgape (both halves are
   // asked only while it is open), with the fangs of each jaw on its face.
   float whaleMap (vec3 p) {
-    // The swim: a slow wave down the body, none in the head and a long swing in the tail.
-    float kz    = sat((2.0 - p.z) / 17.0);
-    float amp   = 0.15 + 2.2 * kz * kz;
-    float phase = p.z * 0.2 - gWt * 1.6;
-    float slope = amp * 0.2 * cos(phase);
-    p.y -= amp * sin(phase);
+    vec2  wave  = whaleWave(p.z);
+    float slope = wave.y;
+    p.y -= wave.x;
 
     float d = whaleHull(p);
     gWpart  = 0.0;
@@ -264,7 +284,8 @@ export const whaleGlsl = /* glsl */`
     vec3 q = vec3(abs(p.x), p.y, p.z) - vec3(2.9, -2.2, 6.0);
     q.xy = rot(-0.5 - 0.3 * sin(gWt * 1.6 + 1.0)) * q.xy;
     q.xz = rot(0.6) * q.xz;
-    float fins = sdEllipsoid(q - vec3(5.0, 0.0, 0.0), vec3(5.2, 0.28, 1.6));
+    // Knobbed along the leading edge, as a humpback's are.
+    float fins = sdEllipsoid(q - vec3(5.0, 0.0, 0.0), vec3(5.2, 0.28, 1.6)) - 0.07 * smoothstep(0.2, 1.3, q.z) * (0.5 + 0.5 * sin(q.x * 3.4));
 
     // The small dorsal fin, leaning back.
     vec3 s = p - vec3(0.0, 3.3, -5.0);
@@ -277,7 +298,7 @@ export const whaleGlsl = /* glsl */`
     f.x  = abs(f.x);
     f.xz = rot(-0.6) * (f.xz - vec2(3.2, 0.0));
     fins = min(fins, sdEllipsoid(f, vec3(3.8, 0.24, 1.5)));
-    if (fins < d) gWpart = 0.0;
+    if (fins < d) gWpart = 4.0;
     return smin(d, fins, 0.5);
   }
 
@@ -345,66 +366,130 @@ export const whaleGlsl = /* glsl */`
 
     vec3  pL = oL + dL * t;
     vec3  nL = whaleNormal(pL, t);
-    vec3  n  = gWr * nL.x + gWu * nL.y + gWf * nL.z;
     // What of it was hit: the normal's taps have asked round it, so it is asked once more.
     whaleMap(pL);
     float pt = gWpart;
     dist = t * gWs;
+    // A pixel, in its own units, here: what is finer than that is let go.
+    float px   = dist * gPx / gWs;
+    float fine = 1.0 - smoothstep(0.12, 0.45, px);
 
-    // Slate on the back, paler under the throat and belly; the throat is
-    // grooved lengthwise, the fins are the pale of a flipper, and the jaw's
-    // line runs back from the nose.
-    float belly  = smoothstep(0.0, -0.55, nL.y);
-    float throat = smoothstep(-0.5, 2.0, pL.z) * smoothstep(-0.2, -0.6, nL.y);
-    float groove = 0.5 + 0.5 * sin(pL.x * 3.1 + 0.15 * pL.z);
-    float flip   = smoothstep(3.3, 3.9, abs(pL.x)) * step(-4.0, pL.z) * step(pL.z, 9.0);
-    float mouth  = 1.0 - smoothstep(0.0, 0.14, abs(pL.y + 0.55 + 0.12 * (11.0 - pL.z) - 0.25 * smoothstep(3.0, 0.0, abs(pL.x) - 1.6)));
+    // Its hide, in the frame the swim is undone in, so what is on it rides
+    // with it: near black on the back and pale under the throat and belly,
+    // the line between them never clean; mottled, scarred in rakes, grooved
+    // in pleats from the chin back along the throat, and crusted on the head,
+    // the chin and the fins' edges. 'lean' is what all that does to the normal.
+    vec3  bp   = vec3(pL.x, pL.y - whaleWave(pL.z).x, pL.z);
+    float yc   = bp.y + 0.15;
+    float rr   = max(length(vec2(bp.x, yc)), 1e-3);
+    float ang  = atan(bp.x, -yc);
+    float mott = fbm3(bp * 0.32 + gWseed);
+    float spot = vnoise3(bp * 1.7 + 4.0);
+    float ven  = 1.0 - smoothstep(0.8, 1.5, abs(ang) + 0.9 * (mott - 0.5) + 0.25 * (spot - 0.5));
+    vec3  base = mix(vec3(0.03, 0.032, 0.038), vec3(0.36, 0.36, 0.38), ven) * (0.7 + 0.6 * mott);
+    float pr   = 0.38 + 0.2 * spot;
+    // Wrinkled, as old skin is, and finer than anything else on it.
+    vec3  wq   = bp * vec3(2.6, 2.6, 0.9);
+    float w0   = vnoise3(wq);
+    vec3  lean = (vec3(vnoise3(wq + vec3(0.15, 0.0, 0.0)), vnoise3(wq + vec3(0.0, 0.15, 0.0)), w0) - w0) * vec3(1.2, 1.2, 0.0) * fine;
+
+    // The pleats: grooves round the underside, from the chin to the navel.
+    float zone = smoothstep(-3.5, 0.5, bp.z) * (1.0 - smoothstep(11.5, 13.5, bp.z)) * (1.0 - smoothstep(0.75, 1.2, abs(ang))) * step(pt, 0.5);
+    float pw   = ang * 26.0 + 0.5 * sin(bp.z * 0.31);
+    base *= 1.0 - 0.6 * zone * smoothstep(0.4, 1.0, cos(pw));
+    lean += vec3(-yc, bp.x, 0.0) / rr * (0.5 * zone * fine * sin(pw));
+
+    // The crust: barnacles in clusters, pale and rough, knuckled at their own small scale.
+    float crust = smoothstep(0.55, 0.72, vnoise3(bp * 0.75 + 3.1 + gWseed)) * max(smoothstep(8.0, 12.0, bp.z) * (0.3 + 0.7 * smoothstep(-0.5, 0.6, abs(ang) - 1.9) + ven), step(3.5, pt) * 0.8);
+    if (crust > 0.01) {
+      vec3  cq  = bp * 5.0;
+      float c0  = vnoise3(cq);
+      vec3  cg  = vec3(vnoise3(cq + vec3(0.2, 0.0, 0.0)), vnoise3(cq + vec3(0.0, 0.2, 0.0)), vnoise3(cq + vec3(0.0, 0.0, 0.2))) - c0;
+      float lip = smoothstep(0.35, 0.6, c0);
+      base  = mix(base, vec3(0.5, 0.48, 0.44) * (0.45 + 0.6 * lip), crust * (0.4 + 0.6 * lip));
+      pr    = mix(pr, 0.85, crust);
+      lean += (cg - nL * dot(cg, nL)) * 2.5 * crust * fine;
+    }
+
+    // Rakes: old scars in sets of parallel lines, pale on the dark.
+    float rs   = dot(bp.yz, vec2(0.8, 0.6)) + 1.6 * vnoise(bp.xz * 0.3 + gWseed);
+    float rake = smoothstep(0.86, 0.97, sin(rs * 9.0)) * smoothstep(0.66, 0.8, vnoise3(bp * 0.28 + 7.7 + gWseed)) * (1.0 - ven);
+    base = mix(base, vec3(0.24, 0.24, 0.26), 0.8 * rake * fine);
+
+    // The line of the jaw, back from the nose.
+    float mouth = 1.0 - smoothstep(0.0, 0.14, abs(pL.y + 0.55 + 0.12 * (11.0 - pL.z) - 0.25 * smoothstep(3.0, 0.0, abs(pL.x) - 1.6)));
     mouth *= step(2.0, pL.z) * smoothstep(0.0, 1.0, abs(pL.x) - 0.2);
-    float mott   = vnoise(pL.xz * 0.45 + pL.y * 0.3);
-    vec3  base   = vec3(0.3, 0.4, 0.6);
-    base = mix(base, vec3(0.5, 0.58, 0.78) * (0.8 + 0.5 * groove), max(belly, throat) * 0.8);
-    base = mix(base, vec3(0.55, 0.62, 0.78), 0.8 * flip);
-    base *= 0.8 + 0.4 * mott;
-    base *= 1.0 - 0.8 * mouth;
-    vec3  hot    = vec3(0.0);
-    if (pt > 2.5) {
-      // A fang: old ivory.
-      base = vec3(0.85, 0.82, 0.7) * (0.8 + 0.3 * mott);
+    base *= 1.0 - 0.85 * mouth;
+
+    vec3  hot  = vec3(0.0);
+    float thin = 0.0;
+    if (pt > 3.5) {
+      // A fin or a fluke: pale under and mottled pale over the dark above, and thin enough to glow when a tear is behind it.
+      base = mix(base, vec3(0.42, 0.42, 0.44) * (0.75 + 0.4 * mott), smoothstep(-0.2, 0.5, -nL.y + 0.8 * (spot - 0.5)) * (1.0 - 0.5 * crust));
+      thin = 1.0;
+    }
+    else if (pt > 2.5) {
+      // A fang: old ivory, browner toward its root, and wet.
+      base = mix(vec3(0.3, 0.24, 0.16), vec3(0.72, 0.68, 0.58), spot) * (0.8 + 0.3 * mott);
+      pr   = 0.25;
+      thin = 0.4;
     }
     else if (pt > 1.5) {
-      // The inside of the maw: dark and wet, ridged across, and lit from down
-      // the throat, the more the deeper.
+      // The inside of the maw: dark flesh, wet, ridged across, and a light
+      // from down the throat that is stronger the deeper.
       float deep = 1.0 - smoothstep(0.0, 8.5, pL.z - HINGE.x);
-      float ridg = 0.6 + 0.4 * sin(pL.z * 5.0 + 2.0 * mott);
-      base = vec3(0.08, 0.01, 0.03) * (0.6 + 0.6 * mott);
-      hot  = vec3(0.55, 0.04, 0.32) * (0.02 + 0.65 * deep * deep * deep) * ridg * (0.4 + 0.6 * gWeye) * (0.8 + 0.2 * sin(gT * 3.1));
+      base  = vec3(0.1, 0.02, 0.028) * (0.55 + 0.7 * mott);
+      pr    = 0.2;
+      lean += vec3(0.0, 0.0, 0.35 * cos(pL.z * 5.0 + 2.0 * mott) * fine);
+      hot   = vec3(0.5, 0.03, 0.12) * (0.005 + 0.22 * deep * deep * deep) * (0.4 + 0.6 * gWeye) * (0.85 + 0.15 * sin(gT * 3.1));
     }
     else if (pt > 0.5) {
-      // An arm: the hide gone dark and wet, and a faint violet in the last of it.
+      // An arm: the hide gone dark and slick, and a faint violet in the last of it.
       float tip = smoothstep(-6.0, -12.0, pL.y);
-      base = vec3(0.1, 0.11, 0.17) * (0.7 + 0.5 * mott);
-      hot  = vec3(0.5, 0.2, 1.0) * 0.12 * tip * gWeye;
+      base = vec3(0.04, 0.042, 0.06) * (0.7 + 0.5 * mott);
+      pr   = 0.22;
+      hot  = vec3(0.5, 0.2, 1.0) * 0.1 * tip * gWeye;
     }
-    // Its eyes, where the ray met the hide on them: lit through.
+    // Its eyes, where the ray met the hide on them: glassy, and lit from within.
     for (int i = 0; i < 3; i++) {
       vec3  E  = whaleEye(i == 0 ? EYE0 : i == 1 ? EYE1 : EYE2, pL.x < 0.0 ? -1.0 : 1.0);
       float ed = length(pL - E);
       vec3  hu = i == 1 ? vec3(0.25, 0.9, 1.0) : vec3(0.85, 0.25, 1.0);
       float ir = 1.0 - smoothstep(0.28, 0.42, ed);
-      base = mix(base, vec3(0.02), ir);
-      hot += hu * ir * (0.6 + 1.6 * smoothstep(0.2, 0.0, ed)) * gWeye * 2.0;
+      base = mix(base, vec3(0.01), ir);
+      pr   = mix(pr, 0.06, ir);
+      hot += hu * ir * (0.4 + 1.6 * smoothstep(0.22, 0.0, ed)) * gWeye * 2.0;
     }
 
-    // The air lights it from every side, the tears from above; a rim against the sky.
-    float up   = 0.5 + 0.5 * n.y;
-    float dif  = max(dot(n, SUN), 0.0);
-    float rim  = sat(1.0 - dot(n, -rd));
-    rim = rim * rim * rim;
-    vec3  col  = base * (uAir.rgb * (0.9 + 1.6 * up) * 0.55 + uSun * 0.045 * dif);
-    col += (uAir.rgb * 1.6 + uSun * 0.03) * rim * (0.35 + 0.65 * up) * (pt > 1.5 && pt < 2.5 ? 0.2 : 1.0);
-    col += vec3(0.3, 0.22, 0.55) * uPulse.y * (0.06 + 0.2 * up) * (0.4 + base * 4.0);
-    col += TEAL * 0.004 * sat(-n.y);
+    // How much of the air reaches into its folds: one tap out along the normal.
+    float ao = sat(0.3 + 0.7 * whaleMap(pL + nL * 1.4) / 1.4);
+    nL = normalize(nL - lean);
+    vec3  n   = gWr * nL.x + gWu * nL.y + gWf * nL.z;
+    vec3  v   = -rd;
+    vec3  pw3 = ro + rd * dist;
+    float a   = pr * pr;
+    float ndv = max(dot(n, v), 1e-3);
+    float fe  = envBrdf(pr, ndv);
+    float so  = specOcc(ndv, ao, pr);
+
+    // Lit as the city is: by the air, more from above, and the veil's own
+    // glow; by a tear only where its light comes down (leak), and then hard;
+    // from below by the route's strips, as much as how near it is to them.
+    float up  = 0.5 + 0.5 * n.y;
+    vec3  sun = uSun * leak(pw3);
+    vec3  amb = uAir.rgb * (0.3 + 1.6 * up) + uSun * 0.01 * up + vec3(0.3, 0.22, 0.55) * uPulse.y * up;
+    amb += stripHue(chapterAt(gCamZ)) * 0.1 * sat(-n.y) / (1.0 + pw3.y * pw3.y * 0.01);
+    vec3  col = base * (1.0 - fe) * (amb * ao + sun * sat(dot(n, SUN)));
+    col += sun * PI * ggx(n, v, SUN, max(a, 0.05));
+    // The sky over it in its sheen, along the lobe and blurred as the hide roughens.
+    vec3  r   = reflect(rd, n);
+    vec3  env = veilAt(pw3, normalize(mix(n, r, (1.0 - a) * (sqrt(1.0 - a) + a))));
+    col += mix(env, uAir.rgb * (0.4 + 1.2 * up), smoothstep(0.35, 0.85, pr)) * fe * so;
+    // What is thin glows red when a tear is behind it.
+    col += vec3(0.8, 0.18, 0.12) * sun * thin * 0.06 * pow(max(dot(rd, SUN), 0.0), 3.0);
     col += hot;
+    // The air between: as the march's own hits are seen through it, a little thinner.
+    col = mix(airAt(rd), col, exp(-dist * uAir.a * 0.7));
     return vec4(col, 1.0);
   }
 
@@ -432,7 +517,7 @@ export const whaleGlsl = /* glsl */`
       col += glare * seen;
       if (w.a < 0.5) return col;
       if (dist < reach) reach = dist;
-      return mix(col, w.rgb + glare, farVis(dist));
+      return w.rgb + glare;
     }
 
     // The glitch. Slices: rows of the screen, each slid sideways by a hash that changes every frame.
@@ -477,7 +562,7 @@ export const whaleGlsl = /* glsl */`
     col += glare * on * seen;
 
     if (am > 0.5 && dm < reach) reach = dm;
-    return mix(col, c, am * farVis(dm));
+    return mix(col, c, am);
   }
 
   // The whales over what the march and the far field found. 'reach' is how
@@ -499,7 +584,9 @@ export const whaleGlsl = /* glsl */`
 // the bounding sphere: at most 30 steps of its small field (a profile, a jaw, a
 // fin, a dorsal and the flukes: five shapes, no noise; with the maw open the
 // profile and jaw twice and four fangs near its faces; and five arms under the
-// belly, behind a box), four taps for the normal and one for what was hit, one
-// noise tap, and six eyes along the ray. The glitch, about a second in a
+// belly, behind a box), four taps for the normal, one for what was hit and
+// one for its occlusion, and six eyes along the ray. Its hide where the ray
+// meets it: fbm3, eight more noise taps (twelve on the crust), the veil once
+// for its sheen and the tears once for its light. The glitch, about a second in a
 // whale's life, pays that three times over where the whale is not (its copies
 // either side) and once where it is, and some hashes. Nothing under a roof.

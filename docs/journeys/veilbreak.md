@@ -499,24 +499,45 @@ front 0..1, the white 0..1, seconds since the stop, the mosh 0..1).
   where it passes through anything (2 m and 0.8 % of its radius wide), leaving
   the grid it reads, 6 m, cyan on what it has passed for 140 m behind it, and
   what is further off than it has gone is a little in its light.
+* **The sky's cloud** (`cloudsOver`): a thin deck of cirrus, the only thing in
+  the white city's sky, on a plane so it crowds toward the horizon: patches
+  (`fbm2`) of wisps drawn out along the wind, at most 0.42 over the sky, none
+  under 0.12 of elevation, where a wisp would be finer than a pixel.
 * **The tearing** (from `RIP_AT`, 4.6 s into the white city): three tears in
   the sky's own angles (azimuth and elevation), each a jagged line that runs
   out both ways from where it starts at 0.75 rad a second, up to 1.35 rad each
-  way, and opens, up to 0.07 rad either side of its line. Inside, black,
-  something slow and violet moving
-  in it, and eyes that open and shut; at the lips, violet (`TORN`); round them
-  the sky bruised; and from the lower lip the black runs down, in thin drips of
-  their own lengths with a drop at the foot (a few of them lit violet), and in
-  smoke that sinks. The day goes with it: the sun loses 45 %, and the sky, the
-  haze and the shadows go violet.
+  way, and opens, up to 0.07 rad either side of its line, less low in the sky
+  (half as much at the horizon: the sky is a roof over the city, and what is
+  low in it is further off). The three are one wound (`wound`): each bruises
+  the sky round it and runs down it, but where any is open the sky is gone,
+  and the edge drawn is the nearest of their edges, so two that cross are one
+  hole. The sky there is a skin: round the wound it is stretched, streaked
+  across the lip and veined; at the lip it turns in, a thin pale edge of its
+  underside (`TISSUE`) where it faces the sun and a shadow where it turns
+  away; and inside the lip it is cut through, a band of its flesh (`FLESH`;
+  up to 0.26 of the opening, three times as much inside the far lip as the
+  near one) fibrous along the cut, with a seam of violet (`TORN`) in runs
+  where the flesh meets the black. Inside, black, the sky's light spilt a
+  little way into it, something slow and violet moving in it, and eyes that
+  open and shut; where a tear is still narrow, strands of the skin across it
+  that are gone as it opens. From the lower lip the black runs down, in thin
+  drips of their own lengths with a drop at the foot, glossy, the white sky
+  along their sides (a few of them lit violet), and in smoke that sinks, lit
+  from over it; and pieces of the skin break off along each tear and fall,
+  turning, the sky's side and the flesh's by turns (`flakesOver`, seven a
+  tear). The cloud draws back from the wound and is lit violet at the edge of
+  the clearing, and all of it is behind the haze: half gone into it at the
+  horizon. The day goes with it: the sun loses 45 %, and the sky, the haze and
+  the shadows go violet.
 * **What comes through** (from `REACH_AT`, 6.6 s in): eight arms out of the
   first tear, tubes in the sky's angles 4 to 8 degrees across that come down
   0.35 to 0.75 rad over 4 s and writhe as they come; black and wet, the white sky in
   them at their rims and in one stripe down the side the sun is on, violet at
   their edges near the tear, suckers down the side toward the city, a sheen
   running down them. The last two are thin and long (0.85 rad) and end in an
-  eye, lit, with a slit, that looks about. They come out of the black: the
-  inside of the tear is drawn over them.
+  eye, lit, with a slit, that looks about. They come out of the black (the
+  inside of the wound is drawn over them) and down in front of the cloud and
+  most of the haze (a fifth of it).
 * **The camera** is the terrace's from 0.5 s before the white city to 0.6 s
   into it, eased (`uEye`, `uLook`): out over the city and down 0.16 rad,
   taking it in side to side, and from 0.3 s after the tearing begins up to 0.3
@@ -744,7 +765,18 @@ what is on the glass (`lens.ts`).
   on each jaw stand 0.35 in from the rim (a superellipse 3.5 across and 8.65
   along, power 2.5). Five arms hang from three places down its belly, 3 of its
   units long in the first lap to 11 in the third, trailing and swaying, with a
-  violet in their tips.
+  violet in their tips. No two fangs are the same length.
+
+  Its hide is a whale's, its head flat on top and its stock narrow and deep:
+  near black on the back and pale under the throat and belly, the line between
+  them never clean, mottled, wrinkled, raked with old scars, grooved in pleats
+  round the throat from the chin to the navel, and crusted with barnacles on
+  the head, the chin and the knobbed leading edges of its fins. It is lit as
+  the city is (`surface.ts`): the air, more from above; a tear's light only
+  where one comes down on it (`leak`); the route's strips from below, as near
+  as it is to them; the veil in its sheen through the same lobe; what is thin
+  red when a tear is behind it; and it is seen through the air as the march's
+  own hits are, at 0.7 of their thickness.
 
   | kind | share | swim | where | maw |
   | --- | --- | --- | --- | --- |
