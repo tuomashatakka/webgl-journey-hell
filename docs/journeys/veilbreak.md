@@ -126,10 +126,15 @@ down in tongues that work lower. It has taken a place where the field is over
 end. There it is a coat of `0.08 + 0.17 rot` metres, in lumps that heave by 30 %
 (`gooThick`: to a third of a metre by the end). The map swells by it
 (`gooSwell`), so a wall bulges and sags and the march meets the coat and not
-the stone; the shade draws what it is, a jelly (`gooCoat`): thin, a stain of the surface under it with a violet edge that answers the lightning;
-from 0.1 m deep, black and wet (gloss 0.97); and at its thin edges and where
-the eye grazes it, it lets light through. The coat is a field the map and the
-shade both ask, so the swell and the colour agree.
+the stone; the shade draws what it is, a jelly (`gooCoat`): thin, a stain of the surface under it, half as bright;
+from 0.1 m deep, black and wet (gloss 0.93); and at its thin edges and where
+the eye grazes it, it lets a little light through. It has no colour of its
+own: no violet in its stain or in what it passes, and it does not answer the
+lightning; nor does anything wet give back the veil's veins (`veilAt`), so no
+wall is waved with violet. And it is drawn as patches only near to: from 12 m
+its edge goes soft, and by 40 m it is a faint darkening with no edge and no
+shine, or everything a little way off is blotched with it. The coat is a
+field the map and the shade both ask, so the swell and the colour agree.
 
 The tide crosses the floor late in the brood hall of the third lap. From there
 the walk wades.

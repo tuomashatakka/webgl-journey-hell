@@ -2,7 +2,8 @@
 // on. Where it has taken a wall, a floor or a column, that surface swells
 // with it (a lumpy coat, up to a third of a metre by the end) and sags in
 // runs, and the shade (light.ts) draws it as what it is: a jelly, thin and
-// stained at its edge, deep and black where it is thick, wet all over.
+// stained at its edge, deep and black where it is thick, wet all over, and
+// with no colour of its own.
 //
 // One field says where, for the map and for the shade alike, so the swell and
 // the colour agree. It is sines and no noise: the map asks it at every sample
@@ -52,25 +53,29 @@ export const gooGlsl = /* glsl */`
     return max(d - most, (d - gooThick(p, gooField(p))) / (1.05 + 1.1 * uRot.x));
   }
 
-  // The coat in the shade, at a hit p seen along rd with normal n. Takes what
-  // the surface under it is made of (base, gloss, glow) and gives it back
-  // coated; returns how much light the jelly passes at its thin edges and
-  // where the eye grazes it (0 for none), for the caller to fill with the
-  // light the place is in. 'thick' is the coat's own depth there, metres.
-  float gooCoat (vec3 p, vec3 rd, vec3 n, float thick, inout vec3 base, inout float gloss, inout vec3 glow) {
+  // The coat in the shade, at a hit p seen along rd with normal n, t metres
+  // off. Takes what the surface under it is made of (base, gloss, glow) and
+  // gives it back coated; returns how much light the jelly passes at its thin
+  // edges and where the eye grazes it (0 for none), for the caller to fill
+  // with the light the place is in. 'thick' is the coat's own depth there,
+  // metres. It is black, and has no colour of its own: no violet in its
+  // stain, and it does not answer the lightning. And it is drawn as patches
+  // only near to: from 12 m its edge goes soft and by 40 m it is a faint
+  // darkening without an edge or a shine, or everything a little way off is
+  // blotched with it.
+  float gooCoat (vec3 p, vec3 rd, vec3 n, float thick, float t, inout vec3 base, inout float gloss, inout vec3 glow) {
+    float near  = 1.0 - smoothstep(12.0, 40.0, t);
     float f     = gooField(p);
-    float taken = smoothstep(gooEdge(), gooEdge() + 0.05, f);
+    float taken = smoothstep(gooEdge(), gooEdge() + mix(0.5, 0.05, near), f) * mix(0.3, 1.0, near);
     if (taken <= 0.0) return 0.0;
     // Thin, it is a stain on what it covers; a hand deep, it is black.
     float body = sat(thick / 0.1);
-    vec3  seen = mix(base * vec3(0.42, 0.3, 0.55), vec3(0.016, 0.007, 0.03), body);
+    vec3  seen = mix(base * 0.5, vec3(0.012, 0.011, 0.014), body);
     base  = mix(base, seen, taken);
-    gloss = mix(gloss, 0.97, taken);
+    gloss = mix(gloss, mix(0.5, 0.93, near), taken);
     glow *= 1.0 - taken * body;
-    // Its edge is where it is still working: it answers the lightning, and nothing else.
-    glow += VIOLET * taken * (1.0 - body) * 0.5 * uPulse.y;
     float graze = 1.0 - sat(dot(n, -rd));
-    return taken * (0.6 * (1.0 - body) + 0.8 * graze * graze);
+    return taken * near * (0.6 * (1.0 - body) + 0.8 * graze * graze);
   }
 `
 

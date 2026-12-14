@@ -46,10 +46,9 @@ export const skyGlsl = /* glsl */`
     float m    = tears(v - SUN.xz * (VEIL_Y / SUN.y));
     float halo = gHalo;
     float skin = fbm2(v * 0.011 + vec2(0.0, gT * 0.006));
-    float vein = 1.0 - abs(2.0 * fbm2(v * 0.027 + 11.0) - 1.0);
-    vein *= vein; vein *= vein; vein *= vein;
+    // The veil's veins are the sky's own: nothing gives them back, or every
+    // wet wall and every coat of the black is waved with violet.
     vec3 under = uAir.rgb * (0.25 + 0.75 * skin);
-    under += vec3(0.22, 0.09, 0.42) * vein * (0.04 + 0.4 * uRot.x + 2.0 * uPulse.y);
     under += uSun * (0.08 + 0.45 * skin) * halo;
     under += uSun * 0.35 * smoothstep(0.0, 0.4, m);
     under  = mix(under, uSun * 3.6, smoothstep(0.3, 0.95, m));
@@ -250,5 +249,5 @@ export const skyGlsl = /* glsl */`
 // each; a cell whose fracture reaches the place adds its kinked line, two
 // ragged lips and three forks, a hash and five triangle waves apiece) and nine
 // noise taps (two fbm2, the pull, the fray, what moves behind; seven on the
-// light build). A reflection takes one cell and two fbm2. The tide is six
+// light build). A reflection takes one cell and one fbm2. The tide is six
 // taps for its normal and then a veil of its own, mirrored. No march.

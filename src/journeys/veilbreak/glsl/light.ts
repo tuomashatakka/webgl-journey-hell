@@ -490,7 +490,7 @@ export const lightGlsl = /* glsl */`
     // --- the rot ---
     // The black: it comes up from the foot of everything and hangs down every
     // face in tongues, a coat with a depth of its own (goo.ts).
-    float jelly = built ? gooCoat(p, rd, n, coat, base, gloss, glow) : 0.0;
+    float jelly = built ? gooCoat(p, rd, n, coat, t, base, gloss, glow) : 0.0;
 
     // --- a slip: an eye, in whatever upright face is nearest the spot ---
     float lids = step(abs(uGlitch.x - 1.0), 0.5) * uGlitch.y;
@@ -679,8 +679,8 @@ export const lightGlsl = /* glsl */`
     vec3 hue = stripHue(ch);
     // What is not given back at the surface goes into it: the diffuse is what Fresnel leaves.
     vec3 col = base * (1.0 - fe) * (amb * ao + sun * ndl + (hue * strip.x * 1.7 * dim + clutch) * ao + arcLight(p, n));
-    // What the black lets through at its edges: the light it is in, stained.
-    col += vec3(0.5, 0.26, 0.8) * jelly * (amb * 0.6 + sun * 0.05 + (hue * strip.x * dim + clutch) * 0.5);
+    // What the black lets through at its edges: a little of the light it is in, and no colour of its own.
+    col += vec3(0.11, 0.1, 0.12) * jelly * (amb * 0.6 + sun * 0.05 + (hue * strip.x * dim + clutch) * 0.5);
 
     // What is given back at the surface. The tear's light through the lobe,
     // no sharper than the tear is wide seen from here.
