@@ -687,10 +687,16 @@ what is on the glass (`lens.ts`).
 * **What is on the tide at the end** (`seaAt`, `maggots`, `snow`,
   `glsl/grubs.ts`): from `rot` 0.905, within 96 to 130 m of the middle of the
   mourning, the tide is covered in grubs, in patches at first (`matOf`) and
-  all of it by `rot` 0.985. One to an 11 cm cell and scattered off it, each a
-  bent capsule that turns and bends in its own time, banded, the highest of
-  the nine nearest on top; pale, lit by the air, the tears, the strips and
-  the arcs. Past where a pixel is a seventh of a cell they go to their mean,
+  all of it by `rot` 0.985. They are heaped (`grubLayer`, twice): one to an
+  11 cm cell and scattered off it, each a maggot 8 to 11 cm long and 3.5 to
+  4.7 cm through, blunt behind and tapering to the point of its head, that
+  turns and bends in its own time, the highest of the nine nearest on top;
+  in the gaps between those, a second layer of the same at 0.58 of their
+  light, and under that the dark of the heap. Near (a pixel under a
+  twelfth of a cell) each has its twelve rolls and the creases between
+  them, the dark of its gut and the black in its point. Pale and wet, lit by
+  the air, the tears, the strips and the arcs. Past where a pixel is a
+  seventh of a cell they go to their mean,
   which heaves in slow swells over the tide (two value noises in metres,
   never a noise of the pixel's own, which made the whole floor boil). And every 4.3 s, for 0.1 to 0.32 s
   (and one time in three again 0.12 s after), there are no grubs: the tide
@@ -794,20 +800,42 @@ what is on the glass (`lens.ts`).
   are never still. A cell has one when its number is under the density,
   `0.15 + 0.8 rot`, and they thicken and lengthen with it; each stands on the
   coat of the black where the black has swollen what it stands on
-  (`verminLift`), not in it. The maggots are knots of three, 0.6 to 2.4 m,
-  pointed before and blunt behind, twelve rings each, with a wave of squeezing
-  running down them and their fore ends lifting and casting about. A roach (0.6
-  to 1.7 m, the floor's the smaller) is a shield over a small head, wing-cases
-  and two cerci, six legs on a tripod gait with their knees at the height of
-  its back, and two feelers as long as it is, swept out and back; it stands,
-  feelers going, then darts, stops, turns on the spot and darts back. A
-  centipede is eighteen plates with a pair of legs to each, a beat behind the
-  pair before, fangs and feelers, and its last pair trailing. They are
-  `M_LARVA` (`verminSkin`): the maggots, leeches and ticks wet and seen into;
-  the roaches dark mahogany and lacquered, the shield's rim pale, their legs
-  redder; the centipedes' plates near black with paler hind edges, a red head
-  and legs the yellow of old bone. What the clutches' light gets into them
-  comes back as their own colour more than the clutches'.
+  (`verminLift`), not in it. They are built as the animals are. The maggots are
+  knots of three, 0.6 to 2.4 m: twelve rolls each, a roll a disc with a rounded
+  rim (0.7 of its length), so the body is creased where two meet; blunt behind,
+  fattest a third of the way up and a point before, flattened where it lies,
+  with a wave of squeezing running down it and its fore end lifting and casting
+  about. A roach (0.6 to 1.7 m, the floor's the smaller) carries itself low and
+  wide: the wing-cases over its back, narrowing to the rear, the shield over
+  the front of them a step higher where it ends, a small head turned down under
+  that, two cerci; six legs on a tripod gait, each a stout thigh to a knee no
+  higher than its back, a shin and a foot along the surface; and two feelers as
+  long as it is, swept out and back. It stands, feelers going, then darts,
+  stops, turns on the spot and darts back. A leech is flat and taper-ended,
+  inching, held to the surface by the broad sucker of its tail, its fore third
+  up and casting about. A centipede is eighteen flat plates lapped like tiles,
+  a pair of legs to each, a beat behind the pair before, a broad head with
+  fangs under it and two jointed feelers, and its last pair trailing, thick. A
+  tick is gorged: a sac the shape of a bean (1.2 by 0.92 by 0.6 of its
+  half-width, 0.4 to 0.6 m), with the small hard shield it had before it fed at
+  the front, its mouthparts out ahead, and eight legs crowded under its front
+  third. They are `M_LARVA` (`verminSkin`), and the tag says where on a body a
+  point lies, along it and across it, so each is marked as the animal is: the
+  maggots cream and seen into, the fat in pale lobes along their flanks, the
+  gut a dark line down the back, two silver windpipes from the brown plates on
+  the blunt end, black hooks in the point; the roaches mahogany and lacquered,
+  the wing-cases veined in a fan and clear amber at their edges with the seam
+  where one lies on the other, the shield pale with a dark mask of two lobes,
+  the head black, the legs redder; the leeches olive black and finely ringed,
+  two rust-red stripes a side broken at every segment and a yellow edge; the
+  centipedes' plates bottle green, paler along the hind edge and the sides,
+  with two fine furrows down them, a rusty head and tail and legs the yellow
+  of old bone; the ticks putty grey and tight, finely wrinkled, a groove round
+  them a little in from the edge and the hind edge cut into festoons, the
+  shield and legs a dark red-brown. What the clutches' light gets into them
+  comes back as their own colour more than the clutches', and the hall's own
+  air lights them from the middle of the bore, low down, so the side turned to
+  the walk is the lit one and what is wet has a glint of it.
 * **What swims over the city** (`glsl/whale.ts`): whales 30 to 48 m long (24
   to 36 the ones that come), dark against the dusk. The shader is stateless, so a whale is a function of the
   clock: three tracks cut it into slots of 30, 36 and 45 s, and a hash of a
@@ -883,32 +911,50 @@ what is on the glass (`lens.ts`).
 
   One that comes gathers speed (`u (0.6 + 0.4 u)` of the way at `u` of its
   swim) and is gone by its glitch a breath before it is there.
-* **What is on the glass** (`lens.ts`, `glsl/glass.ts`): a glass pass, run
+* **What is on the glass** (`lens.ts`, `glsl/glass.ts`, `glsl/glassInsects.ts`): a glass pass, run
   after the output straight onto the canvas at the canvas's own size
   (`docs/pipeline.md`), so it is as sharp as the screen however small the
   governor has made the picture, and nothing done to the picture (the film,
-  the damage, the twitch, the tilt) is done to it. It is lit by the room, not
-  the scene: as bright as the picture is (nine places on it, averaged), from
-  the upper left and in front, with a gloss that is the room's lamp; the
+  the damage, the twitch, the tilt) is done to it. The screen is behind it,
+  so it is backlit and all but black: the room, as bright as the picture is
+  (nine places on it, averaged), gives it 0.14 (`FRONT`) of what a lit thing
+  would take, from the upper left and in front, and the lamp's glint on what
+  is polished, enough to find its form by; the
   picture's own light comes through where a body is thin (a wing, a shell's
   rim, a leg, a grub's skin); and each thing casts a shadow down and to the
   right as far as it stands off the glass, so a foot meets its shadow and a
-  fly in the air has left its own. The fly from above: two dark red eyes with
-  the dark spot a compound eye has, a grey thorax with four stripes and its
-  bristles, a checkered abdomen, clear smoky wings folded in a V, veined, the
-  costa dark, a sheen that breaks into colour, beating to a flickering blur in
-  the air. The roach: one flat oval, the pronotum its front with a pale rim
-  the picture shows through and its back edge across the wings, the wings'
-  seam, a hard gloss, amber legs with spined shins, cerci, and two feelers
-  longer than it is. And the grubs: fourteen slots of 9 to 17 s, worked out on
+  fly in the air has left its own. An insect's body is a height off the glass
+  (`flyHeight`, `roachHeight`: domes joined where the animal is joined), so
+  its normal is the height's own slope and one light falls across the whole of
+  it, into the creases between its parts. The fly from above: two dark red
+  eyes bulging from the head, faceted, each with the dark spot a compound eye
+  has, a silver brow with its dark stripe and three simple eyes, short
+  antennae with their bristle; a humped thorax dusted grey, four dark stripes
+  down it broken at the suture, bristles in rows raked back, the scutellum
+  behind; an abdomen of four lapped tergites, buff at the sides, a dark line
+  down the middle, grey dust in a checker that shifts with the light; legs
+  that are round, a stout thigh, a bristled shin and a foot of five joints
+  with pale pads; clear smoky wings folded in a V with a housefly's venation
+  (the costa, the subcosta into it, two radials to the tip, the media with its
+  sharp bend up, the cubitus, the two cross-veins), a pale calypter over each
+  root, a sheen that breaks into colour, beating to a flickering blur in the
+  air. The roach: flat, lacquered, red-brown; the shield over its head pale
+  with a dark mask of two lobes, a rim the picture shows through, and a step
+  where it ends over the wing-cases, which are leathery, veined in a fan from
+  the shoulders, the left over the right along a seam, clear amber at their
+  margins; amber legs with a row of thorns down each side of the shin, jointed
+  cerci, and two ringed feelers longer than it is. And the grubs: fourteen
+  slots of 9 to 17 s, worked out on
   the CPU each frame from the clock and the rot (the pass is told where each
   one is and never searches), each of which rolls in every cycle whether it
   has a grub, where it comes in along the bottom and how big it is, against
   the density the cycle began under, which is the chance a slot has a grub
   (0.03 from `rot` 0.4, 0.3 from 0.905, 0.95 from the stop). A grub is a
-  maggot 0.042 to 0.064 of the picture long: cream, wet and a little clear,
-  the dark of its gut showing through, eleven segments, a blunt tail with its
-  two spiracles, a pointed head with the black of its mouth hooks inside it.
+  maggot 0.042 to 0.064 of the picture long: cream, wet and half clear,
+  twelve segments that are rolls, creased where they meet, the fat in pale
+  lobes under the skin, the dark of its crop and gut wandering down its
+  middle, two silver windpipes from the breathing plates on its blunt tail,
+  and in the point of its head the black hooks; the glass is wet round it.
   It crawls up out of the bottom edge by peristalsis, 1.3 to 1.9 pulses a
   second and 0.3 to 0.42 of its length a pulse: the tail is pulled up and a
   wave runs forward, bunching the segments and fattening the body where it

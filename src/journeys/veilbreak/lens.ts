@@ -34,7 +34,8 @@ import { program } from '𐕣/glsl/program'
 import type { EffectSpec } from '𐕣/journey/render'
 import { clamp, hash1, mix, smoothstep } from '𐕣/math/scalar'
 import { WHITE_FROM } from './finale'
-import { glassGlsl } from './glsl/glass'
+import { glassGlsl, glassMainGlsl } from './glsl/glass'
+import { glassInsectsGlsl } from './glsl/glassInsects'
 import { FLY, LENGTH, STRIDE } from './insects'
 import type { VeilbreakView } from './kinematics'
 
@@ -100,6 +101,8 @@ out vec4 fragColor;
 `),
       HASH21,
       chunk('veilbreak/glass', glassGlsl),
+      chunk('veilbreak/glass:insects', glassInsectsGlsl),
+      chunk('veilbreak/glass:main', glassMainGlsl),
     ],
   }),
 }
