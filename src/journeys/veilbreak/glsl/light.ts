@@ -205,6 +205,58 @@ export const lightGlsl = /* glsl */`
     return sqrt(f2) - sqrt(f1);
   }
 
+  // --- laid stone ------------------------------------------------------------------------
+
+  // Stone that is dressed and laid, block by block: what the portals, the
+  // concourse's mouths and its arcade, and the long span's pylons are built
+  // of (tag x MASON). In the ring of an arch the joints are the voussoirs',
+  // toward the ring's own centre; everywhere else it is coursed, 0.62 m to a
+  // course and 1.24 m to a block, the joints of one course broken over the
+  // next. No two blocks are a tone, a joint is dark and at least a pixel
+  // wide, and the arris beside it is worn a little pale. Gone to its mean by
+  // 90 m.
+  vec3 ashlar (vec3 p, vec3 n, float zw, float ch, float t, float grime, float fine) {
+    // The ring the point may be in: o from the ring's centre (o.y over o.x is
+    // the angle the voussoirs divide), its inner radius, its depth, and the
+    // angle of one voussoir.
+    vec2  o  = vec2(1.0, 0.0);
+    float ri = -1.0, th = 0.0, da = 1.0;
+    float gate = min(abs(zw - Z2), abs(zw - Z5));
+    float cz   = mod(zw, CELL) - 0.5 * CELL;
+    if (gate < 1.8) {
+      if (p.y > 7.5) { o = vec2(abs(p.x) + 1.2, p.y - 7.5); ri = 8.1; th = 2.6; da = 0.158; }
+    }
+    else if (min(zw, LAP - zw) < 1.8) { o = vec2(p.y + 12.11, p.x); ri = 19.51; th = 0.9; da = 0.041; }
+    else if (abs(zw - Z1) < 1.8)      { o = vec2(p.y + 2.32, p.x); ri = 10.12; th = 0.9; da = 0.079; }
+    else if (ch > 3.5 && ch < 4.5) {
+      float yr = p.y - 38.5 * step(33.0, p.y);
+      if (yr > 13.5) { o = vec2(abs(p.x) + 0.62, yr - 13.5); ri = 8.52; th = 1.4; da = 0.16; }
+    }
+    else if (ch < 0.5 && abs(abs(cz) - 8.0) < 0.6) {
+      if (abs(p.x) < 10.5) { o = vec2(p.y + 22.73, p.x); ri = 31.53; th = 0.7; da = 0.0222; }
+      else                 { o = vec2(p.y + 6.7, abs(p.x) - 17.75); ri = 15.5; th = 0.7; da = 0.0452; }
+    }
+    float rr = length(o);
+    float dj, id;
+    if (ri > 0.0 && rr > ri - 0.1 && rr < ri + th + 0.03) {
+      float fa = atan(o.y, o.x) / da;
+      id = floor(fa) + 91.0;
+      dj = min(rr * da * (0.5 - abs(fract(fa) - 0.5)), ri + th - rr);
+    }
+    else {
+      float row = floor(p.y / 0.62);
+      float u   = (abs(n.x) > abs(n.z) ? zw : p.x) / 1.24 + 0.5 * mod(row, 2.0) + 0.21 * hash11(row + 7.0);
+      id = floor(u) * 7.0 + row * 13.0;
+      dj = abs(n.y) > 0.7 ? 1.0 : min(0.62 * (0.5 - abs(fract(p.y / 0.62) - 0.5)), 1.24 * (0.5 - abs(fract(u) - 0.5)));
+    }
+    float w    = 0.011 + 0.0012 * t;
+    float far  = 1.0 - smoothstep(45.0, 90.0, t);
+    float tone = mix(0.5, hash11(id * 1.37 + 5.0), far);
+    vec3  col  = vec3(0.31, 0.29, 0.26) * (0.5 + 0.7 * grime) * (0.78 + 0.44 * tone) * (0.85 + 0.3 * fine);
+    col *= 1.0 + 0.14 * far * smoothstep(2.0 * w, 4.0 * w, dj) * (1.0 - smoothstep(4.0 * w, 9.0 * w, dj));
+    return col * (1.0 - 0.62 * far * (1.0 - smoothstep(w, 2.0 * w, dj)));
+  }
+
   // --- a surface -------------------------------------------------------------------------
 
   // 'live' is how far the thing has woken (gLive at the hit).
@@ -234,12 +286,16 @@ export const lightGlsl = /* glsl */`
     // How much of it is smooth as glass, whatever it is made of: a pane; and how much a still pool.
     float sheer  = 0.0;
     float mirror = 0.0;
+    // How much of a coil is still the stone rib it was built as: it has a laid stone's relief.
+    float stony  = 0.0;
 
     if (mat < 0.5) {
       // Concrete: board marks across every upright face, and what has run down it.
       float up = 1.0 - abs(n.y);
-      base *= 1.0 - 0.22 * up * smoothstep(0.42, 0.5, abs(fract(p.y * 0.7) - 0.5));
-      base *= 1.0 - 0.35 * up * smoothstep(0.45, 0.8, vnoise(vec2((p.x + p.z) * 1.1, p.y * 0.12)));
+      float run = 1.0 - 0.35 * up * smoothstep(0.45, 0.8, vnoise(vec2((p.x + p.z) * 1.1, p.y * 0.12)));
+      base *= (1.0 - 0.22 * up * smoothstep(0.42, 0.5, abs(fract(p.y * 0.7) - 0.5))) * run;
+      // What is laid is laid: a portal, a mouth, a pylon, the arcade.
+      if (tag.x > 0.2 && tag.x < 0.5) base = ashlar(pu, n, zw, ch, t, grime, fine) * run;
       if (tag.x > 0.5) {
         // Rock: the ground's own, on edge or adrift. Bedded, and cracked
         // through, and what is under the city shows in the cracks and on
@@ -383,6 +439,15 @@ export const lightGlsl = /* glsl */`
       float rib   = 0.5 + 0.5 * sin(tag.x);
       float plate = 0.3 * smoothstep(0.25, 0.45, tag.y) * smoothstep(0.1, 0.3, rib);
       vec3  steel = base * (0.8 - 0.25 * smoothstep(0.96, 0.99, sin(tag.x * 0.11)));
+      // A coil that has not woken is not steel: it is an arch over the way,
+      // built, voussoir by voussoir (one to a rib of what it will be), no two
+      // a tone, the joints dark.
+      float vf    = tag.x / TAU + 0.25;
+      float vj    = 0.5 - abs(fract(vf) - 0.5);
+      float vw    = 0.012 + 0.0009 * t;
+      vec3  laid  = vec3(0.31, 0.29, 0.26) * (0.5 + 0.7 * grime) * (0.78 + 0.44 * hash11(floor(vf) * 1.37 + 5.0)) * (0.85 + 0.3 * fine);
+      laid *= (1.0 + 0.14 * smoothstep(2.0 * vw, 4.0 * vw, vj) * (1.0 - smoothstep(4.0 * vw, 9.0 * vw, vj))) * (1.0 - 0.62 * (1.0 - smoothstep(vw, 2.0 * vw, vj)));
+      steel = mix(laid, steel, tent);
       vec3  coil  = mix(vec3(0.012, 0.01, 0.017) * (0.5 + 0.8 * rib), vec3(0.5, 0.48, 0.43) * (0.7 + 0.4 * grime), plate);
       vec3  hide  = vec3(0.012, 0.008, 0.02) * (0.85 + 0.3 * fine) * (1.0 + 2.5 * smoothstep(0.3, 0.9, face));
       // It goes dark and wet from wherever it began to: in patches, not all at once.
@@ -397,6 +462,7 @@ export const lightGlsl = /* glsl */`
       hide  = mix(hide, vec3(0.3, 0.23, 0.3) * (0.7 + 0.5 * fine), ring);
       hide *= 1.0 - 0.7 * cup * (1.0 - ring);
       base  = mix(steel, mix(coil, hide, tent), turn);
+      stony = (1.0 - tent) * (1.0 - turn);
       gloss = mix(0.34, mix(mix(0.9, 0.6, plate), 0.93 - 0.25 * ring, tent), turn);
       glow += vec3(0.1, 0.075, 0.11) * ring * (0.5 + 0.5 * face);
       glow += VIOLET * (1.0 - tent) * (1.0 - smoothstep(0.0, 0.14, rib)) * turn * fl * 0.3
@@ -470,8 +536,8 @@ export const lightGlsl = /* glsl */`
 
     // --- its relief: what is built is not smooth, but where the black lies
     // thick on it or the glass of a window is; rock is rougher than concrete ---
-    if (mat < 0.5 || abs(mat - M_TOWER) < 0.5) {
-      float k = (1.0 + 0.8 * step(0.5, tag.x) * step(mat, 0.5)) * (1.0 - sat(coat / 0.04)) * (1.0 - sheer);
+    if (mat < 0.5 || abs(mat - M_TOWER) < 0.5 || stony > 0.0) {
+      float k = mat > 5.5 ? stony : (1.0 + 0.8 * step(0.5, tag.x) * step(mat, 0.5)) * (1.0 - sat(coat / 0.04)) * (1.0 - sheer);
       if (k > 0.0) n = normalize(n - k * reliefOf(pu, n, px));
     }
 

@@ -92,8 +92,13 @@ ${LOD}
   const float M_EYE    = 7.0;   // what looks back
   const float M_LARVA  = 8.0;   // what crawls the brood hall: pale, wet, and seen into
   float gMat;
-  // What the nearest of a gate is made of: its concrete, or its teeth.
+  // What the nearest of a gate is made of: its concrete, or its teeth; and
+  // what its tag says of it (MASON where it is laid stone).
   float gGate;
+  float gGateTag;
+  // The x of the tag of stone that is dressed and laid, block by block: a
+  // portal, a pylon, an arcade (shade's ashlar). Rock is 1 there, concrete 0.
+  const float MASON = 0.3;
   // What the surface carries besides: x a per-thing random, y how far along or up it the point is.
   vec2  gTag;
 

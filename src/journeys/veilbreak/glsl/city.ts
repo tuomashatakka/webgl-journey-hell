@@ -43,7 +43,8 @@ export const cityGlsl = /* glsl */`
   //   4     the brood hall's far bulkhead, bored through, and the bore has teeth
   float sdGate (vec3 p, float zg, float k) {
     float d = sdBox(vec3(p.x, p.y + 20.0, zg), vec3(64.0, 20.0, 1.5));
-    gGate = M_STONE;
+    gGate    = M_STONE;
+    gGateTag = k < 2.5 || k > 4.5 ? MASON : 0.0;
     if (k < 1.5) {
       // The mouth: jambs to the springing line o.y, and a segmental arch of rise 2.2 over them.
       vec2  o    = k < 0.5 ? vec2(9.0, 5.2) : vec2(6.3, 5.6);
@@ -54,13 +55,16 @@ export const cityGlsl = /* glsl */`
       d = min(d, max(wall, -min(jamb, arch)));
     }
     else if (k < 2.5 || k > 4.5) {
-      // A portal: two battered piers, plain inside, to a springing line at 7.5 m, and a
-      // pointed arch of 2.6 m of stone from them (clear inside to 15.5 m at the crown).
+      // A portal, built: two battered piers, plain inside, to a springing line at 7.5 m, and a
+      // pointed arch of 2.6 m of stone from them (clear inside to 15.5 m at the crown). An
+      // impost course stands 0.2 m proud of each pier under the springing, and a keystone
+      // a metre wide a quarter metre proud of the crown, from under the intrados to over the ring.
       float ax   = abs(p.x);
       float xo   = 10.7 - 1.2 * sat(p.y / 7.5) + 0.3 * (1.0 - sat(p.y / 0.6));
       float pier = max(max(6.9 - ax, (ax - xo) * 0.99), p.y - 7.5);
       float ring = archRing(vec2(p.x, p.y - 7.5), 1.2, 8.1, 2.6);
-      d = min(d, max(min(pier, ring), abs(zg) - 1.2));
+      float trim = min(sdBox(vec3(ax - 8.225, p.y - 7.3, zg), vec3(1.525, 0.2, 1.42)), sdBox(vec3(p.x, p.y - 16.8, zg), vec3(0.52, 1.7, 1.45)));
+      d = min(d, min(max(min(pier, ring), abs(zg) - 1.2), trim));
     }
     else {
       vec2  o    = vec2(p.x, p.y - 1.6);
@@ -147,17 +151,26 @@ export const cityGlsl = /* glsl */`
     d = min(d, roof);
     // Joists across every skylight, running with the route: the light comes down between them.
     d = min(d, max(sdBox2(vec2(repS(p.x, SLOT), p.y - 10.6), vec2(0.17, 0.5)), ax - 7.0));
-    d = min(d, sdArcade(p, abs(cz) - 8.0));
-    d = min(d, sdBox2(vec2(ax - 21.5, p.y - 5.2), vec2(3.5, 0.3)));
+    float arcade = sdArcade(p, abs(cz) - 8.0);
+    bool  laid   = arcade < d;
+    d = min(d, arcade);
+    float gal = sdBox2(vec2(ax - 21.5, p.y - 5.2), vec2(3.5, 0.3));
+    if (gal < d) laid = false;
+    d = min(d, gal);
     // The stair: a ramp of steps up to the right-hand gallery, in the fourth and fifth cells.
     float sz  = z - 104.0;
     float run = clamp(sz * 0.325 + 2.6, 0.0, 5.2);
-    d = min(d, max(sdBox(vec3(p.x - 18.0, p.y - 2.6, sz), vec3(3.0, 2.6, 8.0)), (p.y - run) * 0.95));
+    float stair = max(sdBox(vec3(p.x - 18.0, p.y - 2.6, sz), vec3(3.0, 2.6, 8.0)), (p.y - run) * 0.95);
+    if (stair < d) laid = false;
+    d = min(d, stair);
     gMat = M_STONE;
+    // The arcade is laid stone.
+    if (laid) gTag.x = MASON;
     float live;
     float col = sdColumn(p, z, cz, live);
     if (col < d) {
       d = col;
+      gTag.x = 0.0;
       if (live > 0.0) { gMat = M_COIL; gTag = vec2(p.y * 6.0, -2.0); gLive = live; }
     }
     return d;
@@ -288,6 +301,8 @@ export const cityGlsl = /* glsl */`
       float leg  = max((oct(vec2(abs(p.x) - 9.0, cz * 0.95)) - lr) * 0.99, p.y - 64.0);
       float yr   = p.y - 38.5 * step(33.0, p.y);
       float arch = max(archRing(vec2(p.x, yr - 13.5), 0.62, 7.9 + 0.62, 1.4), abs(cz) - 1.0);
+      // The pylons are laid stone.
+      if (min(leg, arch) < d) gTag.x = MASON;
       d = min(d, min(leg, arch));
     }
     gMat = M_STONE;

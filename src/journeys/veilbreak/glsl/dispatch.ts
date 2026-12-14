@@ -37,7 +37,7 @@ export const dispatchGlsl = /* glsl */`
 #ifndef LITE
     if (uRot.x > GOO_FROM) g = gooSwell(p, g);
 #endif
-    if (g < d) { d = g; gMat = gGate; gTag = vec2(0.0); }
+    if (g < d) { d = g; gMat = gGate; gTag = vec2(gGateTag, 0.0); }
     return min(d, min(min(toA, toB) + EDGE, max(toA, toB) - 1.5));
   }
 

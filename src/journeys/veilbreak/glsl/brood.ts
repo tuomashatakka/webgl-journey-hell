@@ -144,8 +144,11 @@ export const broodGlsl = /* glsl */`
 
   // A coil about an axis: q is across the axis and s along it. R is the coil's
   // radius, pitch the metres to a turn, tube its thickness and taper how much of
-  // that is there, turn how far round it has screwed.
-  float sdCoil (vec2 q, float s, float R, float pitch, float tube, float taper, float turn) {
+  // that is there, turn how far round it has screwed. 'stone' is how much of
+  // it is still what it was built as: a rib of dressed stone, square in
+  // section (0.84 of the tube each way, its arrises rounded), every other
+  // voussoir standing a twentieth of that proud of the next.
+  float sdCoil (vec2 q, float s, float R, float pitch, float tube, float taper, float turn, float stone) {
     float ang = atan(q.y, q.x) + turn;
     float m   = pitch / (TAU * R);
     float w   = sqrt(1.0 + m * m);
@@ -155,7 +158,13 @@ export const broodGlsl = /* glsl */`
     float r   = length(q);
     // The length of coil up to here, which is what its ribs count.
     gCoil     = vec2((ang + TAU * n) * R * w * 2.6 / tube, (r - R) / tube);
-    return (length(vec2(r - R, ds / w)) - tube * taper * (1.0 + 0.06 * sin(gCoil.x))) * 0.8;
+    vec2  sec = vec2(r - R, ds / w);
+    float rnd = length(sec) - tube * taper * (1.0 + 0.06 * sin(gCoil.x));
+    if (stone <= 0.0) return rnd * 0.8;
+    float th  = tube * taper;
+    vec2  bq  = abs(sec) - th * (0.78 + 0.04 * step(0.0, sin(0.5 * gCoil.x)));
+    float box = length(max(bq, 0.0)) + min(max(bq.x, bq.y), 0.0) - 0.06 * th;
+    return mix(rnd, box, stone) * 0.8;
   }
 
   // A slug: q is from the middle of its foot, and it lies along z with its head
@@ -403,7 +412,7 @@ export const broodGlsl = /* glsl */`
     float taper = smoothstep(2.0, 30.0, z) * smoothstep(2.0, 30.0, Z2 - Z1 - z);
     // Where the shelf came down through the road it took the coil with it: its two ends taper off into the gap.
     if (uFall >= FALL_LANDS) taper *= 1.0 - smoothstep(14.0, 34.0, z) * (1.0 - smoothstep(80.0, 100.0, z)) * smoothstep(FALL_LANDS, FALL_LANDS + 2.2, uFall);
-    float c     = sdCoil(vec2(p.x, p.y + 1.0), z, 10.4, 48.0, 0.75 + 1.55 * uRot.x, taper, 0.6 + uCrawl);
+    float c     = sdCoil(vec2(p.x, p.y + 1.0), z, 10.4, 48.0, 0.75 + 1.55 * uRot.x, taper, 0.6 + uCrawl, 1.0 - smoothstep(0.0, 0.5, fleshOf(life)));
     pickL(d, c, M_COIL, gCoil, life);
 
     float ci   = floor(z / CELL);
@@ -496,7 +505,11 @@ export const broodGlsl = /* glsl */`
     float tube = 2.3 + 1.3 * uRot.x;
     vec2  tag  = vec2((atan(o.y, o.x) * 26.0 + uCrawl * 6.0) * 2.6 / tube, (rad - 26.0) / tube);
     float life = smoothstep(0.3, 0.6, uRot.x);
-    pickL(d, (length(vec2(rad - 26.0, z - 146.0)) - tube * (1.0 + 0.05 * life * sin(tag.x))) * 0.9, M_COIL, tag, life);
+    // The arch over the way: until it wakes, a rib of dressed stone as the ring road's are (sdCoil).
+    vec2  sec  = vec2(rad - 26.0, z - 146.0);
+    vec2  bq   = abs(sec) - tube * (0.78 + 0.04 * step(0.0, sin(0.5 * tag.x)));
+    float arch = mix(length(sec) - tube * (1.0 + 0.05 * life * sin(tag.x)), length(max(bq, 0.0)) + min(max(bq.x, bq.y), 0.0) - 0.06 * tube, 1.0 - smoothstep(0.0, 0.5, fleshOf(life)));
+    pickL(d, arch * 0.9, M_COIL, tag, life);
     return d;
   }
 
@@ -649,7 +662,7 @@ export const broodGlsl = /* glsl */`
     if (abs(ci - 1.0) < 0.5 || abs(ci - 6.0) < 0.5) {
       float climb = smoothstep(0.12, 0.7, uRot.x);
       float taper = smoothstep(-26.0, -6.0, p.y) * (1.0 - smoothstep(mix(-20.0, 16.0, climb), mix(-4.0, 40.0, climb), p.y));
-      float c     = sdCoil(vec2(p.x - (ci < 3.0 ? -9.0 : 9.0), cz), p.y, 2.2, 9.0, 0.55 + 0.6 * uRot.x, taper, uCrawl * 1.4 + ci);
+      float c     = sdCoil(vec2(p.x - (ci < 3.0 ? -9.0 : 9.0), cz), p.y, 2.2, 9.0, 0.55 + 0.6 * uRot.x, taper, uCrawl * 1.4 + ci, 0.0);
       pickL(d, c, M_COIL, gCoil, 1.0);
     }
     // What stands on the other side of the span keeps to its side: only the hangers are asked from both.

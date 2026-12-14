@@ -203,9 +203,13 @@ lace, the slime).
 | the brood hall | across the crown midway between two ribs, made fast to the shell, its hub on the walk and torn out of it (3.9 to 4.4 m of it gone, and three cells in four torn along that inner edge), seven to nine sectors over the upper 140 degrees, 2.4 m up at the lowest; its slime hangs from the inner edge over the middle of the bore, 0.9 m of thread and a metre's fall, none of it under 2.6 m over the walk | every other bay from 18 to 126 m, `rot` past `0.4 + 0.75 h`: one or two in the second lap, five or so in the third |
 
 What is not architecture comes late or small: no watcher, no slug, no loop in the sea, no eye on the roofs and nothing standing between
-the far towers in the first lap; the coil is a banded pipe until `rot` 0.3 to
-0.6, and then screws round the road at 0.035 rad/s (`CRAWL`, integrated by the
-simulation as `uCrawl`).
+the far towers in the first lap; the coil is arches over the road, built,
+until `rot` 0.3 to 0.6 (a rib of dressed stone, square in section, 0.84 of
+its thickness each way with its arrises rounded, every other voussoir a
+twentieth proud of the next, no two a tone and the joints dark: `sdCoil`'s
+`stone`, and the quay's arch over the way the same), and then it rounds,
+goes dark and wet from patches, and screws round the road at 0.035 rad/s
+(`CRAWL`, integrated by the simulation as `uCrawl`).
 
 ### The slips
 
@@ -884,13 +888,26 @@ what is on the glass (`lens.ts`).
   tide's normal at 0.9 of its scale, a fifth as steep, 0.07 under the
   concourse's roof, and flat by 0.12 m a pixel), the grubs on the tide. A strip about to die stutters five times a
   second and a window four: faster reads as a shimmer, not a flicker.
+* **What is built over the way is laid stone** (`ashlar`, `glsl/light.ts`;
+  tag `x` is `MASON`, 0.3): the two portals (the gates into the quay and the
+  mourning), the concourse's two mouths and its arcade, and the long span's
+  pylons. In the ring of an arch the joints are the voussoirs', toward the
+  ring's own centre (nine a side in a portal's pointed arch and in a
+  pylon's, 0.7 to 0.8 m of intrados each in the segmental ones); everywhere
+  else it is coursed, 0.62 m to a course and 1.24 m to a block, the joints
+  of one course broken over the next. No two blocks are a tone, a joint is
+  dark and at least a pixel wide, the arris beside it worn a little pale,
+  and all of it is gone to its mean by 90 m. A portal has an impost course
+  0.2 m proud of each pier under the springing, and a keystone a metre wide
+  a quarter metre proud of its crown (`sdGate`). The black's coat lies over
+  laid stone as over any other.
 * **Nine materials** (`M_STONE` to `M_LARVA`): wet concrete, the black, slug,
   bone, a clutch lit from inside, a facade with windows, a coil, stalk or limb
   (a coil is ribbed and plated where it is old; an arm is one dark wet skin
   with suckers), an eye, which is a wet black ball with its iris on the camera
   and a slit for a pupil wherever the camera is, and what crawls the hall. The
   map hands `shade` how far the thing hit has woken (`gLive`): a coil that has
-  not is banded steel, a marker concrete, a slug dull, and the skin comes
+  not is a rib of laid stone (a post or a cable painted steel), a marker concrete, a slug dull, and the skin comes
   through in patches as it wakes. The black's coat is drawn over stone, facades
   and the spire's bone.
 * **How a surface gives light back** (`glsl/surface.ts`, for `shade`): every
