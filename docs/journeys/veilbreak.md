@@ -157,7 +157,7 @@ threshold, never suddenly: posture first, flesh second.
 So the second lap is posture (a column that was straight, a cable slack where
 it was taut, a marker leaning) with flesh on the earliest few by its end, and
 the third is flesh. A woken stalk or limb is an octopus's arm (`sdLimb`,
-`tentacleAt`, `glsl/brood.ts`): it tapers smoothly to a thin tip; it sways on a
+`tentacleAt`, `glsl/creature.ts`): it tapers smoothly to a thin tip; it sways on a
 slow clock and a smaller wave runs down it to the tip (in the last 18 m of it,
 0.4 m at most); and it has started to follow. It leans toward the route (to
 `near` metres of its line, three tenths of its length at most) and along it
@@ -466,7 +466,7 @@ the shader and in `kinematics.ts` alike.
 | on a twitch: the view is mirrored | across, with a chance of `0.55 uLost - 0.08` | `main()` |
 | on a twitch: the view is upside down | from `uLost` 0.49, with a chance of `0.45 uLost - 0.22` | `main()` |
 | on a twitch: the strips are lit in another place's colours | the strips' hue is read two chapters on (`gSwap`, `stripHue`), with a chance of `0.2 + 0.5 uLost` | `main()` |
-| on a twitch: everything that moves jumps | an arm 0.6 m, one of the standing 0.3 m, each by the strength and a hash of the twitch (`tentacleAt`, `addStanding`) | `glsl/brood.ts` |
+| on a twitch: everything that moves jumps | an arm 0.6 m, one of the standing 0.3 m, each by the strength and a hash of the twitch (`tentacleAt`, `addStanding`) | `glsl/creature.ts` |
 | whales | tracks 1 and 2 have a chance of a whale of at least `0.9 uLost` in every slot | `glsl/whale.ts` |
 
 The digital damage (`glitch.ts`) is a display pass over the finished picture,
@@ -997,7 +997,7 @@ what is on the glass (`lens.ts`).
   tide's normal at 0.9 of its scale, a fifth as steep, 0.07 under the
   concourse's roof, and flat by 0.12 m a pixel), the grubs on the tide. A strip about to die stutters five times a
   second and a window four: faster reads as a shimmer, not a flicker.
-* **What is built over the way is laid stone** (`ashlar`, `glsl/light.ts`;
+* **What is built over the way is laid stone** (`ashlar`, `glsl/stone.ts`;
   tag `x` is `MASON`, 0.3): the two portals (the gates into the quay and the
   mourning), the concourse's two mouths and its arcade, and the long span's
   pylons. In the ring of an arch the joints are the voussoirs', toward the

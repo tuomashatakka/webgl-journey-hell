@@ -19,11 +19,13 @@
 //   glsl/city        six chapters of architecture and the gates between them
 //   glsl/vermin      what crawls the brood hall, and its skin
 //   glsl/threads     what hangs and what has grown: drips, and the fungus that was webs
-//   glsl/brood       what has come through
+//   glsl/creature    what the brood is made of: a stalk, a limb, a coil, a slug, a watcher, one of the standing
+//   glsl/brood       what has come through, chapter by chapter
 //   glsl/dispatch    the map: one chapter per sample, and the normal, occlusion and shadow
 //   glsl/sky         the air, the veil, the black tide
 //   glsl/storm       the arcs: what is charged goes to ground
 //   glsl/surface     how a surface gives light back: the lobe, the relief, the room behind a window
+//   glsl/stone       laid stone, and what has cracked
 //   glsl/light       the strips, a surface
 //   glsl/air         the shafts, the haze, the ash
 //   glsl/grubs       what is on the tide at the end
@@ -49,6 +51,7 @@ import { broodGlsl } from './glsl/brood'
 import { chuteGlsl } from './glsl/chute'
 import { cityGlsl } from './glsl/city'
 import { cliffGlsl } from './glsl/cliff'
+import { creatureGlsl } from './glsl/creature'
 import { eyeGlsl } from './glsl/eye'
 import { dispatchGlsl } from './glsl/dispatch'
 import { farGlsl } from './glsl/far'
@@ -58,6 +61,7 @@ import { grubsGlsl } from './glsl/grubs'
 import { lightGlsl } from './glsl/light'
 import { ripGlsl } from './glsl/rip'
 import { skyGlsl } from './glsl/sky'
+import { stoneGlsl } from './glsl/stone'
 import { stormGlsl } from './glsl/storm'
 import { surfaceGlsl } from './glsl/surface'
 import { threadsGlsl } from './glsl/threads'
@@ -234,11 +238,13 @@ const CHUNKS = [
   chunk('veilbreak/city', cityGlsl),
   chunk('veilbreak/vermin', verminGlsl),
   chunk('veilbreak/threads', threadsGlsl),
+  chunk('veilbreak/creature', creatureGlsl),
   chunk('veilbreak/brood', broodGlsl),
   chunk('veilbreak/dispatch', dispatchGlsl),
   chunk('veilbreak/sky', skyGlsl),
   chunk('veilbreak/storm', stormGlsl),
   chunk('veilbreak/surface', surfaceGlsl),
+  chunk('veilbreak/stone', stoneGlsl),
   chunk('veilbreak/light', lightGlsl),
   chunk('veilbreak/air', airGlsl),
   chunk('veilbreak/grubs', grubsGlsl),

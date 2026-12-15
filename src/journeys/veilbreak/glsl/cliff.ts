@@ -382,7 +382,7 @@ export const cliffGlsl = /* glsl */`
     return mix(col, lit, 1.0 - exp(-tau));
   }
 
-  // What the nearest of the arms carries, as a stalk does (brood.ts): x counts its suckers, y has the cosine of the angle round it, about -4 where a stalk's is about -2.
+  // What the nearest of the arms carries, as a stalk does (creature.ts): x counts its suckers, y has the cosine of the angle round it, about -4 where a stalk's is about -2.
   vec2 gArm;
 
   // Five arms up through the gap, one to every eleven metres of it, each
