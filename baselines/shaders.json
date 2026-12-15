@@ -514,15 +514,15 @@
     "norm": "afe9ba742257d8ff",
     "bytes": 5923
   },
-  "src/journeys/veilbreak/glsl/glass.ts#glassGlsl": {
-    "raw": "27faf85dbd7994c8",
-    "norm": "bf65e6e51fac3daf",
-    "bytes": 17778
+  "src/journeys/veilbreak/glsl/glass.ts#glassMainGlsl": {
+    "raw": "13314fc41d9700eb",
+    "norm": "d4f638e59ef1c446",
+    "bytes": 7725
   },
   "src/journeys/veilbreak/lens.ts#veilbreakLens.fragment": {
-    "raw": "b4c47243b040519f",
-    "norm": "91fe5ade99d66d80",
-    "bytes": 18231
+    "raw": "d7a5683b3aed3e08",
+    "norm": "67a030e857daba3d",
+    "bytes": 36949
   },
   "src/journeys/veilbreak/preview.ts#veilbreakPreview": {
     "raw": "adeac4a7de75bf44",
@@ -530,14 +530,14 @@
     "bytes": 10622
   },
   "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[0]": {
-    "raw": "af8718c5ad3a2e95",
-    "norm": "1bcd85c43675b037",
-    "bytes": 274878
+    "raw": "f45009fc4f3921ec",
+    "norm": "74fae5005b9777ef",
+    "bytes": 331824
   },
   "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[1]": {
-    "raw": "dbf3e8ce4f1595b8",
-    "norm": "fbb7bb100d4c8f07",
-    "bytes": 274888
+    "raw": "9c8c4144b97c5097",
+    "norm": "d7a0191fb3fb899a",
+    "bytes": 331834
   },
   "src/journeys/veilbreak/wet.ts#veilbreakWet.fragment": {
     "raw": "fa69f43616aef289",

@@ -118,8 +118,12 @@ export const cliffGlsl = /* glsl */`
   // rooted in the sole. A spike keeps 0.4 m inside its cell, which stands in
   // for the next one, and below the longest of them there is only the
   // distance up to it.
+  float shelfBox (vec3 r) {
+    return sdBox(r - vec3(-18.5 - CLIFF_OFF, 0.5 * (SHELF_TOP + SHELF_SOLE) - 7.4, 56.5), vec3(16.0, 0.5 * (SHELF_TOP - SHELF_SOLE) + 7.6, 30.0));
+  }
+
   float shelfBody (vec3 r) {
-    float bb = sdBox(r - vec3(-18.5 - CLIFF_OFF, 0.5 * (SHELF_TOP + SHELF_SOLE) - 7.4, 56.5), vec3(16.0, 0.5 * (SHELF_TOP - SHELF_SOLE) + 7.6, 30.0));
+    float bb = shelfBox(r);
     if (bb > 3.0) return bb;
     float lip  = -3.2 - CLIFF_OFF - 2.4 * tri(r.z / 9.3) - 0.9 * tri(r.z / 2.9 + 0.4);
     float sole = SHELF_SOLE + 1.8 * tri(r.x / 6.1 + 0.3) + 1.2 * tri(r.z / 4.3);
@@ -160,10 +164,20 @@ export const cliffGlsl = /* glsl */`
     return max(shelfBody(r), max(lo, hi) / 1.3);
   }
 
+  // The block beside the one a sample is in, u metres past the cut between
+  // them: asked where the cut is within 4 m and the block's box within 3;
+  // else how far off the cut is, less what the cut strays, or how far off
+  // its box is wherever it has got to, the greater, stands in for it. So a
+  // ray past a block that has gone down, or over one, does not creep along
+  // the cut.
+  float sdShelfNext (vec3 q, float k, float u) {
+    float bb = shelfBox(shelfRest(q, k));
+    return u < 4.0 && bb < 3.0 ? sdShelfBlock(q, k) : max(u - 1.5, bb);
+  }
+
   // The shelf: whole until it lets go, and then its five blocks. A sample is
-  // in one block's slice of the road and asks that block, and the next one
-  // where it is within 1.9 m of the cut between them; how far off the cut is,
-  // less what the cut strays, stands in for a block that is not asked.
+  // in one block's slice of the road and asks that block, and the ones
+  // beside it through sdShelfNext.
   float sdShelf (vec3 p, float z) {
     if (uFall > FALL_GONE) return 1e5;
     vec3  q = vec3(p.x, p.y, z);
@@ -171,8 +185,8 @@ export const cliffGlsl = /* glsl */`
     float k = blockOf(z);
     float u = z - 27.0 - BLOCK * k;
     float d = sdShelfBlock(q, k);
-    if (k > 0.5) d = min(d, u < 1.9 ? sdShelfBlock(q, k - 1.0) : u - 1.5);
-    if (k < 3.5) d = min(d, BLOCK - u < 1.9 ? sdShelfBlock(q, k + 1.0) : BLOCK - u - 1.5);
+    if (k > 0.5) d = min(d, sdShelfNext(q, k - 1.0, u));
+    if (k < 3.5) d = min(d, sdShelfNext(q, k + 1.0, BLOCK - u));
     return d;
   }
 
@@ -180,23 +194,29 @@ export const cliffGlsl = /* glsl */`
   // loose in its lip until a little before or after their block lets go, then
   // thrown out from the wall and down, tumbling. Each is asked through a
   // ball, moves only in the plane across the road and keeps 0.4 m inside its
-  // own 5.9 m, which stands in for the next.
+  // own 5.9 m. A sample asks its own 5.9 m and the nearer of the two beside
+  // it, and how far off the others are stands in for them.
   float sdRubble (vec3 p, float z) {
     if (uFall < 0.15 || uFall > FALL_GONE + 1.0) return 1e5;
     if (p.x > -46.0) return p.x + 50.0;
     if (z < 26.0 || z > 87.0) return max(26.0 - z, z - 87.0) + 1.0;
-    float ci = clamp(floor((z - 27.0) / 5.9), 0.0, 9.0);
-    float lz = z - 27.0 - 5.9 * (ci + 0.5);
-    float d  = 2.95 - abs(lz) + 0.4;
-    for (int i = 0; i < 2; i++) {
-      float h  = hash21(vec2(ci, float(i) + 43.0));
+    if (p.y > 62.0) return p.y - 60.5;
+    float c0 = clamp(floor((z - 27.0) / 5.9), 0.0, 9.0);
+    float l0 = z - 27.0 - 5.9 * (c0 + 0.5);
+    float sd = l0 < 0.0 ? -1.0 : 1.0;
+    float d  = 2.95 + abs(l0) + 0.4;
+    for (int i = 0; i < 4; i++) {
+      float ci = c0 + (i < 2 ? 0.0 : sd);
+      if (ci < 0.0 || ci > 9.0) break;
+      float cz = 27.0 + 5.9 * (ci + 0.5);
+      float h  = hash21(vec2(ci, mod(float(i), 2.0) + 43.0));
       float sz = 0.45 + 0.65 * fract(h * 7.3);
-      float s  = uFall - blockGo(blockOf(z)) + 0.6 - 1.4 * fract(h * 3.7);
+      float s  = uFall - blockGo(blockOf(cz)) + 0.6 - 1.4 * fract(h * 3.7);
       if (s <= 0.0) continue;
       vec3  c  = vec3(-CLIFF_OFF - 5.5 - 3.0 * fract(h * 5.1) + min((2.0 + 4.0 * fract(h * 9.7)) * s, 14.0),
                       44.0 + 15.0 * fract(h * 2.3) - (1.0 + 3.0 * fract(h * 13.3)) * s - FALL_G * s * s,
                       1.1 * (2.0 * fract(h * 11.9) - 1.0));
-      vec3  v  = vec3(p.x, p.y, lz) - c;
+      vec3  v  = vec3(p.x, p.y, z - cz) - c;
       float bb = length(v) - 1.3 * sz;
       if (bb > 0.4) { d = min(d, bb); continue; }
       vec3 ax = normalize(vec3(h - 0.5, fract(h * 17.0) - 0.5, fract(h * 29.0) - 0.5) + 1e-3);

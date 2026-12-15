@@ -941,20 +941,20 @@
       "raymarch": false
     },
     {
-      "id": "src/journeys/veilbreak/glsl/glass.ts#glassGlsl",
+      "id": "src/journeys/veilbreak/glsl/glass.ts#glassMainGlsl",
       "journey": "veilbreak",
-      "bytes": 17778,
-      "lines": 405,
-      "loops": 9,
+      "bytes": 7725,
+      "lines": 159,
+      "loops": 1,
       "mapCallSites": 0,
       "raymarch": false
     },
     {
       "id": "src/journeys/veilbreak/lens.ts#veilbreakLens.fragment",
       "journey": "veilbreak",
-      "bytes": 18231,
-      "lines": 426,
-      "loops": 9,
+      "bytes": 36949,
+      "lines": 792,
+      "loops": 10,
       "mapCallSites": 0,
       "raymarch": false
     },
@@ -970,18 +970,18 @@
     {
       "id": "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[0]",
       "journey": "veilbreak",
-      "bytes": 274878,
-      "lines": 5513,
-      "loops": 46,
+      "bytes": 331824,
+      "lines": 6485,
+      "loops": 52,
       "mapCallSites": 8,
       "raymarch": true
     },
     {
       "id": "src/journeys/veilbreak/shader.ts#VEILBREAK_BUILDS[1]",
       "journey": "veilbreak",
-      "bytes": 274888,
-      "lines": 5514,
-      "loops": 46,
+      "bytes": 331834,
+      "lines": 6486,
+      "loops": 52,
       "mapCallSites": 8,
       "raymarch": true
     },

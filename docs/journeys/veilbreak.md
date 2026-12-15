@@ -1074,8 +1074,9 @@ or a tier 0 GPU starts at (`?tier=0`, the tools' `--build=1`).
 ### The cost
 
 Counted by `wjh probe veilbreak --evals` over the whole walk and its ending (0
-to 528 s every 16 s): over the walk, 21 to 50 map evaluations a pixel in the
-mean (21 in the chute, 30 in the ending's static; 41 over all of it), 26 to 95
+to 528 s every 16 s): over the walk, 21 to 51 map evaluations a pixel in the
+mean (21 in the chute, 30 in the ending's static, 51 while the shelf is coming
+down with the eyes on it; 41 over all of it), 26 to 95
 at the 95th percentile, 115 at most (96 + 4 + 3 + 12); in the white city (496
 to 528 s), which is its own march, 51 to 52 in the mean, 110 at the 95th
 percentile (a ray far out over the city runs its steps out in the haze), and
@@ -1094,7 +1095,8 @@ What is asleep is asked as what it stands as: a limb asleep is a capsule
 (`sdLimb`), a marker a box (`addStanding`), the span's two cables one shape
 until the first of them stirs, an arc that is not struck is not worked out (`arcsNow`), the
 shelf a box test until a sample is within 3 m of it (a block's while it is
-coming down, and a second block's beside a cut) and nothing once it has
+coming down, and the block beside it only within 4 m of the cut between them
+and 3 m of that block's own box, wherever it has got to) and nothing once it has
 fallen, its rubble and the road's plates nothing but for the ten seconds of
 the fall, the arms nothing until the road has begun to go, and the black's coat nothing
 beyond half a metre of its thickest. The coat is the dear one: its swollen
