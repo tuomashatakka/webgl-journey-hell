@@ -27,7 +27,7 @@ export async function bundle (entry: string, outdir: string, publicPath: string)
   const flags = [
     '--target=browser', '--format=esm', `--outdir=${outdir}`,
     `--public-path=${publicPath}`, '--loader=.jpg:file', '--loader=.png:file',
-    '--loader=.ktx2:file', '--loader=.wasm:file', '--loader=.txt:file',
+    '--loader=.ktx2:file', '--loader=.wasm:file', '--loader=.txt:file', '--loader=.mp3:file',
     '--define', 'process.env.NEXT_PUBLIC_BASE_PATH=""',
     '--define', 'process.env.NODE_ENV="development"',
   ]

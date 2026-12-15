@@ -7,6 +7,9 @@
 // of what is never seen are the ones that shake the camera, the thunder is the lightning's,
 // and the heart at the end is the one the vignette closes on.
 //
+// It opens on a voice (voice.ts): a recording, heard as the walk sets out,
+// that breaks up over its last phrase and is cut off.
+//
 // Layers: a sub drone that sinks and opens with the rot, the air over the city
 // (and the lack of it under a roof), the tide, the strips' hum, a wet chitter in
 // the brood hall, the congregation, a fly on the glass as it comes and goes,
@@ -22,12 +25,14 @@
 
 import { JourneyAudio } from '𐕣/audio/engine'
 import { bandpass, blip, bufferSource, driftingChord, gainAt, lfo, lowpass, osc, whiteNoise } from '𐕣/audio/nodes'
+import { PinnedSample } from '𐕣/audio/pinned'
 import { smoothstep } from '𐕣/math/scalar'
 import { CRACK, DROP } from './chute'
 import { PULSE, REACH_AT, RIP_AT, TEARS, UTOPIA_AT, WHITE_FROM } from './finale'
 import { FLY } from './insects'
 import type { VeilbreakView } from './kinematics'
 import { VEILBREAK_FALL } from './timeline'
+import { breakUp, VOICE_AT, VOICE_LEVEL, VOICE_ROOM, VOICE_URL } from './voice'
 
 
 /** Smoothing constant for the per-frame parameter ramps, in seconds. */
@@ -73,6 +78,10 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
   private snowGain:  GainNode | null = null
   private padGain:   GainNode | null = null
   private padVoices: OscillatorNode[] = []
+
+  // The voice at the start: the recording, held to the journey's clock, and where it plays into.
+  private voice = new PinnedSample(VOICE_URL, VOICE_AT, breakUp)
+  private voiceGain: GainNode | null = null
 
   // How often the hall chitters, 0..1, set per frame and read by the timer.
   private chitter = 0
@@ -225,6 +234,19 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
     waver.connect(this.buzzGain)
     this.buzzGain.connect(this.dry)
     this.buzz.start()
+  }
+
+  /** The voice at the start: dry and close, a little of it in the long room. Its recording is fetched here. */
+  private buildVoice (): void {
+    if (!this.ctx || !this.dry || !this.wetBus)
+      return
+
+    const room     = gainAt(this.ctx, VOICE_ROOM)
+    this.voiceGain = gainAt(this.ctx, VOICE_LEVEL)
+    this.voiceGain.connect(this.dry)
+    this.voiceGain.connect(room)
+    room.connect(this.wetBus)
+    void this.voice.load(this.ctx)
   }
 
   /** The static: white noise, high and thin, that its front brings up and the white cuts off. */
@@ -512,6 +534,7 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
   }
 
   protected teardown (): void {
+    this.voice.stop()
     this.droneLow?.stop()
     this.droneHigh?.stop()
     this.buzz?.stop()
@@ -532,6 +555,7 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
     this.buildBuzz()
     this.buildSnow()
     this.buildPad()
+    this.buildVoice()
     this.scheduleChitter()
   }
 
@@ -543,7 +567,7 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
    * plays what it missed; everything else is a `setTargetAtTime` glide guarded
    * by an epsilon.
    */
-  public update (_time: number, { chapter, rot, tide, covered, footfalls, strikes, lightning, heartbeat, unravel, ended, fall, breaks, plunge, insect, flight, snow, calm, mosh }: VeilbreakView): void {
+  public update (time: number, { chapter, rot, tide, covered, footfalls, strikes, lightning, heartbeat, unravel, ended, fall, breaks, plunge, insect, flight, snow, calm, mosh }: VeilbreakView): void {
     const stepped      = this.lastFootfalls >= 0 && footfalls !== this.lastFootfalls
     const struck       = this.lastStrikes >= 0 && strikes !== this.lastStrikes
     const crest        = this.heartRising && heartbeat < this.heartWas ? this.heartWas : 0
@@ -570,6 +594,9 @@ export class VeilbreakAudioEngine extends JourneyAudio<VeilbreakView> {
 
     if (!this.ctx || this.isMuted)
       return
+
+    if (this.voiceGain)
+      this.voice.sync(this.ctx, time, this.voiceGain)
 
     // It stands still at the end: no footfall after the walk has stopped.
     if (stepped && ended < 3) {

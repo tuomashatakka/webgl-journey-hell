@@ -1138,7 +1138,7 @@ puts the city into the water before the film. The digital damage
 ## The sound
 
 `audio.ts`, on the shared bus, fed the simulation's view of each frame, so what
-lands, lands with the picture. A sub drone (36.7 and 37.4 Hz) that sinks and
+lands, lands with the picture. A voice at the start (below). A sub drone (36.7 and 37.4 Hz) that sinks and
 opens with the rot; the air over the city, nearly gone under a roof; the tide;
 the strips' mains hum, which the brood hall does not have; a wet chitter in the
 hall; a choir of four voices that never agree, quiet until the mourning and
@@ -1156,6 +1156,24 @@ the heart at the end, two thumps a beat on the crests of
 the same envelope the vignette closes on. The landing is the heaviest thing in
 the mix: a sine at 46 Hz falling to 19, 2.6 s long, and noise at 58, 190 and
 620 Hz for 3.4 s, heard once, as the count crosses 3.6 s.
+
+It opens on a voice (`voice.ts`, `voice.mp3`: ten seconds, one voice, heard
+from 1.5 s of journey time at 1.7 of its recorded level, 0.22 of that in the
+long room). It is a recording, the one thing in the mix that is fetched and
+not synthesised, and it is held to the journey's clock (`PinnedSample`,
+`𐕣/audio/pinned`): a soundtrack unmuted four seconds late comes in four
+seconds into it, one unmuted after it is over does not hear it, and a seek
+re-pins it (more than 0.3 s off the clock starts it again where the clock is).
+The file is clean; what breaks it up is a treatment of its samples once they
+are decoded (`breakUp`), the same every time:
+
+| what | value |
+| --- | --- |
+| where it starts to go | 2.5 s before the last word ends (`GOING`; the end is the last sample over 0.04 of the peak) |
+| the faults | clean speech for 0.34 s between two of them at the start and 0.05 s at the end (each 0.5 to 1.5 times that); a fault is the slice before it (0.09 s at the start, 0.024 s at the end, 0.7 to 1.3 times that) said two to seven times, more as it goes; 22 in a hundred are a gap of one or two slices instead |
+| the crush | sampled and held, from every sample to 5.2 kHz by the end (as the square of how far it has gone) |
+| the clip | driven up to nine times (the square again) into a ceiling that comes down from the recording's peak to 0.36 of it: square by the end, and about 10 dB louder than the speech |
+| after the last word | the last 0.075 s of its last vowel, over and over, each saying 0.88 of the one before, until that is 3 ms: 0.6 s, and it stops dead |
 
 The finale has its own. The static hisses (white noise through a band at 5.2
 kHz) as its front climbs, and the white cuts it off; while it is calm the drone,
