@@ -302,11 +302,7 @@ export const surfacesGlsl = `  // ---- surfaces --------------------------------
 
       if (r.type < T_DRIFT - 0.5) return stationProp(q, n, r, t, toLamp, rough, emit);
       if (r.type < T_SCAFFOLD - 0.5) return driftProp(q, n, r, t, toLamp, rough, emit);
-      if (r.type < T_CONCOURSE - 0.5) {
-        rough = 0.45;
-        float rust = smoothstep(0.35, 0.85, fbm(vec2(phaseAt(q.z) * 1.6, q.y * 1.6)));
-        return mix(vec3(0.36, 0.37, 0.40), vec3(0.40, 0.22, 0.13), rust * (0.4 + r.grime * 0.6));
-      }
+      if (r.type < T_CONCOURSE - 0.5) return scaffoldProp(q, n, r, toLamp, rough, emit);
       if (r.type < T_CHAPEL - 0.5) {
         // The wall across the far end of the concourse is the chapel's gable,
         // standing half in this room: it is the chapel's stone on both faces.

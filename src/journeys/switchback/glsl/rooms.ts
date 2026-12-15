@@ -336,34 +336,6 @@ export const roomsGlsl = `  // ---- rooms --------------------------------------
     return min(d, min(min(hold, glass), max(hoops, -b.y - 0.085)));
   }
 
-  /**
-   * THE SCAFFOLD VOID: an endless lattice of girders hung in nothing, and the
-   * trestle the track crosses it on. Domain repetition at two scales, which is
-   * lifted almost verbatim from atzedent's "Grid Run" — the whole structure is
-   * one fold and three boxes.
-   */
-  float scaffoldProps(vec3 q, float grime) {
-    float zp = phaseAt(q.z);
-    float bz = latt(zp, BENT_PITCH);
-
-    float leg = sdBox(vec3(abs(q.x) - 1.05, q.y + 15.0, bz), vec3(0.14, 15.0, 0.14));
-    float cap = sdBox(vec3(q.x, q.y + 0.62, bz), vec3(1.25, 0.13, 0.15));
-
-    // Diagonal bracing as a box in a sheared coordinate. A shear is not an
-    // isometry, so the box's distance is over-stated by exactly the shear's own
-    // Lipschitz constant — sqrt(1 + 0.42^2) — and dividing it out is the same
-    // correction the bend gets, for the same reason.
-    float sx = abs(q.x) + q.y * 0.42;
-    float diag = sdBox(vec3(sx - 1.05, q.y + 3.2, bz), vec3(0.09, 3.0, 0.10)) / 1.0846;
-
-    vec3 g = vec3(latt(q.x, 6.0), latt(q.y - 2.6, 6.0), latt(zp + 3.0, 6.0));
-    float r = 0.085 + grime * 0.02;
-    float bars = min(min(sdBox2(g.xy, vec2(r)), sdBox2(g.yz, vec2(r))), sdBox2(g.zx, vec2(r)));
-    bars = min(bars, sdBox(g, vec3(r * 2.4)));
-
-    return min(min(leg, cap), min(diag, bars));
-  }
-
   // ---- the concourse: a galleria, and the sunset let into it ----------------
   //
   // The room the route table carves is a mall's section already: a barrel vault

@@ -916,8 +916,8 @@
     {
       "id": "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[0]",
       "journey": "switchback",
-      "bytes": 153481,
-      "lines": 3351,
+      "bytes": 160875,
+      "lines": 3507,
       "loops": 15,
       "mapCallSites": 10,
       "raymarch": true
@@ -925,8 +925,8 @@
     {
       "id": "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[1]",
       "journey": "switchback",
-      "bytes": 153495,
-      "lines": 3353,
+      "bytes": 160889,
+      "lines": 3509,
       "loops": 15,
       "mapCallSites": 10,
       "raymarch": true

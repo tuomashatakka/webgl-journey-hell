@@ -185,6 +185,43 @@ hand now, timbered, with daylight coming down its raises and nowhere else.
 - every probe frame without the drift in it is byte-identical; the
   platform's and the void's frames that see its mouth change only there.
 
+## the void
+
+the scaffold void was a lattice of square bars on a 6 m cube (which did not
+divide `PHASE_WRAP`), lit flat, with the work-lamps' light and halos hanging
+from nothing. it is a tube-and-coupler space frame now, hung in the dark with
+the trestle running through it (`glsl/void.ts`: `voidFrameGlsl` is the
+geometry, `voidGlsl` the shading).
+
+- **the frame** (`voidCell`): standards, ledgers and transoms on one grid of
+  nodes, `VOID_X` 6 m across the line (standards at x = ±3), `VOID_Y` 6 m lifts
+  (one at 5.6 m over the cart, one at -0.4 under the rails), `VOID_Z` 8 m bays
+  along it (divides `PHASE_WRAP` and the lamp pitch; nodes at phase 8k). round
+  tube, `VOID_TUBE` 0.075 m plus the grime, and a sleeve 1.6 times the tube on
+  each side of every node for the coupler. every member is exact in its bay.
+- **the crosses**: a St Andrew's cross (`VOID_BRACE` 0.055 m) in every panel of
+  every other plane of standards away from the line (|x| = 9, 21, ...), folded
+  twice by `lattAbs`, which is exact because a cross is its own mirror image. a
+  plane without one hands back the distance to the next that has one.
+- **the work-lamps**: the room's lamps (pitch 16, `lampY` 3.4) are a flood in a
+  grey housing on a drop rod off the transom at 5.6 m, its glass on the
+  underside. their shadow rays stop 0.2 m short, as the platform's and the
+  drift's do, or they would end in the housing.
+- **the sodium lamps** (`voidBeacon`): a node in six away from the line
+  carries a globe (`VOID_BULB` 0.15 m) on a holder `VOID_DROP` 0.34 m under it.
+  one answer is read by the frame, the glass (emission) and the light: each
+  lights its own joint and the first metres of the tubes off it, to
+  `VOID_REACH` 2.9 m, which is inside its own bay, so no bay asks its
+  neighbour and no shadow ray is marched. fewer are alight on every lap
+  (`uAtm.y`); the globes stay.
+- **the steel** (`scaffoldProp`): galvanised tube gone dull, a tone and a
+  roughness to each length, rust at the couplers and weeping down the
+  standards under them, more by the lap, darker the further down it hangs;
+  the trestle is painted oxide red, flaking.
+- **what it costs**: 84 and 72 scene evaluations a pixel at t = 36 and 38
+  against 77 and 67 before, inside the evals baseline's 5 %; every probe frame
+  without the void in it is byte-identical.
+
 ## the chapel
 
 the fold on its own is a solid with no way through it and no order in it. the

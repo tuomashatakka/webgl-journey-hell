@@ -81,6 +81,7 @@ import { skyAndRoomsGlsl } from './glsl/skyAndRooms'
 import { concourseGlsl } from './glsl/concourse'
 import { stationGlsl } from './glsl/station'
 import { driftGlsl } from './glsl/drift'
+import { voidFrameGlsl, voidGlsl } from './glsl/void'
 import { surfacesGlsl } from './glsl/surfaces'
 import { lightingGlsl } from './glsl/lighting'
 import { mainGlsl } from './glsl/main'
@@ -100,12 +101,14 @@ export const SWITCHBACK_BUILDS = builds({
   chunks:  [
     WJH_EVALS,
     chunk('switchback/foundation', foundationGlsl),
+    chunk('switchback/voidFrame', voidFrameGlsl),
     chunk('switchback/rooms', roomsGlsl),
     chunk('switchback/scene', sceneGlsl),
     chunk('switchback/skyAndRooms', skyAndRoomsGlsl),
     chunk('switchback/concourse', concourseGlsl),
     chunk('switchback/station', stationGlsl),
     chunk('switchback/drift', driftGlsl),
+    chunk('switchback/void', voidGlsl),
     chunk('switchback/surfaces', surfacesGlsl),
     chunk('switchback/lighting', lightingGlsl),
     chunk('switchback/main', mainGlsl),
