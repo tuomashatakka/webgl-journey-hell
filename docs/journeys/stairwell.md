@@ -76,7 +76,7 @@ switch frame — 3.2× the motion baseline for the wall alone. every switch now
 measures inside the motion itself.
 
 scenery stops at the walls' faces: inside a seam there is only the wall and its
-bore. (a quarry stockpile happens to sit on the path at act IV's origin and
+bore. (a quarry stockpile once sat on the path at act IV's origin and
 filled the tunnel until it did.)
 
 the route table in `kinematics.ts` (per journey) is the single source for act lengths and the
@@ -103,8 +103,8 @@ horizon's far wall opens on the residue, not on the spillway.
   the silhouettes). the displacement map does two jobs: crevices hold dirt and
   shadow, and on rock it decides where the second material shows through.
 - the weather bridge's treads are open walkway grating, the shear horizon's
-  steel plate; the machines are teal paint early on, hazard plate on the
-  escarpment, and rusted plate past it.
+  steel plate; the machines are teal paint early on, primer and a dusty
+  yellow on the escarpment, and rusted plate past it.
 - water (the spillway basin, the cooling ponds) is a dark rippled mirror of its
   own sky: two octaves of ripple and a wind-gust pattern that roughens and
   lightens it in patches, the fine octaves faded by the pixel's footprint so
@@ -253,6 +253,62 @@ lit ring round its hub, on a box.
   the canyon pays a compare for them; the blade is one section where three
   boxes were. every frame that does not see the canyon is byte-identical on
   the probe.
+
+## act IV, the conveyor escarpment
+
+the flight goes down a working bench between the two halves of an open quarry
+(`conveyorEscarpment` in `glsl/quarry.ts`, ahead of `glsl/acts.ts` in the
+concatenation). it had been a floor ten under the rail, stockpile cones that
+stood only at the seams, a box gallery on trestles that stopped in mid-air, a
+pole for a boom and a torus with box buckets for a wheel, all lit by sky
+alone: the photograph's sun sat behind the far wall.
+
+- **the light**: act IV's yaw is -0.13 (was -0.36). the evening sun stands
+  25 degrees up, from the left and a little behind, so it clears both walls
+  and rakes the benches; on the first traversal the back wall's shadow
+  covers about twenty units past the tunnel, more as the stair pitches over.
+- **the escarpment** (right, `escarpment`): the working bench `QB_BASE` (3.2)
+  under the rail, then `QB_N` (5) benches `QB_H` (6) high, toe to toe `QB_W`
+  (7) from `QB_TOE` (11) off the line, each face battered back 0.3 in 1 and
+  wandering along the act (`benchWander`, up to 1.5), a wedge of talus at its
+  toe. a sample builds the working bench and the nearest two blocks.
+- **the pit** (left, `quarryPit`): the working bench out to a crest at
+  `QP_EDGE` (5) off the line, one bench down, a floor at `QP_FLOOR` (17.2)
+  under the rail, and the far wall: the escarpment's own benches, its first
+  toe 57 off the line. stockpile cones at their angle of repose, 7 high, on
+  the floor 40 off the line every 50 units.
+- **the gallery** (`gallery`, `trestle`): `QG_X` (7) right of the line, its
+  floor `QG_Y` (4) over the rail, along the flight as far as the transfer
+  tower. a box 3.8 wide clad in corrugated sheet (the escarpment's
+  `MAT_CORRUGATED`) with a strip of openings every 3 units, a pitched roof,
+  posts, bottom chords and floor beams, the belt inside. a trestle bent every
+  12: two splayed legs into the ground, a cross-head, a strut and an X of
+  bracing, on concrete pads.
+- **the transfer tower**: at `QT_Z` (58), four columns from the working bench,
+  perimeter beams at two levels and an X in every face, a clad head house from
+  3.7 to 9.5 over the rail with a roof, both galleries' ends inside it. from
+  it a second gallery climbs away to the right, out across the line at 37
+  degrees and up 0.42 a unit, over the benches on bents every 14 whose legs
+  run down into the rock.
+- **the bucket-wheel excavator**: on the pit floor at `QE_Z` (40), cutting the
+  lower face. the wheel, centre `QE_X` (17) off the line and `QE_R` (4.6) to
+  the bucket lips, is a rim, eight spokes, a hub on a shaft and ten buckets
+  with teeth, turning at 0.35 rad/s; it hangs off the head of a lattice boom
+  (four chords and their bracing) up to the turntable. a counterweight boom
+  and block behind, a leaning mast and stays to both booms' ends, the house,
+  the cab, the turntable and two crawlers.
+- **the paint** (`machineDetail`): the excavator a dusty yellow with few
+  seams, the frames, trestles and tower a dark grey-green primer.
+- **the lamps** (`quarryLamps`): a work lamp on each front corner of the
+  tower, a flood under the boom's head and one on the cab, burning sodium; the
+  shading asks the same function, so a machine face the decay has lit still
+  burns the rift's blue.
+- **what it costs**: the gallery, the tower, the second gallery, the
+  excavator and inside it its wheel and boom each sit behind a bound. the
+  geometry alone costs about 7% over the old act (52.6 mean evaluations per
+  pixel at 56 s, from 49.1); the sun it now has costs the rest, since a
+  shadow ray that used to stop on the far wall now runs out its steps (69.6
+  at 56 s; `baselines/evals`).
 
 ## act V, the cooling field
 

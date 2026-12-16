@@ -55,6 +55,7 @@ import { helpersGlsl, inputsGlsl, stateGlsl } from './glsl/foundation'
 import { shapeGlsl } from './glsl/shape'
 import { actsGlsl } from './glsl/acts'
 import { coolingGlsl } from './glsl/cooling'
+import { quarryGlsl } from './glsl/quarry'
 import { detailGlsl } from './glsl/detail'
 import { skyAndMaterialsGlsl } from './glsl/skyAndMaterials'
 import { WJH_EVALS } from '𐕣/glsl/evals'
@@ -75,6 +76,7 @@ const STAIRWELL_BASE = {
     chunk('stairwell/helpers', helpersGlsl),
     chunk('stairwell/shape', shapeGlsl),
     chunk('stairwell/cooling', coolingGlsl),
+    chunk('stairwell/quarry', quarryGlsl),
     chunk('stairwell/acts', actsGlsl),
     POST_LUMA, POST_ENCODE,
     chunk('stairwell/detail', detailGlsl),

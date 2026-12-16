@@ -11,7 +11,7 @@ export const ACTS: ActLight[] = [
   { sky: 'DAWN', yaw: -0.3, sun: 5, exposure: 0.95 },
   { sky: 'OVERCAST', yaw: -0.2, sun: 0.8, exposure: 1.35 },
   { sky: 'DAY', yaw: -0.38, sun: 7, exposure: 0.8 },
-  { sky: 'EVENING', yaw: -0.36, sun: 6, exposure: 0.85 },
+  { sky: 'EVENING', yaw: -0.13, sun: 6, exposure: 0.85 },
   { sky: 'HAZE', yaw: -0.24, sun: 5, exposure: 0.75 },
   { sky: 'AURORA', yaw: 0, sun: 0, exposure: 2.8 },
   { sky: 'OVERCAST', yaw: 0.35, sun: 0, exposure: 1.3 },

@@ -128,7 +128,7 @@
   {
     "t": 48,
     "label": "LOOP 1 · IV · CONVEYOR ESCARPMENT",
-    "mean": 76.4,
+    "mean": 59.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -149,7 +149,7 @@
   {
     "t": 56,
     "label": "LOOP 1 · IV · CONVEYOR ESCARPMENT",
-    "mean": 54.1,
+    "mean": 68.1,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -170,7 +170,7 @@
   {
     "t": 64,
     "label": "LOOP 1 · IV · CONVEYOR ESCARPMENT",
-    "mean": 63.5,
+    "mean": 65.1,
     "dark": 0,
     "blown": 0.0001,
     "uniforms": {

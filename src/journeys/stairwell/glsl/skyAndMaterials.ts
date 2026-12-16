@@ -171,9 +171,9 @@ void materialOf (float m, float a, out float layer, out vec3 tint, out float rou
     layer = a > 2.5 && a < 3.5 ? MAT_CORRUGATED : MAT_STEEL;
     tint = a > 2.5 && a < 3.5 ? vec3(0.78, 0.55, 0.36) : vec3(0.62, 0.66, 0.68);
   } else if (m < 3.5) {                // machine
-    // Teal paint early on, the hazard plate of the escarpment, and past it
-    // machines left to rust.
-    layer = a > 2.5 && a < 3.5 ? MAT_HAZARD : a > 3.5 ? MAT_RUST : MAT_STEEL;
+    // Teal paint early on, painted steel on the escarpment (machineDetail
+    // gives it its coats), and past it machines left to rust.
+    layer = a > 3.5 ? MAT_RUST : MAT_STEEL;
     tint = a < 2.5 ? vec3(0.42, 0.58, 0.58) : a > 2.5 && a < 3.5 ? vec3(0.9) : vec3(0.95, 0.86, 0.8);
   } else if (m < 5.5) {                // rock
     layer = a > 2.5 && a < 3.5 ? MAT_DIRT : MAT_ROCK;
@@ -292,6 +292,8 @@ void main () {
       bool beacon = act > 0.5 && act < 1.5 && bq.y - pathY(1.0, bq.z) > 12.0;
       // So do the turbines' obstruction lights, on the nacelles' roofs.
       bool obstruction = act > 1.5 && act < 2.5 && bq.y - pathY(2.0, bq.z) > TURB_Y + 0.6;
+      // The escarpment's work lamps burn sodium in the evening.
+      bool sodium = act > 2.5 && act < 3.5 && quarryLamps(shearBand(bq)) < 0.05;
       // The rift's slit is white at the core and cold toward its lips.
       bool riftCore = act > 4.5 && act < 5.5 && bq.y - pathY(5.0, bq.z) < 4.0 - RIFT_DEPTH;
       float lip = riftCore ? abs(bq.x - pathX(5.0, bq.z) - riftX(bq.z)) : 0.0;
@@ -300,6 +302,7 @@ void main () {
                        riftPower() * (0.85 + 0.15 * sin(gTime * 3.1 + bq.z * 0.7))
           : beacon ? vec3(4.0, 0.6, 0.2) * (0.6 + 0.4 * sin(animTime() * 2.1 + floor(bq.z / 22.0)))
           : obstruction ? vec3(4.0, 0.35, 0.12) * step(0.55, fract(animTime() * 0.5))
+          : sodium ? vec3(4.2, 2.3, 0.8)
                    : vec3(0.06, 0.42, 0.9) * (1.0 + sin(gTime * 4.0 + p.z + gZ0) * 0.25);
     } else {
       Surface s;

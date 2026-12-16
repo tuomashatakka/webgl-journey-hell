@@ -67,12 +67,7 @@ float sdCylinderY (vec3 p, float h, float r) {
   vec2 q = vec2(length(p.xz) - r, abs(p.y) - h);
   return min(max(q.x, q.y), 0.0) + length(max(q, 0.0));
 }
-float sdTorusX (vec3 p, vec2 t) { return length(vec2(length(p.yz) - t.x, p.x)) - t.y; }
 float brace (vec3 q, float lean, vec3 b) { q.xy *= rot(lean); return sdBox(q, b); }
-float benchedGround (float x, float stepW, float stepH, float slope) {
-  float a = abs(x);
-  return a * slope - floor(a / stepW) * stepH;
-}
 
 // The scenery's clock stops as the residue takes hold: nothing is left to run it.
 float animTime () { return gTime * (1.0 - uPurgatory * 0.95); }

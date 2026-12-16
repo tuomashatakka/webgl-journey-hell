@@ -380,9 +380,9 @@
     "bytes": 67
   },
   "src/journeys/stairwell/glsl/skyAndMaterials.ts#skyAndMaterialsGlsl": {
-    "raw": "18eec356ad8bf7d6",
-    "norm": "b5d298ef6155dc41",
-    "bytes": 23686
+    "raw": "565eb661de720af7",
+    "norm": "4a04afb56c5aa3b5",
+    "bytes": 23871
   },
   "src/journeys/stairwell/look.ts#stairwellTear.fragment": {
     "raw": "116dc8b04704e9b3",
@@ -395,14 +395,14 @@
     "bytes": 10286
   },
   "src/journeys/stairwell/shaders.ts#STAIRWELL_BUILDS[0]": {
-    "raw": "fb97a6e697aef87e",
-    "norm": "6286c8c85186099e",
-    "bytes": 100854
+    "raw": "96aac6ee9dfbe640",
+    "norm": "7a246b309e382c7d",
+    "bytes": 113169
   },
   "src/journeys/stairwell/shaders.ts#STAIRWELL_BUILDS[1]": {
-    "raw": "ca4dbe5b5f20f4ed",
-    "norm": "ae468a1647fccc85",
-    "bytes": 100853
+    "raw": "ac3d327eaa102959",
+    "norm": "ffcfb9cc28dba0bb",
+    "bytes": 113168
   },
   "src/journeys/stillwater-service/depthShaders.ts#aoApplyFrag": {
     "raw": "6190f857ae2863b0",

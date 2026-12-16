@@ -301,38 +301,6 @@ vec2 turbineCanyon (vec3 p) {
   return res;
 }
 
-// IV · CONVEYOR ESCARPMENT — extraction, warm and dusty.
-vec2 conveyorEscarpment (vec3 p) {
-  float px = pathX(3.0, p.z);
-  float py = pathY(3.0, p.z);
-  float zCell = mod(p.z + 10.0, 20.0) - 10.0;
-  float dx = p.x - px;
-  float quarry = p.y - py + 10.0 - benchedGround(p.x, 5.0, 0.72, 0.16);
-  float coneX = mod(p.x + 60.0, 40.0) - 20.0;
-  float stockpile = p.y - py + 3.0 + (length(vec2(coneX, mod(p.z + 45.0, 90.0) - 45.0)) - 9.0) * 0.62;
-  vec3 galleryP = vec3(dx - 7.0, p.y - py - 4.4, zCell);
-  float belt = sdBox(galleryP, vec3(2.0, 0.26, 9.6));
-  float roof = sdBox(vec3(galleryP.x, galleryP.y - 1.9, galleryP.z), vec3(2.2, 0.12, 9.6));
-  float side = sdBox(vec3(abs(galleryP.x) - 2.1, galleryP.y - 0.9, galleryP.z), vec3(0.08, 1.0, 9.6));
-  float trestle = sdBox(vec3(abs(dx - 7.0) - 1.7, p.y - py - 2.0, mod(p.z + 5.0, 10.0) - 5.0), vec3(0.2, 2.4, 0.25));
-  float roller = sdCylinderX(vec3(dx - 7.0, p.y - py - 4.15, mod(p.z + 0.6, 1.2) - 0.6), 2.0, 0.16);
-  vec3 wheelP = vec3(dx - 11.0, p.y - py - 4.0, mod(p.z + 25.0, 50.0) - 25.0);
-  wheelP.yz *= rot(animTime() * 0.18);
-  float wheel = sdTorusX(wheelP, vec2(4.2, 0.35));
-  vec3 bucketP = wheelP;
-  bucketP.yz *= rot(floor(atan(wheelP.z, wheelP.y) * 1.9099 + 0.5) * -0.5236);
-  float bucket = sdBox(vec3(bucketP.x, bucketP.y - 4.2, bucketP.z), vec3(0.7, 0.5, 0.5));
-  float boom = sdBox(vec3(dx + 9.0, p.y - py - 7.0, zCell), vec3(0.28, 7.0, 0.28));
-  vec3 towerP = vec3(dx - 7.0, p.y - py - 7.0, mod(p.z + 60.0, 120.0) - 60.0);
-  float tower = sdBox(towerP, vec3(2.6, 7.2, 2.6));
-  tower = max(tower, -sdBox(towerP, vec3(2.2, 6.6, 2.2)));
-  float rock = min(quarry, stockpile);
-  float clad = min(roof, side);
-  float machine = min(min(belt, trestle), min(min(roller, wheel), min(bucket, min(boom, tower))));
-  if (clad < min(rock, machine)) return vec2(clad, M_STEEL);
-  return rock < machine ? vec2(rock, M_ROCK) : vec2(machine, M_MACHINE);
-}
-
 // VI · THE SHEAR HORIZON — where the anthology stops being architecture.
 // The ground has torn open along the line of the stair. Either side, a cliff
 // of level strata broken into fault blocks 11 units long, each thrown up or
@@ -499,6 +467,15 @@ vec2 debris (vec3 p) {
   return vec2(d, hash11(cell + 6.0) > 0.92 ? M_EMISSIVE : M_MACHINE);
 }
 
+// The shear band the rupture displaces the scenery by, in a stretch's own
+// coordinates: the world leans as well as cracks.
+vec3 shearBand (vec3 q) {
+  float band = floor((q.z + 13.0) / 26.0);
+  q.x += sin(q.z * 0.11 + band) * uRupture * 1.8;
+  q.y += (hash11(band) - 0.5) * uRupture * 2.0;
+  return q;
+}
+
 // The whole scene, in this act's coordinates: (distance, material). Whose
 // light, coordinates and material a hit takes follows from where it is.
 vec2 mapScene (vec3 p) {
@@ -514,13 +491,9 @@ vec2 mapScene (vec3 p) {
   vec3 o = zoneOffset(k);
   float len = k < 0.5 ? gLenA : k < 1.5 ? gLenB : gLenC;
   vec3 q = p - o;
-  float band = floor((q.z + 13.0) / 26.0);
-  vec3 w = q;
-  w.x += sin(q.z * 0.11 + band) * uRupture * 1.8;
-  w.y += (hash11(band) - 0.5) * uRupture * 2.0;
-  vec2 e = environment(w, zoneAct(k), gZ0 + o.z);
+  vec2 e = environment(shearBand(q), zoneAct(k), gZ0 + o.z);
   // Scenery stops at the walls' faces: inside a seam there is only the wall
-  // and its bore. (A quarry's stockpile happens to sit on the path at an act's
+  // and its bore. (A quarry's stockpile once sat on the path at an act's
   // origin, and filled the tunnel until it did.)
   e.x = max(e.x, max(q.z - (len - SEAM), SEAM - q.z));
   // The neighbouring stretches' scenery starts a wall's half-width past the
