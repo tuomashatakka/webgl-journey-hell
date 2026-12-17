@@ -388,6 +388,9 @@ float sdPolygon (vec2 p, int which) {
 
 #ifdef WATER
 uniform vec4 uWater;       // murk, ripple speed, unused, unused
+uniform vec4 uRefl;        // off 0, linear 1, encoded 2; uv scale x, y (the corner drawn); ripple displacement
+uniform mat4 uReflViewProj;
+uniform sampler2D uReflTex;
 #endif
 
 vec3 paletteColour (float k) {
@@ -716,38 +719,61 @@ void main () {
 
   col += emissive;
 
+  // Every surface but the flood's reflection is fogged along the eye's ray.
+  bool fogged = false;
+
 #ifdef WATER
-  // The flood: a dark mirror with the lamps in it. Ripples from two scrolling
-  // octaves of value noise bend the reflection; Fresnel decides how much of
-  // the room is in it and how much of the floor shows through.
+  // The flood: a dark mirror. Ripples from crossed sine trains tilt its normal;
+  // Fresnel decides how much of the room is in it and how much of the floor
+  // shows through. The room in it is the room itself, drawn from under the
+  // water (the reflection pass in scene.ts): the columns stand on their own
+  // reflections, the tubes are strips in it, and the air between is the
+  // reflected ray's whole length of air, so that part is fogged already.
   vec2 wp = vWorld.xz;
   float t = uTime * uWater.y;
-  vec2 e = vec2(0.08, 0.0);
   vec3 wn = normalize(vec3(
-    sin(wp.x * 3.1 + t * 2.0) * 0.022 + sin(wp.y * 5.7 - t * 1.7 + wp.x) * 0.014,
+    sin(wp.x * 3.1 + t * 2.0) * 0.022 + sin(wp.y * 5.7 - t * 1.7 + wp.x) * 0.014 + sin(dot(wp, vec2(9.3, 7.1)) + t * 3.1) * 0.006,
     1.0,
-    sin(wp.y * 2.7 + t * 1.6) * 0.022 + cos(wp.x * 6.3 + t * 2.3 - wp.y) * 0.014));
-  vec3 R = reflect(rd, wn);
+    sin(wp.y * 2.7 + t * 1.6) * 0.022 + cos(wp.x * 6.3 + t * 2.3 - wp.y) * 0.014 + sin(dot(wp, vec2(-6.7, 10.1)) - t * 2.7) * 0.006));
   float fres = 0.02 + 0.98 * pow(1.0 - max(dot(wn, V), 0.0), 5.0);
-  vec3 mirror = vFog.rgb * 0.6 + vAmb.rgb * 0.5;
-  for (int i = 0; i < ${MAX_LAMPS}; i++) {
-    if (i >= uLampCount) break;
-    vec3 L = uLampPos[i].xyz - vWorld;
-    float d = length(L);
-    L /= d;
-    // A mirror shows a point light as a point: the sharp lobe is the lamp's
-    // reflection, the faint broad one the ripples smearing it.
-    float rl = max(dot(R, L), 0.0);
-    float spec = pow(rl, 900.0) * 16.0 + pow(rl, 60.0) * 0.04;
-    mirror += uLampCol[i].rgb * uLampCol[i].a * spec / (d * d * 0.1 + 1.0);
-  }
   vec3 murk = vec3(0.004, 0.012, 0.010);
-  col = mix(murk, mirror, fres);
+  if (uRefl.x > 0.5) {
+    vec4 rc = uReflViewProj * vec4(vWorld, 1.0);
+    // The ripple's displacement shrinks with distance, as a wave of a fixed
+    // size covers fewer pixels further off.
+    vec2 ruv = rc.xy / rc.w * 0.5 + 0.5 + wn.xz * uRefl.w / (1.0 + dist * 0.08);
+    vec3 mirror = texture(uReflTex, clamp(ruv, 0.0, 1.0) * uRefl.yz).rgb;
+    if (uRefl.x > 1.5)
+      mirror = postDecode(mirror);
+    // Still water is a darker mirror than glass: what it gives back is dimmed
+    // by the silt on it.
+    col = mix(applyMedium(murk, dist, vFog) + inscatter(uCamPos, rd, dist), mirror * 0.86, fres);
+    fogged = true;
+  }
+  else {
+    // Under the water there is no room to reflect: the lamps through it.
+    vec3 R = reflect(rd, wn);
+    vec3 mirror = vFog.rgb * 0.6 + vAmb.rgb * 0.5;
+    for (int i = 0; i < ${MAX_LAMPS}; i++) {
+      if (i >= uLampCount) break;
+      vec3 L = uLampPos[i].xyz - vWorld;
+      float d = length(L);
+      L /= d;
+      // A mirror shows a point light as a point: the sharp lobe is the lamp's
+      // reflection, the faint broad one the ripples smearing it.
+      float rl = max(dot(R, L), 0.0);
+      float spec = pow(rl, 900.0) * 16.0 + pow(rl, 60.0) * 0.04;
+      mirror += uLampCol[i].rgb * uLampCol[i].a * spec / (d * d * 0.1 + 1.0);
+    }
+    col = mix(murk, mirror, fres);
+  }
   float alpha = mix(uWater.x, 1.0, fres);
 #endif
 
-  col = applyMedium(col, dist, vFog);
-  col += inscatter(uCamPos, rd, dist);
+  if (!fogged) {
+    col = applyMedium(col, dist, vFog);
+    col += inscatter(uCamPos, rd, dist);
+  }
 
   // A shard in flight loses its shading: nothing lights its new face.
   col *= 1.0 - vInst.z * 0.4;
