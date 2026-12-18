@@ -36,6 +36,9 @@ export interface GraphicsSettings {
 
   /** The shared CRT pass: tube curvature, chromatic offset, aperture mask, VHS scrub. */
   crt: boolean;
+
+  /** The journeys' sound: on or off as the viewer last left it, kept with the rest. */
+  audio: boolean;
 }
 
 
@@ -62,6 +65,7 @@ function coerce (parsed: Partial<GraphicsSettings> | null | undefined, defaults:
     maxFrameRate: pick('maxFrameRate'),
     gyroscope:    pick('gyroscope'),
     crt:          pick('crt'),
+    audio:        pick('audio'),
   }
 }
 

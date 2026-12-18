@@ -178,6 +178,31 @@ export default function SettingsView ({ isOpen, onClose, settings, onChange }: S
             </p>
           </fieldset>
 
+          {/* The journeys' sound, kept with the rest */}
+          <fieldset className="settings-group">
+            <legend className="settings-label">SOUND</legend>
+
+            <p className="settings-description">
+              The journeys&apos; soundtracks. Remembered with the rest of these settings; the toolbar&apos;s speaker turns the same switch.
+            </p>
+
+            <p className="settings-toggle-container">
+              <label className="settings-switch-label">
+                <input
+                  id="audio-checkbox"
+                  type="checkbox"
+                  checked={ settings.audio }
+                  onChange={ () => onChange({ ...settings, audio: !settings.audio }) } />
+
+                <span className="settings-custom-checkbox" />
+
+                <span className="settings-switch-text">
+                  {settings.audio ? 'SOUND: ON' : 'SOUND: OFF'}
+                </span>
+              </label>
+            </p>
+          </fieldset>
+
           {/* Device-orientation look controls */}
           <fieldset className="settings-group">
             <legend className="settings-label">GYROSCOPE LOOK</legend>

@@ -314,6 +314,8 @@ export const CONFIG = {
       maxFrameRate: 60,
       gyroscope:    true,
       crt:          true,
+      // (an AudioContext needs a gesture: the sound starts off until the viewer turns it on)
+      audio:        false,
     },
 
     /** Allowed discrete choices surfaced in the settings UI. */
@@ -464,6 +466,13 @@ export const CONFIG = {
     /** Snapshots kept per journey; over it, every other one is dropped (the spacing doubles), so memory is bounded and the replay stays short. */
     maxSnapshots: 240,
 
+    /**
+     * A move (a seek, a chapter, a lap) shuttles there instead of cutting: it
+     * takes min + perRootSecond * sqrt(journey seconds moved) of real time, at
+     * most max (a 5 s seek about 0.9 s, a minute about 1.5 s).
+     */
+    shuttle: { min: 0.6, max: 1.6, perRootSecond: 0.13 },
+
     /** How long you must be *into* a section (or lap) before going back restarts it. */
     graceSection: 1.5,
     graceLoop:    3,
@@ -591,6 +600,9 @@ export const CONFIG = {
 
     /** Arrow-key scrub step, as a fraction of the lap. */
     transportKeyStep: 0.02,
+
+    /** In fullscreen, how long the chrome and the cursor stay after the pointer last moved. */
+    fullscreenWakeMs: 2200,
   },
 
   /** The index page: a CRT in a dark room, tuned to one journey at a time. */
