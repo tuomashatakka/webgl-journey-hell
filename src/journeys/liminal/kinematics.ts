@@ -9,6 +9,9 @@ export const LIMINAL_LOOP_Z = 550
 /** Where the fourth traversal stops being a traversal. */
 export const LIMINAL_ABYSS_Z = 2200
 
+/** The walk's pace wherever nothing else sets it. */
+const WALK_SPEED = 8.2
+
 /** How far before a seam the rot of the next lap starts to come on. */
 const ROT_EASE = 60
 
@@ -298,26 +301,32 @@ function getKinematicState (z: number): KinematicState {
 
 // Determines the player's walking speed dynamically
 function getWalkSpeed (z: number): number {
-  const state = getKinematicState(z)
-
-  // Finale endless fall: decay speed but never reach zero.
+  // Finale endless fall: decay speed but never reach zero, from the pace of the void it falls out of.
   if (z >= LIMINAL_ABYSS_Z) {
     const zFinale = z - LIMINAL_ABYSS_Z
-    return Math.max(0.15, mix(8, 0.15, smoothstep(0, 250, zFinale)))
+    return Math.max(0.15, mix(pieceSpeed(9), 0.15, smoothstep(0, 250, zFinale)))
   }
 
-  // Sector 5 Gravity Lab climbing: Super atmospheric crawling ascent, then collapse fall, then wading
-  if (state.sector === 5) {
-    if (state.localZ < 52)
-      return 1.6; else if (state.localZ < 72)
-      return 18; else
-      return 3.5
+  // Every change of pace is eased over a few units, so the walk never jerks:
+  // the crawl up the gravity lab's stair, the drop, the wade, and on out of it.
+  const state = getKinematicState(z)
+  const lz    = z % LIMINAL_LOOP_Z
+  let speed   = WALK_SPEED
+  speed       = mix(speed, 1.6, smoothstep(326, 334, lz))
+  speed       = mix(speed, 18, smoothstep(380, 384, lz))
+  speed       = mix(speed, 3.5, smoothstep(400, 404, lz))
+
+  if (state.sector === 6)
+    return mix(speed, WALK_SPEED, smoothstep(410, 418, lz))
+
+  if (state.sector === 666) {
+    // the abyss's pace comes on as the abyss does (abyssEase in glsl/core.ts), and goes back to the walk before the pools
+    const piece = mix(pieceSpeed(state.setpieceA), pieceSpeed(state.setpieceB), state.blend)
+    speed       = mix(speed, piece, smoothstep(0, 0.12, state.descent))
+    if (state.loop < 3)
+      speed = mix(speed, WALK_SPEED, smoothstep(0.85, 1, state.descent))
   }
-
-  if (state.sector === 666)
-    return mix(pieceSpeed(state.setpieceA), pieceSpeed(state.setpieceB), state.blend)
-
-  return 8.2 // standard speed
+  return speed
 }
 
 /**

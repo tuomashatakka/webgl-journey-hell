@@ -159,6 +159,27 @@ ${POST_LUMA}
         return sin(z * 0.1) * 0.6;
     }
 
+    // How much of the abyss a position in sector 666 has: it comes on over
+    // the first 0.12 of the sector, out of the hall the labyrinth ends in,
+    // and goes again over the last 0.15 into the next lap's pools (but on the
+    // last lap, which runs on into the abyss). The fall's pitch, the eye, the
+    // sway, the field, the colour and the fog all follow it, so neither end of
+    // the sector is a cut. kinematics.ts eases the walk's speed the same way.
+    float abyssEase(float loop, float descent) {
+        float w = smoothstep_custom(0.0, 0.12, descent);
+        if (loop < 3.0) w *= 1.0 - smoothstep_custom(0.85, 1.0, descent);
+        return w;
+    }
+
+    // The laps the rot has had at z: the lap counter, eased over the last 60
+    // units before each seam (rotLaps in kinematics.ts, literal for literal).
+    float decayLoop(float z) {
+        float last = floor(ABYSS_Z / LOOP_Z) - 1.0;
+        if (z >= ABYSS_Z - LOOP_Z) return last;
+        float loop = floor(z / LOOP_Z);
+        return loop + smoothstep_custom(LOOP_Z - 60.0, LOOP_Z, mod(z, LOOP_Z));
+    }
+
     // Core analytical segment lookup generator in 100% sync with TS kinematics
     void getSegmentData(float z, out float loop, out float sector, out float descent, out float setpieceA, out float setpieceB, out float blend, out float localZ, out float secLen, out float fallAmt, out float isCrystal) {
         if (z >= ABYSS_Z) { // Endless fall (THE ABYSS) at the end of Loop 3
@@ -211,7 +232,7 @@ ${POST_LUMA}
                 setpieceA = pieceAt(loop, slot);
                 setpieceB = pieceAt(loop, min(slot + 1.0, N - 1.0));
                 blend = smoothstep_custom(1.0 - PIECE_W, 1.0, frac);
-                fallAmt = mix(pieceFall(setpieceA), pieceFall(setpieceB), blend);
+                fallAmt = mix(pieceFall(setpieceA), pieceFall(setpieceB), blend) * abyssEase(loop, descent);
             }
         }
     }
@@ -240,7 +261,7 @@ ${POST_LUMA}
         }
         if (sector == 6.0) return 0.0;
         if (sector == 666.0) {
-            return mix(pieceSway(setpieceA, z), pieceSway(setpieceB, z), blend);
+            return mix(pieceSway(setpieceA, z), pieceSway(setpieceB, z), blend) * abyssEase(loop, descent);
         }
         return 0.0;
     }
@@ -263,7 +284,7 @@ ${POST_LUMA}
             return mix(1.0, 1.8, smoothstep_custom(70.0, 80.0, localZ));
         }
         if (sector == 666.0) {
-            return mix(pieceEye(setpieceA), pieceEye(setpieceB), blend);
+            return mix(1.8, mix(pieceEye(setpieceA), pieceEye(setpieceB), blend), abyssEase(loop, descent));
         }
         return 1.8;
     }

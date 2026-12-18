@@ -10,7 +10,7 @@ import meta from './meta'
 
 
 const continuity = {
-  uIteration: 'step', // integer iteration counter: steps by one per descent
+  uIteration: 'C0', // the laps the rot has had: level through a lap, eased over the 60 units before each seam
 } as const
 
 const liminal = defineJourney({

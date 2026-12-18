@@ -86,14 +86,6 @@ export const paletteGlsl = `    // Domain-warped ridged noise tightened into thi
         float loop, sector, descent, setpieceA, setpieceB, blend, localZ, secLen, fallAmt, isCrystal;
         getSegmentData(z, loop, sector, descent, setpieceA, setpieceB, blend, localZ, secLen, fallAmt, isCrystal);
 
-        if (sector == 666.0) {
-            // Oxblood abyss: near-black rock laced with slowly pulsing red veins.
-            vec3 base = mix(ABYSS_ROCK, ABYSS_DEEP, descent);
-            vec3 vein = mix(VEIN_DIM, VEIN_HOT, 0.5 + 0.5 * sin(z * 0.08 + iTime * 1.5));
-            float veinW = 0.18 + 0.12 * abs(sin(z * 0.1 + iTime * 1.2));
-            return base + vein * veinW * (0.6 + 0.4 * descent);
-        }
-
         vec3 c1 = vec3(0.85, 0.90, 0.95); // White Tile Pools
         vec3 c2 = vec3(0.02, 0.15, 0.22); // Abyssal Teal
         vec3 c3 = vec3(0.75, 0.03, 0.06); // Muscle Flesh Red
@@ -108,11 +100,22 @@ export const paletteGlsl = `    // Domain-warped ridged noise tightened into thi
         else if (sector == 4.0) baseCol = mix(c3, c4, localZ / secLen);
         else if (sector == 5.0) baseCol = mix(c4, c5, localZ / secLen);
         else if (sector == 6.0) baseCol = mix(c5, c6, localZ / secLen);
+        // (at its ends sector 666 is the hall it opens out of and the pools it closes into)
+        else if (sector == 666.0) baseCol = descent < 0.5 ? c5 : c1;
 
         // Environmental decay multiplier
-        float decayWeight = clamp(loop * 0.18, 0.0, 0.9);
+        float decayWeight = clamp(decayLoop(z) * 0.18, 0.0, 0.9);
         vec3 hellBase = vec3(0.35, 0.01, 0.02);
-        return mix(baseCol, hellBase, decayWeight);
+        vec3 col = mix(baseCol, hellBase, decayWeight);
+
+        if (sector == 666.0) {
+            // Oxblood abyss: near-black rock laced with slowly pulsing red veins.
+            vec3 base = mix(ABYSS_ROCK, ABYSS_DEEP, descent);
+            vec3 vein = mix(VEIN_DIM, VEIN_HOT, 0.5 + 0.5 * sin(z * 0.08 + iTime * 1.5));
+            float veinW = 0.18 + 0.12 * abs(sin(z * 0.1 + iTime * 1.2));
+            col = mix(col, base + vein * veinW * (0.6 + 0.4 * descent), abyssEase(loop, descent));
+        }
+        return col;
     }
 
     // ---- SECTOR 666 setpiece SDFs ----

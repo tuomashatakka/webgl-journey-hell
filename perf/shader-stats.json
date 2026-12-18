@@ -97,28 +97,10 @@
     {
       "id": "src/journeys/liminal/glsl/shading.ts#shadingGlsl",
       "journey": "liminal",
-      "bytes": 30195,
-      "lines": 652,
+      "bytes": 31139,
+      "lines": 655,
       "loops": 6,
       "mapCallSites": 9,
-      "raymarch": false
-    },
-    {
-      "id": "src/journeys/liminal/look.ts#liminalLens.fragment",
-      "journey": "liminal",
-      "bytes": 3393,
-      "lines": 94,
-      "loops": 1,
-      "mapCallSites": 0,
-      "raymarch": false
-    },
-    {
-      "id": "src/journeys/liminal/look.ts#liminalScreen.fragment",
-      "journey": "liminal",
-      "bytes": 2224,
-      "lines": 68,
-      "loops": 0,
-      "mapCallSites": 0,
       "raymarch": false
     },
     {
@@ -133,8 +115,8 @@
     {
       "id": "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[0]",
       "journey": "liminal",
-      "bytes": 121650,
-      "lines": 2586,
+      "bytes": 125016,
+      "lines": 2629,
       "loops": 17,
       "mapCallSites": 10,
       "raymarch": true
@@ -142,8 +124,8 @@
     {
       "id": "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[1]",
       "journey": "liminal",
-      "bytes": 121664,
-      "lines": 2588,
+      "bytes": 125030,
+      "lines": 2631,
       "loops": 17,
       "mapCallSites": 10,
       "raymarch": true

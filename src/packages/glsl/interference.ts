@@ -1,5 +1,5 @@
-// The signal going: the interference two journeys share (the liminal and the
-// stairwell, whose own was a copy of the liminal's). Three pieces for an effect
+// The signal going: the stairwell's interference (it began as a copy of the
+// liminal's, which has since gone to the shared pipeline). Three pieces for an effect
 // that samples the scene itself: a band-gated sideways tear, an injected red
 // flash, and the jolt of the last fall. How much is the journey's: `strength`
 // is 0 to 1, and a journey owns what drives it.

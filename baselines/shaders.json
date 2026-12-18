@@ -45,19 +45,9 @@
     "bytes": 86220
   },
   "src/journeys/liminal/glsl/shading.ts#shadingGlsl": {
-    "raw": "0ea2aeb60f6f41b8",
-    "norm": "3204e6a128eb34a8",
-    "bytes": 30193
-  },
-  "src/journeys/liminal/look.ts#liminalLens.fragment": {
-    "raw": "adad1cbf4fe74e91",
-    "norm": "e3bb08a40023d00a",
-    "bytes": 3393
-  },
-  "src/journeys/liminal/look.ts#liminalScreen.fragment": {
-    "raw": "24b4c2f547f26369",
-    "norm": "6e7b2317aad8a4f0",
-    "bytes": 2224
+    "raw": "5ab3528fd4423bed",
+    "norm": "09ca903cc5f5eb97",
+    "bytes": 31137
   },
   "src/journeys/liminal/preview.ts#liminalPreviewFrag": {
     "raw": "202ee3c5322ae7b0",
@@ -65,14 +55,14 @@
     "bytes": 855
   },
   "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[0]": {
-    "raw": "cd42f844006c793c",
-    "norm": "71c2e9379e6792c3",
-    "bytes": 121644
+    "raw": "2d799f8d3ba36b17",
+    "norm": "ea9d677260458daa",
+    "bytes": 125010
   },
   "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[1]": {
-    "raw": "705835d2db4d1848",
-    "norm": "db6e5e72064118bb",
-    "bytes": 121658
+    "raw": "584046a8b20579c6",
+    "norm": "5407f58d2475b2bf",
+    "bytes": 125024
   },
   "src/journeys/loop-line/look.ts#loopLineStreak.fragment": {
     "raw": "03b5bcf8251153bf",

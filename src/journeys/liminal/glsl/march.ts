@@ -1,4 +1,15 @@
-export const marchGlsl = `    // Signed Distance Field Map
+export const marchGlsl = `    // The hall back up to the pools (sector 6), and the one sector 666 opens
+    // out of and closes back into: floor, ceiling and walls over fY, squeezed
+    // by cF, with the pool's columns coming in over the last 50 units.
+    float hallField(vec3 p, float fY, float cF, float lz, float dCol1) {
+        float dFloor6 = p.y - fY;
+        float dCeil6 = (fY + 7.0 * mix(1.0, 0.45, 1.0 - cF)) - p.y;
+        float dWalls6 = 12.0 * cF - abs(p.x);
+        float dSec6 = min(dFloor6, min(dCeil6, dWalls6));
+        return min(dSec6, mix(100.0, dCol1, smoothstep_custom(LOOP_Z - 50.0, LOOP_Z, lz)));
+    }
+
+    // Signed Distance Field Map
     vec2 map(vec3 p, float ignoreWater) {
         EVAL_TICK
         float loop, sector, descent, setpieceA, setpieceB, blend, localZ, secLen, fallAmt, isCrystal;
@@ -7,10 +18,8 @@ export const marchGlsl = `    // Signed Distance Field Map
         float currentZ = mod(p.z, LOOP_Z);
         float fY = getFloorY(p.z);
         
-        float smoothLoop = loop;
-        if (sector == 6.0 && currentZ > 450.0) {
-            smoothLoop = loop + smoothstep_custom(450.0, 550.0, currentZ);
-        }
+        // (the rot eases into the next lap's before every seam: nothing steps there)
+        float smoothLoop = decayLoop(p.z);
 
         float decayFactor = clamp(smoothLoop * 0.15, 0.0, 0.95);
         float cFactor = 1.0 - clamp(smoothLoop * 0.14, 0.0, 0.72);
@@ -36,23 +45,35 @@ export const marchGlsl = `    // Signed Distance Field Map
 
         vec2 res = vec2(1000.0, MAT_MATTE);
 
+        // The pool columns: sector 1, and again where sector 6 runs back into it.
+        vec3 q1 = p; q1.z = mod(q1.z + 3.0, 6.0) - 3.0; q1.x = abs(q1.x) - 4.5 * cFactor;
+        float dCol1 = length(max(abs(vec2(q1.x, q1.z)) - 0.4, 0.0)) - 0.05;
+
         // SECTOR 666: THE ABYSS (continuous cross-faded setpieces)
         if (sector == 666.0) {
             vec2 dA = evalPiece(setpieceA, p, fY, cX, localZ);
+            // (tighter step scaling while blending, to absorb non-Lipschitz error)
+            float kStep = 0.45;
             if (blend < 0.001) {
                 res = dA;
-                res.x = max(res.x, -dCamSafety);
-                res.x *= 0.45;
-                return res;
+            } else {
+                vec2 dB = evalPiece(setpieceB, p, fY, cX, localZ);
+                float d = mix(smin(dA.x, dB.x, 1.5), dB.x, blend);
+                res = vec2(d, (blend < 0.5) ? dA.y : dB.y);
+                kStep = 0.4;
             }
-            vec2 dB = evalPiece(setpieceB, p, fY, cX, localZ);
-            float k = 1.5;
-            float d = mix(smin(dA.x, dB.x, k), dB.x, blend);
-            float mat = (blend < 0.5) ? dA.y : dB.y;
-            res = vec2(d, mat);
+            // At its ends the abyss is the hall it opens out of and the pools
+            // it closes into, and the hall's water, sunk under the floor as
+            // the abyss comes on: no plane where one world stops.
+            float aw = abyssEase(loop, descent);
+            if (aw < 0.999) {
+                res.x = mix(hallField(p, fY, cFactor, currentZ, dCol1), res.x, aw);
+                if (aw < 0.5) res.y = MAT_MATTE;
+                if (ignoreWater < 0.5)
+                    res = opU(res, vec2(p.y - fY - mix(0.3 + smoothLoop * 0.6, -1.0, aw), MAT_WATER));
+            }
             res.x = max(res.x, -dCamSafety);
-            // tighter step scaling while blending to absorb non-Lipschitz error
-            res.x *= 0.4;
+            res.x *= kStep;
             return res;
         }
 
@@ -64,10 +85,6 @@ export const marchGlsl = `    // Signed Distance Field Map
         float dSlideHull = 1000.0;
         float cave = 1000.0;
         float crystal = 1000.0;
-
-        // The pool columns: sector 1, and again where sector 6 runs back into it.
-        vec3 q1 = p; q1.z = mod(q1.z + 3.0, 6.0) - 3.0; q1.x = abs(q1.x) - 4.5 * cFactor;
-        float dCol1 = length(max(abs(vec2(q1.x, q1.z)) - 0.4, 0.0)) - 0.05;
 
         // --- SECTORS 1 & 2 (0 to 130, gone by 145) ---
         if (currentZ < 145.0) {
@@ -125,11 +142,7 @@ export const marchGlsl = `    // Signed Distance Field Map
 
         // --- SECTOR 6: HALLWAY EXIT (410 to 550; in from 390) ---
         if (currentZ > 390.0) {
-        float dFloor6 = p.y - fY;
-        float dCeil6 = (fY + 7.0 * mix(1.0, 0.45, 1.0 - cFactor)) - p.y;
-        float dWalls6 = 12.0 * cFactor - abs(p.x);
-        float dSec6 = min(dFloor6, min(dCeil6, dWalls6));
-        dSec6 = min(dSec6, mix(100.0, dCol1, smoothstep_custom(500.0, 550.0, currentZ)));
+        float dSec6 = hallField(p, fY, cFactor, currentZ, dCol1);
         dBase = currentZ < 420.0 ? mix(dBase, dSec6, smoothstep_custom(390.0, 420.0, currentZ)) : dSec6;
         }
 

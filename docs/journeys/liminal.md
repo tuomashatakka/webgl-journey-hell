@@ -23,8 +23,8 @@ laps, calmed in the abyss), the vignette (`mix(0.18, 1, ...)` as an ellipse of
 the frame) and the rot's drain toward oxblood as the grade's gain
 (`1.15/0.72/0.65`, by 0.75 of the decay). it has no passes of its own: no lens,
 no scanlines, no chromatic split, no flares and no fades between laps; the CRT
-is the app's, as for every journey. the rot is `rotLaps(z)` (`kinematics.ts`):
-the lap counter eased over the last
+is the app's, as for every journey. the rot is `rotLaps(z)` (`kinematics.ts`,
+mirrored by `decayLoop` in `glsl/core.ts`): the lap counter eased over the last
 60 units before a seam, so the next lap's state has arrived when the seam is
 crossed and nothing steps there; the last lap runs on into the abyss un-eased.
 a NaN or Inf from a grazing march is written as black. the
@@ -59,6 +59,33 @@ smoothstep weights on the loop-local z (115..145, 200..220, 320..340,
 weight, so a sample costs one sector, two across a join. sectors 1 and 2 share
 a block (gone by 145), 3 is built on 115..220, 4 on 200..340, 5 on 320..420,
 6 from 390.
+
+## the joins
+
+nothing on the route is a cut. sectors 1 to 6 cross-fade in the map and the
+shading as above; what is left is said here, and `wjh scan` across every join
+finds nothing over 2.1x the journey's own motion (the worst is the drop down
+the labyrinth, which is motion).
+
+* **the rot** steps nowhere: the map, the palette, the tiled halls, the blood
+  and cracks, the water's rise and the film's grade read `decayLoop`/`rotLaps`.
+* **sector 666** comes on and goes by `abyssEase(loop, descent)`: in over the
+  first 0.12 of the sector (17 units), out over the last 0.15 (21 units) on
+  every lap but the last, which runs on into the abyss. it scales the fall's
+  pitch, the sway, the eye (from and back to 1.8), the shake, the fall's dark
+  and glows and the fog's density; the field is the hall the sector opens out
+  of and closes into (`hallField`, sector 6's, with the pool's columns over
+  the lap's last 50 units) mixed with the set piece by it, with the hall's
+  water sunk under the floor as the abyss comes on; the colour is the hall's
+  (sector 5's orange at the entry, the pools at the exit, under the rot) mixed
+  with the abyss's, and the tiled-hall shading comes on over the last 40..10
+  units of every lap but the last (`hallWeight`).
+* **the walk's pace** is eased over a few units at every change: into the
+  climb (326..334), the drop (380..384), the wade (400..404), out to the hall
+  (410..418), into the abyss's pace with `abyssEase` and back to the walk
+  before the pools; the abyss after the fourth lap slows from the void's 6.
+* **the field of view** follows the lap at one rate (`loop + lz / 550`), so
+  it does not step where sector 666 begins.
 
 ## the tiled halls
 
