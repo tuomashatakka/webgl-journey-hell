@@ -156,21 +156,35 @@ route, the camera and the speeds are as `kinematics.ts` has them.
     bands every 0.15 m. the water runs down the faces and off the rims
     in sheets that move with time and break the wet glint up; here and
     there a calcite face in a 1.4 cm grid catches the lamp (glitter).
-* **quartz.** milky to clear, some smoky, some faintly violet. the body
-  carries the lamp from any side, each flat face its own brightness
-  (light caught inside, keyed by the face and the crystal), a faint glow
-  in its depth so a far crystal still reads; Schlick from 0.045 over the
-  dark, a hard glint of the lamp. the laps turn it red. it is its own
-  material (`MAT_CRYSTAL`) and marches no reflection.
+* **quartz.** clear to milky, some smoky, some faintly violet. the laps
+  turn it red. it is its own material (`MAT_CRYSTAL`) and marches no
+  reflection; a prism stands out of the rock, so it takes only 0.4 of the
+  occlusion.
   * the shading finds the crystal a hit belongs to (`caveCrystalFrame`
-    makes the field's choice again): its axis, how far along it, and
-    how far out in apothems (1 on a face, 1.155 on an edge).
-  * milky where it grew out of the rock, clear by three quarters of the
-    way to the point: the milk scatters the lamp back off its face, the
-    clear part holds it, darker in the core and brighter toward the
-    edges, with flaws (veils) that catch the lamp as it turns.
-  * striations across every prism face, about 0.17 m apart and wavering,
-    bent into the normal so the glint breaks into bands.
+    makes the field's choice again): its axis, how far along it, how far
+    out in apothems (1 on a face, 1.155 on an edge), and the hit's offset
+    from the axis (`side`, in apothems).
+  * milky where it grew out of the rock, clear from a third of the way to
+    the point (the milk 0.85 at most): the milk scatters the lamp just
+    under the face (0.45 of it, wrapped round), as bright as the
+    flowstone.
+  * the clear part is followed inside. the view ray is bent into the body
+    (n 1.544) and carried across the hexagon, from where it went in, to
+    the face it reaches. more than 40 degrees off that face's normal it
+    cannot get out (total internal reflection) and the face is a mirror
+    of the lamp-lit rock round about, each pane its own brightness and
+    broken along the length where a fracture or a phantom would stop it,
+    with a hard flash where it sends the lamp straight back; nearer square
+    it lets through the rock behind, dim. a ray that crosses to the face
+    opposite always gets out, one that reaches a face at 60 degrees mostly
+    cannot, one sent down the length is piped along it: so a clear prism
+    is dark glass with bright panes in it that move as the rider does. the
+    colour deepens with the path through the body.
+  * veils (flaws) in the clear part that catch the lamp as it turns, a
+    faint glow in the depth so a far crystal still reads, Schlick from
+    0.045 over the dark and the lamp-lit rock, a hard glint of the lamp.
+  * growth lines across every prism face, about 3 cm apart, wavering and
+    in runs, bent shallowly (0.04) into the normal, gone under a pixel.
   * a thin line of light along each of the six prism edges.
 * **the dark.** fog 0.02..0.025 with the lamp scattered down the view,
   density 0.022. a ray that runs out of steps (a grazing look down the

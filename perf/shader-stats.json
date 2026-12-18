@@ -133,18 +133,18 @@
     {
       "id": "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[0]",
       "journey": "liminal",
-      "bytes": 118451,
-      "lines": 2534,
-      "loops": 16,
+      "bytes": 121650,
+      "lines": 2586,
+      "loops": 17,
       "mapCallSites": 10,
       "raymarch": true
     },
     {
       "id": "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[1]",
       "journey": "liminal",
-      "bytes": 118465,
-      "lines": 2536,
-      "loops": 16,
+      "bytes": 121664,
+      "lines": 2588,
+      "loops": 17,
       "mapCallSites": 10,
       "raymarch": true
     },
@@ -700,8 +700,8 @@
     {
       "id": "src/journeys/stairwell/glsl/skyAndMaterials.ts#skyAndMaterialsGlsl",
       "journey": "stairwell",
-      "bytes": 23689,
-      "lines": 498,
+      "bytes": 23874,
+      "lines": 501,
       "loops": 4,
       "mapCallSites": 1,
       "raymarch": false
@@ -727,18 +727,18 @@
     {
       "id": "src/journeys/stairwell/shaders.ts#STAIRWELL_BUILDS[0]",
       "journey": "stairwell",
-      "bytes": 100879,
-      "lines": 2195,
-      "loops": 8,
+      "bytes": 113194,
+      "lines": 2441,
+      "loops": 10,
       "mapCallSites": 2,
       "raymarch": true
     },
     {
       "id": "src/journeys/stairwell/shaders.ts#STAIRWELL_BUILDS[1]",
       "journey": "stairwell",
-      "bytes": 100878,
-      "lines": 2195,
-      "loops": 8,
+      "bytes": 113193,
+      "lines": 2441,
+      "loops": 10,
       "mapCallSites": 2,
       "raymarch": true
     },
