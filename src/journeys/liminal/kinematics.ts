@@ -7,7 +7,10 @@ import { mix, smoothstep } from '𐕣/math/scalar'
 const LIMINAL_LOOP_Z = 500
 
 /** Where the fourth traversal stops being a traversal. */
-const LIMINAL_ABYSS_Z = 2000
+export const LIMINAL_ABYSS_Z = 2000
+
+/** How far before a seam the rot of the next lap starts to come on. */
+const ROT_EASE = 60
 
 const PIECE_W = 0.28
 
@@ -318,21 +321,19 @@ function getWalkSpeed (z: number): number {
 }
 
 /**
- * The loop counter the shaders decay by, eased across each 500-unit boundary
- * (±20 units) so the corridor's state slides rather than steps.
+ * The laps the rot has had: the lap counter, eased over the last ROT_EASE
+ * units before each seam so the corridor's state slides into the next lap's
+ * and is the next lap's at the seam. The shader's decayLoop is this, literal
+ * for literal; the uniform, the look and every surface read the one curve.
  */
-function smoothIteration (z: number): number {
-  const loop = getKinematicState(z).loop
-  const d    = z % LIMINAL_LOOP_Z
-  if (d >= 480) {
-    const t = (d - 480) / 40
-    return loop + 3 * t * t - 2 * t * t * t
-  }
-  if (d < 20) {
-    const t = (d + 20) / 40
-    return loop - 1 + 3 * t * t - 2 * t * t * t
-  }
-  return loop
+export function rotLaps (z: number): number {
+  const last = LIMINAL_ABYSS_Z / LIMINAL_LOOP_Z - 1
+  if (z >= LIMINAL_ABYSS_Z - LIMINAL_LOOP_Z)
+    // the last lap runs on into the abyss: it has no seam to ease toward
+    return last
+
+  const loop = Math.floor(z / LIMINAL_LOOP_Z)
+  return loop + smoothstep(LIMINAL_LOOP_Z - ROT_EASE, LIMINAL_LOOP_Z, z - loop * LIMINAL_LOOP_Z)
 }
 
 /** The ride as the shell drives every journey: uniforms, position, and what the heading says of the abyss. */
@@ -347,7 +348,7 @@ export function createLiminalSimulation (): JourneySimulation<LiminalSnapshot, L
 
     uniforms () {
       out.uPlayerZ   = z
-      out.uIteration = smoothIteration(z)
+      out.uIteration = rotLaps(z)
       return out
     },
 

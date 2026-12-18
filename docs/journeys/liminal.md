@@ -17,13 +17,17 @@ settles the march and the look of the tiled halls.
 ## the shader
 
 GLSL ES 1.00 converted to 3.00 by `es300`, drawn straight into the pipeline's
-scene target (half-float; `shaders.ts` holds the builds). its post is the
-pipeline's (`look.ts`): a scene effect for the lens (fisheye, chromatic split,
-anamorphic flares, the interference of the rot and of sector 666, from
-`𐕣/glsl/interference`), the film for the long bloom (strength follows the lap,
-calmed in the abyss) and the vignette (`mix(0.18, 1, ...)` as an ellipse of the
-frame), and a display effect for the scanlines, the oxblood drain, the pentagram
-and the loop fades. a NaN or Inf from a grazing march is written as black. the
+scene target (half-float; `shaders.ts` holds the builds). its finish is the
+shared pipeline's alone (`look.ts`): the film's long bloom (strength follows the
+laps, calmed in the abyss), the vignette (`mix(0.18, 1, ...)` as an ellipse of
+the frame) and the rot's drain toward oxblood as the grade's gain
+(`1.15/0.72/0.65`, by 0.75 of the decay). it has no passes of its own: no lens,
+no scanlines, no chromatic split, no flares and no fades between laps; the CRT
+is the app's, as for every journey. the rot is `rotLaps(z)` (`kinematics.ts`):
+the lap counter eased over the last
+60 units before a seam, so the next lap's state has arrived when the seam is
+crossed and nothing steps there; the last lap runs on into the abyss un-eased.
+a NaN or Inf from a grazing march is written as black. the
 scene is
 built from `glsl/` pieces in this order: `core` (uniforms, the segment table,
 the camera's path), `palette` (biome colours, the abyss palette, helpers),
