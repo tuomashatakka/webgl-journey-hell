@@ -510,7 +510,7 @@
   {
     "t": 32,
     "label": "SECTION 2: PISTON GALLERY",
-    "mean": 43.6,
+    "mean": 42.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -639,7 +639,7 @@
     "label": "SECTION 3: THE LONG RUN",
     "mean": 53.8,
     "dark": 0,
-    "blown": 0.0013,
+    "blown": 0.0012,
     "uniforms": {
       "uWalk": [
         87.65571428571032,
@@ -764,7 +764,7 @@
   {
     "t": 48,
     "label": "SECTION 3: THE LONG RUN",
-    "mean": 57.1,
+    "mean": 57.3,
     "dark": 0,
     "blown": 0.0005,
     "uniforms": {

@@ -330,12 +330,29 @@ void, not as a building.
   is in the funnel to the coolant tier, where the walls lean in and a stanchion
   leans with them. green paint chipped back to the steel (material 11), the
   rail bare.
-- **the bridges** are the hoist beams, lowering out of the roof onto the rails
-  at each station as before, chain and hook in bare steel now rather than
-  hazard paint; the poles to the floor are gone.
-- **the high-bays**: the hall's lamps hang one under each bridge
-  (`secLampSpacing` 9, `lampAt`), on the side away from its chain, so they come
-  down out of the roof with the bridge and strike as it lands. a spun reflector
+- **the cranes**: at each station an overhead crane lowers out of the roof
+  onto the rails (3.2 m of travel, on the station's deployment): a box girder
+  with a bottom flange between two end carriages, each on two wheels whose
+  tread lands on the rail's head (`H − 1.10`), and a hoist hung under the
+  girder (trolley, drum, motor) at `side × 0.45 W`, its chain swinging off the
+  drum (`uMech.w`) to a hook block in hazard paint with the hook under it,
+  both hung square to the chain. Crane yellow (material 11.3, `paintFor`)
+  chipped back to the steel, wheels, chain and hook bare. It replaced a flat
+  hazard-painted beam across the whole width, whose chain and high-bay moved
+  the wrong way as it deployed: they hung 3.2 m lower while it was stowed
+  and floated in the air under an empty roof.
+- **the roof trusses**: a Pratt truss across the hall halfway between the
+  stations, at 9, 18 and 27 m in (`roofTruss`): chords under the slab and
+  `LR_TRUSS_D` = 0.88 m below it, a post every 1.5 m, a diagonal in each panel
+  falling toward the middle, in the steelwork's green; below its bottom chord
+  only a bound is answered. The roof used to be a bare slab; now there is
+  something up there for the high-bays' spill to find. Scene evaluations per
+  pixel did not grow (t = 32: mean 42.7 to 42.4); the probe moved by under 1
+  of 255 in the long run only.
+- **the high-bays**: the hall's lamps hang one under each crane
+  (`secLampSpacing` 9, `lampAt`, the lens at `H − 2.03`), on the side away
+  from its hoist, the drop rod up to the girder's flange, so they come down
+  out of the roof with the crane and strike as it lands. a spun reflector
   open underneath with its gear box and drop rod; only the lens is lit. the
   reflector throws the light down (`lampLight` scales it by 0.30 sideways up to
   1 straight down), so the floor gets pools and the walls a scallop under each

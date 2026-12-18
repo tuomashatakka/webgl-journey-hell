@@ -52,8 +52,8 @@
     {
       "id": "src/journeys/foundry/shader.ts#FOUNDRY_BUILDS[0]",
       "journey": "foundry",
-      "bytes": 116462,
-      "lines": 2518,
+      "bytes": 119463,
+      "lines": 2577,
       "loops": 14,
       "mapCallSites": 9,
       "raymarch": true
@@ -61,8 +61,8 @@
     {
       "id": "src/journeys/foundry/shader.ts#FOUNDRY_BUILDS[1]",
       "journey": "foundry",
-      "bytes": 116474,
-      "lines": 2519,
+      "bytes": 119475,
+      "lines": 2578,
       "loops": 14,
       "mapCallSites": 9,
       "raymarch": true

@@ -71,6 +71,7 @@ export const shadingGlsl = /* glsl */`
       return which < 0.3 ? vec3(0.10, 0.22, 0.52) : which < 0.55 ? vec3(0.55, 0.10, 0.06)
         : which < 0.8 ? vec3(0.70, 0.50, 0.06) : vec3(0.16, 0.30, 0.12);
     }
+    if (m > 11.2) return vec3(0.78, 0.56, 0.05);   // 11.3: the long run's cranes
     float b = fract(which);
     return b < 0.4 ? vec3(0.18, 0.34, 0.16) : b < 0.7 ? vec3(0.55, 0.12, 0.07) : vec3(0.12, 0.18, 0.40);
   }

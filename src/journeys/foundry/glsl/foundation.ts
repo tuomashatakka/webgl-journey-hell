@@ -64,7 +64,8 @@ ${FOUNDRY_UNIFORMS.glsl}
 
   // Material/look state written by the SDF at the nearest hit.
   float gMat;      // 0 plate, 1 painted frame, 2 offcut, 3 machined, 4 lamp,
-                   // 5 rail steel, 6 span panel, 8 molten
+                   // 5 rail steel, 6 span panel, 8 molten, 11 painted steel
+                   // (11.3 crane yellow)
   float gWear;     // 0..1 rust/paint-chip weight
   float gGlow;     // emissive weight
 
