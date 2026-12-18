@@ -4,10 +4,10 @@ import { LIMINAL_UNIFORMS } from './uniforms'
 import { mix, smoothstep } from '𐕣/math/scalar'
 
 /** One traversal. The literals below predate this constant; it is not a rename. */
-const LIMINAL_LOOP_Z = 500
+export const LIMINAL_LOOP_Z = 550
 
 /** Where the fourth traversal stops being a traversal. */
-export const LIMINAL_ABYSS_Z = 2000
+export const LIMINAL_ABYSS_Z = 2200
 
 /** How far before a seam the rot of the next lap starts to come on. */
 const ROT_EASE = 60
@@ -24,7 +24,7 @@ export const LIMINAL_TIMELINE: TimelineSpec = {
     { name: 'POOLROOMS', length: 60 },
     { name: 'THE DESCENT', length: 70 },
     { name: 'CRYSTAL CAVE', length: 80 },
-    { name: 'IRON HYDRAULICS', length: 70 },
+    { name: 'IRON HYDRAULICS', length: 120 },
     { name: 'VOID LABYRINTH', length: 80 },
     { name: 'TRANSITION', length: 140 },
   ],
@@ -164,11 +164,11 @@ function pieceName (id: number): string {
   return 'THE VOID'
 }
 
-// Fixed-length loop timeline definition (500.0 units per loop)
+// Fixed-length loop timeline definition (LIMINAL_LOOP_Z units per loop)
 function getKinematicState (z: number): KinematicState {
   // If we reach the endless fall of the last Loop 3, we stay in it forever
-  if (z >= 2000) {
-    const localZ = z - 2000
+  if (z >= LIMINAL_ABYSS_Z) {
+    const localZ = z - LIMINAL_ABYSS_Z
     return {
       loop:      3,
       sector:    666,
@@ -182,8 +182,8 @@ function getKinematicState (z: number): KinematicState {
     }
   }
 
-  const loop = Math.floor(z / 500)
-  const lz   = z % 500
+  const loop = Math.floor(z / LIMINAL_LOOP_Z)
+  const lz   = z % LIMINAL_LOOP_Z
 
   if (lz < 60)
     return {
@@ -221,7 +221,7 @@ function getKinematicState (z: number): KinematicState {
       secLen:    80,
       fallAmt:   0,
     }
-  if (lz < 280)
+  if (lz < 330)
     return {
       loop,
       sector:    4,
@@ -230,10 +230,10 @@ function getKinematicState (z: number): KinematicState {
       setpieceB: 0,
       blend:     0,
       localZ:    lz - 210,
-      secLen:    70,
+      secLen:    120,
       fallAmt:   0,
     }
-  if (lz < 360)
+  if (lz < 410)
     return {
       loop,
       sector:    5,
@@ -241,13 +241,13 @@ function getKinematicState (z: number): KinematicState {
       setpieceA: 0,
       setpieceB: 0,
       blend:     0,
-      localZ:    lz - 280,
+      localZ:    lz - 330,
       secLen:    80,
       fallAmt:   0,
     }
 
-  // Sector 6 / 666 transition zone (lz from 360.0 to 500.0, length 140)
-  const local666 = lz - 360
+  // Sector 6 / 666 transition zone (lz from 410 to 550, length 140)
+  const local666 = lz - 410
   if (loop === 0)
     return {
       loop:      0,
@@ -301,8 +301,8 @@ function getWalkSpeed (z: number): number {
   const state = getKinematicState(z)
 
   // Finale endless fall: decay speed but never reach zero.
-  if (z >= 2000) {
-    const zFinale = z - 2000
+  if (z >= LIMINAL_ABYSS_Z) {
+    const zFinale = z - LIMINAL_ABYSS_Z
     return Math.max(0.15, mix(8, 0.15, smoothstep(0, 250, zFinale)))
   }
 

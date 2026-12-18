@@ -7,6 +7,7 @@
 import type { JourneyAudioEngine } from '𐕣/journey/types'
 import { JourneyAudio } from '𐕣/audio/engine'
 import { gainAt, lfo, lowpass, osc } from '𐕣/audio/nodes'
+import { LIMINAL_ABYSS_Z, LIMINAL_LOOP_Z } from './kinematics'
 import type { LiminalView } from './kinematics'
 
 
@@ -150,8 +151,8 @@ class LiminalAudioEngine extends JourneyAudio<LiminalView> {
     if (!this.ctx || this.isMuted)
       return
 
-    const loopVal = Math.floor(z / 500)
-    const lz      = z % 500
+    const loopVal = Math.floor(z / LIMINAL_LOOP_Z)
+    const lz      = z % LIMINAL_LOOP_Z
 
     let isWaterSegment        = false
     let isGlitchSegment       = false
@@ -159,14 +160,14 @@ class LiminalAudioEngine extends JourneyAudio<LiminalView> {
 
     if (lz >= 60 && lz < 130)
       isWaterSegment = true
-    if (lz >= 280 && lz < 360)
+    if (lz >= 330 && lz < 410)
       isWaterSegment = true
 
-    if (lz >= 360) {
+    if (lz >= 410) {
       if (loopVal > 0) {
         isGlitchSegment = true
 
-        const local666 = lz - 360
+        const local666 = lz - 410
 
         if (loopVal === 1)
           if (local666 < 60)
@@ -185,7 +186,7 @@ class LiminalAudioEngine extends JourneyAudio<LiminalView> {
       }
     }
 
-    if (z >= 1890)
+    if (z >= LIMINAL_ABYSS_Z - 110)
       isGlitchSegment = true
 
     if (this.waterVolume) {

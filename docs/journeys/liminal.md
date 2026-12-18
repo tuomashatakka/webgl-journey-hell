@@ -54,17 +54,17 @@ warp is on) was tried and backed out: the labyrinth's field (sector 5, its own
 `res.x`. the primary march takes the hit threshold; the map's 0.55 is unchanged.
 
 **the map builds a sector only where it is seen.** sectors cross-fade by
-smoothstep weights on the loop-local z (115..145, 200..220, 270..290,
-340..370); each sector's field is evaluated only inside the support of its
+smoothstep weights on the loop-local z (115..145, 200..220, 320..340,
+390..420); each sector's field is evaluated only inside the support of its
 weight, so a sample costs one sector, two across a join. sectors 1 and 2 share
-a block (gone by 145), 3 is built on 115..220, 4 on 200..290, 5 on 270..370,
-6 from 340.
+a block (gone by 145), 3 is built on 115..220, 4 on 200..340, 5 on 320..420,
+6 from 390.
 
 ## the tiled halls
 
 sector 1 (the poolrooms) and sector 6 (the hall back up to them) are one
 material. `hallWeight(z)` says how much of it a position has: 1 to loop-local
-z 50, gone by 66; on the first traversal only, in again over 345..365. every
+z 50, gone by 66; on the first traversal only, in again over 395..415. every
 hit is shaded the old way and the hall's way and mixed by that weight, so
 neither join has an edge. all of it is shading at the hit point: the map did
 not change.
@@ -198,9 +198,10 @@ route, the camera and the speeds are as `kinematics.ts` has them.
 
 ## the iron hydraulics
 
-sector 4 (loop-local z 210..280, `glsl/hydraulics.ts`) is a pumping hall
+sector 4 (loop-local z 210..330, `glsl/hydraulics.ts`) is a pumping hall
 the route crosses on an iron footbridge: the bridge is the route's own arch
-(7.5 m up and down again over 70 m) and its sway, as `kinematics.ts` has
+(7.5 m up and down again over 120 m: the hall was 70 m and the lap 500
+until it grew; the lap is now 550, the abyss at 2200) and its sway, as `kinematics.ts` has
 them; past the sector the deck runs on level at -125, into the labyrinth's
 first landing.
 
@@ -211,7 +212,7 @@ first landing.
   roof; every 9.6 m a bar between them carries an enamel lamp 3.25 m over
   the deck. two flanged mains run under the deck.
 * **the clearance.** the camera's carve tightens from 2.0 to 1.1 m over
-  208..214 (`hydTight`) and opens again over 282..288, so the deck stands
+  208..214 (`hydTight`) and opens again over 332..338, so the deck stands
   under the eye.
 * **the hall.** pit floor at -134, an iron roof at -97 on transverse
   trusses and girders over the columns. cast-iron columns at x = +-9 every
@@ -239,13 +240,13 @@ first landing.
   rims red oxide; wet stone flags in the pit. the laps redden it all and the
   lamps, and lay on the blood and cracks (`decayDecals`).
 * **haze.** density 0.02, dark and warm, a little brighter looking up.
-  `hydWeight` (in over 198..208, out over 284..294) mixes all of it with
+  `hydWeight` (in over 198..208, out over 334..344) mixes all of it with
   the old shading, so neither join has an edge. the field is marched at 0.9
   of its value (the gears and pneumatics it replaced needed 0.4).
 
 ## the stair labyrinth
 
-sector 5 (loop-local z 280..360, `glsl/labyrinth.ts`) is a hall after M. C.
+sector 5 (loop-local z 330..410, `glsl/labyrinth.ts`) is a hall after M. C.
 Escher's *Relativity* (1953): one enclosed, daylit space under three
 gravities, its stairs, landings, doorways and balustrades each true to their
 own up, all of it white plaster and stone drawn as an engraving. the route,
@@ -261,7 +262,7 @@ the drop to -180 at 18 m/s and the wade into sector 6.
   on both sides. the first landing reaches 12 m back into the hydraulics;
   the seventeenth is broken off over the drop.
 * **the clearance.** the camera's carve tightens from 2.0 to 1.1 m over
-  280..292 (`labTight`) and opens again by 332, so the treads stand under
+  330..342 (`labTight`) and opens again by 382, so the treads stand under
   the eye.
 * **the courtyard.** two plastered walls at x = +-13 m (not squeezed), open
   above and below. the walls are cut into bays 26 m along (centred on

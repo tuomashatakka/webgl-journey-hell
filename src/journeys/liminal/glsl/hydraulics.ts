@@ -11,25 +11,25 @@ export const hydraulicsGlsl = `
 
     // How much of the hall's look a route position has.
     float hydWeight(float z) {
-        if (z >= 2000.0) return 0.0;
-        float lz = mod(z, 500.0);
-        return smoothstep_custom(198.0, 208.0, lz) * (1.0 - smoothstep_custom(284.0, 294.0, lz));
+        if (z >= ABYSS_Z) return 0.0;
+        float lz = mod(z, LOOP_Z);
+        return smoothstep_custom(198.0, 208.0, lz) * (1.0 - smoothstep_custom(334.0, 344.0, lz));
     }
 
     // Where the camera's carve shrinks, so the deck stands under the eye.
     float hydTight(float lz) {
-        return smoothstep_custom(208.0, 214.0, lz) * (1.0 - smoothstep_custom(282.0, 288.0, lz));
+        return smoothstep_custom(208.0, 214.0, lz) * (1.0 - smoothstep_custom(332.0, 338.0, lz));
     }
 
     // The walked line (getCamX) and the deck under it (getFloorY), held level
     // where the hall runs past the sector.
     float hydLineX(float z) {
-        float lz = mod(z, 500.0) - 210.0;
-        return smoothstep_custom(0.0, 10.0, lz) * (1.0 - smoothstep_custom(60.0, 70.0, lz)) * sin(z * 0.08) * 1.8;
+        float lz = mod(z, LOOP_Z) - 210.0;
+        return smoothstep_custom(0.0, 10.0, lz) * (1.0 - smoothstep_custom(110.0, 120.0, lz)) * sin(z * 0.08) * 1.8;
     }
 
     float hydDeckY(float z4) {
-        return -125.0 + sin(clamp(z4, 0.0, 70.0) / 70.0 * 3.14159265) * 7.5;
+        return -125.0 + sin(clamp(z4, 0.0, 120.0) / 120.0 * 3.14159265) * 7.5;
     }
 
     void hydU(inout float d, inout float part, float nd, float np) {
@@ -109,9 +109,9 @@ export const hydraulicsGlsl = `
     // 3 black cast iron, 4 bright steel, 5 brick, 6 the pit floor, 7 a lamp,
     // 8 red-oxide iron, 9 a window.
     float hydField(vec3 p, out float part) {
-        float lp = floor(p.z / 500.0);
+        float lp = floor(p.z / LOOP_Z);
         float cF = 1.0 - clamp(lp * 0.14, 0.0, 0.72);
-        float z4 = mod(p.z, 500.0) - 210.0;
+        float z4 = mod(p.z, LOOP_Z) - 210.0;
         float u = p.x - hydLineX(p.z);
         float y = p.y - hydDeckY(z4);
         float au = abs(u);
@@ -221,8 +221,8 @@ export const hydraulicsGlsl = `
 
     // The lamps' halos in the haze along a ray that stops at t.
     vec3 hydGlow(vec3 ro, vec3 rd, float t) {
-        float lp = floor(ro.z / 500.0);
-        float base = ro.z - mod(ro.z, 500.0) + 210.0;
+        float lp = floor(ro.z / LOOP_Z);
+        float base = ro.z - mod(ro.z, LOOP_Z) + 210.0;
         float j0 = floor((ro.z - base - 4.8) / 9.6);
         vec3 lc = hydLampColour(lp);
         vec3 g = vec3(0.0);
@@ -250,10 +250,10 @@ export const hydraulicsGlsl = `
     // A surface of the hall, lit by the lamps over the walk and the arc
     // lamps on the columns; no shadow march, the AO darkens what is tucked in.
     vec3 shadeHyd(vec3 p, vec3 n, vec3 rd, float ao, float dist) {
-        float lp = floor(p.z / 500.0);
+        float lp = floor(p.z / LOOP_Z);
         float part;
         hydField(p, part);
-        float z4 = mod(p.z, 500.0) - 210.0;
+        float z4 = mod(p.z, LOOP_Z) - 210.0;
         float u = p.x - hydLineX(p.z);
         float base = p.z - z4;
         float lod = 1.0 / (1.0 + dist * 0.08);

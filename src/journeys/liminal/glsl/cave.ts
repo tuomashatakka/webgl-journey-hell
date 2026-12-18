@@ -12,8 +12,8 @@ export const caveGlsl = `
 
     // How much of the cave look a route position has.
     float caveWeight(float z) {
-        if (z >= 2000.0) return 0.0;
-        float lz = mod(z, 500.0);
+        if (z >= ABYSS_Z) return 0.0;
+        float lz = mod(z, LOOP_Z);
         return smoothstep_custom(122.0, 136.0, lz) * (1.0 - smoothstep_custom(204.0, 216.0, lz));
     }
 

@@ -81,18 +81,18 @@ export const shadingGlsl = `    // Standard Normal Calculation
 
     // How much of the tiled-hall look a route position has.
     float hallWeight(float z) {
-        if (z >= 2000.0) return 0.0;
-        float lz = mod(z, 500.0);
+        if (z >= ABYSS_Z) return 0.0;
+        float lz = mod(z, LOOP_Z);
         float w = 1.0 - smoothstep_custom(50.0, 66.0, lz);
-        if (z < 500.0) w = max(w, smoothstep_custom(345.0, 365.0, lz));
+        if (z < LOOP_Z) w = max(w, smoothstep_custom(395.0, 415.0, lz));
         return w;
     }
 
     // The hall at z, the way the map builds it: floor, ceiling, squeeze, lap.
     void hallFrame(float z, out float fY, out float ceilY, out float cF, out float sl) {
-        float lz = mod(z, 500.0);
-        sl = floor(z / 500.0);
-        if (z < 500.0 && lz > 400.0) sl += smoothstep_custom(400.0, 500.0, lz);
+        float lz = mod(z, LOOP_Z);
+        sl = floor(z / LOOP_Z);
+        if (z < LOOP_Z && lz > 450.0) sl += smoothstep_custom(450.0, 550.0, lz);
         cF = 1.0 - clamp(sl * 0.14, 0.0, 0.72);
         fY = getFloorY(z);
         ceilY = fY + 7.0 * mix(1.0, 0.45, 1.0 - cF);
@@ -203,7 +203,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
             vec2 tilt = (vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5) * 0.05 * lod;
             nt = normalize(n + (abs(n.y) > 0.6 ? vec3(tilt.x, 0.0, tilt.y) : (abs(n.x) > 0.6 ? vec3(0.0, tilt.y, tilt.x) : vec3(tilt.x, tilt.y, 0.0))));
         }
-        albedo = decayDecals(albedo, p, mod(p.z, 500.0), sl, decay);
+        albedo = decayDecals(albedo, p, mod(p.z, LOOP_Z), sl, decay);
 
         // --- the light: three rows of panels as line lights ---
         vec3 lamp = mix(vec3(1.0, 0.98, 0.93), vec3(1.0, 0.62, 0.48), decay);
@@ -277,8 +277,8 @@ export const shadingGlsl = `    // Standard Normal Calculation
         vec3 fl = shadeHall(pf, n, rr, 1.0, dist + path);
         vec2 q = vec2(abs(pf.x) - 4.5 * cF, mod(pf.z + 3.0, 6.0) - 3.0);
         // (the columns stand in the pool, and again where the hall runs back into it)
-        float lz = mod(pf.z, 500.0);
-        float cols = max(1.0 - smoothstep_custom(50.0, 70.0, lz), smoothstep_custom(450.0, 500.0, lz));
+        float lz = mod(pf.z, LOOP_Z);
+        float cols = max(1.0 - smoothstep_custom(50.0, 70.0, lz), smoothstep_custom(500.0, 550.0, lz));
         fl *= 1.0 - 0.65 * cols * smoothstep_custom(0.3, 0.0, max(abs(q.x), abs(q.y)) - 0.45);
         fl *= 0.78 + 1.0 * hallCaustic(pf.xz, iTime) / (1.0 + dist * 0.05);
         vec3 absorb = exp(-(path + 0.35) * vec3(0.60, 0.13, 0.09));
@@ -321,8 +321,8 @@ export const shadingGlsl = `    // Standard Normal Calculation
         camY = max(camY, currentWaterY + 1.15);
 
         // Global descent measure + finale fall distance (used for FOV & perpetual drift)
-        float gd = loop + (is666 ? descent : clamp(mod(camZ, 500.0) / 360.0, 0.0, 0.999));
-        float zFinale = max(camZ - 2000.0, 0.0);
+        float gd = loop + (is666 ? descent : clamp(mod(camZ, LOOP_Z) / 410.0, 0.0, 0.999));
+        float zFinale = max(camZ - ABYSS_Z, 0.0);
 
         // Perpetual always-on drift (walk-speed independent)
         float driftAmt = mix(0.06, 0.5, clamp(zFinale / 300.0, 0.0, 1.0));
@@ -406,7 +406,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
             float hw = (s_p == 666.0) ? 0.0 : hallWeight(p.z);
 
             // (down the cave's chute the occlusion does not see the camera's carve, which is no surface)
-            float aoMap = (s_p != 666.0 && caveTight(mod(p.z, 500.0)) > 0.001) ? 2.0 : 0.0;
+            float aoMap = (s_p != 666.0 && caveTight(mod(p.z, LOOP_Z)) > 0.001) ? 2.0 : 0.0;
         #ifdef LITE
             float aoHit = max(calcAO(p, n, aoMap), 0.35);
             #define HIT_AO aoHit
