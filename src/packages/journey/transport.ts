@@ -25,9 +25,12 @@
 // seconds behind it, and the next one starts from the nearest, so a backward
 // move or a scrub replays at most that much, whatever the time.
 //
-// Every move is a cut (with the tape flash to cover it), never a shuttle: a
-// chapter button that fast-forwards through time to get somewhere is a
-// different control from one that goes there.
+// A move is a shuttle, not a cut: the playhead runs to where it is going over
+// a fraction of a second to a second and a half (longer the further it goes),
+// eased in and out, with the tape spinning, and settles with the tape flash.
+// The destination is known before the shuttle starts: behind, from the log;
+// ahead, from a probe simulation walked from the live one's snapshot. A seek
+// pressed again while one runs carries it on from where it is.
 
 import { CONFIG } from '𐕣/config/config'
 import type { JourneyMarks } from './types'
@@ -142,6 +145,9 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
   let flashLeft                   = 0
   let pendingScrub: number | null = null
   let scrubbing                   = false
+
+  /** The move under way: from, to, and how far through it the real clock is. */
+  let shuttle: { from: number; to: number; elapsed: number; duration: number } | null = null
 
   /** A replay is on the worker: the live simulation is frozen until it lands. */
   let busy = false
@@ -310,6 +316,85 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
     }
   }
 
+  /**
+   * When the live simulation would arrive, without moving it: a probe made
+   * from its snapshot walks ahead at the search step. The terminal instant, or
+   * the budget's end, if it never does.
+   */
+  const arrivalAhead = (arrived: (now: JourneyMarks) => boolean): number => {
+    const { sim, time } = host.current()
+    const probe         = host.createSimulation()
+    probe.restore(sim.snapshot())
+
+    let t     = time
+    let steps = 0
+    while (steps++ < CONFIG.transport.maxSeekSteps && t - time < CONFIG.transport.forwardBudget) {
+      t += CONFIG.transport.searchDt
+      probe.step(CONFIG.transport.searchDt, t)
+
+      const now = probe.marks(t)
+      if (arrived(now) || now.terminal)
+        break
+    }
+    return t
+  }
+
+  /** Start a shuttle to `to` from where the live simulation is (or carry one on). */
+  const shuttleTo = (to: number) => {
+    const { time } = host.current()
+    const target   = Math.max(0, to)
+    const distance = Math.abs(target - time)
+    if (distance < 1e-6)
+      return
+
+    const { min, max, perRootSecond } = CONFIG.transport.shuttle
+    shuttle = { from: time, to: target, elapsed: 0, duration: Math.min(max, min + perRootSecond * Math.sqrt(distance)) }
+    dir     = Math.sign(target - time)
+  }
+
+  /**
+   * One real frame of the shuttle: the playhead is eased from where it set out
+   * to where it is going. Ahead it steps the live simulation (recording as it
+   * goes, so the log has every boundary crossed); behind it replays, here or on
+   * the worker, and waits for a replay that is away. At the end it settles with
+   * the flash.
+   */
+  const stepShuttle = (dt: number) => {
+    if (!shuttle || busy)
+      return
+    shuttle.elapsed += dt
+
+    const k        = Math.min(1, shuttle.elapsed / shuttle.duration)
+    const want     = shuttle.from + (shuttle.to - shuttle.from) * k * k * (3 - 2 * k)
+    const { time } = host.current()
+    let ended      = k >= 1
+    // (a shuttle only moves its own way: a search step past `want` is not undone)
+    if (dir > 0 && want > time) {
+      let steps = 0
+      while (host.current().time < want && steps++ < CONFIG.transport.maxSeekSteps) {
+        host.advance(CONFIG.transport.searchDt)
+
+        const now = marksOf()
+        record(host.current().time, now)
+        if (now.terminal) {
+          ended = true
+          break
+        }
+      }
+    }
+    else if (dir < 0 && want < time)
+      seekTo(want)
+
+    if (!ended)
+      return
+
+    const direction = dir
+    shuttle         = null
+    // (a last replay still away flashes when it lands)
+    if (!busy)
+      flash(direction)
+  }
+
   const flash = (direction: number) => {
     dir       = direction
     mode      = 'flash'
@@ -332,10 +417,9 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
   }
 
   const moveForward = (action: TransportAction, { loop, section }: JourneyMarks) => {
-    forwardUntil(action === 'next'
+    shuttleTo(arrivalAhead(action === 'next'
       ? now => now.section !== section || now.loop !== loop
-      : now => now.loop !== loop)
-    flash(1)
+      : now => now.loop !== loop))
   }
 
   /**
@@ -365,10 +449,8 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
       const m        = marksOf()
       if (action === 'next' || action === 'next-lap')
         moveForward(action, m)
-      else if (time > 1e-6) {
-        seekTo(backTarget(action, time, m.loop))
-        flash(-1)
-      }
+      else if (time > 1e-6)
+        shuttleTo(backTarget(action, time, m.loop))
     },
 
     skip (seconds) {
@@ -376,28 +458,14 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
         return
 
       const { time } = host.current()
-      if (seconds < 0) {
-        if (time <= 1e-6)
-          return
-        seekTo(time + seconds)
-        flash(-1)
+      if (seconds < 0 && time <= 1e-6)
         return
-      }
-
-      const until = time + seconds
-      let steps   = 0
-      while (host.current().time < until && steps++ < CONFIG.transport.maxSeekSteps) {
-        host.advance(CONFIG.transport.searchDt)
-
-        const now = marksOf()
-        record(host.current().time, now)
-        if (now.terminal)
-          break
-      }
-      flash(1)
+      // pressed again while one runs: carried on from where it is, to further on
+      shuttleTo((shuttle ? shuttle.to : time) + seconds)
     },
 
     scrub (fraction) {
+      shuttle      = null
       scrubbing    = true
       mode         = 'scrub'
       pendingScrub = fraction
@@ -423,14 +491,16 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
         pendingScrub = null
       }
 
+      stepShuttle(dt)
+
       if (mode === 'flash') {
         flashLeft -= dt
         if (flashLeft <= 0)
           mode = 'play'
       }
 
-      // A replay on the worker is shown as a scrub: the tape spins, and the engine holds the clock.
-      const shown = busy ? 'scrub' : mode
+      // A shuttle, or a replay on the worker, is shown as a scrub: the tape spins, and the engine holds the clock.
+      const shown = busy || shuttle ? 'scrub' : mode
 
       // Ease in hard, ease out slowly — a tape settles, it does not snap.
       const wanted = shown === 'play' ? 0 : 1
@@ -443,11 +513,12 @@ export function createJourneyTransport (host: TransportHost): JourneyTransport {
     },
 
     isScrubbing () {
-      return busy || mode !== 'play'
+      return busy || shuttle !== null || mode !== 'play'
     },
 
     dispose () {
-      busy = false
+      busy    = false
+      shuttle = null
       job++
     },
   }

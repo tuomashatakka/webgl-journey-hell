@@ -243,19 +243,34 @@
 
 
 /* ---- fullscreen: the picture alone ------------------------------------- */
-/* Every piece of chrome fades and stops taking the pointer — the pointer is
-   for looking around. Keyboard focus brings a control back, so tabbing to one
-   still shows it; Esc leaves fullscreen and brings them all back. */
-.app-container[data-fullscreen] .hud {
-  opacity:        0;
-  pointer-events: none;
+/* Every piece of chrome fades and stops taking the pointer, and the cursor is
+   hidden — the pointer is for looking around. Moving it wakes the chrome and
+   the cursor for a moment (data-awake, hooks/use-chrome-wake), and resting it
+   on the chrome keeps them. Keyboard focus brings a control back, so tabbing
+   to one still shows it; Esc leaves fullscreen and brings them all back. */
+.app-container[data-fullscreen] {
+  cursor: none;
 
-  &:focus-visible {
-    opacity: 1;
+  & .hud {
+    opacity:        0;
+    pointer-events: none;
+
+    &:focus-visible {
+      opacity: 1;
+    }
+
+    &:has(:focus-visible) {
+      opacity: 1;
+    }
   }
 
-  &:has(:focus-visible) {
-    opacity: 1;
+  &[data-awake] {
+    cursor: auto;
+
+    & .hud {
+      opacity:        1;
+      pointer-events: auto;
+    }
   }
 }
 

@@ -74,7 +74,7 @@ One file per concern, imported in cascade order by `layout.tsx`: `base` (page, c
 * A modal panel is an `<aside role="dialog" aria-modal>` over a fixed backdrop, portalled to the body, with its focus contract from `use-dialog-focus`.
 * Components under the journey shell read the runtime from `JourneyRuntimeContext` instead of taking it as props.
 
-* All chrome carries the `hud` class: it fades in fullscreen and under `?hud=0`, and takes no pointer events while hidden.
+* All chrome carries the `hud` class: it fades in fullscreen (until the pointer moves: `data-awake`) and under `?hud=0`, and takes no pointer events while hidden.
 * Controls are real `<button>` and `<a>` elements, with an accessible name, a visible `:focus-visible` ring and a hit area a finger can reach.
 * Fullscreen is the picture alone; keyboard focus brings a control back; Esc brings everything back.
 

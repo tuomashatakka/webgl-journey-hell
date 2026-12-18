@@ -45,6 +45,8 @@ import { detectDevice } from '𐕣/quality/device'
 
 import { useMounted } from '𐔆/hooks/use-mounted'
 
+import useChromeWake from '𐔆/hooks/use-chrome-wake'
+
 import { useOpening } from '𐔆/hooks/use-opening'
 
 import { useSettings } from './SettingsProvider'
@@ -128,10 +130,11 @@ export default function JourneyShell ({ definition, children, ...options }: Jour
   const rt                        = useJourneyRuntime(definition, options)
   const { dbg, loading, section } = rt
   const staged                    = dbg.hud && dbg.t === null
+  const awake                     = useChromeWake(rt.fullscreen)
   const opening                   = useOpening({ staged, hasCard: true, begin: rt.begin, loading, sectionKey: section.key, sectionNamed: section.label !== null })
 
   return <JourneyRuntimeProvider value={ rt }>
-    <main className="app-container" id="app-container" data-fullscreen={ rt.fullscreen ? '1' : undefined }>
+    <main className="app-container" id="app-container" data-fullscreen={ rt.fullscreen ? '1' : undefined } data-awake={ awake ? '1' : undefined }>
       <AccentStyle accent={ meta.accent } />
       <canvas ref={ rt.canvasRef } className="gl-canvas" id="gl-canvas" />
       <Scanlines />

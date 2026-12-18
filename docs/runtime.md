@@ -214,7 +214,7 @@ engine is read through this hook, and it allocates nothing per frame.
 
 ## The toolbar and the settings panel
 
-The top bar (`JourneyToolbar`) holds the back link, mute (journeys with a soundtrack), fullscreen and settings, then the FPS readout. Every button is an inline SVG icon with an `aria-label` and a tooltip (`ToolbarButton`): a manual popover anchored to the button with CSS anchor positioning where the browser supports it, a plain CSS tooltip otherwise. It shows on hover and on keyboard focus. The bar is `.hud`, so fullscreen hides it and keyboard focus brings it back; at phone width the buttons keep a 40 px hit area and the bar respects the safe-area insets.
+The top bar (`JourneyToolbar`) holds the back link, mute (journeys with a soundtrack), fullscreen and settings, then the FPS readout. Every button is an inline SVG icon with an `aria-label` and a tooltip (`ToolbarButton`): a manual popover anchored to the button with CSS anchor positioning where the browser supports it, a plain CSS tooltip otherwise. It shows on hover and on keyboard focus. The bar is `.hud`, so fullscreen hides it (and the cursor) and keyboard focus brings it back, as does moving the pointer, for `CONFIG.ui.fullscreenWakeMs` after it last moved or while it rests on the chrome (`hooks/use-chrome-wake`). The mute button turns `settings.audio`, kept with the other settings (and in the settings panel as SOUND), and a journey starts with its sound as that says (the broadcast carries its own across seams); at phone width the buttons keep a 40 px hit area and the bar respects the safe-area insets.
 
 The settings panel is an `<aside role="dialog">` fixed to the right edge over a fixed full-viewport backdrop, portalled to the body so nothing on the page can sit above it. A click on the backdrop closes it, Esc closes it, focus moves in on open, Tab is trapped inside it and focus returns to the gear (`use-dialog-focus`).
 
@@ -225,9 +225,14 @@ Every journey carries a tape deck (`src/components/JourneyTransport`), driven by
 
 * **❚❚** — pause / play (space does the same). The line beside the buttons reads
   the state and the section: `▶ PLAY  LAP 2 · THE VIADUCT`.
-* **◀◀ / ▶▶** — previous / next *chapter*: a cut to the start of the section, never
-  a shuttle through time. ◀◀ restarts the chapter you are in, or goes one further
-  if you have only just entered it.
+* **◀◀ / ▶▶** — previous / next *chapter*: the start of the section. ◀◀ restarts
+  the chapter you are in, or goes one further if you have only just entered it.
+* **every move shuttles** — a chapter, a lap and the ←/→ seek run the playhead to
+  where they are going over `CONFIG.transport.shuttle` (0.6 s plus 0.13 s per
+  root second moved, at most 1.6 s), eased, with the tape spinning and the clock
+  held, and settle with the flash. The destination is known first (behind, from
+  the log; ahead, from a probe simulation made from the live one's snapshot). A
+  seek pressed again while one runs carries it on.
 * **⏮ / ⏭** — the start of this lap / the next lap.
 * **the bar** — press, drag, or tap anywhere on it to scrub through the lap; arrow
   keys step it when focused. The ticks are the section boundaries.
