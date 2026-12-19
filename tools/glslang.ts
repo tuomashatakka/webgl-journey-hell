@@ -51,7 +51,7 @@ interface Place {
 }
 
 /** A program to validate: the text as the GPU would be given it, and where it came from. */
-interface Job {
+export interface Job {
   label: string;
   hint:  string;
   text:  string;
@@ -117,7 +117,7 @@ export function assemble (text: string): Assembled {
 }
 
 /** The programs and their variants, and how many of each. */
-async function collect (): Promise<{ jobs: Job[]; pieces: number; flags: number; pairs: number }> {
+export async function collect (): Promise<{ jobs: Job[]; pieces: number; flags: number; pairs: number }> {
   const jobs: Job[] = []
   let pieces = 0
   let flags  = 0
