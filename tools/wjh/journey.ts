@@ -6,8 +6,8 @@
 // for a journey to reach a section; a command asks for the instant it wants.
 
 import type { Page } from 'playwright-core'
-import { JOURNEYS } from '✦/journeys/catalog'
-import { CONFIG } from '𑁦/config/config'
+import { JOURNEYS } from '𐔆/journeys/catalog'
+import { CONFIG } from '𐕣/config/config'
 import { flag, num, UsageError } from './args'
 import type { Opts } from './args'
 
@@ -47,8 +47,8 @@ export function journeyUrl (base: string, slug: string, opts: Opts, t: number, e
   if (opts.heavy !== undefined)
     q.set('heavy', flag(opts.heavy, true) ? '1' : '0')
   // --tier=0: the phone's budgets and its lite builds; --lod=0: the bottom of
-  // the quality ladder (web/debugParams).
-  for (const k of [ 'tier', 'lod' ] as const)
+  // the quality ladder; --ktx2=worker|main|0: the compressed materials (web/debugParams).
+  for (const k of [ 'tier', 'lod', 'ktx2' ] as const)
     if (opts[k] !== undefined)
       q.set(k, String(opts[k]))
   // --build=N: the Nth of the renderer's builds (the dev panel's build select).

@@ -5,11 +5,11 @@
 // Advanced Warfare", 2014, then tent upsamples added back down the chain), then
 // one composite: bloom, exposure, the tone curve, vignette, contrast,
 // saturation, lift/gamma/gain and grain, as a journey's `Look` asks. The maths
-// that every single-pass journey used to carry in its own shader is 𑁦/glsl/post.
+// that every single-pass journey used to carry in its own shader is 𐕣/glsl/post.
 
-import { ACES } from '𑁦/glsl/color'
-import { HASH21 } from '𑁦/glsl/hash'
-import { POST_ENCODE, POST_GRAIN, POST_LUMA, POST_REINHARD, POST_VIGNETTE } from '𑁦/glsl/post'
+import { ACES } from '𐕣/glsl/color'
+import { HASH21 } from '𐕣/glsl/hash'
+import { POST_ENCODE, POST_GRAIN, POST_LUMA, POST_REINHARD, POST_VIGNETTE } from '𐕣/glsl/post'
 import { createProgramSet } from './program'
 import type { GlProgram } from './program'
 import { QUAD_UV_VS_300, createFullscreenQuad } from './quad'
@@ -27,7 +27,7 @@ precision highp int;
 const BLOOM_DOWN = `${HEADER}
 in vec2 vUv;
 uniform sampler2D uSrc;
-uniform vec4 uView;         // the source's rectangle in its texture (𑁦/gl/viewRect)
+uniform vec4 uView;         // the source's rectangle in its texture (𐕣/gl/viewRect)
 uniform vec2 uTexel;
 uniform float uThreshold;   // < 0 for plain downsample levels
 uniform float uDecode;      // 1 when the source is the Reinhard-encoded 8-bit fallback
@@ -103,7 +103,7 @@ const FILM = `${HEADER}
 in vec2 vUv;
 uniform sampler2D uScene;
 uniform sampler2D uBloom;
-uniform vec4  uSceneView;   // the scene's and the bloom's rectangles in their textures (𑁦/gl/viewRect)
+uniform vec4  uSceneView;   // the scene's and the bloom's rectangles in their textures (𐕣/gl/viewRect)
 uniform vec4  uBloomView;
 uniform vec2  uRes;
 uniform float uTime;

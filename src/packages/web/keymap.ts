@@ -2,8 +2,8 @@
 // the arithmetic of the look offset. No DOM, no React: the hook that owns the
 // listeners only asks "what does this press mean" and does it.
 
-import { CONFIG } from '𑁦/config/config'
-import { clamp } from '𑁦/math/scalar'
+import { CONFIG } from '𐕣/config/config'
+import { clamp } from '𐕣/math/scalar'
 
 
 type LoopAction = 'prev-lap' | 'next-lap'

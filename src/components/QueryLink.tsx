@@ -5,7 +5,7 @@
 // plain Link: the prerendered HTML is the same link, without the query.
 
 import Link from 'next/link'
-import { useQueryHref } from '✦/hooks/use-query-href'
+import { useQueryHref } from '𐔆/hooks/use-query-href'
 
 
 type QueryLinkProps = Omit<React.ComponentProps<typeof Link>, 'href'> & { href: string }

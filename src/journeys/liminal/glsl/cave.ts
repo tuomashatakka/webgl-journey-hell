@@ -12,8 +12,8 @@ export const caveGlsl = `
 
     // How much of the cave look a route position has.
     float caveWeight(float z) {
-        if (z >= 2000.0) return 0.0;
-        float lz = mod(z, 500.0);
+        if (z >= ABYSS_Z) return 0.0;
+        float lz = mod(z, LOOP_Z);
         return smoothstep_custom(122.0, 136.0, lz) * (1.0 - smoothstep_custom(204.0, 216.0, lz));
     }
 
@@ -51,8 +51,9 @@ export const caveGlsl = `
     // sibling in most, each kept 0.25 m inside its sector, so the sector's
     // edge bounds its neighbours. axis and span say which crystal is
     // nearest: its axis, how far along it q is of how long it is, and how
-    // far out from it in apothems (1 on a face, 1.155 on an edge).
-    float caveQuartz(vec2 q, vec2 cc, vec2 rr, float cz, float lzc, out vec3 axis, out vec3 span) {
+    // far out from it in apothems (1 on a face, 1.155 on an edge); side is
+    // q's offset from the axis, in apothems.
+    float caveQuartz(vec2 q, vec2 cc, vec2 rr, float cz, float lzc, out vec3 axis, out vec3 span, out vec3 side) {
         vec2 rel = q - cc;
         float rot = hash(vec2(cz, 3.1)) * 6.2831853;
         float secA = 6.2831853 / 8.0;
@@ -66,6 +67,7 @@ export const caveGlsl = `
         float d = max((secA * 0.5 - abs(ang - si * secA)) * length(rel), 0.0) + 0.25;
         axis = vec3(0.0, 0.0, 1.0);
         span = vec3(0.0, 1.0, 0.0);
+        side = vec3(0.0);
         float ac = (si + (h3 - 0.5) * 0.36) * secA + rot;
         vec2 dir = vec2(cos(ac), sin(ac));
         if (h0 < 0.8 && dir.y > -0.55) {
@@ -84,12 +86,12 @@ export const caveGlsl = `
             vec3 u0 = normalize(cross(a, vec3(0.0, 0.0, 1.0)));
             vec3 u = u0 * cos(tw) + cross(a, u0) * sin(tw);
             float dc = caveCrystal(w, a, u, L + 0.4, r);
-            if (dc < d) { d = dc; axis = a; span = vec3(dot(w, a), L + 0.4, length(w - a * dot(w, a)) / r); }
+            if (dc < d) { d = dc; axis = a; side = (w - a * dot(w, a)) / r; span = vec3(dot(w, a), L + 0.4, length(side)); }
             // the sibling leans toward the sector's middle, half as long
             vec3 s = normalize(a + vec3(-a.y, a.x, 0.0) * (h3 < 0.5 ? 0.45 : -0.45) + vec3(0.0, 0.0, 0.2 - h2 * 0.4));
             vec3 ws = w - vec3(0.0, 0.0, 0.3);
             float ds = caveCrystal(ws, s, u0, L * 0.5 + 0.3, r * 0.6);
-            if (ds < d) { d = ds; axis = s; span = vec3(dot(ws, s), L * 0.5 + 0.3, length(ws - s * dot(ws, s)) / (r * 0.6)); }
+            if (ds < d) { d = ds; axis = s; side = (ws - s * dot(ws, s)) / (r * 0.6); span = vec3(dot(ws, s), L * 0.5 + 0.3, length(side)); }
         }
         return d;
     }
@@ -97,7 +99,7 @@ export const caveGlsl = `
     // A giant beam across the chamber overhead, in some 9 m cells, never
     // lower than 2.1 m over the eye. axis and span as caveQuartz's, where
     // the beam is there.
-    float caveBeam(vec3 q, vec2 cc, float z, inout vec3 axis, inout vec3 span) {
+    float caveBeam(vec3 q, vec2 cc, float z, inout vec3 axis, inout vec3 span, inout vec3 side) {
         float bz = floor(z / 9.0);
         float lzb = z - (bz + 0.5) * 9.0;
         float g0 = hash(vec2(bz, 11.3));
@@ -113,7 +115,8 @@ export const caveGlsl = `
             beam = min(beam, max(caveHex(vec2(dot(w, u), dot(w, cross(a, u)))) - r, abs(dot(w, a)) - 9.0));
             axis = a;
             // (a beam has no point: its span runs from the middle, the milkiest, out to its ends)
-            span = vec3(abs(dot(w, a)), 9.0, length(w - a * dot(w, a)) / r);
+            side = (w - a * dot(w, a)) / r;
+            span = vec3(abs(dot(w, a)), 9.0, length(side));
         }
         return beam;
     }
@@ -142,9 +145,10 @@ export const caveGlsl = `
         float sn = lzc > 0.0 ? 1.0 : -1.0;
         vec3 axis;
         vec3 span;
-        crystal = min(caveQuartz(q.xy, cc, rr, cz, lzc, axis, span), caveQuartz(q.xy, cc, rr, cz + sn, lzc - sn * 3.2, axis, span));
+        vec3 side;
+        crystal = min(caveQuartz(q.xy, cc, rr, cz, lzc, axis, span, side), caveQuartz(q.xy, cc, rr, cz + sn, lzc - sn * 3.2, axis, span, side));
         crystal = max(min(crystal, 1.85 + abs(lzc)), 2.3 - length(q.xy));
-        crystal = min(crystal, caveBeam(q, cc, p.z, axis, span));
+        crystal = min(crystal, caveBeam(q, cc, p.z, axis, span, side));
 
         return min(rock, crystal);
     }
@@ -183,9 +187,10 @@ export const caveGlsl = `
                        mix(caveCorner(i + vec3(0.0, 1.0, 1.0)), caveCorner(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
     }
 
-    // The crystal a hit on the quartz belongs to: its axis, and how far along
-    // it the hit is of how long it is (the field's own choice, made again).
-    void caveCrystalFrame(vec3 p, out vec3 axis, out vec3 span) {
+    // The crystal a hit on the quartz belongs to: its axis, how far along it
+    // the hit is of how long it is, and its offset from the axis in apothems
+    // (the field's own choice, made again).
+    void caveCrystalFrame(vec3 p, out vec3 axis, out vec3 span, out vec3 side) {
         vec3 q = vec3(p.x - getCamX(p.z), p.y - getFloorY(p.z) - getCamOffset(p.z), p.z);
         vec2 cc = caveCentre(p.z);
         vec2 rr = caveRadii(p.z);
@@ -194,12 +199,14 @@ export const caveGlsl = `
         float sn = lzc > 0.0 ? 1.0 : -1.0;
         vec3 a2, a3;
         vec3 s2, s3;
-        float d = caveQuartz(q.xy, cc, rr, cz, lzc, axis, span);
-        float d2 = caveQuartz(q.xy, cc, rr, cz + sn, lzc - sn * 3.2, a2, s2);
-        if (d2 < d) { d = d2; axis = a2; span = s2; }
+        vec3 o2, o3;
+        float d = caveQuartz(q.xy, cc, rr, cz, lzc, axis, span, side);
+        float d2 = caveQuartz(q.xy, cc, rr, cz + sn, lzc - sn * 3.2, a2, s2, o2);
+        if (d2 < d) { d = d2; axis = a2; span = s2; side = o2; }
         a3 = axis;
         s3 = span;
-        if (caveBeam(q, cc, p.z, a3, s3) < d) { axis = a3; span = s3; }
+        o3 = side;
+        if (caveBeam(q, cc, p.z, a3, s3, o3) < d) { axis = a3; span = s3; side = o3; }
     }
 
     // A small bump in the surface: n bent by the slope of a noise of the given
@@ -227,7 +234,14 @@ export const caveGlsl = `
         if (isQuartz > 0.5) {
             vec3 axis;
             vec3 span;
-            caveCrystalFrame(p, axis, span);
+            vec3 side;
+            caveCrystalFrame(p, axis, span, side);
+            // a prism stands out of the rock, so the rock round it shades it less
+            float aq = mix(1.0, ao, 0.4);
+            // the face's own normal, before the growth lines bend it
+            vec3 np = n - axis * dot(n, axis);
+            np /= max(length(np), 1e-4);
+            vec3 np2 = cross(axis, np);
             // the hexagon's edges: light caught along them, the clear core darker between
             float eLod = 1.0 - smoothstep_custom(0.01, 0.04, px);
             float edge = smoothstep_custom(1.11, 1.15, span.z) * eLod;
@@ -235,44 +249,82 @@ export const caveGlsl = `
             float along = clamp(span.x / span.y, 0.0, 1.0);
             // the prism's faces (the pyramid's lean 0.53 along the axis)
             float prism = 1.0 - smoothstep_custom(0.2, 0.4, abs(dot(n, axis)));
-            // milky where it grew from the rock, clear toward the point
-            float milk = 1.0 - smoothstep_custom(0.1, 0.75, along);
+            // milky where it grew from the rock, clear from a third of the way out
+            float milk = 0.85 * (1.0 - smoothstep_custom(0.05, 0.35, along));
 
-            // the striations across every prism face: fine grooves square to
-            // the axis that break the glint into bands, fading under a pixel
-            float sLod = 1.0 - smoothstep_custom(0.006, 0.02, px);
-            float g = span.x * 38.0 + caveNoise(vec3(span.x * 4.0, p.xz * 0.7)) * 5.0;
-            float groove = sin(g) + 0.5 * sin(g * 2.3 + 1.7);
-            n = normalize(n + axis * groove * 0.12 * prism * sLod);
-            float ndl = max(dot(n, l), 0.0);
+            // the growth lines across every prism face: shallow steps a few
+            // centimetres apart, wavering, in runs, that break the glint into
+            // fine bands near to and are gone under a pixel
+            float sLod = 1.0 - smoothstep_custom(0.002, 0.008, px);
+            float g = span.x * 190.0 + caveNoise(vec3(span.x * 3.0, p.xz * 1.3)) * 7.0;
+            float groove = sin(g) * smoothstep_custom(0.3, 0.7, caveNoise(vec3(span.x * 6.0, p.xz * 2.0)));
+            n = normalize(n + axis * groove * 0.04 * prism * sLod);
 
-            // milky to clear quartz, a few smoky or faintly violet
+            // clear to milky quartz, a few smoky or faintly violet
             float tone = caveNoise(p * 0.35);
-            vec3 qz = mix(vec3(0.78, 0.86, 0.90), vec3(0.70, 0.64, 0.80), smoothstep_custom(0.55, 0.85, tone));
-            qz = mix(qz, vec3(0.45, 0.42, 0.40), smoothstep_custom(0.35, 0.1, tone));
+            vec3 qz = mix(vec3(0.90, 0.93, 0.95), vec3(0.80, 0.72, 0.90), smoothstep_custom(0.55, 0.85, tone));
+            qz = mix(qz, vec3(0.62, 0.55, 0.48), smoothstep_custom(0.35, 0.1, tone));
             qz = mix(qz, vec3(0.85, 0.22, 0.16), red);
             float cosv = max(dot(n, v), 0.0);
             float fr = 0.045 + 0.955 * pow(max(1.0 - cosv, 0.0), 5.0);
-            // light carried through the body: lit from anywhere the lamp reaches, not just the face
-            // each flat face carries the light its own way inside: a facet bright, its neighbour dark
-            float facet = hash(floor(n.xy * 3.0 + n.z * 1.7) + axis.xy * 13.0);
-            float carried = (0.03 + 0.12 * ndl + 0.28 * (1.0 - cosv) * (1.0 - cosv)) * (0.2 + 1.6 * facet * facet);
-            // the milk scatters the lamp back off its face; the clear part holds it in
-            float scatter = 0.16 * ndl + 0.04;
-            vec3 body = qz * lamp * mix(carried * 0.5, scatter + carried * 0.5, milk) * ao;
-            // what is held in the clear part comes out along the edges
-            body *= mix(1.0, mix(0.55, 1.45, rim), (1.0 - milk) * prism);
+
+            // inside the clear part: the view ray bent into the body (n 1.544)
+            // is followed across the hexagon from where it went in to the face
+            // it reaches. more than 40 degrees off that face's normal it cannot
+            // get out (total internal reflection) and the face is a mirror of
+            // the lamp-lit rock round about; nearer square it lets the dark
+            // behind through. a ray that crosses to the face opposite always
+            // gets out, one that reaches a face at 60 degrees to it mostly
+            // cannot, and one sent down the length is piped along it: so a
+            // clear prism is dark glass with bright panes in it that move as
+            // the rider does.
+            vec3 ri = refract(rd, n, 0.6477);
+            vec2 e2 = vec2(dot(side, np), dot(side, np2));
+            vec2 d2 = vec2(dot(ri, np), dot(ri, np2));
+            float dl = length(d2);
+            d2 /= max(dl, 1e-4);
+            float tb = 4.0;
+            vec2 fb2 = -vec2(1.0, 0.0);
+            for (int k = 1; k < 6; k++) {
+                vec2 f = vec2(cos(float(k) * 1.0471976), sin(float(k) * 1.0471976));
+                float den = dot(d2, f);
+                float tk = den > 1e-3 ? (1.0 - dot(e2, f)) / den : 4.0;
+                if (tk < tb) { tb = tk; fb2 = f; }
+            }
+            vec3 fb = np * fb2.x + np2 * fb2.y;
+            float cb = dot(ri, fb);
+            float tir = smoothstep_custom(0.40, 0.44, 1.0 - cb * cb);
+            vec3 ro2 = reflect(ri, fb);
+            // each pane its own: what it mirrors lies a different way
+            float facet = hash(vec2(dot(fb2, vec2(3.1, 5.3)) + span.y * 7.0, floor(dot(n, axis) * 2.0 + 0.5) + axis.x * 13.0));
+            vec3 mirrored = lamp * vec3(0.30, 0.27, 0.24) * (0.2 + 0.8 * facet * facet) * (0.4 + 0.6 * max(dot(ro2, l), 0.0));
+            // and broken along the length, where a fracture or a phantom
+            // inside stops one pane and starts the next
+            mirrored *= 0.3 + 1.4 * smoothstep_custom(0.25, 0.75, caveNoise(vec3(span.x * 1.6, fb2 * 4.0 + span.y * 3.0)));
+            // the lamp itself, sent straight back by a pane
+            mirrored += lamp * pow(max(dot(ro2, l), 0.0), 24.0) * 0.6 * tir;
+            // (what is behind is the rock the crystal stands off, in the lamp, seen dim through it)
+            vec3 behind = caveFog(rd, fwd, lp) * 1.5 + lamp * vec3(0.30, 0.27, 0.24) * 0.03;
+            // the colour deepens with the path through the body, in apothems
+            float thick = clamp(max(tb, 0.0) / max(dl, 0.25), 0.0, 4.0) * 0.5 * mix(1.0, 0.35, smoothstep_custom(0.7, 1.0, along));
+            vec3 tint = pow(max(qz, vec3(0.0)), vec3(1.0 + 2.0 * thick));
+            vec3 clearPart = mix(behind, mirrored, tir * prism + (1.0 - prism) * 0.5) * tint;
+            // the milk: the lamp scattered just under the face, wrapping round it
+            vec3 milky = qz * lamp * 0.45 * (0.3 + 0.7 * max(0.45 + 0.55 * dot(n, l), 0.0));
+            vec3 body = mix(clearPart, milky, milk) * aq;
+            float ndl = max(dot(n, l), 0.0);
             // the veils in the clear part: flaws inside that catch the lamp as it turns
             float veil = smoothstep_custom(0.62, 0.8, caveNoise(p * 4.0 + axis * span.x * 2.0));
-            body += lamp * qz * veil * (1.0 - milk) * 0.18 * pow(max(dot(reflect(-l, n), v), 0.0), 3.0) * ao;
+            body += lamp * qz * veil * (1.0 - milk) * 0.3 * pow(max(dot(reflect(-l, n), v), 0.0), 3.0) * aq;
             // the faint glow a lit crystal keeps in its depth, so a far one still reads
             body += qz * vec3(0.06, 0.08, 0.10) * (0.6 + 0.4 * (1.0 - cosv));
             vec3 h = normalize(l + v);
             float spec = pow(max(dot(n, h), 0.0), 90.0) * mix(5.0, 2.5, milk);
             vec3 r = reflect(rd, n);
-            vec3 env = caveFog(r, fwd, lp) * 3.0 + vec3(0.03, 0.028, 0.026) * max(r.y, 0.0);
+            // what the faces reflect is the dark and the lamp-lit rock about
+            vec3 env = caveFog(r, fwd, lp) + lamp * vec3(0.30, 0.27, 0.24) * 0.05 * (0.5 + 0.5 * dot(r, l));
             col = body * (1.0 - fr) + env * fr * mix(1.0, 0.6, milk) + lamp * spec;
-            col += lamp * qz * edge * prism * 0.22 * (0.35 + 0.65 * ndl) * ao;
+            col += lamp * qz * edge * prism * 0.3 * (0.35 + 0.65 * ndl) * aq;
         } else {
             // where the chute is: the floor under the eye's line, and its slope
             float qx = p.x - getCamX(p.z);

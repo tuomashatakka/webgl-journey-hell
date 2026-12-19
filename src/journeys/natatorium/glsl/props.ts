@@ -156,6 +156,12 @@ export const propsGlsl = `  // --- the props -----------------------------------
         rough = mix(rough, 0.18, lock);
         rust = max(seam, lv) * smoothstep(0.3, 0.7, mot + dec * 0.6);
       }
+      else if (u < 0.012) {
+        // The back of a bank, seen from a neighbouring room's air where the
+        // wall it stood against is not: a flat panel in a duller coat.
+        alb   = mix(alb, vec3(0.30, 0.31, 0.29), 0.45);
+        rough = 0.48;
+      }
       else if (u < LOCK_D - 0.012 && qs.y > 0.15 && qs.y < 1.86 && abs(zr) < B.w * 0.5 - 1.85) {
         // Inside an open locker: unpainted, in the dark.
         alb *= 0.32;

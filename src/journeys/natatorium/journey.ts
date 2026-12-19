@@ -1,7 +1,7 @@
 // The journey, declared once: its page and the bare harness both run this.
 
-import { defineJourney } from '𑁦/journey/definition'
-import { raymarch } from '𑁦/journey/render'
+import { defineJourney } from '𐕣/journey/definition'
+import { raymarch } from '𐕣/journey/render'
 import { createNatatoriumAudio } from './audio'
 import { createNatatoriumSimulation } from './kinematics'
 import { NATATORIUM_TIMELINE } from './kinematics/route'

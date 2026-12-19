@@ -1,5 +1,5 @@
 // `wjh scale`'s measurement, run in the harness page: the governor's moves,
-// as the pipeline sees them (𑁦/journey/pipeline).
+// as the pipeline sees them (𐕣/journey/pipeline).
 //
 // One pipeline whose targets are allocated once at the display's size (what
 // the engine hands it as `max`) draws the same frame into rectangles of several
@@ -8,14 +8,14 @@
 // a pipeline allocated at exactly that size draws (what the engine did before
 // the targets were kept: a reallocation per move). They must be the same bytes.
 
-import type { JourneyDefinition } from '𑁦/journey/definition'
-import { buildFrame } from '𑁦/journey/frame'
-import type { FrameInputs } from '𑁦/journey/frame'
-import { createOutputPass } from '𑁦/gl/outputPass'
-import { createPipeline } from '𑁦/journey/pipeline'
-import type { Pipeline } from '𑁦/journey/pipeline'
-import { labelText } from '𑁦/journey/label'
-import type { DebugParams } from '𑁦/web/debugParams'
+import type { JourneyDefinition } from '𐕣/journey/definition'
+import { buildFrame } from '𐕣/journey/frame'
+import type { FrameInputs } from '𐕣/journey/frame'
+import { createOutputPass } from '𐕣/gl/outputPass'
+import { createPipeline } from '𐕣/journey/pipeline'
+import type { Pipeline } from '𐕣/journey/pipeline'
+import { labelText } from '𐕣/journey/label'
+import type { DebugParams } from '𐕣/web/debugParams'
 import { renderFor, seededRun, withOverrides } from './shared'
 
 
@@ -174,7 +174,7 @@ export async function measureScale (setup: ScaleSetup, time: number, scales: num
     let keptPx = new Uint8Array(0)
     let refPx  = new Uint8Array(0)
 
-    // Live: a short sequence of frames, drawn as a checkerboard (𑁦/gl/checkerboard), and the last compared; else the one pinned frame.
+    // Live: a short sequence of frames, drawn as a checkerboard (𐕣/gl/checkerboard), and the last compared; else the one pinned frame.
     const sequence = live ? seededRun(journey, time, debug.dt) : run
     for (let k = 0; k < (live ? LIVE_FRAMES : 1); k++) {
       if (live && k)

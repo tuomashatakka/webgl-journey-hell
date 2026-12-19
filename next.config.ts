@@ -22,12 +22,14 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
 
   // Δ's compressed path imports the Basis transcoder's wasm and the KTX2 strip
-  // pages as URLs (src/packages/delta/basis, delta/urls.ts), emitted like images.
+  // pages as URLs (src/packages/delta/basis, delta/urls.ts), emitted like images;
+  // so is a recording a soundtrack plays (src/packages/audio/pinned.ts).
   turbopack: {
     rules: {
-      '*.wasm': { type: 'asset' },
-      '*.ktx2': { type: 'asset' },
+      '*.wasm':   { type: 'asset' },
+      '*.ktx2':   { type: 'asset' },
       '*.js.txt': { type: 'asset' },
+      '*.mp3':    { type: 'asset' },
     },
   },
 }

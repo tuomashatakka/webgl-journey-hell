@@ -7,9 +7,9 @@
 // seen (its ring is allocated then, once), and every later frame writes into the
 // rings by index. A channel the engine stops emitting reads as NaN (a gap).
 
-import type { CustomUniforms } from '𑁦/gl/uniforms'
-import type { JourneyMarks } from '𑁦/journey/types'
-import { labelOf } from '𑁦/journey/continuity'
+import type { CustomUniforms } from '𐕣/gl/uniforms'
+import type { JourneyMarks } from '𐕣/journey/types'
+import { labelOf } from '𐕣/journey/continuity'
 
 
 /** The mark series, in the order `record` writes them. The labels match the sweep's mark rows. */

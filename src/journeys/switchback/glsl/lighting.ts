@@ -23,8 +23,9 @@ export const lightingGlsl = `  // ---- lights ----------------------------------
       // gallery. So no ray is marched for them (a reach of nothing ends the
       // loop before its first step) and the gallery's shade is closed-form.
       // The battens' rays stop short of the fitting the light is inside.
-      // So do the drift's, which would otherwise end in the bulb's own cage.
-      float reach = r.type < T_SCAFFOLD - 0.5 ? ld - 0.2 : min(ld, 16.0);
+      // So do the drift's, which would otherwise end in the bulb's own cage,
+      // and the void's, which would end in the flood's housing.
+      float reach = r.type < T_CONCOURSE - 0.5 ? ld - 0.2 : min(ld, 16.0);
       // The drift's rays leave from a few centimetres off the face: its hewn
       // walls and round posts are grazed by every ray toward a bulb, and a
       // grazing ray started on the surface shadows itself in a speckle.
@@ -91,6 +92,21 @@ export const lightingGlsl = `  // ---- lights ----------------------------------
       float sh = uHeavy > 0.5 ? mix(1.0, shadowTo(q, sl, reach), 0.85) : 1.0;
       #endif
       col += sunCol * max(dot(n, sl), 0.0) * gain * sh * 3.4;
+    }
+
+    // The void's lamps under the nodes: each lights its own joint and the first
+    // metres of the tubes off it, and nothing past its bay, so it asks no other.
+    // No shadow: a tube is a hand's width and the lamp hangs under all of them.
+    if (abs(r.type - T_SCAFFOLD) < 0.5) {
+      vec3 b;
+      if (voidBeacon(q, b) > 0.75) {
+        float bd = max(length(b), VOID_BULB);
+        vec3  bl = -b / bd;
+        float k  = smoothstep(VOID_REACH, 0.5, bd) * r.lit / (1.0 + bd * bd * 0.8);
+        col += voidSodium() * max(dot(n, bl), 0.0) * k * 4.2;
+        vec3 h = normalize(bl + vdir);
+        col += voidSodium() * pow(max(dot(n, h), 0.0), mix(8.0, 160.0, 1.0 - rough)) * k * (1.0 - rough) * 1.6;
+      }
     }
 
     // Ambient: the room's own fog bounced back, plus whatever the weather gets in.

@@ -1,13 +1,13 @@
 // The finishing touches, written once (docs/refactor-plan.md, section 4,
 // S4/S5): Rec. 709 luma, the vignette, the Reinhard with a white point, the
 // grain, and the one encode/decode pair for an 8-bit scene. The film pass
-// (𑁦/gl/filmPass) is the one place that applies them to a journey; a
+// (𐕣/gl/filmPass) is the one place that applies them to a journey; a
 // journey's shader reaches for `postLuma` and `postEncode` only, and the
 // landing-page previews, which have no film, for the vignette and the grain.
 // What stays each journey's own is how much, and that is its look
-// (𑁦/gl/look).
+// (𐕣/gl/look).
 //
-// POST_GRAIN needs `hash21` (𑁦/glsl/hash) before it when interpolated rather
+// POST_GRAIN needs `hash21` (𐕣/glsl/hash) before it when interpolated rather
 // than assembled by program(). Valid GLSL ES 1.00 and 3.00.
 
 import { chunk } from './chunk'

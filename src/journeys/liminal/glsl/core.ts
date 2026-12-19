@@ -1,6 +1,6 @@
-import { SMIN } from '𑁦/glsl/sdf'
-import { LOD } from '𑁦/glsl/lod'
-import { POST_ENCODE, POST_LUMA } from '𑁦/glsl/post'
+import { SMIN } from '𐕣/glsl/sdf'
+import { LOD } from '𐕣/glsl/lod'
+import { POST_ENCODE, POST_LUMA } from '𐕣/glsl/post'
 import { LIMINAL_UNIFORMS } from '../uniforms'
 
 
@@ -34,6 +34,9 @@ ${POST_LUMA}
     #define AO_SPAN 0.15
     #define AO_DECAY 0.75
     #endif
+    // One traversal, and where the fourth stops being one (kinematics.ts).
+    #define LOOP_Z 550.0
+    #define ABYSS_Z 2200.0
     #define MAX_DIST 150.0
     #define SURF_DIST 0.01
     // The primary march's hit threshold widens with range (a cone), from SURF_DIST:
@@ -156,24 +159,45 @@ ${POST_LUMA}
         return sin(z * 0.1) * 0.6;
     }
 
+    // How much of the abyss a position in sector 666 has: it comes on over
+    // the first 0.12 of the sector, out of the hall the labyrinth ends in,
+    // and goes again over the last 0.15 into the next lap's pools (but on the
+    // last lap, which runs on into the abyss). The fall's pitch, the eye, the
+    // sway, the field, the colour and the fog all follow it, so neither end of
+    // the sector is a cut. kinematics.ts eases the walk's speed the same way.
+    float abyssEase(float loop, float descent) {
+        float w = smoothstep_custom(0.0, 0.12, descent);
+        if (loop < 3.0) w *= 1.0 - smoothstep_custom(0.85, 1.0, descent);
+        return w;
+    }
+
+    // The laps the rot has had at z: the lap counter, eased over the last 60
+    // units before each seam (rotLaps in kinematics.ts, literal for literal).
+    float decayLoop(float z) {
+        float last = floor(ABYSS_Z / LOOP_Z) - 1.0;
+        if (z >= ABYSS_Z - LOOP_Z) return last;
+        float loop = floor(z / LOOP_Z);
+        return loop + smoothstep_custom(LOOP_Z - 60.0, LOOP_Z, mod(z, LOOP_Z));
+    }
+
     // Core analytical segment lookup generator in 100% sync with TS kinematics
     void getSegmentData(float z, out float loop, out float sector, out float descent, out float setpieceA, out float setpieceB, out float blend, out float localZ, out float secLen, out float fallAmt, out float isCrystal) {
-        if (z >= 2000.0) { // Endless fall (THE ABYSS) at the end of Loop 3
+        if (z >= ABYSS_Z) { // Endless fall (THE ABYSS) at the end of Loop 3
             loop = 3.0;
             sector = 666.0;
             descent = 1.0;
             setpieceA = 9.0;
             setpieceB = 9.0;
             blend = 0.0;
-            localZ = z - 2000.0;
+            localZ = z - ABYSS_Z;
             secLen = 1000000.0;
-            fallAmt = 1.0 - smoothstep_custom(0.0, 200.0, z - 2000.0) * 0.85;
+            fallAmt = 1.0 - smoothstep_custom(0.0, 200.0, z - ABYSS_Z) * 0.85;
             isCrystal = 0.0;
             return;
         }
 
-        loop = floor(z / 500.0);
-        float lz = mod(z, 500.0);
+        loop = floor(z / LOOP_Z);
+        float lz = mod(z, LOOP_Z);
         descent = 0.0;
         setpieceA = 0.0;
         setpieceB = 0.0;
@@ -187,13 +211,13 @@ ${POST_LUMA}
             sector = 2.0; localZ = lz - 60.0; secLen = 70.0;
         } else if (lz < 210.0) {
             sector = 3.0; localZ = lz - 130.0; secLen = 80.0;
-        } else if (lz < 280.0) {
-            sector = 4.0; localZ = lz - 210.0; secLen = 70.0;
-        } else if (lz < 360.0) {
-            sector = 5.0; localZ = lz - 280.0; secLen = 80.0;
+        } else if (lz < 330.0) {
+            sector = 4.0; localZ = lz - 210.0; secLen = 120.0;
+        } else if (lz < 410.0) {
+            sector = 5.0; localZ = lz - 330.0; secLen = 80.0;
         } else {
-            // Sector 6 / 666 Transition (lz 360..500)
-            localZ = lz - 360.0;
+            // Sector 6 / 666 Transition (lz 410..550)
+            localZ = lz - 410.0;
             secLen = 140.0;
             if (loop == 0.0) {
                 sector = 6.0;
@@ -208,7 +232,7 @@ ${POST_LUMA}
                 setpieceA = pieceAt(loop, slot);
                 setpieceB = pieceAt(loop, min(slot + 1.0, N - 1.0));
                 blend = smoothstep_custom(1.0 - PIECE_W, 1.0, frac);
-                fallAmt = mix(pieceFall(setpieceA), pieceFall(setpieceB), blend);
+                fallAmt = mix(pieceFall(setpieceA), pieceFall(setpieceB), blend) * abyssEase(loop, descent);
             }
         }
     }
@@ -228,7 +252,7 @@ ${POST_LUMA}
             return s * sin(z * 0.4) * 1.5;
         }
         if (sector == 4.0) {
-            float s = smoothstep_custom(0.0, 10.0, localZ) * (1.0 - smoothstep_custom(60.0, 70.0, localZ));
+            float s = smoothstep_custom(0.0, 10.0, localZ) * (1.0 - smoothstep_custom(110.0, 120.0, localZ));
             return s * sin(z * 0.08) * 1.8;
         }
         if (sector == 5.0) {
@@ -237,7 +261,7 @@ ${POST_LUMA}
         }
         if (sector == 6.0) return 0.0;
         if (sector == 666.0) {
-            return mix(pieceSway(setpieceA, z), pieceSway(setpieceB, z), blend);
+            return mix(pieceSway(setpieceA, z), pieceSway(setpieceB, z), blend) * abyssEase(loop, descent);
         }
         return 0.0;
     }
@@ -260,7 +284,7 @@ ${POST_LUMA}
             return mix(1.0, 1.8, smoothstep_custom(70.0, 80.0, localZ));
         }
         if (sector == 666.0) {
-            return mix(pieceEye(setpieceA), pieceEye(setpieceB), blend);
+            return mix(1.8, mix(pieceEye(setpieceA), pieceEye(setpieceB), blend), abyssEase(loop, descent));
         }
         return 1.8;
     }

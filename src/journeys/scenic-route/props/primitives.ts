@@ -1,4 +1,4 @@
-import type { MeshBuilder } from '𑁦/geometry/meshBuilder'
+import type { MeshBuilder } from '𐕣/geometry/meshBuilder'
 import { hash } from './hash'
 
 // ---------------------------------------------------------------------------

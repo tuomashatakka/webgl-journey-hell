@@ -6,18 +6,18 @@
 // vignette and the gamma and grain, with the purgatory's drained colour and the
 // finale's dimming folded into the grade. What is a property of this place
 // stays an effect on the HDR picture: the lens, the chromatic fringe the
-// rupture widens, and the interference of the rupture (𑁦/glsl/interference,
+// rupture widens, and the interference of the rupture (𐕣/glsl/interference,
 // shared with the liminal).
 
-import { HASH12 } from '𑁦/glsl/hash'
-import { INTERFERENCE } from '𑁦/glsl/interference'
-import type { FrameUniforms } from '𑁦/gl/uniforms'
-import type { EffectSpec } from '𑁦/journey/render'
-import { smoothstep } from '𑁦/math/scalar'
+import { HASH12 } from '𐕣/glsl/hash'
+import { INTERFERENCE } from '𐕣/glsl/interference'
+import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { EffectSpec } from '𐕣/journey/render'
+import { smoothstep } from '𐕣/math/scalar'
 import { exposureAt } from './acts'
 import type { StairwellView } from './kinematics'
-import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { chunk } from '𐕣/glsl/chunk'
+import { program } from '𐕣/glsl/program'
 
 
 /** Lens, chromatic fringe and interference, on the HDR scene. */

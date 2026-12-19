@@ -13,7 +13,7 @@
 export type CustomUniforms = Record<string, number | number[]>
 
 /**
- * How much a renderer may spend, decided by 𑁦/quality. Renderers read what
+ * How much a renderer may spend, decided by 𐕣/quality. Renderers read what
  * they can use and ignore the rest: a raymarch keys its step budget off
  * `heavy`, a rasterizer its MSAA and bloom depth off `tier`.
  */
@@ -31,7 +31,7 @@ export interface QualityHints {
   /** Edge of a shadow map, in texels: a 2048² depth texture rendered every frame is a desktop's. */
   shadowMap: number;
 
-  /** Edge one Δ material layer is uploaded at (𑁦/delta/gl): half the strip's on a phone. */
+  /** Edge one Δ material layer is uploaded at (𐕣/delta/gl): half the strip's on a phone. */
   materialSize: number;
 
   /** Parallax occlusion steps on the close surfaces (loop-line); a phone draws them flat. */
@@ -54,16 +54,16 @@ export interface FrameUniforms<V = unknown> {
   heavy: number;
 
   /**
-   * 0..1, the quality ladder below the resolution floor (𑁦/quality/governor):
+   * 0..1, the quality ladder below the resolution floor (𐕣/quality/governor):
    * 1 is everything, lower spends less on step budgets, shadows, reflections
    * and volumetrics. Uploaded as `uLod`. 1 under `?t=` unless `?lod=` says.
    */
   lod: number;
 
   /**
-   * The quality ladder's rung below the resolution floor (𑁦/quality/governor):
+   * The quality ladder's rung below the resolution floor (𐕣/quality/governor):
    * a raymarch that opted in marks half the pixels this frame and moves the
-   * rest from the last (𑁦/gl/checkerboard). Never on a pinned frame.
+   * rest from the last (𐕣/gl/checkerboard). Never on a pinned frame.
    */
   checkerboard: boolean;
 
@@ -84,7 +84,7 @@ export interface FrameUniforms<V = unknown> {
   pinned: boolean;
 
   /**
-   * What the device can afford this frame (𑁦/quality). A frozen `?t=` frame
+   * What the device can afford this frame (𐕣/quality). A frozen `?t=` frame
    * uses tier 2 unless `?tier=` says otherwise, so it is the same on every machine.
    */
   quality: QualityHints;

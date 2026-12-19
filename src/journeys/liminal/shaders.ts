@@ -1,5 +1,5 @@
-import { chunk } from '𑁦/glsl/chunk'
-import { builds } from '𑁦/glsl/program'
+import { chunk } from '𐕣/glsl/chunk'
+import { builds } from '𐕣/glsl/program'
 import { coreGlsl } from './glsl/core'
 import { paletteGlsl } from './glsl/palette'
 import { setpiecesGlsl } from './glsl/setpieces'
@@ -8,8 +8,8 @@ import { caveGlsl } from './glsl/cave'
 import { hydraulicsGlsl } from './glsl/hydraulics'
 import { marchGlsl } from './glsl/march'
 import { shadingGlsl } from './glsl/shading'
-import { CHECKER } from '𑁦/glsl/checker'
-import { WJH_EVALS } from '𑁦/glsl/evals'
+import { CHECKER } from '𐕣/glsl/checker'
+import { WJH_EVALS } from '𐕣/glsl/evals'
 
 
 const scene = chunk('liminal/scene', coreGlsl + paletteGlsl + setpiecesGlsl + labyrinthGlsl + caveGlsl + hydraulicsGlsl + marchGlsl +

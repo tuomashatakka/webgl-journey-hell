@@ -16,7 +16,7 @@
 // Triplanar Shader", 2017); the BRDF is the usual GGX / Smith-Schlick /
 // Schlick-Fresnel triple as in Karis, "Real Shading in Unreal Engine 4" (2013).
 
-import { chunk } from '𑁦/glsl/chunk'
+import { chunk } from '𐕣/glsl/chunk'
 import { MATERIALS } from './manifest'
 
 

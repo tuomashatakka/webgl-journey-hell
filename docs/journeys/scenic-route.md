@@ -322,7 +322,7 @@ map, drops the atmosphere samples and the in-scatter, and skips the cloud layer.
 
 ## Determinism
 
-Every placement goes through `𑁦/math/rng`'s `mulberry32` with a section-salted seed.
+Every placement goes through `𐕣/math/rng`'s `mulberry32` with a section-salted seed.
 Nothing reads a clock or `Math.random`. Every animated quantity is a function of
 `s`, `lapF`, or the journey `time` the shell hands over. Two shots of the same
 `?t=` are byte-identical, dial needles and eddies included.

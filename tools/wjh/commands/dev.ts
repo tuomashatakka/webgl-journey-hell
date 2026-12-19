@@ -1,4 +1,4 @@
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { startDevHarness } from '../../harness/dev/server'
 import { num } from '../args'
 import type { Cli } from '../args'

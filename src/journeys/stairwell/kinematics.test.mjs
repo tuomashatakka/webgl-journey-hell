@@ -1,5 +1,5 @@
-import { createRun } from '𑁦/journey/run'
-import { labelText } from '𑁦/journey/label'
+import { createRun } from '𐕣/journey/run'
+import { labelText } from '𐕣/journey/label'
 import { describe, expect, test } from 'bun:test'
 import {
   LOOP_COUNT,

@@ -1,7 +1,7 @@
 import { brdfChunk, lightingChunk, noiseChunk, shadowChunk, skyLookupChunk } from './chunks'
-import { MATERIAL_GLSL, SAMPLE_TRIPLANAR } from '𑁦/delta/glsl'
-import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { MATERIAL_GLSL, SAMPLE_TRIPLANAR } from '𐕣/delta/glsl'
+import { chunk } from '𐕣/glsl/chunk'
+import { program } from '𐕣/glsl/program'
 
 
 /**

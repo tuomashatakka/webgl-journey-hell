@@ -1,6 +1,6 @@
 # Δ — the asset library
 
-`src/packages/delta` is a package (`𑁦/delta/<module>`) holding
+`src/packages/delta` is a package (`𐕣/delta/<module>`) holding
 every surface and sky the journeys borrow from the real world: twenty-five CC0
 material sets and ten HDRI skies from [ambientCG](https://ambientcg.com), packed
 for WebGL2.
@@ -19,7 +19,7 @@ for WebGL2.
 * **A phone gets half-size layers.** Each layer is uploaded at its tier's
   `materialSize` (`CONFIG.quality.tiers`: 256 at tier 0, 512 otherwise): a
   quarter of the memory, about 26 MB for all three arrays instead of 100. A
-  frozen `?t=` frame uploads the full size unless `?tier=` says otherwise. `𑁦/delta/glsl` samples all of them: normal mapping on a
+  frozen `?t=` frame uploads the full size unless `?tier=` says otherwise. `𐕣/delta/glsl` samples all of them: normal mapping on a
   derivative-built tangent frame, GGX on the roughness, parallax occlusion on
   the displacement, AO on indirect light only, metalness into the Fresnel.
 * **Skies are the HDRIs' tonemapped equirectangulars**, 2048×1024 JPEG, a tenth
@@ -54,6 +54,24 @@ for WebGL2.
     the JPEG path spends 85 to 95 ms in `texSubImage3D`; the compressed path spends
     about 130 ms transcoding the six pages on the main thread and 25 ms in
     `compressedTexImage3D`.
+  * **The transcode runs in a worker** (`compressed.worker.ts`, started by
+    `transcodeWorker.ts` on `𐕣/web/workerJobs`). A worker must not be started from a
+    module its own entry imports: `compressed.ts` is imported by the worker, so the
+    worker is started from `transcodeWorker.ts` instead, and with the worker in
+    `compressed.ts` the Turbopack build stops in its compile stage (it did, and
+    the split is what fixed it). The worker runs the same `transcodeArray` the main thread
+    would, and returns each level as a transferred buffer, so the main thread only
+    uploads. Where the worker cannot start or fails, the transcode runs on the main
+    thread, and a failed worker is not tried again. Its bytes, and so its frames,
+    are the main thread's: `?ktx2=worker` against `?ktx2=main` is byte-identical in
+    decoded RGBA (loop-line at t = 4, 44 and 84, 320×200). Main-thread time, loop-line
+    at t = 4, headless Chromium on SwiftShader, five fresh loads each (the
+    `Δ ktx2 transcode` performance measure, which is the synchronous work of a
+    transcode): worker 0 ms; main thread a median of 196 ms (156 to 336 ms), six
+    pages. The URL asks for `?ktx2=worker|main|0`, or the flag is taken from
+    `CONFIG.quality.compressedMaterials` (`off` by default). The static build is
+    the same: loop-line at t = 4 with the worker has no main-thread transcode and a
+    canvas identical to `?ktx2=main`'s (the JPEG path differs).
   * **Visual change, small but present.** Probe mean luminance moves by at most 0.9
     of 255 per instant, and rows change in loop-line (10 of 16), stairwell (13),
     foundry (16), scenic-route (5) and stillwater-service (6). Contact sheets of
@@ -63,8 +81,7 @@ for WebGL2.
   * **Why it is off.** The encoder runs in this container and every format was
     checked in Chromium on SwiftShader, which exposes all of them, so the
     fallbacks were exercised only by forcing an error. No real GPU or phone has
-    run it, the transcode still runs on the main thread (a worker is the next
-    step), and turning it on changes every probe baseline. Turn it on after a
+    run it, and turning it on changes every probe baseline. Turn it on after a
     device check: the flag is the only switch. A GPU with no matching block format
     takes the JPEG path by itself.
   * **UASTC was rejected for the data maps.** A UASTC normal page is 4.5 MB

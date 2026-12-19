@@ -1,7 +1,7 @@
-import { CONFIG } from '𑁦/config/config'
-import { createTrack } from '𑁦/journey/timeline'
-import type { TimelineSpec } from '𑁦/journey/timeline'
-import { clamp01 } from '𑁦/math/scalar'
+import { CONFIG } from '𐕣/config/config'
+import { createTrack } from '𐕣/journey/timeline'
+import type { TimelineSpec } from '𐕣/journey/timeline'
+import { clamp01 } from '𐕣/math/scalar'
 
 // ---- surface types, read by the shader's material branch ----
 

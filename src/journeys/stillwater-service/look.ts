@@ -16,13 +16,13 @@
 // 1/2.2 after the encode is, to within half a percent of the light, the film's
 // `1 - smoothstep(0.39, 0.8, r) * (1 - (1 - s)^(1/2.2))`.
 
-import type { EffectSpec } from '𑁦/journey/render'
-import type { FrameUniforms } from '𑁦/gl/uniforms'
+import type { EffectSpec } from '𐕣/journey/render'
+import type { FrameUniforms } from '𐕣/gl/uniforms'
 import { exposureAt, rideAt } from './camera'
 import { CLIP } from './depthShaders'
-import { chunk } from '𑁦/glsl/chunk'
-import { POST_LUMA } from '𑁦/glsl/post'
-import { program } from '𑁦/glsl/program'
+import { chunk } from '𐕣/glsl/chunk'
+import { POST_LUMA } from '𐕣/glsl/post'
+import { program } from '𐕣/glsl/program'
 
 
 /** Motion blur over the shutter, the lens, the warp's ghost: on the HDR scene. */

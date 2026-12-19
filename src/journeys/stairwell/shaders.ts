@@ -42,22 +42,23 @@
 // (sun inscattering and extinction kept separate). Soft shadows are iq's
 // penumbra estimate along the shadow ray.
 
-import { chunk } from '𑁦/glsl/chunk'
-import { SATURATE } from '𑁦/glsl/color'
-import { HASH11, HASH12 } from '𑁦/glsl/hash'
-import { LOD } from '𑁦/glsl/lod'
-import { POST_ENCODE, POST_LUMA } from '𑁦/glsl/post'
-import { builds } from '𑁦/glsl/program'
-import { ROT, SD_BOX } from '𑁦/glsl/sdf'
-import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_TRIPLANAR_GRAD, SHADE_AMBIENT, SHADE_BRDF, SKY_IRRADIANCE, SKY_RADIANCE, SKY_TEXEL } from '𑁦/delta/glsl'
+import { chunk } from '𐕣/glsl/chunk'
+import { SATURATE } from '𐕣/glsl/color'
+import { HASH11, HASH12 } from '𐕣/glsl/hash'
+import { LOD } from '𐕣/glsl/lod'
+import { POST_ENCODE, POST_LUMA } from '𐕣/glsl/post'
+import { builds } from '𐕣/glsl/program'
+import { ROT, SD_BOX } from '𐕣/glsl/sdf'
+import { EQUIRECT_UV, MATERIAL_GLSL, SAMPLE_TRIPLANAR_GRAD, SHADE_AMBIENT, SHADE_BRDF, SKY_IRRADIANCE, SKY_RADIANCE, SKY_TEXEL } from '𐕣/delta/glsl'
 import { STAIRWELL_UNIFORMS } from './uniforms'
 import { helpersGlsl, inputsGlsl, stateGlsl } from './glsl/foundation'
 import { shapeGlsl } from './glsl/shape'
 import { actsGlsl } from './glsl/acts'
 import { coolingGlsl } from './glsl/cooling'
+import { quarryGlsl } from './glsl/quarry'
 import { detailGlsl } from './glsl/detail'
 import { skyAndMaterialsGlsl } from './glsl/skyAndMaterials'
-import { WJH_EVALS } from '𑁦/glsl/evals'
+import { WJH_EVALS } from '𐕣/glsl/evals'
 
 
 const STAIRWELL_BASE = {
@@ -75,6 +76,7 @@ const STAIRWELL_BASE = {
     chunk('stairwell/helpers', helpersGlsl),
     chunk('stairwell/shape', shapeGlsl),
     chunk('stairwell/cooling', coolingGlsl),
+    chunk('stairwell/quarry', quarryGlsl),
     chunk('stairwell/acts', actsGlsl),
     POST_LUMA, POST_ENCODE,
     chunk('stairwell/detail', detailGlsl),

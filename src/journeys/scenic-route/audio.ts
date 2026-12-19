@@ -19,8 +19,8 @@
 // Section blending comes from uFogCol.w, the "surface" scalar the simulation
 // already blends across section windows: 0 asphalt, 2 fall, 3 gullet, 4 water.
 
-import { JourneyAudio } from '𑁦/audio/engine'
-import { bufferSource, gainAt, lfo, osc, whiteNoise } from '𑁦/audio/nodes'
+import { JourneyAudio } from '𐕣/audio/engine'
+import { bufferSource, gainAt, lfo, osc, whiteNoise } from '𐕣/audio/nodes'
 import type { ScenicView } from './kinematics'
 
 

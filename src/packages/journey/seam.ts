@@ -6,8 +6,8 @@
 // rolling through the picture, snow and fog behind it). Colour and fog are the
 // cue's. The seam lasts `CONFIG.broadcast.seam` for its kind.
 
-import { CONFIG } from '𑁦/config/config'
-import type { SeamDraw } from '𑁦/gl/outputPass'
+import { CONFIG } from '𐕣/config/config'
+import type { SeamDraw } from '𐕣/gl/outputPass'
 import type { SeamCue } from './definition'
 
 

@@ -6,7 +6,7 @@
 
 import { useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { withSearch } from '𑁦/web/query'
+import { withSearch } from '𐕣/web/query'
 
 
 export function useQueryNavigate (): (path: string) => void {

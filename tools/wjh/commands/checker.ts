@@ -8,7 +8,7 @@ import { encodePng } from '../png'
 import { withSession } from '../session'
 
 /**
- * How far the checkerboard rung (𑁦/gl/checkerboard) is from the whole frame, on
+ * How far the checkerboard rung (𐕣/gl/checkerboard) is from the whole frame, on
  * live frames: for each --at instant a sequence of --seconds at --fps is drawn
  * through the pipeline whole and then as a checkerboard, and the error is PSNR
  * and mean absolute error (8-bit, over the finished picture) per frame. The

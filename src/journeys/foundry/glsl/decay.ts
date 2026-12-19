@@ -134,15 +134,28 @@ export const decayGlsl = `  // ========================== THE DECAY ============
   /**
    * Where lamp band bi of hall sec hangs, in a W x H profile. Everywhere else a
    * caged lamp high on alternate walls; the long run hangs a high-bay under
-   * each crane bridge instead, on the side away from its chain, so it comes
-   * down out of the roof with the bridge it hangs from.
+   * each crane's girder instead, on the side away from its hoist, so it comes
+   * down out of the roof with the crane it hangs from.
    */
   vec3 lampAt(float bi, float sec, float W, float H) {
     float side = mod(bi, 2.0) * 2.0 - 1.0;
     float lz = (bi + 0.5) * secLampSpacing(sec);
     if (abs(sec - 2.0) < 0.5)
-      return vec3(-side * W * 0.30, H - 2.25 - (1.0 - deployStation(lz)) * 3.2, lz);
+      return vec3(-side * W * 0.30, H - 2.03 + (1.0 - deployStation(lz)) * 3.2, lz);
     return vec3(side * (W - 0.22), H - 0.62, lz);
   }
+
+  // A high-bay's beam: full inside HB_COS1 of straight down, gone outside
+  // HB_COS0, the reflector's spill (HB_SPILL) beyond. The floor's pools and
+  // the cone in the haze both read it, so the light in the air lands where
+  // the light on the floor does.
+  const float HB_COS0 = 0.74;
+  const float HB_COS1 = 0.94;
+  const float HB_SPILL = 0.34;
+  const float HB_R = 7.0;     // the beam's radius at the floor, and more
+  const float HB_HAZE = 0.7;  // the cone in the air, against the lamp's own glow
+
+  /** The beam's strength toward a point whose direction from the lens has a downward cosine of c. */
+  float highBayBeam(float c) { return smoothstep(HB_COS0, HB_COS1, c); }
 
 `

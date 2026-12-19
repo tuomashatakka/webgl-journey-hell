@@ -1,4 +1,4 @@
-import { valueNoise2 } from '𑁦/glsl/noise'
+import { valueNoise2 } from '𐕣/glsl/noise'
 
 
 export const detailGlsl = `// --- surface detail --------------------------------------------------------------
@@ -217,9 +217,9 @@ vec3 rockDetail (inout Surface s, vec3 tp, vec3 n, float act, float fp) {
 }
 
 // Machine detail by act: the turbines are white with smooth blades, the
-// penstocks a dark green and the crane girder signal yellow; the conveyor's
-// machinery is hazard-banded; the cooling field's pipes are lagged in clad
-// sections with strap bands.
+// penstocks a dark green and the crane girder signal yellow; on the
+// escarpment the excavator is yellow and the frames primer; the cooling
+// field's pipes are lagged in clad sections with strap bands.
 void machineDetail (inout Surface s, vec3 tp, vec3 n, float act, float fp) {
   if (act > 1.5 && act < 2.5) {
     float dx = tp.x - pathX(2.0, tp.z);
@@ -276,7 +276,14 @@ void machineDetail (inout Surface s, vec3 tp, vec3 n, float act, float fp) {
     s.rough = mix(0.32, 0.6, under);
     return;
   }
-  steelDetail(s, tp, n, fp, vec3(0.0), 0.0, act > 2.5 && act < 3.5 ? 0.55 : 0.85, 1.0);
+  if (act > 2.5 && act < 3.5) {
+    // The excavator in a yellow that the dust has dulled; the galleries'
+    // trestles, the frames and the transfer tower in a grey-green primer.
+    bool excavator = tp.x - pathX(3.0, tp.z) > QE_X - 6.0 && abs(tp.z - QE_Z) < 7.0;
+    steelDetail(s, tp, n, fp, excavator ? vec3(0.66, 0.46, 0.1) : vec3(0.11, 0.14, 0.12), 0.9, excavator ? 0.3 : 0.5, excavator ? 0.25 : 1.0);
+    return;
+  }
+  steelDetail(s, tp, n, fp, vec3(0.0), 0.0, 0.85, 1.0);
 }
 
 vec3 surfaceDetail (inout Surface s, float m, float act, vec3 p, vec3 tp, vec3 n, float fp) {

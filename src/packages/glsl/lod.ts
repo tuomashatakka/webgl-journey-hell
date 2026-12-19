@@ -1,4 +1,4 @@
-// The quality ladder, in a shader (𑁦/quality/governor, FrameUniforms.lod).
+// The quality ladder, in a shader (𐕣/quality/governor, FrameUniforms.lod).
 //
 // `uLod` is 1 for everything, and falls toward 0 when even the governor's
 // lowest resolution runs over budget. `lodSteps(n)` is how many of a loop's n

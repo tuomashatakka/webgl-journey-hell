@@ -1,11 +1,11 @@
 // smootherstep, not smoothstep, wherever an act hands over: zeroing the second
 // derivative as well is what removed the kick as a blend opened and closed.
-import type { JourneySimulation, SectionEvent, Writable } from '𑁦/journey/types'
-import { createTrack } from '𑁦/journey/timeline'
-import type { TimelineSpec } from '𑁦/journey/timeline'
-import type { Uniforms } from '𑁦/glsl/uniforms'
+import type { JourneySimulation, SectionEvent, Writable } from '𐕣/journey/types'
+import { createTrack } from '𐕣/journey/timeline'
+import type { TimelineSpec } from '𐕣/journey/timeline'
+import type { Uniforms } from '𐕣/glsl/uniforms'
 import { STAIRWELL_UNIFORMS } from './uniforms'
-import { clamp01, smoothstep } from '𑁦/math/scalar'
+import { clamp01, smoothstep } from '𐕣/math/scalar'
 
 
 export const LOOP_LENGTH = 500

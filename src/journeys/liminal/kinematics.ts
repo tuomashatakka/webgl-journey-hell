@@ -1,13 +1,19 @@
-import type { JourneySimulation, SectionEvent, Writable } from '𑁦/journey/types'
-import type { TimelineSpec } from '𑁦/journey/timeline'
+import type { JourneySimulation, SectionEvent, Writable } from '𐕣/journey/types'
+import type { TimelineSpec } from '𐕣/journey/timeline'
 import { LIMINAL_UNIFORMS } from './uniforms'
-import { mix, smoothstep } from '𑁦/math/scalar'
+import { mix, smoothstep } from '𐕣/math/scalar'
 
 /** One traversal. The literals below predate this constant; it is not a rename. */
-const LIMINAL_LOOP_Z = 500
+export const LIMINAL_LOOP_Z = 550
 
 /** Where the fourth traversal stops being a traversal. */
-const LIMINAL_ABYSS_Z = 2000
+export const LIMINAL_ABYSS_Z = 2200
+
+/** The walk's pace wherever nothing else sets it. */
+const WALK_SPEED = 8.2
+
+/** How far before a seam the rot of the next lap starts to come on. */
+const ROT_EASE = 60
 
 const PIECE_W = 0.28
 
@@ -21,7 +27,7 @@ export const LIMINAL_TIMELINE: TimelineSpec = {
     { name: 'POOLROOMS', length: 60 },
     { name: 'THE DESCENT', length: 70 },
     { name: 'CRYSTAL CAVE', length: 80 },
-    { name: 'IRON HYDRAULICS', length: 70 },
+    { name: 'IRON HYDRAULICS', length: 120 },
     { name: 'VOID LABYRINTH', length: 80 },
     { name: 'TRANSITION', length: 140 },
   ],
@@ -161,11 +167,11 @@ function pieceName (id: number): string {
   return 'THE VOID'
 }
 
-// Fixed-length loop timeline definition (500.0 units per loop)
+// Fixed-length loop timeline definition (LIMINAL_LOOP_Z units per loop)
 function getKinematicState (z: number): KinematicState {
   // If we reach the endless fall of the last Loop 3, we stay in it forever
-  if (z >= 2000) {
-    const localZ = z - 2000
+  if (z >= LIMINAL_ABYSS_Z) {
+    const localZ = z - LIMINAL_ABYSS_Z
     return {
       loop:      3,
       sector:    666,
@@ -179,8 +185,8 @@ function getKinematicState (z: number): KinematicState {
     }
   }
 
-  const loop = Math.floor(z / 500)
-  const lz   = z % 500
+  const loop = Math.floor(z / LIMINAL_LOOP_Z)
+  const lz   = z % LIMINAL_LOOP_Z
 
   if (lz < 60)
     return {
@@ -218,7 +224,7 @@ function getKinematicState (z: number): KinematicState {
       secLen:    80,
       fallAmt:   0,
     }
-  if (lz < 280)
+  if (lz < 330)
     return {
       loop,
       sector:    4,
@@ -227,10 +233,10 @@ function getKinematicState (z: number): KinematicState {
       setpieceB: 0,
       blend:     0,
       localZ:    lz - 210,
-      secLen:    70,
+      secLen:    120,
       fallAmt:   0,
     }
-  if (lz < 360)
+  if (lz < 410)
     return {
       loop,
       sector:    5,
@@ -238,13 +244,13 @@ function getKinematicState (z: number): KinematicState {
       setpieceA: 0,
       setpieceB: 0,
       blend:     0,
-      localZ:    lz - 280,
+      localZ:    lz - 330,
       secLen:    80,
       fallAmt:   0,
     }
 
-  // Sector 6 / 666 transition zone (lz from 360.0 to 500.0, length 140)
-  const local666 = lz - 360
+  // Sector 6 / 666 transition zone (lz from 410 to 550, length 140)
+  const local666 = lz - 410
   if (loop === 0)
     return {
       loop:      0,
@@ -295,44 +301,48 @@ function getKinematicState (z: number): KinematicState {
 
 // Determines the player's walking speed dynamically
 function getWalkSpeed (z: number): number {
+  // Finale endless fall: decay speed but never reach zero, from the pace of the void it falls out of.
+  if (z >= LIMINAL_ABYSS_Z) {
+    const zFinale = z - LIMINAL_ABYSS_Z
+    return Math.max(0.15, mix(pieceSpeed(9), 0.15, smoothstep(0, 250, zFinale)))
+  }
+
+  // Every change of pace is eased over a few units, so the walk never jerks:
+  // the crawl up the gravity lab's stair, the drop, the wade, and on out of it.
   const state = getKinematicState(z)
+  const lz    = z % LIMINAL_LOOP_Z
+  let speed   = WALK_SPEED
+  speed       = mix(speed, 1.6, smoothstep(326, 334, lz))
+  speed       = mix(speed, 18, smoothstep(380, 384, lz))
+  speed       = mix(speed, 3.5, smoothstep(400, 404, lz))
 
-  // Finale endless fall: decay speed but never reach zero.
-  if (z >= 2000) {
-    const zFinale = z - 2000
-    return Math.max(0.15, mix(8, 0.15, smoothstep(0, 250, zFinale)))
+  if (state.sector === 6)
+    return mix(speed, WALK_SPEED, smoothstep(410, 418, lz))
+
+  if (state.sector === 666) {
+    // the abyss's pace comes on as the abyss does (abyssEase in glsl/core.ts), and goes back to the walk before the pools
+    const piece = mix(pieceSpeed(state.setpieceA), pieceSpeed(state.setpieceB), state.blend)
+    speed       = mix(speed, piece, smoothstep(0, 0.12, state.descent))
+    if (state.loop < 3)
+      speed = mix(speed, WALK_SPEED, smoothstep(0.85, 1, state.descent))
   }
-
-  // Sector 5 Gravity Lab climbing: Super atmospheric crawling ascent, then collapse fall, then wading
-  if (state.sector === 5) {
-    if (state.localZ < 52)
-      return 1.6; else if (state.localZ < 72)
-      return 18; else
-      return 3.5
-  }
-
-  if (state.sector === 666)
-    return mix(pieceSpeed(state.setpieceA), pieceSpeed(state.setpieceB), state.blend)
-
-  return 8.2 // standard speed
+  return speed
 }
 
 /**
- * The loop counter the shaders decay by, eased across each 500-unit boundary
- * (±20 units) so the corridor's state slides rather than steps.
+ * The laps the rot has had: the lap counter, eased over the last ROT_EASE
+ * units before each seam so the corridor's state slides into the next lap's
+ * and is the next lap's at the seam. The shader's decayLoop is this, literal
+ * for literal; the uniform, the look and every surface read the one curve.
  */
-function smoothIteration (z: number): number {
-  const loop = getKinematicState(z).loop
-  const d    = z % LIMINAL_LOOP_Z
-  if (d >= 480) {
-    const t = (d - 480) / 40
-    return loop + 3 * t * t - 2 * t * t * t
-  }
-  if (d < 20) {
-    const t = (d + 20) / 40
-    return loop - 1 + 3 * t * t - 2 * t * t * t
-  }
-  return loop
+export function rotLaps (z: number): number {
+  const last = LIMINAL_ABYSS_Z / LIMINAL_LOOP_Z - 1
+  if (z >= LIMINAL_ABYSS_Z - LIMINAL_LOOP_Z)
+    // the last lap runs on into the abyss: it has no seam to ease toward
+    return last
+
+  const loop = Math.floor(z / LIMINAL_LOOP_Z)
+  return loop + smoothstep(LIMINAL_LOOP_Z - ROT_EASE, LIMINAL_LOOP_Z, z - loop * LIMINAL_LOOP_Z)
 }
 
 /** The ride as the shell drives every journey: uniforms, position, and what the heading says of the abyss. */
@@ -347,7 +357,7 @@ export function createLiminalSimulation (): JourneySimulation<LiminalSnapshot, L
 
     uniforms () {
       out.uPlayerZ   = z
-      out.uIteration = smoothIteration(z)
+      out.uIteration = rotLaps(z)
       return out
     },
 

@@ -1,11 +1,11 @@
 // The natatorium's finishing, as the shared film takes it (docs/pipeline.md):
 // what its shader used to do in the last forty lines.
 
-import type { FrameUniforms } from '𑁦/gl/uniforms'
-import type { EffectSpec } from '𑁦/journey/render'
-import { LOOK_REINHARD_WHITE, POST_LUMA } from '𑁦/glsl/post'
-import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { EffectSpec } from '𐕣/journey/render'
+import { LOOK_REINHARD_WHITE, POST_LUMA } from '𐕣/glsl/post'
+import { chunk } from '𐕣/glsl/chunk'
+import { program } from '𐕣/glsl/program'
 import type { NatatoriumView } from './kinematics'
 
 

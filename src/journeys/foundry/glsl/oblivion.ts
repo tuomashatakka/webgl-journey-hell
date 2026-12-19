@@ -1,4 +1,4 @@
-import { normalLoop, normalTetra } from '𑁦/glsl/march'
+import { normalLoop, normalTetra } from '𐕣/glsl/march'
 
 
 export const oblivionGlsl = `  // ============================= OBLIVION ==================================

@@ -154,39 +154,96 @@ export const hallsGlsl = `  // ============================ GEOMETRY ===========
   // --- hall 2: THE LONG RUN ------------------------------------------------
   // Nearly empty and far too big: a crane hall with nothing left to lift. A
   // stanchion stands proud of each wall every 9 m, carrying a plate girder
-  // runway with the crane rail on top; at each pair a bridge lowers itself out
-  // of the roof onto the rails, with a chain hanging off it (swinging, because
-  // your own footfalls shake it) and a high-bay under it (mapLamps).
+  // runway with the crane rail on top, and a roof truss spans the hall halfway
+  // between the stations. At each station an overhead crane lowers itself out
+  // of the roof onto the rails: a box girder between two end carriages on
+  // their wheels, a hoist hung under the girder with its chain (swinging,
+  // because your own footfalls shake it) down to a hook block, and a high-bay
+  // under the girder (mapLamps).
+
+  /**
+   * A Pratt roof truss across the hall at tz along it: a top chord under the
+   * slab, a bottom chord LR_TRUSS_D under it, a post every 1.5 m and in each
+   * panel a diagonal falling toward the middle. Below the bottom chord only a
+   * bound is answered.
+   */
+  const float LR_TRUSS_D = 0.88;
+  float roofTruss(float x, float y, float tz, float H) {
+    float yt = H - 0.16;
+    float yb = yt - LR_TRUSS_D;
+    float bound = max(yb - 0.10 - y, abs(tz) - 0.10);
+    if (bound > 0.3) return bound;
+    float ym = y - (yt + yb) * 0.5;
+    float chords = sdBox2(vec2(abs(ym) - LR_TRUSS_D * 0.5, tz), vec2(0.075, 0.09));
+    float ax = abs(x);
+    float post = sdBox2(vec2(ax - 1.5 * floor(ax / 1.5 + 0.5), ym), vec2(0.045, LR_TRUSS_D * 0.5));
+    vec2 a = vec2(ax - 1.5 * floor(ax / 1.5) - 0.75, ym) + vec2(0.75, LR_TRUSS_D * 0.5);
+    vec2 ab = vec2(1.5, LR_TRUSS_D);
+    float diag = length(a - ab * clamp(dot(a, ab) / dot(ab, ab), 0.0, 1.0)) - 0.04;
+    return min(chords, max(min(post, diag), abs(tz) - 0.06));
+  }
+
   float mapLongRun(vec3 p, float zc, float W, float H, out float mat) {
-    mat = 1.0;
+    mat = 5.0;
     float st = floor(zc / 9.0);
     float lz = zc - (st + 0.5) * 9.0;
     float side = mod(st, 2.0) * 2.0 - 1.0;
     float dep = deployStation((st + 0.5) * 9.0);
 
-    float drop = (1.0 - dep) * 3.2;   // stowed up in the ceiling until called
-    float beam = sdBox(vec3(p.x, p.y - (H - 0.9) - drop, lz), vec3(W, 0.20, 0.26));
+    // The crane, stowed up in the roof until called: everything is measured
+    // from yr, the wheels' tread, which lands on the rail's head (H - 1.10).
+    float drop = (1.0 - dep) * 3.2;
+    float yr = H - 1.10 + drop;
+    vec3 q = vec3(p.x, p.y - yr, lz);
+    float xh = side * W * 0.45;   // the hoist, and the chain under it
 
-    // The chain: a capsule from the beam to the hook, laid along the pendulum.
+    // The chain: a capsule from the hoist's drum to the hook block, laid along
+    // the pendulum; the block and its hook hang square to the chain.
     float ca = uMech.w;
     float len = 2.4 * dep;
-    vec3 anchor = vec3(side * W * 0.45, H - 1.10 - drop, 0.0);
-    vec3 tip = anchor + vec3(sin(ca) * len, -cos(ca) * len, 0.0);
-    vec3 ab = tip - anchor;
-    vec3 ap = vec3(p.x, p.y, lz) - anchor;
-    float tt = clamp(dot(ap, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);
-    float chain = length(ap - ab * tt) - 0.035;
-    float hook = sdTorusX(vec3(p.x, p.y, lz) - tip - vec3(0.0, -0.14, 0.0), 0.13, 0.04);
-    float d = min(chain, hook);
-    if (beam < d) d = beam;
-    else mat = 5.0;
+    vec2 dn = vec2(sin(ca), -cos(ca));
+    vec3 ap = q - vec3(xh, -0.42, 0.0);
+    float tt = clamp(dot(ap.xy, dn) / max(len, 1e-3), 0.0, 1.0) * len;
+    float d = length(ap - vec3(dn * tt, 0.0)) - 0.035;
+    vec3 hb = ap - vec3(dn * len, 0.0);
+    hb = vec3(dot(hb.xy, vec2(-dn.y, dn.x)), -dot(hb.xy, dn), hb.z);
+    float hook = sdTorusX(hb - vec3(0.0, -0.52, 0.0), 0.13, 0.04);
+    if (hook < d) d = hook;
+    float block = sdBox(hb - vec3(0.0, -0.18, 0.0), vec3(0.10, 0.18, 0.15));
+    if (block < d) { d = block; mat = 1.0; }
+
+    // The crane itself lies inside |lz| < 1.85 and 0.7 of y = yr + 0.2.
+    float craneB = max(abs(lz) - 1.85, abs(q.y - 0.2) - 0.7);
+    if (craneB > 0.3) {
+      d = min(d, craneB);
+    } else {
+      float xe = W - 0.45;   // over the rails
+      float girder = min(sdBox(q - vec3(0.0, 0.55, 0.0), vec3(xe - 0.18, 0.30, 0.24)),
+                         sdBox(q - vec3(0.0, 0.25, 0.0), vec3(xe - 0.18, 0.025, 0.32)));
+      vec3 e = vec3(abs(q.x) - xe, q.y, q.z);
+      float ends = sdBox(e - vec3(0.0, 0.40, 0.0), vec3(0.20, 0.17, 1.60));
+      vec3 h = q - vec3(xh, 0.0, 0.0);
+      float hoist = min(sdBox(h - vec3(0.0, 0.16, 0.0), vec3(0.42, 0.06, 0.36)),
+                        sdCylX(h - vec3(0.0, -0.18, 0.0), 0.24, 0.38));
+      hoist = min(hoist, sdCylX(h - vec3(side * 0.62, -0.14, 0.0), 0.16, 0.22));
+      float yellow = min(girder, min(ends, hoist));
+      if (yellow < d) { d = yellow; mat = 11.3; }
+      float wheels = sdCylX(vec3(e.x, q.y - 0.20, abs(q.z) - 1.22), 0.20, 0.07);
+      if (wheels < d) { d = wheels; mat = 5.0; }
+    }
+
+    // The roof trusses, halfway between the stations from the first to the
+    // last: at 9, 18 and 27 m into the hall.
+    float local = zc - SEC_LEN * floor(zc / SEC_LEN);
+    float truss = max(roofTruss(p.x, p.y, zc - 9.0 * floor(zc / 9.0 + 0.5), H), abs(local - 18.0) - 9.5);
+    if (truss < d) { d = truss; mat = 11.0; }
 
     // The steelwork along the walls, folded onto one wall: u is the depth out
     // of it. It runs over the first three stations and ends on a stanchion: the
     // fourth is in the funnel, where the walls lean in. All of it lies inside
     // u < 0.79 and run < 0, so well clear of that one bound answers for the lot.
     float u = W - abs(p.x);
-    float run = abs(zc - SEC_LEN * floor(zc / SEC_LEN) - 13.5) - 9.34;
+    float run = abs(local - 13.5) - 9.34;
     float bound = max(u - 0.79, run);
     if (bound > 0.3) return min(d, bound);
     float yc = H - 1.66;   // the runway's centre line; the rail's head is at H - 1.10

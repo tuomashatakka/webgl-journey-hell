@@ -7,7 +7,7 @@
 // string is the one fact about the GPU a page can have, so it is asked for once,
 // on a throwaway canvas, and classified here. Patterns are in CONFIG.quality.gpu.
 
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 
 
 export interface GpuProfile {

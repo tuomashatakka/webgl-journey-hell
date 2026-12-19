@@ -35,12 +35,12 @@ const noExportAll = {
 /**
  * The simulation is deterministic: the same inputs give the same frames, so a
  * probe can be diffed byte for byte and `?t=` can seek. Randomness comes from
- * 𑁦/math/rng and time from the simulation's own clock (gotchas.md, "Runtime").
+ * 𐕣/math/rng and time from the simulation's own clock (gotchas.md, "Runtime").
  */
 const clockAndRandom = [
   {
     selector: 'MemberExpression[object.name="Math"][property.name="random"]',
-    message:  'Simulation is deterministic: use 𑁦/math/rng, never Math.random (gotchas.md).',
+    message:  'Simulation is deterministic: use 𐕣/math/rng, never Math.random (gotchas.md).',
   },
   {
     selector: 'CallExpression[callee.object.name="Date"][callee.property.name="now"]',
@@ -58,8 +58,8 @@ const packages = {
   rules: {
     'no-restricted-imports': [ 'error', {
       patterns: [{
-        group:   [ 'react', 'react/*', 'react-dom', 'react-dom/*', 'next', 'next/*', '✦/*' ],
-        message: 'src/packages is generic: no react, react-dom, next or app (✦) imports (AGENTS.md, "Layers").',
+        group:   [ 'react', 'react/*', 'react-dom', 'react-dom/*', 'next', 'next/*', '𐔆/*' ],
+        message: 'src/packages is generic: no react, react-dom, next or app (𐔆) imports (AGENTS.md, "Layers").',
       }],
     }],
   },

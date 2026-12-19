@@ -1,8 +1,8 @@
 // Builds of one renderer, heaviest first, and the one to build here.
 
-import { noteGlFailure, takeGlFailure } from '𑁦/gl/program'
-import { detectDevice } from '𑁦/quality/device'
-import type { DebugParams } from '𑁦/web/debugParams'
+import { noteGlFailure, takeGlFailure } from '𐕣/gl/program'
+import { detectDevice } from '𐕣/quality/device'
+import type { DebugParams } from '𐕣/web/debugParams'
 
 /**
  * The first build that links, from the first one this device is known to

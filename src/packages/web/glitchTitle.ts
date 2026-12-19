@@ -11,14 +11,17 @@
 // frame while the title holds, so nothing in the card ever stalls a frame;
 // the tear-out then draws displaced slices from them.
 
-import { CONFIG } from '𑁦/config/config'
-import { clamp01, smoothstep } from '𑁦/math/scalar'
-import { mulberry32 } from '𑁦/math/rng'
+import { CONFIG } from '𐕣/config/config'
+import { clamp01, smoothstep } from '𐕣/math/scalar'
+import { mulberry32 } from '𐕣/math/rng'
 import { spacedText, spacedWidth } from './canvasText'
 
 
 export interface GlitchTitleOptions {
-  title:     string;
+  title: string;
+
+  /** Small type above the title, drawn as written (not upper-cased): "at VIth hour". */
+  pretitle?: string;
   subtitle?: string;
 
   /** Accent colour, for the hairline and the chromatic fringe. */
@@ -254,9 +257,19 @@ export function createGlitchTitle (canvas: HTMLCanvasElement, opts: GlitchTitleO
     b.fillStyle    = '#f4f4f4'
     b.textBaseline = 'middle'
     b.font         = face(size)
-    spacedText(b, title, w / 2, midY, size * 0.62)
+    spacedText(b, title, w / 2, midY - size * 0.25, size * 0.62)
 
+    let top    = midY - size * 0.8
     let bottom = midY + size * 0.75
+    if (opts.pretitle) {
+      const pre = fitSize(b, face, opts.pretitle, Math.max(9, size * 0.42), 0.8, maxW)
+
+      b.globalAlpha = 0.62
+      b.font        = face(pre)
+      spacedText(b, opts.pretitle, w / 2, midY - size * 1.15, pre * 0.8)
+      top           = midY - size * 1.15 - pre
+      b.globalAlpha = 1
+    }
     if (opts.subtitle) {
       // A tagline that will not fit on one line at a readable size takes two.
       const text  = opts.subtitle.toUpperCase()
@@ -269,7 +282,7 @@ export function createGlitchTitle (canvas: HTMLCanvasElement, opts: GlitchTitleO
 
       b.globalAlpha = 0.62
       b.font        = face(sub)
-      lines.forEach((line, i) => spacedText(b, line, w / 2, midY + size * 1.15 + i * sub * 1.6, sub * 0.8))
+      lines.forEach((line, i) => spacedText(b, line, w / 2, midY + size * 1.3 + i * sub * 1.6, sub * 0.8))
       bottom = midY + size * 1.15 + (lines.length - 1) * sub * 1.6 + sub
       b.globalAlpha = 1
     }
@@ -283,7 +296,7 @@ export function createGlitchTitle (canvas: HTMLCanvasElement, opts: GlitchTitleO
       red:    tinted(base, '#ff2050'),
       cyan:   tinted(base, '#00e5ff'),
       broken: [],
-      top:    midY - size * 0.8,
+      top,
       bottom,
     }
   }

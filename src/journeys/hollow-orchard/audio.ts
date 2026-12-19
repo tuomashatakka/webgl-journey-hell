@@ -14,8 +14,8 @@
 // Layers: a wet sub-drone, a spore haze, wall plops, fibrous creak, chitin
 // clicks, a heartbeat, and a delay that opens as you fall.
 
-import { JourneyAudio } from '𑁦/audio/engine'
-import { bandpass, blip, gainAt, lfo, lowpass, osc } from '𑁦/audio/nodes'
+import { JourneyAudio } from '𐕣/audio/engine'
+import { bandpass, blip, gainAt, lfo, lowpass, osc } from '𐕣/audio/nodes'
 import {
   STAGE_CATHEDRAL,
   STAGE_COMPOST,

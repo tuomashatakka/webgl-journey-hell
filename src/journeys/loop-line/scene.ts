@@ -10,6 +10,11 @@
 //   the far plane, behind the depth test) → the flood → the cab → MSAA resolve
 //   → five-level bloom → composite into the pipeline's scene target.
 //
+// While THE ANNEX is in reach, a reflection pass goes first: the annex, its
+// headwalls and the sky drawn at half size from the camera mirrored through
+// the water (`aimMirrorCamera`, its near plane the water itself), which the
+// flood then looks up by projecting its own fragments.
+//
 // ---------------------------------------------------------------------------
 // Resolving the owning bay — the repo's most repeated bug
 // ---------------------------------------------------------------------------
@@ -34,17 +39,19 @@
 // behind your shoulder. The one open-to-open boundary, depot to trestle,
 // crossfades two night skies across sixty metres.
 
-import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
-import { createFullscreenQuad } from '𑁦/gl/quad'
-import { createProgramSet } from '𑁦/gl/program'
-import type { GlProgram } from '𑁦/gl/program'
-import { aimCamera, createCamera } from '𑁦/math/camera'
-import { sphereVisible } from '𑁦/geometry/cull'
-import type { FrameUniforms } from '𑁦/gl/uniforms'
-import { createMaterialArrays, createSkyTexture } from '𑁦/delta/gl'
-import type { SkyTexture } from '𑁦/delta/gl'
-import type { DebugParams } from '𑁦/web/debugParams'
-import { skyAsset, sunDirection } from '𑁦/delta/manifest'
+import type { SceneRenderer, SceneTarget } from '𐕣/gl/scene'
+import { createFullscreenQuad } from '𐕣/gl/quad'
+import { createProgramSet } from '𐕣/gl/program'
+import type { GlProgram } from '𐕣/gl/program'
+import { aimCamera, aimMirrorCamera, createCamera } from '𐕣/math/camera'
+import { createRenderTarget, sceneFormat } from '𐕣/gl/targets'
+import type { RenderTarget } from '𐕣/gl/targets'
+import { sphereVisible } from '𐕣/geometry/cull'
+import type { FrameUniforms } from '𐕣/gl/uniforms'
+import { createMaterialArrays, createSkyTexture } from '𐕣/delta/gl'
+import type { SkyTexture } from '𐕣/delta/gl'
+import type { DebugParams } from '𐕣/web/debugParams'
+import { skyAsset, sunDirection } from '𐕣/delta/manifest'
 import { BAYS, CHORD_BAY, Theme, getCircuits, spanIndexAt } from './stations'
 import type { Circuits } from './stations'
 import type { LoopLineView } from './kinematics'
@@ -63,6 +70,12 @@ import type { FrameType } from './scene/uniforms'
 const CULL_DIST = 420
 
 const FOV = 70 * Math.PI / 180
+
+/** The reflection is drawn at this fraction of the picture's size: the ripples blur it anyway. */
+const REFL_SCALE = 0.5
+
+/** How far a ripple displaces the reflection, in uv at the camera (it falls off with distance). */
+const REFL_RIPPLE = 0.45
 
 // The fallbacks the frame reads when the simulation sends nothing: shared, never
 // written, so a frame without a simulation allocates nothing either.
@@ -121,7 +134,13 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
   const drawQuad = () => quad.draw()
 
   // --- per-frame scratch -----------------------------------------------------------
-  const camera                             = createCamera()
+  const camera  = createCamera()
+  const mirror  = createCamera()
+  const reflFmt = sceneFormat(gl)
+  const meye    = [ 0, 0, 0 ]
+  let refl: RenderTarget | null = null
+  let reflW                     = 1
+  let reflH                     = 1
   const scatPos                            = new Float32Array(MAX_SCATTER * 4)
   const scatCol                            = new Float32Array(MAX_SCATTER * 4)
   const camMed                             = new Float32Array(8)
@@ -137,6 +156,14 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
   const keyDist   = new Float64Array(bays.length)
   const wallSlot  = walls.map(w => bays.indexOf(w.bay))
   const annexSlot = bays.indexOf(annex)
+
+  // What the flood can reflect: the annex and the bays seen through its two
+  // mouths, the cut behind and the viaduct ahead.
+  const reflSlots = bays.flatMap((br, i) => {
+    const n = annex.spans.length
+    const k = (br.index - annex.index + n) % n
+    return br.spans === annex.spans && (k === 0 || k === 1 || k === n - 1) ? [ i ] : []
+  })
 
   // The frame's own state, written every frame and never reallocated: the
   // sun, the head, the look, the cab's pose and the frame object all live here.
@@ -163,6 +190,81 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
   const shared                 = { viewProj: camera.viewProj, camMed, scatPos, scatCol, encode: 0 }
   const bind                   = (prog: GlProgram, frame: FrameType) => {
     setFrame(prog, frame, shared)
+  }
+
+  /**
+   * THE ANNEX as its water shows it: the bay and its neighbours in reach, their headwalls and the sky drawn
+   * from the camera mirrored through the water, at REFL_SCALE of the picture,
+   * into the corner of `refl`. The lamps, the medium and the headlight are the
+   * real ones; only the eye moves, so the air is the reflected ray's.
+   */
+  const reflect = (out: SceneTarget, waterY: number, skyA: SkyTexture, skyB: SkyTexture, aspect: number) => {
+    const aw = Math.max(1, Math.ceil(out.allocWidth * REFL_SCALE))
+    const ah = Math.max(1, Math.ceil(out.allocHeight * REFL_SCALE))
+    if (!refl || refl.width !== aw || refl.height !== ah) {
+      refl?.dispose()
+      refl = createRenderTarget(gl, aw, ah, reflFmt, { depth: true })
+    }
+    reflW = Math.min(aw, Math.max(1, Math.round(out.width * REFL_SCALE)))
+    reflH = Math.min(ah, Math.max(1, Math.round(out.height * REFL_SCALE)))
+
+    aimMirrorCamera(mirror, eye, target, upv, waterY, FOV, aspect, 0.1, 900)
+    meye[0] = eye[0]
+    meye[1] = 2 * waterY - eye[1]
+    meye[2] = eye[2]
+
+    refl.bind(reflW, reflH)
+    gl.clearColor(camMed[0], camMed[1], camMed[2], 1)
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    materials.bindSamplers(gl, 0)
+    skyA.bind(gl, 3)
+    skyB.bind(gl, 4)
+    gl.enable(gl.DEPTH_TEST)
+    gl.depthFunc(gl.LEQUAL)
+    gl.enable(gl.CULL_FACE)
+    gl.cullFace(gl.BACK)
+
+    const realPos   = frame.camPos
+    shared.viewProj = mirror.viewProj
+    shared.encode   = reflFmt.hdr ? 0 : 1
+    frame.camPos    = meye
+
+    bind(surfProg!, frame)
+    for (const i of reflSlots) {
+      if (!seen[i])
+        continue
+
+      const br = bays[i]
+      for (const d of br.draws) {
+        setBay(surfProg!, br, realPos, look, frame.decay, frame.time, d.shell, d.lampMask ?? null)
+        setSurface(surfProg!, d, false)
+        d.mesh.drawInstanced(gl, d.count)
+      }
+    }
+
+    bind(wallProg!, frame)
+    for (let i = 0; i < walls.length; i++) {
+      const wr = walls[i]
+      if (!seen[wallSlot[i]] || !reflSlots.includes(wallSlot[i]))
+        continue
+      setBay(wallProg!, wr.bay, realPos, look, frame.decay, frame.time, false, null)
+      setSurface(wallProg!, { mesh: wr.mesh, surface: SURF[wr.wall.surface], count: 1, mapping: 0, shell: false }, false)
+      gl.uniform2fv(wallProg!.loc('uHoleA'), wr.holeA)
+      gl.uniform2fv(wallProg!.loc('uHoleB'), wr.holeB)
+      gl.uniform2i(wallProg!.loc('uHoleN'), wr.nA, wr.nB)
+      wr.mesh.drawInstanced(gl, 1)
+    }
+
+    gl.depthMask(false)
+    gl.disable(gl.CULL_FACE)
+    bind(skyProg!, frame)
+    skyProg!.uniformMatrix4fv('uInvViewProj', mirror.invViewProj)
+    skyProg!.uniform1f('uSkyFog', 140)
+    drawQuad()
+    gl.depthMask(true)
+
+    shared.viewProj = camera.viewProj
+    frame.camPos    = realPos
   }
 
   return {
@@ -263,6 +365,21 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       frame.scatCount = sc
       frame.scatter   = camMed[3] * 0.16
 
+      // Which bays are in reach, nearest first.
+      for (let i = 0; i < bays.length; i++) {
+        const br      = bays[i]
+        const inReach = sphereVisible(br, eye, look, CULL_DIST, -0.5)
+        seen[i]       = inReach ? 1 : 0
+        order[i]      = i
+        keyDist[i]    = inReach ? Math.hypot(br.cx - eye[0], br.cy - eye[1], br.cz - eye[2]) : Infinity
+      }
+      order.sort((a, b) => keyDist[a] < keyDist[b] ? -1 : keyDist[a] > keyDist[b] ? 1 : 0)
+
+      // --- the reflection ---
+      const mirrored = seen[annexSlot] === 1 && !under
+      if (mirrored)
+        reflect(out, flood, skyA, skyTexB, w / Math.max(1, h))
+
       // --- geometry ---
       out.bind()
       shared.encode = out.encoded ? 1 : 0
@@ -282,14 +399,6 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       // The bays in reach, nearest first: the depth test then rejects what lies
       // behind what is already drawn, and the arrays are the scratch the frame
       // reuses (no allocation per frame).
-      for (let i = 0; i < bays.length; i++) {
-        const br      = bays[i]
-        const inReach = sphereVisible(br, eye, look, CULL_DIST, -0.5)
-        seen[i]       = inReach ? 1 : 0
-        order[i]      = i
-        keyDist[i]    = inReach ? Math.hypot(br.cx - eye[0], br.cy - eye[1], br.cz - eye[2]) : Infinity
-      }
-      order.sort((a, b) => keyDist[a] < keyDist[b] ? -1 : keyDist[a] > keyDist[b] ? 1 : 0)
       for (let k = 0; k < bays.length && seen[order[k]]; k++) {
         const br = bays[order[k]]
         for (const d of br.draws) {
@@ -338,6 +447,12 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
         setSurface(waterProg!, { mesh: waterMesh, surface: SURF.black, count: 1, mapping: 0, shell: false }, quality.parallax)
         waterProg!.uniform1f('uLift', flood - waterBase)
         waterProg!.uniform4f('uWater', 0.82, 0.6, 0, 0)
+        waterProg!.uniform4f('uRefl', mirrored ? reflFmt.hdr ? 1 : 2 : 0, reflW / (refl?.width ?? 1), reflH / (refl?.height ?? 1), REFL_RIPPLE * 0.05)
+        waterProg!.uniformMatrix4fv('uReflViewProj', mirror.viewProj)
+        waterProg!.uniform1i('uReflTex', 5)
+        gl.activeTexture(gl.TEXTURE5)
+        gl.bindTexture(gl.TEXTURE_2D, mirrored ? refl!.tex : null)
+        gl.activeTexture(gl.TEXTURE0)
         gl.enable(gl.BLEND)
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
         gl.depthMask(false)
@@ -384,6 +499,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       for (const wr of walls)
         wr.mesh.dispose(gl)
       waterMesh.dispose(gl)
+      refl?.dispose()
       cabDraws.forEach(d => d.mesh.dispose(gl))
       materials.dispose(gl)
       skies.forEach(sky => sky.dispose(gl))

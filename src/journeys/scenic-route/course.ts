@@ -40,9 +40,9 @@
 // values, and keeps every section agreeing with its neighbour — the switchback
 // lesson, applied before the bug rather than after.
 
-import { createClosedCurve } from '𑁦/geometry/curve'
-import type { ClosedCurve, Vec3 } from '𑁦/geometry/curve'
-import { smootherstep } from '𑁦/math/scalar'
+import { createClosedCurve } from '𐕣/geometry/curve'
+import type { ClosedCurve, Vec3 } from '𐕣/geometry/curve'
+import { smootherstep } from '𐕣/math/scalar'
 
 
 const D = Math.PI / 180

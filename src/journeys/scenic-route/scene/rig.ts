@@ -1,6 +1,6 @@
-import { createRenderTarget, rgba8 } from '𑁦/gl/targets'
-import { createMesh } from '𑁦/gl/mesh'
-import type { Mat4 } from '𑁦/math/mat4'
+import { createRenderTarget, rgba8 } from '𐕣/gl/targets'
+import { createMesh } from '𐕣/gl/mesh'
+import type { Mat4 } from '𐕣/math/mat4'
 import { SPEEDO, TACHO, buildCockpit, dialNormal, dialPoint, drawDialFaces } from '../cockpit'
 
 import { MIRROR_W, MIRROR_H } from './shared'

@@ -5,9 +5,9 @@
 // max of the samples it covers (the envelope), so a one-step spike survives the
 // downsampling and the file stays small whatever the duration.
 
-import { CONFIG } from '𑁦/config/config'
-import type { ContinuityKind, Verdict } from '𑁦/journey/continuity'
-import { envelope } from '𑁦/devtools/envelope'
+import { CONFIG } from '𐕣/config/config'
+import type { ContinuityKind, Verdict } from '𐕣/journey/continuity'
+import { envelope } from '𐕣/devtools/envelope'
 
 
 const CSS = `
@@ -150,7 +150,7 @@ function rowSvg (row: PageRow, top: number, x: (t: number) => number): string[] 
 
 /**
  * The envelope of a series over `pw` columns starting at x = `left`: the max
- * along the top, the min back along the bottom (𑁦/devtools/envelope).
+ * along the top, the min back along the bottom (𐕣/devtools/envelope).
  */
 function envelopePath (values: number[], pw: number, y: (v: number) => number, left: number): string {
   const lo = new Float64Array(pw)

@@ -2,10 +2,10 @@
 // picture (look.ts): both need the same pose, the same view and the one just
 // before it, so it is aimed once per frame, here.
 
-import type { FrameUniforms } from '𑁦/gl/uniforms'
-import { aimCamera, createCamera } from '𑁦/math/camera'
-import type { Camera as Matrices } from '𑁦/math/camera'
-import { mix, smoothstep } from '𑁦/math/scalar'
+import type { FrameUniforms } from '𐕣/gl/uniforms'
+import { aimCamera, createCamera } from '𐕣/math/camera'
+import type { Camera as Matrices } from '𐕣/math/camera'
+import { mix, smoothstep } from '𐕣/math/scalar'
 import { CLIP } from './depthShaders'
 import { insideness } from './rooms'
 import { createPose, getRoute, SECTION, setPose } from './route'

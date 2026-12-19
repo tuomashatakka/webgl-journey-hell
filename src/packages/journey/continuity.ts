@@ -9,8 +9,8 @@
 // median per-step change (`analyse`, `judge`). The tests and `wjh sweep` both
 // walk a journey this way, so they agree on what a jump is.
 
-import { CONFIG } from '𑁦/config/config'
-import type { CustomUniforms } from '𑁦/gl/uniforms'
+import { CONFIG } from '𐕣/config/config'
+import type { CustomUniforms } from '𐕣/gl/uniforms'
 import type { JourneyDefinition } from './definition'
 import { createRun } from './run'
 import type { JourneyMarks } from './types'

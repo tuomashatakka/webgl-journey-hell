@@ -27,7 +27,7 @@ export const labyrinthGlsl = `    // ---- SECTOR 5: THE STAIR LABYRINTH ----
     #define LAB_BAY_Y 27.52
     #define LAB_Y0 -122.0
 
-    // The route's own sway in sector 5 (getCamX), by z5 = loop-local z - 280.
+    // The route's own sway in sector 5 (getCamX), by z5 = loop-local z - 330.
     float labSway(float z5) {
         return (z5 >= 0.0 && z5 < 80.0) ? sin(z5 / 80.0 * 3.14159265 * 3.0) * 3.5 : 0.0;
     }
@@ -232,13 +232,13 @@ export const labyrinthGlsl = `    // ---- SECTOR 5: THE STAIR LABYRINTH ----
     // How much of the labyrinth's look a route position has, and how far the
     // camera's clearance tightens to let the walked treads stand under it.
     float labWeight(float z) {
-        if (z >= 2000.0) return 0.0;
-        float lz = mod(z, 500.0);
-        return smoothstep_custom(282.0, 292.0, lz) * (1.0 - smoothstep_custom(352.0, 362.0, lz));
+        if (z >= ABYSS_Z) return 0.0;
+        float lz = mod(z, LOOP_Z);
+        return smoothstep_custom(332.0, 342.0, lz) * (1.0 - smoothstep_custom(402.0, 412.0, lz));
     }
 
     float labTight(float lz) {
-        return smoothstep_custom(284.0, 290.0, lz) * (1.0 - smoothstep_custom(328.0, 332.0, lz));
+        return smoothstep_custom(334.0, 340.0, lz) * (1.0 - smoothstep_custom(378.0, 382.0, lz));
     }
 
     float labNoise(vec3 p) {
@@ -266,11 +266,11 @@ export const labyrinthGlsl = `    // ---- SECTOR 5: THE STAIR LABYRINTH ----
     // reaches it) and engraved: parallel lines across each face, as wide as
     // the face is dark, fading to its tone where they would be under a pixel.
     vec3 shadeLab(vec3 p, vec3 n, vec3 rd, float ao, float sh, float dist) {
-        float lp = floor(p.z / 500.0);
+        float lp = floor(p.z / LOOP_Z);
         float decay = clamp(lp * 0.15, 0.0, 0.95);
         float cF = 1.0 - clamp(lp * 0.14, 0.0, 0.72);
         float W = 2.5 * cF;
-        float z5 = mod(p.z, 500.0) - 280.0;
+        float z5 = mod(p.z, LOOP_Z) - 330.0;
         float part;
         labField(p, z5, cF, part);
         float u = p.x - labSway(z5);

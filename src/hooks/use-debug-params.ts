@@ -8,8 +8,8 @@
 
 import { useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { readDebugParams } from '𑁦/web/debugParams'
-import type { DebugParams } from '𑁦/web/debugParams'
+import { readDebugParams } from '𐕣/web/debugParams'
+import type { DebugParams } from '𐕣/web/debugParams'
 
 
 export function useDebugParams (): DebugParams {

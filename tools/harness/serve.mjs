@@ -15,7 +15,7 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { bundle, ROOT } from './bundle.ts'
 
 
@@ -24,6 +24,7 @@ const ENTRY = path.join(ROOT, 'tools/harness/entry.ts')
 const TYPES = {
   '.html': 'text/html',
   '.js':   'text/javascript',
+  '.ts':   'text/javascript',
   '.jpg':  'image/jpeg',
   '.png':  'image/png',
   '.json': 'application/json',

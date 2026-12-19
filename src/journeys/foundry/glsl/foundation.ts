@@ -1,8 +1,8 @@
-import { HASH11, HASH21 } from '𑁦/glsl/hash'
-import { ROT, SD_BOX, SD_BOX2 } from '𑁦/glsl/sdf'
-import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
-import { LOD } from '𑁦/glsl/lod'
-import { POST_ENCODE, POST_LUMA } from '𑁦/glsl/post'
+import { HASH11, HASH21 } from '𐕣/glsl/hash'
+import { ROT, SD_BOX, SD_BOX2 } from '𐕣/glsl/sdf'
+import { fbm2, valueNoise2 } from '𐕣/glsl/noise'
+import { LOD } from '𐕣/glsl/lod'
+import { POST_ENCODE, POST_LUMA } from '𐕣/glsl/post'
 import { FOUNDRY_UNIFORMS } from '../uniforms'
 
 
@@ -64,7 +64,8 @@ ${FOUNDRY_UNIFORMS.glsl}
 
   // Material/look state written by the SDF at the nearest hit.
   float gMat;      // 0 plate, 1 painted frame, 2 offcut, 3 machined, 4 lamp,
-                   // 5 rail steel, 6 span panel, 8 molten
+                   // 5 rail steel, 6 span panel, 8 molten, 11 painted steel
+                   // (11.3 crane yellow)
   float gWear;     // 0..1 rust/paint-chip weight
   float gGlow;     // emissive weight
 

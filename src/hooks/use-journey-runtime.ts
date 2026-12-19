@@ -2,7 +2,7 @@
 
 // The React side of a journey page: the glue between the view
 // (components/JourneyShell) and the framework-free engine
-// (𑁦/journey/engine), which owns the context, renderer, simulation, clock,
+// (𐕣/journey/engine), which owns the context, renderer, simulation, clock,
 // transport, governor, loading sequence and the frame itself.
 //
 // This hook holds only what React has to hold: the settings and debug
@@ -10,24 +10,25 @@
 // pieces of state the UI renders (loading, section, paused) and the effects
 // that attach the engine to the canvas and tell it when its inputs changed.
 
-import { useEffect, useRef, useState } from 'react'
-import { createJourneyEngine, LOADING_BOOT } from '𑁦/journey/engine'
-import type { EngineHost, EngineOptions, JourneyEngine, JourneyLoading, SectionAnnouncement, TransportView } from '𑁦/journey/engine'
-import type { JourneyDefinition } from '𑁦/journey/definition'
-import type { SeamLook } from '𑁦/journey/seam'
-import type { JourneyAudioEngine, JourneyMarks } from '𑁦/journey/types'
-import type { TransportAction } from '𑁦/journey/transport'
-import type { DebugParams, JourneyDebugState } from '𑁦/web/debugParams'
-import { useSettings } from '✦/components/SettingsProvider'
-import useAudioEngine from '✦/hooks/use-audio-engine'
-import type { AudioEngineHandle } from '✦/hooks/use-audio-engine'
-import { useDebugParams } from '✦/hooks/use-debug-params'
-import useFrameLoop from '✦/hooks/use-frame-loop'
-import useFullscreen from '✦/hooks/use-fullscreen'
-import { useGraphOverlay } from '✦/hooks/use-graph-overlay'
-import type { GraphHandle } from '✦/hooks/use-graph-overlay'
-import useLatestRef from '✦/hooks/use-latest-ref'
-import usePanControl from '✦/hooks/use-pan-control'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createJourneyEngine, LOADING_BOOT } from '𐕣/journey/engine'
+import type { EngineHost, EngineOptions, JourneyEngine, JourneyLoading, SectionAnnouncement, TransportView } from '𐕣/journey/engine'
+import type { JourneyDefinition } from '𐕣/journey/definition'
+import type { SeamLook } from '𐕣/journey/seam'
+import type { JourneyAudioEngine, JourneyMarks } from '𐕣/journey/types'
+import type { TransportAction } from '𐕣/journey/transport'
+import { replayOnWorker } from '𐔆/journeys/replayWorker'
+import type { DebugParams, JourneyDebugState } from '𐕣/web/debugParams'
+import { useSettings } from '𐔆/components/SettingsProvider'
+import useAudioEngine from '𐔆/hooks/use-audio-engine'
+import type { AudioEngineHandle } from '𐔆/hooks/use-audio-engine'
+import { useDebugParams } from '𐔆/hooks/use-debug-params'
+import useFrameLoop from '𐔆/hooks/use-frame-loop'
+import useFullscreen from '𐔆/hooks/use-fullscreen'
+import { useGraphOverlay } from '𐔆/hooks/use-graph-overlay'
+import type { GraphHandle } from '𐔆/hooks/use-graph-overlay'
+import useLatestRef from '𐔆/hooks/use-latest-ref'
+import usePanControl from '𐔆/hooks/use-pan-control'
 
 
 /**
@@ -94,10 +95,10 @@ export interface JourneyRuntime {
  */
 export interface RuntimeOptions extends EngineOptions {
 
-  /** The seam out of the programme, while there is one (𑁦/journey/seam). */
+  /** The seam out of the programme, while there is one (𐕣/journey/seam). */
   seam?: () => SeamLook | null;
 
-  /** How worn the tape is at a journey time (𑁦/journey/tape). */
+  /** How worn the tape is at a journey time (𐕣/journey/tape). */
   wear?:    (time: number) => number;
   onMarks?: (marks: JourneyMarks) => void;
 
@@ -116,23 +117,65 @@ export interface RuntimeOptions extends EngineOptions {
  * nothing, so passing through one does not lose the setting.
  */
 function useCarriedSound (definition: JourneyDefinition, audio: AudioEngineHandle<JourneyAudioEngine>, up: boolean, options: RuntimeOptions): void {
+  const carried             = options.onMuted !== undefined
   const resume              = useRef(options.unmuted === true)
   const report              = useLatestRef(options.onMuted)
   const { isMuted, toggle } = audio
   const sounded             = !!definition.createAudio
 
   useEffect(() => {
-    if (!up || !resume.current || !sounded)
+    if (!carried || !up || !resume.current || !sounded)
       return
     resume.current = false
     if (isMuted)
       toggle()
-  }, [ up, sounded, isMuted, toggle ])
+  }, [ carried, up, sounded, isMuted, toggle ])
 
   useEffect(() => {
-    if (sounded && !resume.current)
+    if (carried && sounded && !resume.current)
       report.current?.(isMuted)
-  }, [ sounded, isMuted, report ])
+  }, [ carried, sounded, isMuted, report ])
+}
+
+/**
+ * The sound as a setting (a journey page, not the broadcast, which carries its
+ * own across seams): the engine follows `settings.audio` once the journey is
+ * up, and the toolbar's speaker turns the setting, so it is kept with the rest
+ * and the next journey (or visit) starts as this one was left. A context made
+ * without a gesture (a fresh load with the sound on) is suspended by the
+ * browser; the first press or key resumes it.
+ */
+function useStoredSound (definition: JourneyDefinition, audio: AudioEngineHandle<JourneyAudioEngine>, up: boolean, carried: boolean, paused: React.RefObject<boolean>): () => void {
+  const { settings, update } = useSettings()
+  const { isMuted, toggle }  = audio
+  const want                 = settings.audio
+  const sounded              = !!definition.createAudio
+  const own                  = !carried && sounded
+
+  useEffect(() => {
+    if (own && up && want === isMuted)
+      toggle()
+  }, [ own, up, want, isMuted, toggle ])
+
+  useEffect(() => {
+    if (!own || !want)
+      return undefined
+
+    const wake = () => audio.engineRef.current?.setPaused?.(paused.current)
+    window.addEventListener('pointerdown', wake, { once: true })
+    window.addEventListener('keydown', wake, { once: true })
+    return () => {
+      window.removeEventListener('pointerdown', wake)
+      window.removeEventListener('keydown', wake)
+    }
+  }, [ own, want, audio.engineRef, paused ])
+
+  return useCallback(() => {
+    if (own)
+      update({ audio: isMuted })
+    else
+      toggle()
+  }, [ own, update, isMuted, toggle ])
 }
 
 export function useJourneyRuntime (definition: JourneyDefinition, options: RuntimeOptions = {}): JourneyRuntime {
@@ -195,6 +238,7 @@ export function useJourneyRuntime (definition: JourneyDefinition, options: Runti
       onMarks: marks => optionsRef.current.onMarks?.(marks),
       seam:    () => optionsRef.current.seam?.() ?? null,
       wear:    options.wear ? time => optionsRef.current.wear?.(time) ?? 0 : undefined,
+      replay:  replayOnWorker,
     }
     engineRef.current = createJourneyEngine(definition, host, { start: options.start })
   }
@@ -215,6 +259,10 @@ export function useJourneyRuntime (definition: JourneyDefinition, options: Runti
   const graph = useGraphOverlay(engine, definition, dbg)
   useCarriedSound(definition, audio, loading.done, options)
 
+  const toggleSound                                  = useStoredSound(definition, audio, loading.done, options.onMuted !== undefined, pausedRef)
+  const { engineRef: soundRef, isMuted: soundMuted } = audio
+  const sound                                        = useMemo(() => ({ engineRef: soundRef, isMuted: soundMuted, toggle: toggleSound }), [ soundRef, soundMuted, toggleSound ])
+
   return {
     dbg,
     canvasRef,
@@ -225,7 +273,7 @@ export function useJourneyRuntime (definition: JourneyDefinition, options: Runti
     paused,
     togglePause:      engine.togglePause,
     begin:            engine.begin,
-    audio,
+    audio:            sound,
     fullscreen:       fullscreen.isFullscreen,
     toggleFullscreen: fullscreen.toggle,
     act:              engine.act,

@@ -9,7 +9,7 @@
 // under the feet (with a pane cracking now and then), a cloud sea far below and
 // the city in haze on the horizon, under a dawn sky with the sun low.
 
-import { POST_VIGNETTE } from '𑁦/glsl/post'
+import { POST_VIGNETTE } from '𐕣/glsl/post'
 
 
 export const skybridgesPreviewFrag = `

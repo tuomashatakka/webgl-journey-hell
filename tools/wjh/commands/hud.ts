@@ -1,7 +1,7 @@
 import { flag, num } from '../args'
 import type { Cli, Opts } from '../args'
 import type { Command } from '../command'
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { instants, slugOf } from '../journey'
 import { withSession } from '../session'
 

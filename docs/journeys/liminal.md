@@ -17,13 +17,17 @@ settles the march and the look of the tiled halls.
 ## the shader
 
 GLSL ES 1.00 converted to 3.00 by `es300`, drawn straight into the pipeline's
-scene target (half-float; `shaders.ts` holds the builds). its post is the
-pipeline's (`look.ts`): a scene effect for the lens (fisheye, chromatic split,
-anamorphic flares, the interference of the rot and of sector 666, from
-`𑁦/glsl/interference`), the film for the long bloom (strength follows the lap,
-calmed in the abyss) and the vignette (`mix(0.18, 1, ...)` as an ellipse of the
-frame), and a display effect for the scanlines, the oxblood drain, the pentagram
-and the loop fades. a NaN or Inf from a grazing march is written as black. the
+scene target (half-float; `shaders.ts` holds the builds). its finish is the
+shared pipeline's alone (`look.ts`): the film's long bloom (strength follows the
+laps, calmed in the abyss), the vignette (`mix(0.18, 1, ...)` as an ellipse of
+the frame) and the rot's drain toward oxblood as the grade's gain
+(`1.15/0.72/0.65`, by 0.75 of the decay). it has no passes of its own: no lens,
+no scanlines, no chromatic split, no flares and no fades between laps; the CRT
+is the app's, as for every journey. the rot is `rotLaps(z)` (`kinematics.ts`,
+mirrored by `decayLoop` in `glsl/core.ts`): the lap counter eased over the last
+60 units before a seam, so the next lap's state has arrived when the seam is
+crossed and nothing steps there; the last lap runs on into the abyss un-eased.
+a NaN or Inf from a grazing march is written as black. the
 scene is
 built from `glsl/` pieces in this order: `core` (uniforms, the segment table,
 the camera's path), `palette` (biome colours, the abyss palette, helpers),
@@ -50,17 +54,44 @@ warp is on) was tried and backed out: the labyrinth's field (sector 5, its own
 `res.x`. the primary march takes the hit threshold; the map's 0.55 is unchanged.
 
 **the map builds a sector only where it is seen.** sectors cross-fade by
-smoothstep weights on the loop-local z (115..145, 200..220, 270..290,
-340..370); each sector's field is evaluated only inside the support of its
+smoothstep weights on the loop-local z (115..145, 200..220, 320..340,
+390..420); each sector's field is evaluated only inside the support of its
 weight, so a sample costs one sector, two across a join. sectors 1 and 2 share
-a block (gone by 145), 3 is built on 115..220, 4 on 200..290, 5 on 270..370,
-6 from 340.
+a block (gone by 145), 3 is built on 115..220, 4 on 200..340, 5 on 320..420,
+6 from 390.
+
+## the joins
+
+nothing on the route is a cut. sectors 1 to 6 cross-fade in the map and the
+shading as above; what is left is said here, and `wjh scan` across every join
+finds nothing over 2.1x the journey's own motion (the worst is the drop down
+the labyrinth, which is motion).
+
+* **the rot** steps nowhere: the map, the palette, the tiled halls, the blood
+  and cracks, the water's rise and the film's grade read `decayLoop`/`rotLaps`.
+* **sector 666** comes on and goes by `abyssEase(loop, descent)`: in over the
+  first 0.12 of the sector (17 units), out over the last 0.15 (21 units) on
+  every lap but the last, which runs on into the abyss. it scales the fall's
+  pitch, the sway, the eye (from and back to 1.8), the shake, the fall's dark
+  and glows and the fog's density; the field is the hall the sector opens out
+  of and closes into (`hallField`, sector 6's, with the pool's columns over
+  the lap's last 50 units) mixed with the set piece by it, with the hall's
+  water sunk under the floor as the abyss comes on; the colour is the hall's
+  (sector 5's orange at the entry, the pools at the exit, under the rot) mixed
+  with the abyss's, and the tiled-hall shading comes on over the last 40..10
+  units of every lap but the last (`hallWeight`).
+* **the walk's pace** is eased over a few units at every change: into the
+  climb (326..334), the drop (380..384), the wade (400..404), out to the hall
+  (410..418), into the abyss's pace with `abyssEase` and back to the walk
+  before the pools; the abyss after the fourth lap slows from the void's 6.
+* **the field of view** follows the lap at one rate (`loop + lz / 550`), so
+  it does not step where sector 666 begins.
 
 ## the tiled halls
 
 sector 1 (the poolrooms) and sector 6 (the hall back up to them) are one
 material. `hallWeight(z)` says how much of it a position has: 1 to loop-local
-z 50, gone by 66; on the first traversal only, in again over 345..365. every
+z 50, gone by 66; on the first traversal only, in again over 395..415. every
 hit is shaded the old way and the hall's way and mixed by that weight, so
 neither join has an edge. all of it is shading at the hit point: the map did
 not change.
@@ -156,21 +187,35 @@ route, the camera and the speeds are as `kinematics.ts` has them.
     bands every 0.15 m. the water runs down the faces and off the rims
     in sheets that move with time and break the wet glint up; here and
     there a calcite face in a 1.4 cm grid catches the lamp (glitter).
-* **quartz.** milky to clear, some smoky, some faintly violet. the body
-  carries the lamp from any side, each flat face its own brightness
-  (light caught inside, keyed by the face and the crystal), a faint glow
-  in its depth so a far crystal still reads; Schlick from 0.045 over the
-  dark, a hard glint of the lamp. the laps turn it red. it is its own
-  material (`MAT_CRYSTAL`) and marches no reflection.
+* **quartz.** clear to milky, some smoky, some faintly violet. the laps
+  turn it red. it is its own material (`MAT_CRYSTAL`) and marches no
+  reflection; a prism stands out of the rock, so it takes only 0.4 of the
+  occlusion.
   * the shading finds the crystal a hit belongs to (`caveCrystalFrame`
-    makes the field's choice again): its axis, how far along it, and
-    how far out in apothems (1 on a face, 1.155 on an edge).
-  * milky where it grew out of the rock, clear by three quarters of the
-    way to the point: the milk scatters the lamp back off its face, the
-    clear part holds it, darker in the core and brighter toward the
-    edges, with flaws (veils) that catch the lamp as it turns.
-  * striations across every prism face, about 0.17 m apart and wavering,
-    bent into the normal so the glint breaks into bands.
+    makes the field's choice again): its axis, how far along it, how far
+    out in apothems (1 on a face, 1.155 on an edge), and the hit's offset
+    from the axis (`side`, in apothems).
+  * milky where it grew out of the rock, clear from a third of the way to
+    the point (the milk 0.85 at most): the milk scatters the lamp just
+    under the face (0.45 of it, wrapped round), as bright as the
+    flowstone.
+  * the clear part is followed inside. the view ray is bent into the body
+    (n 1.544) and carried across the hexagon, from where it went in, to
+    the face it reaches. more than 40 degrees off that face's normal it
+    cannot get out (total internal reflection) and the face is a mirror
+    of the lamp-lit rock round about, each pane its own brightness and
+    broken along the length where a fracture or a phantom would stop it,
+    with a hard flash where it sends the lamp straight back; nearer square
+    it lets through the rock behind, dim. a ray that crosses to the face
+    opposite always gets out, one that reaches a face at 60 degrees mostly
+    cannot, one sent down the length is piped along it: so a clear prism
+    is dark glass with bright panes in it that move as the rider does. the
+    colour deepens with the path through the body.
+  * veils (flaws) in the clear part that catch the lamp as it turns, a
+    faint glow in the depth so a far crystal still reads, Schlick from
+    0.045 over the dark and the lamp-lit rock, a hard glint of the lamp.
+  * growth lines across every prism face, about 3 cm apart, wavering and
+    in runs, bent shallowly (0.04) into the normal, gone under a pixel.
   * a thin line of light along each of the six prism edges.
 * **the dark.** fog 0.02..0.025 with the lamp scattered down the view,
   density 0.022. a ray that runs out of steps (a grazing look down the
@@ -180,9 +225,10 @@ route, the camera and the speeds are as `kinematics.ts` has them.
 
 ## the iron hydraulics
 
-sector 4 (loop-local z 210..280, `glsl/hydraulics.ts`) is a pumping hall
+sector 4 (loop-local z 210..330, `glsl/hydraulics.ts`) is a pumping hall
 the route crosses on an iron footbridge: the bridge is the route's own arch
-(7.5 m up and down again over 70 m) and its sway, as `kinematics.ts` has
+(7.5 m up and down again over 120 m: the hall was 70 m and the lap 500
+until it grew; the lap is now 550, the abyss at 2200) and its sway, as `kinematics.ts` has
 them; past the sector the deck runs on level at -125, into the labyrinth's
 first landing.
 
@@ -193,7 +239,7 @@ first landing.
   roof; every 9.6 m a bar between them carries an enamel lamp 3.25 m over
   the deck. two flanged mains run under the deck.
 * **the clearance.** the camera's carve tightens from 2.0 to 1.1 m over
-  208..214 (`hydTight`) and opens again over 282..288, so the deck stands
+  208..214 (`hydTight`) and opens again over 332..338, so the deck stands
   under the eye.
 * **the hall.** pit floor at -134, an iron roof at -97 on transverse
   trusses and girders over the columns. cast-iron columns at x = +-9 every
@@ -221,13 +267,13 @@ first landing.
   rims red oxide; wet stone flags in the pit. the laps redden it all and the
   lamps, and lay on the blood and cracks (`decayDecals`).
 * **haze.** density 0.02, dark and warm, a little brighter looking up.
-  `hydWeight` (in over 198..208, out over 284..294) mixes all of it with
+  `hydWeight` (in over 198..208, out over 334..344) mixes all of it with
   the old shading, so neither join has an edge. the field is marched at 0.9
   of its value (the gears and pneumatics it replaced needed 0.4).
 
 ## the stair labyrinth
 
-sector 5 (loop-local z 280..360, `glsl/labyrinth.ts`) is a hall after M. C.
+sector 5 (loop-local z 330..410, `glsl/labyrinth.ts`) is a hall after M. C.
 Escher's *Relativity* (1953): one enclosed, daylit space under three
 gravities, its stairs, landings, doorways and balustrades each true to their
 own up, all of it white plaster and stone drawn as an engraving. the route,
@@ -243,7 +289,7 @@ the drop to -180 at 18 m/s and the wade into sector 6.
   on both sides. the first landing reaches 12 m back into the hydraulics;
   the seventeenth is broken off over the drop.
 * **the clearance.** the camera's carve tightens from 2.0 to 1.1 m over
-  280..292 (`labTight`) and opens again by 332, so the treads stand under
+  330..342 (`labTight`) and opens again by 382, so the treads stand under
   the eye.
 * **the courtyard.** two plastered walls at x = +-13 m (not squeezed), open
   above and below. the walls are cut into bays 26 m along (centred on

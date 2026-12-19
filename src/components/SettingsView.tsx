@@ -9,11 +9,11 @@
 
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { X as CloseIcon } from 'lucide-react'
-import { GraphicsSettings, resolutionLabel, frameRateLabel } from '𑁦/quality/settings'
-import { requestGyroscopePermission } from '𑁦/web/panControl'
-import { useDialogFocus } from '✦/hooks/use-dialog-focus'
+import { GraphicsSettings, resolutionLabel, frameRateLabel } from '𐕣/quality/settings'
+import { requestGyroscopePermission } from '𐕣/web/panControl'
+import { useDialogFocus } from '𐔆/hooks/use-dialog-focus'
 
 
 interface SettingsViewProps {
@@ -173,6 +173,31 @@ export default function SettingsView ({ isOpen, onClose, settings, onChange }: S
 
                 <span className="settings-switch-text">
                   {settings.crt ? 'CRT DISPLAY: ENABLED' : 'CRT DISPLAY: BYPASSED'}
+                </span>
+              </label>
+            </p>
+          </fieldset>
+
+          {/* The journeys' sound, kept with the rest */}
+          <fieldset className="settings-group">
+            <legend className="settings-label">SOUND</legend>
+
+            <p className="settings-description">
+              The journeys&apos; soundtracks. Remembered with the rest of these settings; the toolbar&apos;s speaker turns the same switch.
+            </p>
+
+            <p className="settings-toggle-container">
+              <label className="settings-switch-label">
+                <input
+                  id="audio-checkbox"
+                  type="checkbox"
+                  checked={ settings.audio }
+                  onChange={ () => onChange({ ...settings, audio: !settings.audio }) } />
+
+                <span className="settings-custom-checkbox" />
+
+                <span className="settings-switch-text">
+                  {settings.audio ? 'SOUND: ON' : 'SOUND: OFF'}
                 </span>
               </label>
             </p>

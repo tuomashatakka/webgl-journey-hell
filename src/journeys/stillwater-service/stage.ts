@@ -4,11 +4,11 @@
 // a dozen draws. Surfaces from the Δ library carry their layer; the rest are
 // procedural kinds the world shader knows by number.
 
-import { createMeshBuilder } from '𑁦/geometry/meshBuilder'
-import type { MeshBuilder } from '𑁦/geometry/meshBuilder'
-import { createMesh } from '𑁦/gl/mesh'
-import type { Mesh } from '𑁦/gl/mesh'
-import { MAT } from '𑁦/delta/manifest'
+import { createMeshBuilder } from '𐕣/geometry/meshBuilder'
+import type { MeshBuilder } from '𐕣/geometry/meshBuilder'
+import { createMesh } from '𐕣/gl/mesh'
+import type { Mesh } from '𐕣/gl/mesh'
+import { MAT } from '𐕣/delta/manifest'
 
 
 /** Procedural kinds, mirrored as constants in the world shader. */

@@ -58,12 +58,12 @@ scale is not a constant (`src/packages/quality`):
   is off and the bloom chain is three levels deep; heavy effects default off, and
   so does the 60 fps cap (tier 0 is capped at 30, so the governor keeps more
   resolution and frames arrive evenly). The tier is the CPU's and the browser's
-  verdict capped by **the GPU's own name** (`𑁦/quality/gpu`, patterns in
+  verdict capped by **the GPU's own name** (`𐕣/quality/gpu`, patterns in
   `CONFIG.quality.gpu`), read once from a throwaway context: a Mali-G52 or an
   Adreno 610 is tier 0 however many cores the phone has, an Intel HD 4000 laptop
   is tier 0 and starts at the lite builds, a software rasterizer is tier 0 (by its
   name, or because the browser would make the context only without the
-  performance caveat: `𑁦/gl/context` asks for `failIfMajorPerformanceCaveat`
+  performance caveat: `𐕣/gl/context` asks for `failIfMajorPerformanceCaveat`
   first and makes it again without if that fails, marking the context
   `isSoftwareContext`; the engine then takes the device for tier 0 with the lite
   builds, `markSoftware`, and `debugState().governor.software` says so). The
@@ -89,7 +89,7 @@ scale is not a constant (`src/packages/quality`):
   `lod` (0..1, a rung of `CONFIG.governor.lodStep` per window); once frames hold it
   climbs back, `lod` first, then the checkerboard, then the scale. A probe that
   costs too much is reverted, whichever rung it was. Every frame carries it (`FrameUniforms.lod`, the
-  `uLod` uniform, `𑁦/glsl/lod`): each raymarcher spends it on its march
+  `uLod` uniform, `𐕣/glsl/lod`): each raymarcher spends it on its march
   budget (`lodSteps`, under half the steps at 0; liminal and the orchard, which
   step short, keep more with `lodShare`), and liminal on its shadow and its two
   reflection marches, which a cut makes a miss rather than a surface. At 1 the
@@ -185,7 +185,7 @@ A journey's page opens in three beats, none of them under `?t=` or `?hud=0`:
 
 ## Keyboard
 
-Bound on `window` by `JourneyKeys` (`src/hooks/use-journey-keys.ts`) while the journey is live (not under `?t=`, and not during the opening). The key map is `CONFIG.keys` (physical key codes); what a press means is `𑁦/web/keymap`. A key whose target is a field, a slider or an open dialog is left alone; every key that is handled is `preventDefault`-ed.
+Bound on `window` by `JourneyKeys` (`src/hooks/use-journey-keys.ts`) while the journey is live (not under `?t=`, and not during the opening). The key map is `CONFIG.keys` (physical key codes); what a press means is `𐕣/web/keymap`. A key whose target is a field, a slider or an open dialog is left alone; every key that is handled is `preventDefault`-ed.
 
 | key | does |
 | --- | --- |
@@ -214,7 +214,7 @@ engine is read through this hook, and it allocates nothing per frame.
 
 ## The toolbar and the settings panel
 
-The top bar (`JourneyToolbar`) holds the back link, mute (journeys with a soundtrack), fullscreen and settings, then the FPS readout. Every button is an inline SVG icon with an `aria-label` and a tooltip (`ToolbarButton`): a manual popover anchored to the button with CSS anchor positioning where the browser supports it, a plain CSS tooltip otherwise. It shows on hover and on keyboard focus. The bar is `.hud`, so fullscreen hides it and keyboard focus brings it back; at phone width the buttons keep a 40 px hit area and the bar respects the safe-area insets.
+The top bar (`JourneyToolbar`) holds the back link, mute (journeys with a soundtrack), fullscreen and settings, then the FPS readout. Every button is an inline SVG icon with an `aria-label` and a tooltip (`ToolbarButton`): a manual popover anchored to the button with CSS anchor positioning where the browser supports it, a plain CSS tooltip otherwise. It shows on hover and on keyboard focus. The bar is `.hud`, so fullscreen hides it (and the cursor) and keyboard focus brings it back, as does moving the pointer, for `CONFIG.ui.fullscreenWakeMs` after it last moved or while it rests on the chrome (`hooks/use-chrome-wake`). The mute button turns `settings.audio`, kept with the other settings (and in the settings panel as SOUND), and a journey starts with its sound as that says (the broadcast carries its own across seams); at phone width the buttons keep a 40 px hit area and the bar respects the safe-area insets.
 
 The settings panel is an `<aside role="dialog">` fixed to the right edge over a fixed full-viewport backdrop, portalled to the body so nothing on the page can sit above it. A click on the backdrop closes it, Esc closes it, focus moves in on open, Tab is trapped inside it and focus returns to the gear (`use-dialog-focus`).
 
@@ -225,9 +225,14 @@ Every journey carries a tape deck (`src/components/JourneyTransport`), driven by
 
 * **❚❚** — pause / play (space does the same). The line beside the buttons reads
   the state and the section: `▶ PLAY  LAP 2 · THE VIADUCT`.
-* **◀◀ / ▶▶** — previous / next *chapter*: a cut to the start of the section, never
-  a shuttle through time. ◀◀ restarts the chapter you are in, or goes one further
-  if you have only just entered it.
+* **◀◀ / ▶▶** — previous / next *chapter*: the start of the section. ◀◀ restarts
+  the chapter you are in, or goes one further if you have only just entered it.
+* **every move shuttles** — a chapter, a lap and the ←/→ seek run the playhead to
+  where they are going over `CONFIG.transport.shuttle` (0.6 s plus 0.13 s per
+  root second moved, at most 1.6 s), eased, with the tape spinning and the clock
+  held, and settle with the flash. The destination is known first (behind, from
+  the log; ahead, from a probe simulation made from the live one's snapshot). A
+  seek pressed again while one runs carries it on.
 * **⏮ / ⏭** — the start of this lap / the next lap.
 * **the bar** — press, drag, or tap anywhere on it to scrub through the lap; arrow
   keys step it when focused. The ticks are the section boundaries.
@@ -259,6 +264,30 @@ the half-hour is milliseconds, not seconds). At most `maxSnapshots` are kept
 walk from zero bit for bit: `src/journeys/contract.test.mjs` checks it for every
 journey. A scrub applies at most once per frame, the latest pointer position
 winning, so a fast drag never queues replays.
+
+**A long replay runs on a worker.** A backward move estimates its replay: the
+steps still to walk from the snapshot, times the cost of a step (`replayStepMs`,
+20 µs to start; then the measure, an average of this page's own replays). Above
+`CONFIG.transport.workerReplayMs` (30 ms) the replay goes to the journey's worker
+instead: `src/journeys/replay.worker.ts` loads the journey by slug and runs
+`src/packages/journey/replay.ts`, the same function the main thread would run
+from the same snapshot, and returns the state at `t` and the snapshots it left
+(`replayOnWorker`, `src/journeys/replayWorker.ts`). The transport does not wait
+on the main thread while it works: it shows the tape spinning (`scrub` mode, so the
+engine holds the clock and the audio is silent), ignores moves until the state
+lands, then adopts it. A failed or absent worker replays on the main thread, so
+the move happens either way. The worker's state is restored with
+`restore()` and is the walk's own state bit for bit (`src/journeys/replay.test.mjs`
+checks it for every journey with a simulation, from a snapshot and from zero, and
+the frame it shows). A short move never leaves the thread.
+
+Checked in the static build (`next build`, headless Chromium on SwiftShader,
+loop-line, `debug=1` at tier 2): from 0 s, 120 right-arrow presses to 601.9 s, then
+116 left-arrow presses back to 21.9 s (a 5 s step, so 20 s is not on the grid
+from here). Of those moves, one was a worker job (596.9 s, from zero, the first
+move); the rest replayed from snapshots on the main thread. The paused frame's
+uniforms JSON at 21.90000000000032 s is identical to a fresh `?t=21.90000000000032`
+load.
 
 `src/packages/gl/outputPass.ts` is the last pass of the pipeline, shared by every journey: it samples the finished picture directly (the film's result, or the scene itself) and draws it to the canvas. Plain, it is a copy (same size) or a sharp upscale (Catmull-Rom plus an RCAS-style sharpen); with the CRT it adds tube curvature, chromatic offset, aperture mask, vignette, the tape treatment the transport plays over the top, and the display grade (brightness, contrast), so the canvas never needs a CSS filter. Nothing draws to the default framebuffer and nothing is copied from it: the pass reads a texture. The shader is GLSL ES 3.00 in the one WebGL 2 context.
 
@@ -304,7 +333,8 @@ off. The setting governs a display treatment; this is a story beat.
 
 Which journeys, and when: each declares its `ending` in its timeline. A `section` ending (stairwell, switchback, liminal) triggers on entering the section it never leaves; an `event` ending (foundry, the orchard) when the simulation says `ended()`; a `laps` ending on a per-journey lap count in
 `CONFIG.signal.lossLaps` (loop line 5, skybridges 2 after a 40 s hold, scenic route 3, natatorium 5, stillwater 3)
-standing in for an ending they do not have.
+standing in for an ending they do not have. The veilbreak's is a `laps` ending too, three with a 12 s hold, declared in its own
+timeline with `stops: true`: the walk stops where the third lap ends, and the hold is the unravelling: the picture coming apart before the signal's clock starts.
 
 One trap, already paid for: anything that hashes on time must wrap the clock
 first (`tickAt` in `src/packages/gl/outputPass.ts`). These journeys run for an hour, and `hash()` takes
@@ -328,14 +358,16 @@ one night on the index's set, in the running order of `CONFIG.broadcast.programm
 up through the surface to the sky (the loop line, the scenic route, skybridges),
 then down without stopping (the switchback, the foundry, the stairwell), and
 under (liminal, the hollow orchard, the natatorium) to the sea the stillwater
-service fades into. After the last, channel one comes back.
+service fades into, and out of the sea onto the road under the veilbreak's torn
+sky, where the night ends in a white city whose sky tears. After the last, channel
+one comes back.
 
 * **The cues are the journey's.** `CONFIG.broadcast.programmes` is only the
   running order (slugs). Each journey's definition carries `cues`: `entry: { lap }`
   (where it is tuned in), `exit` (`'signal'`, or `{ section }`) and `seam: { colour,
   fog, shape }`; the broadcast reads them from the programme on air.
 * **Tuned in late.** Each programme starts at the beginning of lap `cues.entry.lap`
-  (`𑁦/journey/tuneIn` walks a fresh simulation there and hands the engine
+  (`𐕣/journey/tuneIn` walks a fresh simulation there and hands the engine
   the simulation itself, so nothing is replayed twice), with the wear its laps
   have built up already on screen, and runs into its ending: two to five minutes
   each.
@@ -345,12 +377,12 @@ service fades into. After the last, channel one comes back.
   section) the engine's marks say so (`EngineHost.onMarks`, every live frame), and the way on is offered: a button naming
   the next programme. The programme runs on, failing, for as long as the viewer
   leaves it. The offer also fetches the next programme's code and tunes it in,
-  so the click costs only the swap: `𑁦/journey/warm` also builds its whole
+  so the click costs only the swap: `𐕣/journey/warm` also builds its whole
   pipeline in a throwaway 16-pixel context (never on a phone) and draws one frame, so
   the real engine's compile finds its programs in the driver's cache. The button
   is not `.hud`: it stays in fullscreen, because nothing moves on without it.
-* **The seam.** Taking the offer runs the CRT pass's seam (`𑁦/journey/seam`,
-  `EngineHost.seam`, drawn by `𑁦/gl/outputPass` on the GPU over the same snow
+* **The seam.** Taking the offer runs the CRT pass's seam (`𐕣/journey/seam`,
+  `EngineHost.seam`, drawn by `𐕣/gl/outputPass` on the GPU over the same snow
   and tube; nothing in the DOM) in the shape of the outgoing programme's
   `cues.seam`, coloured and fogged by it, for `CONFIG.broadcast.seam` (ms):
   `horizon` and `water` are a **tear** (`tearMs`): a band of torn lines rolls through
@@ -364,7 +396,7 @@ service fades into. After the last, channel one comes back.
   next programme is not ready by the seam's end the snow holds. `?seam=` slows
   the seam by a factor, for the tools.
 * **The tape wears.** Across the night the CRT's idle tape parameters ramp
-  from fresh to worn (`𑁦/journey/tape`, `CONFIG.broadcast.tape`): snow (`noise`),
+  from fresh to worn (`𐕣/journey/tape`, `CONFIG.broadcast.tape`): snow (`noise`),
   tracking `wobble` (lines swaying, the foot of the frame jittering), chroma
   `bleed`, the `headSwitch` strip torn along the foot of the frame, and `dropouts`
   (short white dashes lost from a line). `wear` is (programme index + seconds
@@ -377,13 +409,13 @@ service fades into. After the last, channel one comes back.
   listening to starts with its sound on (the click that took the offer is the
   gesture an AudioContext needs); a programme without a soundtrack passes the
   setting through untouched.
-* **One audio bus for the night** (`𑁦/audio/broadcastBus`, `CONFIG.broadcast.audio`).
+* **One audio bus for the night** (`𐕣/audio/broadcastBus`, `CONFIG.broadcast.audio`).
   The broadcast installs it for as long as the page is up; `JourneyAudio` then
   sends its master into a *lane* instead of the speakers (the programme's own
   context writes into a MediaStream, the bus's long-lived context carries it in).
   A journey's own graph is not changed (without a bus the master goes to
   `ctx.destination` as ever, and the audio gate's logs are identical). The
-  lanes sum into one master, beside one shared reverb (`𑁦/audio/room`) that sits
+  lanes sum into one master, beside one shared reverb (`𐕣/audio/room`) that sits
   at `rest`. At a seam the programme on air is thinned (to `seamLevel`) over the
   seam and the reverb is retuned to the room of the seam's shape
   (`audio.rooms.<shape>`, over `retuneMs`); when the next programme's lane
@@ -399,4 +431,3 @@ One programme is on the canvas at a time, in one context: a phone that can
 hardly hold one journey's targets and textures is not asked to hold two. What
 the plan called the second deck is the prefetch: the next programme's chunk is
 loaded and its simulation walked while the offer is up.
-

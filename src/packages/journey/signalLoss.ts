@@ -9,13 +9,13 @@
 // The whole timeline is one pure function of one number: how many seconds the
 // journey has spent in that state. That is not tidiness, it is the only shape
 // that works here — `?t=` seeks by replaying a simulation from zero
-// (𑁦/web/debugParams), so anything the picture depends on has to be derivable from
+// (𐕣/web/debugParams), so anything the picture depends on has to be derivable from
 // simulation state rather than accumulated by whoever happened to be watching.
 // The seconds themselves are counted inside each journey's own `step`, and
 // arrive here through JourneyMarks.signalAge.
 
-import { CONFIG } from '𑁦/config/config'
-import { smootherstep } from '𑁦/math/scalar'
+import { CONFIG } from '𐕣/config/config'
+import { smootherstep } from '𐕣/math/scalar'
 
 
 export interface SignalLoss {
@@ -57,6 +57,48 @@ export function dbAt (age: number): number {
   // thing a static readout would fail to say.
   const jitter = (signalHash(Math.floor(age * 12)) - 0.5) * (1.5 + k * 9)
   return base + jitter
+}
+
+/** Where the attendant stands in the lost picture: how far across it (0..1), and how tall he is, of its height. */
+export interface Sighting {
+  x:    number;
+  tall: number;
+}
+
+/**
+ * The attendant (docs/the-attendant.md) in the lost picture: [ seconds into
+ * the loss, how many ticks he stays, how far across the picture, how tall ].
+ * Every journey ends in this picture, so he is in every one of them: three
+ * times as the signal goes, each time nearer, and never for longer than a
+ * quarter of a second.
+ */
+const SIGHTINGS: readonly (readonly [ number, number, number, number ])[] = [
+  [ 6.5, 2, 0.81, 0.2 ],
+  [ 11.25, 2, 0.16, 0.36 ],
+  [ 15, 3, 0.5, 0.66 ],
+]
+
+/** Seconds into the loss from which he comes back for a tick now and then, and about how many seconds apart. */
+const LATE = 20
+
+/**
+ * Where the attendant is `age` seconds into the loss, or null: he is not
+ * there. A function of the tick and nothing else, like everything the overlay
+ * draws, so a seek finds him exactly where he was.
+ */
+export function attendantAt (age: number): Sighting | null {
+  const hz   = CONFIG.signal.overlay.tickHz
+  const tick = Math.floor(age * hz)
+
+  for (const [ at, ticks, x, tall ] of SIGHTINGS) {
+    const first = Math.round(at * hz)
+    if (tick >= first && tick < first + ticks)
+      return { x, tall }
+  }
+
+  if (age > LATE && signalHash(tick * 0.618 + 9) < 1 / (LATE * hz))
+    return { x: 0.12 + 0.76 * signalHash(tick * 1.7), tall: 0.26 + 0.44 * signalHash(tick * 2.3) }
+  return null
 }
 
 /**
