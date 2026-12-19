@@ -65,6 +65,9 @@ export interface RenderSpec<V = unknown> {
    */
   checkerboard?: boolean;
 
+  /** The renderer can start its primary march from a coarse pass's seeds (`raymarch`'s option of the same name). */
+  premarch?: boolean;
+
   /** Builds the renderer; `debug` is the query's debug parameters, handed in by the engine or the harness. */
   create(gl: WebGL2RenderingContext, debug: DebugParams, build?: string, tag?: string): SceneRenderer<V> | null;
   effects?: readonly EffectSpec<V>[];
@@ -82,6 +85,13 @@ export interface RenderOptions<V = unknown> {
   depth?:      boolean;
   effects?:    readonly EffectSpec<V>[];
   look?:       LookSource<V>;
+
+  /**
+   * A frame may start each primary ray from a coarse pass's seeds (𐕣/gl/premarch):
+   * the shader has the hooks of 𐕣/glsl/premarch and `seed` on its primary march.
+   * A `raymarch` is given it by the quad; a hand-built renderer calls `createPremarch`.
+   */
+  premarch?: boolean;
 }
 
 export interface RaymarchOptions<V = unknown> extends RenderOptions<V> {
@@ -115,7 +125,7 @@ export interface RaymarchOptions<V = unknown> extends RenderOptions<V> {
  * line) and reads what 𐕣/gl/shaderQuad lists.
  */
 export function raymarch<V = unknown> (fragment: string, options: RaymarchOptions<V> = {}): RenderSpec<V> {
-  const { checkerboard, envMapUrl, lite, mobileFrom, probe, variants, ...rest } = options
+  const { checkerboard, envMapUrl, lite, mobileFrom, premarch, probe, variants, ...rest } = options
   return {
     ...rest,
     builds:     lite?.length ? [ fragment, ...lite ] : undefined,
@@ -123,9 +133,10 @@ export function raymarch<V = unknown> (fragment: string, options: RaymarchOption
     mobileFrom: lite?.length ? (mobileFrom ?? 0) + 1 : undefined,
     probe,
     checkerboard,
+    premarch,
     create:     (gl, _debug, build = fragment, tag) => variants
-      ? createShaderQuad(gl, variants.source(build, variants.first), { envUrl: envMapUrl, tag, variants: { build, ...variants }})
-      : createShaderQuad(gl, build, { envUrl: envMapUrl, tag, checkerboard }),
+      ? createShaderQuad(gl, variants.source(build, variants.first), { envUrl: envMapUrl, tag, premarch, variants: { build, ...variants }})
+      : createShaderQuad(gl, build, { envUrl: envMapUrl, tag, checkerboard, premarch }),
   }
 }
 

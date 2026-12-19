@@ -38,6 +38,7 @@ export function frameInputs (d: DebugParams, search: string = location.search): 
     pointer:      d.pointer ? { x: d.pointer[0], y: d.pointer[1] } : { x: 0, y: 0 },
     quality:      qualityForTier(d.tier ?? 2),
     checkerboard: false,
+    premarch:     d.premarch === true,
     pinned:       true,
   }
 }

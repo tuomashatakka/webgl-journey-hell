@@ -68,6 +68,19 @@ How it draws (`𐕣/gl/checkerboard`, called by `𐕣/gl/shaderQuad`):
 
 `wjh checker <slug> --at= --seconds= --fps=` measures it (`docs/tooling.md`): a live sequence drawn through the pipeline whole and again as a checkerboard, PSNR and mean absolute error per frame, side-by-side PNGs of the worst. Figures are in `docs/journeys/liminal.md` and `docs/journeys/skybridges.md`.
 
+## The pre-march
+
+A raymarch may start each primary ray from a coarse pass's seed: `raymarch(fragment, { premarch: true })` (`RenderSpec.premarch`; a hand-built renderer calls `createPremarch`, as the stairwell's and foundry's do). **It is off.** Nothing turns it on but `?premarch=1` (`DebugParams.premarch`, a live or a frozen frame; `0` holds it off), because the picture it draws is not byte-identical to the whole march's (below). With it off every frame is the shader it was: the seed hooks are `#ifdef`'d, and `probe --check` passes on all eleven journeys with no baseline changed (the shader digests moved only by the added blocks).
+
+How it draws (`𐕣/gl/premarch`, called by `𐕣/gl/shaderQuad`):
+
+* The shader lists the `PREMARCH` chunk (`𐕣/glsl/premarch`), takes its pixel through `WJH_PRE_FRAGCOORD(gl_FragCoord.xy)` and gives its primary `march` a `seed` (`𐕣/glsl/march`; `lipschitz` where the field grows faster than a distance). The pipeline compiles the source twice more, under `WJH_PREMARCH` (the coarse pass) and `WJH_SEED` (the full pass); the plain build, with neither, is the old one.
+* **The coarse pass** marches the centre ray of each `CONFIG.pipeline.premarch.cell` pixel square (4 x 4) with the kit's seed block in place of the loop: a sphere trace of `step` (0.5) of the clear distance, stopping where it can no longer promise that every ray of the cell's cone is clear (the cone from the derivatives of `rd`, `safety` 1.25 on it). The block's comment has the argument. It writes `t` (R) and the evaluations it took (G, under `WJH_EVALS`).
+* **The full pass** starts each pixel at the smallest seed of the four coarse texels around it (`WJH_T0`) and is otherwise the same march.
+* A variant journey keeps a pre-march for each variant drawn (four, as the programs are); a frame whose program has not linked is drawn whole.
+
+What it saves and costs, from `probe --evals --premarch` (the coarse pass counted per pixel) against `probe --evals`, mean over t = 0, 30, 60, 90, 120 s: liminal 56.6 to 46.7 evaluations a pixel, skybridges 46.9 to 37.0, switchback 51.8 to 36.6, natatorium 39.9 to 31.6, hollow-orchard 51.4 to 42.4, stairwell 57.5 to 46.4, foundry 40.2 to 27.2: 17 to 32 % fewer, the coarse pass being 1 to 2.5 of them. `wjh premarch <slug>` (480 x 270, t = 40) compares the pictures: the seeded one differs on 12 to 48 % of the pixels, by a level or two on most and by 75 to 219 on a few edges (PSNR 26 to 46 dB; skybridges' glass is the worst at 25.8). A march that starts later takes different steps, so a hit a step or an epsilon away lands on a different surface point. That is why it is not the default: turning it on is a visual change to be reviewed, and no real-GPU timing has been taken (an evaluation count is not milliseconds). Veilbreak has not got it: its march is limited by `lod`, its field is warped, and it declares no Lipschitz bound to build the seed on.
+
 ## The scene target
 
 At the scene resolution: colour RGBA16F when `EXT_color_buffer_float` is there, else RGBA8 (`hdr: false` asks for 8-bit; a journey that does is exactly what it draws), and a depth texture when `depth` is set (`uSceneDepth` for the effects; a 1x1 white texture where there is none). With `msaa: true` and a tier that allows it, the renderer draws into a multisampled colour+depth renderbuffer that is blitted into the resolve target before anything samples it.

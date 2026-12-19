@@ -110,12 +110,14 @@ export function measureChecker (setup: CheckerSetup, from: number, step: number,
 }
 
 /**
- * `wjh checker` draws with the rung from its first frame: a program the driver
- * links in the background would leave those frames whole, so under `?checker=1`
- * it links when it is asked for.
+ * `wjh checker` draws with the rung from its first frame (and `wjh premarch`
+ * with the seeds): a program the driver links in the background would leave
+ * those frames whole, so under `?checker=1` or `?premarch=1` it links when it
+ * is asked for.
  */
 export function linkOnDemand (gl: WebGL2RenderingContext, search: string): void {
-  if (new URLSearchParams(search).get('checker') !== '1')
+  const q = new URLSearchParams(search)
+  if (q.get('checker') !== '1' && q.get('premarch') !== '1')
     return
 
   const getExtension = gl.getExtension.bind(gl)

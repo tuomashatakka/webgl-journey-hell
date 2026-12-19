@@ -24,7 +24,7 @@ const continuity = {
 
 const hollowOrchard = defineJourney({
   meta,
-  render:           raymarch(HOLLOW_ORCHARD_BUILDS[0], { lite: HOLLOW_ORCHARD_BUILDS.slice(1), mobileFrom: 0, look: hollowOrchardLook, variants: hollowOrchardVariants }),
+  render:           raymarch(HOLLOW_ORCHARD_BUILDS[0], { lite: HOLLOW_ORCHARD_BUILDS.slice(1), mobileFrom: 0, premarch: true, look: hollowOrchardLook, variants: hollowOrchardVariants }),
   createAudio:      createHollowOrchardAudio,
   createSimulation: createHollowOrchardSimulation,
   timeline:         HOLLOW_ORCHARD_TIMELINE,

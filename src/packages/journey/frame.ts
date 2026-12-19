@@ -28,6 +28,9 @@ export interface FrameInputs {
   /** The governor's checkerboard rung is engaged (`FrameUniforms.checkerboard`); false when the frame is pinned. */
   checkerboard: boolean;
 
+  /** The raymarch starts from the pre-march's seeds (`FrameUniforms.premarch`); never on a pinned frame unless `?premarch=1` holds it. */
+  premarch?: boolean;
+
   /** The instant is fixed by the caller (`?t=`, the harness): draw everything every frame, cache nothing across frames. */
   pinned: boolean;
 }

@@ -10,10 +10,11 @@ import { marchGlsl } from './glsl/march'
 import { shadingGlsl } from './glsl/shading'
 import { CHECKER } from '𐕣/glsl/checker'
 import { WJH_EVALS } from '𐕣/glsl/evals'
+import { PREMARCH } from '𐕣/glsl/premarch'
 
 
 const scene = chunk('liminal/scene', coreGlsl + paletteGlsl + setpiecesGlsl + labyrinthGlsl + caveGlsl + hydraulicsGlsl + marchGlsl +
-  shadingGlsl, [ WJH_EVALS, CHECKER ])
+  shadingGlsl, [ WJH_EVALS, PREMARCH, CHECKER ])
 
 /** The builds, heaviest first: the full march, then the light one for phones and wherever the full one will not compile. */
 export const LIMINAL_BUILDS = builds({ dialect: '300', stage: 'fragment', chunks: [ scene ]}, [[], [[ 'LITE' ]]])

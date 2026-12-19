@@ -190,6 +190,17 @@ export interface MarchOptions extends Layout {
 
   /** After the loop, `if (when) then`: the rescue for a ray that ran out of steps. */
   rescue?: { when: string, then: string };
+
+  /**
+   * The primary march of a raymarcher with a pre-march (𐕣/glsl/premarch, which
+   * the program lists; needs `t0`): the ray starts at the coarse pass's seed
+   * (`WJH_T0`), and the coarse build (`WJH_PREMARCH`) marches this ray's cone
+   * instead and writes where it is proven safe. `lipschitz` is how much faster
+   * than a distance the field may grow, as spelled (the reciprocal of the
+   * undershoot its own step needs; default 1.0, a field that never reports
+   * more than the distance). See `seedBlock`.
+   */
+  seed?: { lipschitz?: string };
 }
 
 /** The lines `make` gives for a value that is there, none for one that is not. */
@@ -327,6 +338,54 @@ function fieldOf (o: MarchOptions) {
   return { name, type, declared, dist }
 }
 
+/**
+ * The coarse pass's march, in place of the loop (`WJH_PREMARCH`): a sphere trace
+ * along the centre ray of a cell of pixels that stops where it can no longer
+ * promise that every ray of the cell's cone is as clear as it is, and writes
+ * that `t` (R; the evaluations it took go in G, under WJH_EVALS).
+ *
+ * Why the seed is conservative. Let `a` be the cone's angle: the largest angle
+ * between the centre ray and a ray of the cell (half the diagonal of the cell,
+ * from the derivatives of `rd`). A ray of the cone, `s` along it, is at most
+ * `a * s` from the centre ray's point at `s`. At a sample `t_i` the field says
+ * `d_i`, and the ball of radius `r = d_i / lipschitz` around the sample is
+ * empty (the field is `lipschitz`-Lipschitz). The coarse ray advances by
+ * `k * r` (`k` = `uSeedCell.z`, under 1), so a cone ray at the end of that step
+ * is within `a * (t_i + k * r) + k * r` of the sample, and it is `eps` clear of
+ * everything while that is at most `r - eps`: which is the test, with the
+ * safety `uSeedCell.y` on the cone and `eps` (the full march's own hit
+ * distance, at `t_i`): `r * (1 - k * (1 + a)) >= safety * (a * t_i + eps)`.
+ * Each step that passes therefore clears its stretch of the whole cone. Where
+ * the test fails the march stops at `t_i`, and for every `s <= t_i` every ray of
+ * the cone is in empty space with no hit within `eps` of it, so the full march
+ * could not have stopped before `t_i`: starting it there skips only steps it
+ * would have taken through air. A surface that leans away needs no term of its
+ * own: the clearance along the ray shrinks at the rate it leans, which fails
+ * the test sooner by that rate. A ray that never fails (it escaped, or ran out
+ * of steps) is seeded where it got to, a stretch that is just as clear.
+ */
+function seedBlock (o: MarchOptions): string[] {
+  const { map, mapArgs = '', ro = 'ro', rd = 'rd', t = 't' } = o
+  const { name, type, dist }                                 = fieldOf(o)
+  const in1                                                  = pad(o.tab ?? 2)
+  const at                                                   = ro ? `${ro} + ${rd} * ${t}` : `${rd} * ${t}`
+  const steps                                                = o.steps
+  return [
+    '#ifdef WJH_PREMARCH',
+    `float wjhCone = 0.5 * length(vec2(length(dFdx(${rd})), length(dFdy(${rd}))));`,
+    `for (int j = 0; j < ${steps}; j++) {`,
+    `${in1}${type} ${name} = ${map}(${at}${mapArgs});`,
+    `${in1}float wjhD = ${dist} / ${o.seed?.lipschitz ?? '1.0'};`,
+    `${in1}if (wjhD * (1.0 - uSeedCell.z * (1.0 + wjhCone)) < uSeedCell.y * (wjhCone * ${t} + ${o.eps})) break;`,
+    `${in1}${t} += uSeedCell.z * wjhD;`,
+    `${in1}if (${t} > ${o.tMax}) break;`,
+    '}',
+    `gl_FragColor = vec4(min(${t}, ${o.tMax}), 0.0, 0.0, 1.0);`,
+    'return;',
+    '#endif',
+  ]
+}
+
 /** Everything up to the hit test: the start, the loop's head, its breaks, the position and the evaluation. */
 function loopHead (o: MarchOptions): string[] {
   const { map, mapArgs = '', ro = 'ro', rd = 'rd', t = 't', p } = o
@@ -334,7 +393,8 @@ function loopHead (o: MarchOptions): string[] {
   const in1                                                     = pad(o.tab ?? 2)
   const at                                                      = ro ? `${ro} + ${rd} * ${t}` : `${rd} * ${t}`
   return [
-    ...when(o.t0, v => [ `float ${t} = ${v};` ]),
+    ...when(o.t0, v => [ `float ${t} = ${o.seed ? `WJH_T0(${v})` : v};` ]),
+    ...o.seed ? seedBlock(o) : [],
     `for (int i = 0; i < ${o.steps}; i++) {`,
     ...when(o.cap, c => [ `${in1}if (${c}) break;` ]),
     ...when(o.lod, c => [ `${in1}if (float(i) >= ${c}) ${o.lodBreak ? `{ ${o.lodBreak} break; }` : 'break;'}` ]),

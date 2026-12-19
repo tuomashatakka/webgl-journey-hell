@@ -23,9 +23,10 @@ const continuity = {
 const natatorium = defineJourney({
   meta,
   render: raymarch(NATATORIUM_BUILDS[0], {
-    lite:    NATATORIUM_BUILDS.slice(1),
-    effects: [ natatoriumTeal ],
-    look:    natatoriumLook,
+    lite:     NATATORIUM_BUILDS.slice(1),
+    premarch: true,
+    effects:  [ natatoriumTeal ],
+    look:     natatoriumLook,
   }),
   createAudio:      createNatatoriumAudio,
   createSimulation: createNatatoriumSimulation,

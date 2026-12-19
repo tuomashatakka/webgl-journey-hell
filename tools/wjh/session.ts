@@ -76,7 +76,8 @@ export async function withSession (opts: Opts, fn: (session: Session) => Promise
         await page.evaluate(time => (window as unknown as HarnessWindow).__harnessSeek?.(time), t)
       else {
         await page.goto(target, { waitUntil: 'commit' })
-        await waitReady(page)
+        // The checkerboard's and the pre-march's programs link when the first frame asks, three where there was one.
+        await waitReady(page, extra.checker || extra.premarch ? 240_000 : undefined)
         held = harness && await page.evaluate(() => typeof (window as unknown as HarnessWindow).__harnessSeek === 'function') ? key : null
       }
 

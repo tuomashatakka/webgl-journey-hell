@@ -32,6 +32,7 @@ import { createShaderQuad } from '𐕣/gl/shaderQuad'
 import { createPipeline } from '𐕣/journey/pipeline'
 
 import { withEvals } from '𐕣/glsl/evals'
+import { premarchTap } from '𐕣/gl/premarch'
 
 import type { Pipeline } from '𐕣/journey/pipeline'
 
@@ -115,7 +116,7 @@ declare global {
     __harnessUpscale?: (time: number, scale: number) => Promise<UpscaleReport>;
 
     /** Under ?evals=1: how many fragment programs came out counting scene evaluations (none: the journey has no tick). */
-    __harnessEvals?: { counting: number };
+    __harnessEvals?: { counting: number; coarse?: number };
   }
 }
 
@@ -185,8 +186,13 @@ function checkPreviews (): void {
 // scene target before the film, so the colour is the count and nothing else.
 //
 function countEvals (gl: WebGL2RenderingContext): void {
-  const seen            = { counting: 0 }
+  const seen            = { counting: 0, coarse: undefined as number | undefined }
   window.__harnessEvals = seen
+
+  // The pre-march's coarse pass counts in float, per coarse texel: the last frame's mean.
+  premarchTap.evals = mean => {
+    seen.coarse = mean
+  }
 
   const shaderSource = gl.shaderSource.bind(gl)
   gl.shaderSource    = (shader, source) => {

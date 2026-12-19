@@ -29,7 +29,7 @@ export const cameraGlsl = /* glsl */`
     setupBlast();
     setupLight();
 
-    vec2 uv = (WJH_FRAGCOORD - 0.5 * iResolution.xy) / iResolution.y;
+    vec2 uv = (WJH_PRE_FRAGCOORD(WJH_FRAGCOORD) - 0.5 * iResolution.xy) / iResolution.y;
     float z = gZL;
 
     // The shockfront reaches the runner: one shove, then a hard ring-down.
@@ -88,7 +88,7 @@ export const cameraGlsl = /* glsl */`
 
     // --- the march ---
     float hit = 0.0;
-    ${march({ map: 'map', t0: '0.0', steps: 'RM_STEPS', lod: 'lodSteps(float(RM_STEPS))', eps: '0.0012 * t + 0.0015', hit: 'hit = 1.0;', step: 'd * STEP_K', tMax: 'MAX_DIST', indent: 4 })}
+    ${march({ map: 'map', t0: '0.0', seed: {}, steps: 'RM_STEPS', lod: 'lodSteps(float(RM_STEPS))', eps: '0.0012 * t + 0.0015', hit: 'hit = 1.0;', step: 'd * STEP_K', tMax: 'MAX_DIST', indent: 4 })}
 
     vec3 col;
     float onTrain = hit * step(abs(gMat - M_TRAIN), 0.5);

@@ -24,9 +24,10 @@ const continuity = {
 const switchback = defineJourney({
   meta,
   render: raymarch(SWITCHBACK_BUILDS[0], {
-    lite:    SWITCHBACK_BUILDS.slice(1),
-    effects: [ switchbackLift ],
-    look:    switchbackLook,
+    lite:     SWITCHBACK_BUILDS.slice(1),
+    premarch: true,
+    effects:  [ switchbackLift ],
+    look:     switchbackLook,
   }),
   createAudio:      createSwitchbackAudio,
   createSimulation: createSwitchbackSimulation,

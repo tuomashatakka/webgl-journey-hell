@@ -67,6 +67,12 @@ export interface FrameUniforms<V = unknown> {
    */
   checkerboard: boolean;
 
+  /**
+   * A raymarch that opted in starts each primary ray from a coarse pass's seed
+   * (𐕣/gl/premarch). Off on a pinned frame unless `?premarch=1` holds it on.
+   */
+  premarch?: boolean;
+
   /** Simulation-driven uniforms; see CustomUniforms for the size dispatch. */
   custom?: CustomUniforms;
 
