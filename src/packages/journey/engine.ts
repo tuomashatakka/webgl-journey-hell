@@ -698,7 +698,7 @@ export function createJourneyEngine (definition: JourneyDefinition, host: Engine
     if (governs(d, s) && governor.sample(deltaTime))
       fitScene()
 
-    const frame = buildFrame(run, iTime, { pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: lodOf(d, s, governor.lod), quality: qualityOf(d), checkerboard: checkerOf(d, s, governor.checker), pinned: false })
+    const frame = buildFrame(run, iTime, { pointer: host.pan.pointer(), heavy: s.heavyEffects ? 1 : 0, lod: lodOf(d, s, governor.lod), quality: qualityOf(d), checkerboard: checkerOf(d, s, governor.checker), premarch: d.premarch === true, pinned: false })
 
     // A tape has no audio at speed, and a rewound clock makes a graph click.
     if (ts.mode === 'play' && !paused)

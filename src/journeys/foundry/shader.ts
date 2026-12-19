@@ -70,12 +70,8 @@ import { propsGlsl } from './glsl/props'
 import { MATERIAL_GLSL, SAMPLE_TRIPLANAR_GRAD, SHADE_AMBIENT, SHADE_BRDF } from '𐕣/delta/glsl'
 import { shadingGlsl } from './glsl/shading'
 import { cameraGlsl } from './glsl/camera'
-<<<<<<< ours
 import { WJH_EVALS } from '𐕣/glsl/evals'
 import { PREMARCH } from '𐕣/glsl/premarch'
-=======
-import { WJH_EVALS } from '𐕣/glsl/evals'
->>>>>>> theirs
 
 
 const COMMON = [

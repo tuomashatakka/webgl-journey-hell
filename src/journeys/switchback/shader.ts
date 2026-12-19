@@ -85,12 +85,8 @@ import { voidFrameGlsl, voidGlsl } from './glsl/void'
 import { surfacesGlsl } from './glsl/surfaces'
 import { lightingGlsl } from './glsl/lighting'
 import { mainGlsl } from './glsl/main'
-<<<<<<< ours
 import { WJH_EVALS } from '𐕣/glsl/evals'
 import { PREMARCH } from '𐕣/glsl/premarch'
-=======
-import { WJH_EVALS } from '𐕣/glsl/evals'
->>>>>>> theirs
 
 
 /**

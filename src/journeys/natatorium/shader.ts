@@ -35,20 +35,12 @@ import { fittingsGlsl } from './glsl/fittings'
 import { waterSurfacesGlsl } from './glsl/waterSurfaces'
 import { propsGlsl } from './glsl/props'
 import { dressingGlsl } from './glsl/dressing'
-<<<<<<< ours
 import { chunk } from '𐕣/glsl/chunk'
 import { builds } from '𐕣/glsl/program'
 import { cameraRay } from '𐕣/glsl/camera'
 import { march } from '𐕣/glsl/march'
 import { WJH_EVALS } from '𐕣/glsl/evals'
 import { PREMARCH } from '𐕣/glsl/premarch'
-=======
-import { chunk } from '𐕣/glsl/chunk'
-import { builds } from '𐕣/glsl/program'
-import { cameraRay } from '𐕣/glsl/camera'
-import { march } from '𐕣/glsl/march'
-import { WJH_EVALS } from '𐕣/glsl/evals'
->>>>>>> theirs
 
 
 // What the first bounce off the water does where its ray lands.

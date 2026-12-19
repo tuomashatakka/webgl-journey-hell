@@ -31,12 +31,8 @@ import { createShaderQuad } from '𐕣/gl/shaderQuad'
 
 import { createPipeline } from '𐕣/journey/pipeline'
 
-<<<<<<< ours
 import { withEvals } from '𐕣/glsl/evals'
 import { premarchTap } from '𐕣/gl/premarch'
-=======
-import { withEvals } from '𐕣/glsl/evals'
->>>>>>> theirs
 
 import type { Pipeline } from '𐕣/journey/pipeline'
 

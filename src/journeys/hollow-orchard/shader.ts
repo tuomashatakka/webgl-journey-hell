@@ -33,16 +33,10 @@ import { chunk } from '𐕣/glsl/chunk'
 import { builds, withDefines } from '𐕣/glsl/program'
 import type { QuadVariants } from '𐕣/gl/shaderQuad'
 import { STAGE_COMPOST, STAGE_NURSERY } from './kinematics'
-<<<<<<< ours
 import { cameraRay } from '𐕣/glsl/camera'
 import { march } from '𐕣/glsl/march'
 import { WJH_EVALS } from '𐕣/glsl/evals'
 import { PREMARCH } from '𐕣/glsl/premarch'
-=======
-import { cameraRay } from '𐕣/glsl/camera'
-import { march } from '𐕣/glsl/march'
-import { WJH_EVALS } from '𐕣/glsl/evals'
->>>>>>> theirs
 
 
 // Shading, camera and the folded-in post chain. Split from COMMON only so the

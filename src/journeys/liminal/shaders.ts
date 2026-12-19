@@ -8,14 +8,9 @@ import { caveGlsl } from './glsl/cave'
 import { hydraulicsGlsl } from './glsl/hydraulics'
 import { marchGlsl } from './glsl/march'
 import { shadingGlsl } from './glsl/shading'
-<<<<<<< ours
 import { CHECKER } from '𐕣/glsl/checker'
 import { WJH_EVALS } from '𐕣/glsl/evals'
 import { PREMARCH } from '𐕣/glsl/premarch'
-=======
-import { CHECKER } from '𐕣/glsl/checker'
-import { WJH_EVALS } from '𐕣/glsl/evals'
->>>>>>> theirs
 
 
 const scene = chunk('liminal/scene', coreGlsl + paletteGlsl + setpiecesGlsl + labyrinthGlsl + caveGlsl + hydraulicsGlsl + marchGlsl +

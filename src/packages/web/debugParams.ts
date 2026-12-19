@@ -47,23 +47,23 @@ import { CONFIG } from '𐕣/config/config'
 
 
 export const NO_DEBUG: DebugParams = {
-  t:       null,
-  dt:      CONFIG.transport.seekDt,
-  debug:   false,
-  hud:     true,
-  w:       null,
-  h:       null,
-  res:     null,
-  pointer: null,
-  tier:    null,
-  lod:     null,
-  checker: null,
+  t:        null,
+  dt:       CONFIG.transport.seekDt,
+  debug:    false,
+  hud:      true,
+  w:        null,
+  h:        null,
+  res:      null,
+  pointer:  null,
+  tier:     null,
+  lod:      null,
+  checker:  null,
   premarch: null,
-  ktx2:    null,
-  budget:  null,
-  diag:    false,
-  seam:    1,
-  graph:   null,
+  ktx2:     null,
+  budget:   null,
+  diag:     false,
+  seam:     1,
+  graph:    null,
 }
 
 export interface DebugParams {
@@ -101,6 +101,7 @@ export interface DebugParams {
 
   /** The pre-march, held on or off (journeys that have it; a frozen frame is otherwise without it). */
   premarch: boolean | null;
+
   /** The compressed material path: on in a worker, on on the main thread, or off; null leaves CONFIG to say. */
   ktx2: 'worker' | 'main' | 'off' | null;
 
@@ -194,15 +195,15 @@ export function readDebugParams (search: string | URLSearchParams): DebugParams 
     h:        num(q.get('h'), 16, 8192),
     res:      num(q.get('res'), 0.1, 2),
     pointer,
-    tier:    tierOf(q.get('tier')),
-    lod:     num(q.get('lod'), 0, 1),
-    checker: q.has('checker') ? bool(q.get('checker'), false) : null,
+    tier:     tierOf(q.get('tier')),
+    lod:      num(q.get('lod'), 0, 1),
+    checker:  q.has('checker') ? bool(q.get('checker'), false) : null,
     premarch: q.has('premarch') ? bool(q.get('premarch'), false) : null,
-    ktx2:    ktx2Of(q.get('ktx2')),
-    budget:  num(q.get('budget'), 1, 1000),
-    diag:    q.get('diag') === '1',
-    seam:    num(q.get('seam'), 1, 20) ?? 1,
-    graph:   q.get('graph'),
+    ktx2:     ktx2Of(q.get('ktx2')),
+    budget:   num(q.get('budget'), 1, 1000),
+    diag:     q.get('diag') === '1',
+    seam:     num(q.get('seam'), 1, 20) ?? 1,
+    graph:    q.get('graph'),
   }
 }
 

@@ -18,6 +18,22 @@ import { CONFIG } from '𐕣/config/config'
 import { smootherstep } from '𐕣/math/scalar'
 
 
+/**
+ * The attendant (docs/the-attendant.md) in the lost picture: [ seconds into
+ * the loss, how many ticks he stays, how far across the picture, how tall ].
+ * Every journey ends in this picture, so he is in every one of them: three
+ * times as the signal goes, each time nearer, and never for longer than a
+ * quarter of a second.
+ */
+const SIGHTINGS: readonly (readonly [ number, number, number, number ])[] = [
+  [ 6.5, 2, 0.81, 0.2 ],
+  [ 11.25, 2, 0.16, 0.36 ],
+  [ 15, 3, 0.5, 0.66 ],
+]
+
+/** Seconds into the loss from which he comes back for a tick now and then, and about how many seconds apart. */
+const LATE = 20
+
 export interface SignalLoss {
 
   /** 0..CONFIG.signal.peak. 0 while the picture is still fine. */
@@ -31,6 +47,12 @@ export interface SignalLoss {
 
   /** Seconds since onset; 0 before it. Every bit of noise is keyed off this. */
   age: number;
+}
+
+/** Where the attendant stands in the lost picture: how far across it (0..1), and how tall he is, of its height. */
+export interface Sighting {
+  x:    number;
+  tall: number;
 }
 
 /** Deterministic, and deliberately not Math.random: a seek has to reproduce it. */
@@ -58,28 +80,6 @@ export function dbAt (age: number): number {
   const jitter = (signalHash(Math.floor(age * 12)) - 0.5) * (1.5 + k * 9)
   return base + jitter
 }
-
-/** Where the attendant stands in the lost picture: how far across it (0..1), and how tall he is, of its height. */
-export interface Sighting {
-  x:    number;
-  tall: number;
-}
-
-/**
- * The attendant (docs/the-attendant.md) in the lost picture: [ seconds into
- * the loss, how many ticks he stays, how far across the picture, how tall ].
- * Every journey ends in this picture, so he is in every one of them: three
- * times as the signal goes, each time nearer, and never for longer than a
- * quarter of a second.
- */
-const SIGHTINGS: readonly (readonly [ number, number, number, number ])[] = [
-  [ 6.5, 2, 0.81, 0.2 ],
-  [ 11.25, 2, 0.16, 0.36 ],
-  [ 15, 3, 0.5, 0.66 ],
-]
-
-/** Seconds into the loss from which he comes back for a tick now and then, and about how many seconds apart. */
-const LATE = 20
 
 /**
  * Where the attendant is `age` seconds into the loss, or null: he is not

@@ -73,7 +73,7 @@ describe('the pre-march seed', () => {
   })
 
   test('the full build starts at the seed, and the coarse build has its own loop, which writes where it stopped', () => {
-    const text = squash(march({ ...site, seed: {} }))
+    const text = squash(march({ ...site, seed: {}}))
     expect(text.startsWith('float t = WJH_T0(0.05); #ifdef WJH_PREMARCH')).toBe(true)
     expect(text).toContain('float wjhCone = 0.5 * length(vec2(length(dFdx(rd)), length(dFdy(rd))));')
     expect(text).toContain('if (wjhD * (1.0 - uSeedCell.z * (1.0 + wjhCone)) < uSeedCell.y * (wjhCone * t + 0.0025 * (1.0 + t * 0.012))) break;')

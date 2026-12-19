@@ -58,12 +58,8 @@ import { coolingGlsl } from './glsl/cooling'
 import { quarryGlsl } from './glsl/quarry'
 import { detailGlsl } from './glsl/detail'
 import { skyAndMaterialsGlsl } from './glsl/skyAndMaterials'
-<<<<<<< ours
 import { WJH_EVALS } from '𐕣/glsl/evals'
 import { PREMARCH } from '𐕣/glsl/premarch'
-=======
-import { WJH_EVALS } from '𐕣/glsl/evals'
->>>>>>> theirs
 
 
 const STAIRWELL_BASE = {
