@@ -23,6 +23,7 @@
 import { createGlProgram } from './program'
 import type { GlProgram } from './program'
 import { QUAD_UV_VS_300, createFullscreenQuad } from './quad'
+import { POST_LUMA } from '𑁦/glsl/post'
 import { VIEW_UV, viewRect } from './viewRect'
 
 
@@ -90,6 +91,8 @@ const OUTPUT_FS = `#version 300 es
   out vec4 fragColor;
 
   ${VIEW_UV}
+
+  ${POST_LUMA}
 
   /** The picture at uv (0..1 over the picture, not the texture), held to its own edge. */
   vec3 tap (vec2 uv) {
@@ -441,7 +444,7 @@ const OUTPUT_FS = `#version 300 es
       // Chroma first, then level. The colour burst is the first thing a weak
       // signal loses, which is why a failing picture goes grey before it goes
       // dark rather than the other way round.
-      float luma = dot(col, vec3(0.299, 0.587, 0.114));
+      float luma = postLuma(col);
       col = mix(col, vec3(luma), sig * 0.78);
       col *= 1.0 - sig * 0.46;
     }
@@ -477,7 +480,7 @@ const OUTPUT_FS = `#version 300 es
 
       // Luminance crush toward monochrome: a VHS in shuttle has no colour
       // burst to lock onto, so the chroma is the first thing to go.
-      float luma = dot(col, vec3(0.299, 0.587, 0.114));
+      float luma = postLuma(col);
       col = mix(col, vec3(luma), mix_ * 0.55);
       col = mix(col, vec3(luma * 1.35 + 0.06), band * mix_);
 
@@ -495,7 +498,7 @@ const OUTPUT_FS = `#version 300 es
       col = mix(col, vec3(0.85), gate * step(x0, vUv.x) * step(vUv.x, x0 + len) * 0.8);
     }
     if (uTape.x > 0.001) {
-      float lum  = dot(col, vec3(0.299, 0.587, 0.114));
+      float lum  = postLuma(col);
       float snow = hash(vUv * uRes * 0.6 + tickAt(30.0) * 5.0);
       col += (snow - 0.5) * uTape.x * (0.03 + lum * 0.5);
     }
@@ -505,7 +508,7 @@ const OUTPUT_FS = `#version 300 es
     // --- the seam: colour, fog and snow --------------------------------------
     if (sp > 0.0) {
       float n    = hash(vUv * uRes * 0.7 + tickAt(30.0) * 7.0);
-      float lum  = dot(col, vec3(0.299, 0.587, 0.114));
+      float lum  = postLuma(col);
       vec3  fogc = uSeamColour * (0.35 + 0.65 * uSeam.z);
       if (shape > 1.5) {
         col  = mix(col, vec3(lum), seamBand * 0.5);
@@ -531,7 +534,7 @@ const OUTPUT_FS = `#version 300 es
       // mean is a few percent does not sit *on* the image, it replaces it: the
       // switchback's shaft went to pure static with the journey still running
       // underneath. A small floor keeps the black areas from being clean.
-      float lum  = dot(col, vec3(0.299, 0.587, 0.114));
+      float lum  = postLuma(col);
       float snow = hash(vUv * uRes * 0.7 + tickAt(30.0) * 13.0);
       col += (snow - 0.5) * sig * (0.045 + lum * 0.85);
     }
