@@ -25,6 +25,21 @@ float linearDepth (float z) {
 }
 `)
 
+/**
+ * A nearest tap of a picture that fills the corner of its texture (the targets
+ * are allocated once, 𐕣/gl/viewRect): the texel under picture uv `uv`, held to
+ * the picture's own edge, found by integer arithmetic on the picture's size
+ * `size` so that it is the texel a texture of exactly that size would give,
+ * which a uv scaled into a larger texture cannot promise where a tap sits on
+ * the line between two texels (a half-size tap of a full-size picture always does).
+ */
+const CORNER = chunk('stillwater/corner', /* glsl */`
+vec4 cornerAt (sampler2D s, vec2 uv, vec2 size) {
+  ivec2 texel = clamp(ivec2(floor(uv * size)), ivec2(0), ivec2(size) - 1);
+  return texelFetch(s, texel, 0);
+}
+`)
+
 /** Rooms, props, supports: whatever the ending has not yet taken. */
 export const worldDepthFrag = prepass('', '  dissolve(p, vDist);')
 
@@ -54,10 +69,13 @@ export const ssaoFrag = program({
   stage:     'fragment',
   precision: 'highp',
   chunks:    [
+    CORNER,
     chunk('stillwater/ssaoFrag', /* glsl */`uniform sampler2D uGeom;
+uniform vec2 uGeomSize;
 uniform vec2 uProj;
 uniform vec2 uOut;
 out vec4 fragColor;
+
 
 vec3 viewAt (vec2 uv, float d) {
   vec2 ndc = uv * 2.0 - 1.0;
@@ -66,7 +84,7 @@ vec3 viewAt (vec2 uv, float d) {
 
 void main () {
   vec2 uv = gl_FragCoord.xy * uOut;
-  vec4 g = texture(uGeom, uv);
+  vec4 g = cornerAt(uGeom, uv, uGeomSize);
   float d = g.a;
   if (d <= 0.0 || d > ${f(AO.to)}) {
     fragColor = vec4(1.0, d, 0.0, 1.0);
@@ -90,7 +108,7 @@ void main () {
     float reach = ${f(AO.radius)} * mix(0.12, 1.0, fract(fi * 0.618034 + ign));
     vec3 S = P + dir * reach;
     vec2 suv = vec2(S.x * uProj.x, S.y * uProj.y) / -S.z * 0.5 + 0.5;
-    float sd = texture(uGeom, suv).a;
+    float sd = cornerAt(uGeom, suv, uGeomSize).a;
     if (sd <= 0.0)
       continue;
     float range = smoothstep(0.0, 1.0, ${f(AO.radius)} / max(abs(d - sd), 1e-3));
@@ -109,19 +127,22 @@ export const aoBlurFrag = program({
   stage:     'fragment',
   precision: 'highp',
   chunks:    [
+    CORNER,
     chunk('stillwater/aoBlurFrag', /* glsl */`uniform sampler2D uAo;
+uniform vec2 uAoSize;
 uniform vec2 uTexel;
 uniform vec2 uOut;
 out vec4 fragColor;
 
+
 void main () {
   vec2 uv = gl_FragCoord.xy * uOut;
-  vec2 c = texture(uAo, uv).rg;
+  vec2 c = cornerAt(uAo, uv, uAoSize).rg;
   float sum = 0.0;
   float weight = 0.0;
   for (int y = 0; y < 4; y++)
     for (int x = 0; x < 4; x++) {
-      vec2 t = texture(uAo, uv + (vec2(x, y) - 1.5) * uTexel).rg;
+      vec2 t = cornerAt(uAo, uv + (vec2(x, y) - 1.5) * uTexel, uAoSize).rg;
       float w = exp(-abs(t.y - c.y) / (0.03 * c.y + 0.05));
       sum += t.x * w;
       weight += w;
@@ -142,15 +163,19 @@ export const aoApplyFrag = program({
   stage:     'fragment',
   precision: 'highp',
   chunks:    [
+    CORNER,
     chunk('stillwater/aoApplyFrag', /* glsl */`uniform sampler2D uGeom;
 uniform sampler2D uAo;
+uniform vec2 uGeomSize;
+uniform vec2 uAoSize;
 uniform vec2 uAoTexel;
 uniform vec2 uOut;
 out vec4 fragColor;
 
+
 void main () {
   vec2 uv = gl_FragCoord.xy * uOut;
-  float d = texture(uGeom, uv).a;
+  float d = cornerAt(uGeom, uv, uGeomSize).a;
   if (d <= 0.0) {
     fragColor = vec4(1.0);
     return;
@@ -159,7 +184,7 @@ void main () {
   float best = 1e9;
   for (int i = 0; i < 4; i++) {
     vec2 o = vec2(float(i % 2), float(i / 2)) - 0.5;
-    vec2 t = texture(uAo, uv + o * uAoTexel).rg;
+    vec2 t = cornerAt(uAo, uv + o * uAoTexel, uAoSize).rg;
     float diff = abs(t.y - d);
     if (diff < best) {
       best = diff;

@@ -174,12 +174,16 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
     }
   }
 
-  /** The depth targets for a w x h frame: full-size geometry, half-size occlusion twice. */
+  /**
+   * The depth targets, allocated at the scene target's allocation (w x h) and
+   * drawn into the corner the frame fills, as the pipeline's are: full-size
+   * geometry, half-size occlusion twice. The governor never reallocates them.
+   */
   function depthTargets (format: ColorFormat, w: number, h: number): RenderTarget[] {
     if (deepTargets[0]?.width !== w || deepTargets[0]?.height !== h) {
       deepTargets.forEach(t => t.dispose())
 
-      const half = [ Math.max(1, w >> 1), Math.max(1, h >> 1) ] as const
+      const half = halfOf(w, h)
       deepTargets.splice(0, deepTargets.length,
                          createRenderTarget(gl, w, h, format, { depth: true, filter: gl.NEAREST }),
                          createRenderTarget(gl, ...half, format, { filter: gl.NEAREST }),
@@ -188,9 +192,14 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
     return deepTargets
   }
 
+  /** The half-size occlusion's size for a w x h picture (or allocation). */
+  function halfOf (w: number, h: number): readonly [number, number] {
+    return [ Math.max(1, w >> 1), Math.max(1, h >> 1) ]
+  }
+
   /** Every opaque surface's view normal and linear depth, drawn as the colour pass will draw it. */
-  function depthPass (geom: RenderTarget, cue: Cue, time: number, tier: number): void {
-    geom.bind()
+  function depthPass (geom: RenderTarget, cue: Cue, time: number, tier: number, w: number, h: number): void {
+    geom.bind(w, h)
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.disable(gl.CULL_FACE)
@@ -213,21 +222,24 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
 
   /** Occlusion from the depth pass, blurred, multiplied into the scene (every sample of it, where it is multisampled). */
   function occlude (out: SceneTarget, geom: RenderTarget, raw: RenderTarget, soft: RenderTarget): void {
+    const [ hw, hh ] = halfOf(out.width, out.height)
     gl.disable(gl.DEPTH_TEST)
     gl.activeTexture(gl.TEXTURE0)
-    raw.bind()
+    raw.bind(hw, hh)
     ssao.use()
     gl.bindTexture(gl.TEXTURE_2D, geom.tex)
     ssao.uniform1i('uGeom', 0)
+    ssao.uniform2f('uGeomSize', out.width, out.height)
     ssao.uniform2f('uProj', proj[0], proj[5])
-    ssao.uniform2f('uOut', 1 / raw.width, 1 / raw.height)
+    ssao.uniform2f('uOut', 1 / hw, 1 / hh)
     quad.draw()
-    soft.bind()
+    soft.bind(hw, hh)
     aoBlur.use()
     gl.bindTexture(gl.TEXTURE_2D, raw.tex)
     aoBlur.uniform1i('uAo', 0)
-    aoBlur.uniform2f('uTexel', 1 / raw.width, 1 / raw.height)
-    aoBlur.uniform2f('uOut', 1 / soft.width, 1 / soft.height)
+    aoBlur.uniform2f('uAoSize', hw, hh)
+    aoBlur.uniform2f('uTexel', 1 / hw, 1 / hh)
+    aoBlur.uniform2f('uOut', 1 / hw, 1 / hh)
     quad.draw()
     out.bind()
     aoApply.use()
@@ -236,7 +248,9 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
     gl.bindTexture(gl.TEXTURE_2D, soft.tex)
     aoApply.uniform1i('uGeom', 0)
     aoApply.uniform1i('uAo', 1)
-    aoApply.uniform2f('uAoTexel', 1 / soft.width, 1 / soft.height)
+    aoApply.uniform2f('uGeomSize', out.width, out.height)
+    aoApply.uniform2f('uAoSize', hw, hh)
+    aoApply.uniform2f('uAoTexel', 1 / hw, 1 / hh)
     aoApply.uniform2f('uOut', 1 / out.width, 1 / out.height)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.DST_COLOR, gl.ZERO)
@@ -264,11 +278,11 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
       tile[2]     = -50.5 + Math.cos(angle) * CAROUSEL.radius
 
       // Allocate first: a new texture is bound to whichever unit is active.
-      const deep = depthFormat && quality.tier > 0 ? depthTargets(depthFormat, width, height) : null
+      const deep = depthFormat && quality.tier > 0 ? depthTargets(depthFormat, out.allocWidth, out.allocHeight) : null
       materials.bindSamplers(gl, 0)
       skyMap.bind(gl, 3)
       if (deep)
-        depthPass(deep[0], cue, time, quality.tier)
+        depthPass(deep[0], cue, time, quality.tier, width, height)
 
       out.bind()
       gl.clearColor(0, 0, 0, 1)

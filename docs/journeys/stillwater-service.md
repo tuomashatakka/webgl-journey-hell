@@ -210,7 +210,7 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   where float targets render): before the colour pass, every opaque surface
   (the sea kept out of the flume, the clear tube left out, the ending's
   dissolve applied) writes its view normal and its linear depth, from the
-  rasterized and so warped depth, to a full-size RGBA32F target. Ambient
+  rasterized and so warped depth, to an RGBA32F target allocated once with the scene target (the frame fills its corner). Ambient
   occlusion is gathered from it at half size, twelve cosine-weighted taps
   within 0.7 m turned per pixel by interleaved gradient noise (no clock),
   blurred 4 x 4 only across similar depths, and multiplied into the
