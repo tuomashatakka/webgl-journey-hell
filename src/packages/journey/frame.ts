@@ -4,7 +4,7 @@
 // the bare harness all used to assemble this themselves, and a harness that
 // disagreed with the shell would lie about what a URL renders. One function.
 
-import type { FrameUniforms, QualityHints } from '𑁦/gl/uniforms'
+import type { FrameUniforms, QualityHints } from '𐕣/gl/uniforms'
 import type { SectionLabel } from './label'
 import { hudText } from './label'
 import type { JourneyRun } from './run'

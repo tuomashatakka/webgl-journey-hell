@@ -7,7 +7,9 @@
 //
 // What is checked:
 //   - every program in tools/programs.ts (the full and lite ladders, the probe builds,
-//     the previews, the effect and film passes), as it is;
+//     the previews, the effect and film passes), as it is, but for an effect's fragment
+//     (a `.fragment` of an EffectSpec), which gets the prelude the pipeline compiles it
+//     with (withEffectPrelude: `uSceneView` and the `texture` that reads through it);
 //   - every flag a program tests with #ifdef, #ifndef or defined() but does not define,
 //     one at a time: the diagnostic, probe and checkerboard builds the runtime makes by
 //     withDefines (the feature is compiled in, not only the one build that ships it);
@@ -33,6 +35,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { HOLLOW_ORCHARD_BUILDS, hollowOrchardVariants } from '../src/journeys/hollow-orchard/shader'
 import { STAGE_COMPOST } from '../src/journeys/hollow-orchard/kinematics'
+import { withEffectPrelude } from '../src/packages/journey/pipeline'
 import { shaderPrograms } from './programs'
 
 
@@ -122,7 +125,7 @@ async function collect (): Promise<{ jobs: Job[]; pieces: number; flags: number;
   for (const { id, src } of await shaderPrograms()) {
     const hint            = id.split('#')[0]
     const bare            = src.replace(COMMENT, c => c.replace(/[^\n]/g, ' '))
-    const { text, stage } = assemble(src)
+    const { text, stage } = assemble((/\.fragment$/).test(id) ? withEffectPrelude(src) : src)
     if (stage === 'frag' && !(/\bprecision\s+\w+\s+(float|int)\b/).test(bare)) {
       pieces += 1
       continue

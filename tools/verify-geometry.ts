@@ -27,15 +27,15 @@
 //   * no triangle may straddle two fracture shards (catches a shard that stretches
 //     rather than moving rigidly).
 
-import { createClosedCurve, newFrame } from '𑁦/geometry/curve'
+import { createClosedCurve, newFrame } from '𐕣/geometry/curve'
 
-import type { Vec3 } from '𑁦/geometry/curve'
+import type { Vec3 } from '𐕣/geometry/curve'
 
-import { getCircuits } from '✦/journeys/loop-line/stations'
+import { getCircuits } from '𐔆/journeys/loop-line/stations'
 
-import { SWEEP_FLOATS, finishSweep, levelFrame, sweepProfile } from '𑁦/geometry/sweep'
+import { SWEEP_FLOATS, finishSweep, levelFrame, sweepProfile } from '𐕣/geometry/sweep'
 
-import { getRoute } from '✦/journeys/scenic-route/course'
+import { getRoute } from '𐔆/journeys/scenic-route/course'
 
 
 let fails = 0

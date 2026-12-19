@@ -63,15 +63,15 @@ export interface ShaderQuadOptions {
   variants?: { build: string } & QuadVariants;
 
   /**
-   * The shader has the hooks of 𑁦/glsl/checker, and a live frame that asks for
-   * it (`FrameUniforms.checkerboard`) marks half the pixels (𑁦/gl/checkerboard).
+   * The shader has the hooks of 𐕣/glsl/checker, and a live frame that asks for
+   * it (`FrameUniforms.checkerboard`) marks half the pixels (𐕣/gl/checkerboard).
    * Not with `variants`.
    */
   checkerboard?: boolean;
 
   /**
-   * The shader has the hooks of 𑁦/glsl/premarch, and a frame that asks for it
-   * (`FrameUniforms.premarch`) draws from a coarse pass's seeds (𑁦/gl/premarch).
+   * The shader has the hooks of 𐕣/glsl/premarch, and a frame that asks for it
+   * (`FrameUniforms.premarch`) draws from a coarse pass's seeds (𐕣/gl/premarch).
    * With `variants`, a pre-march for each variant drawn (four kept, as the
    * programs are); a frame whose variant has not linked is drawn whole.
    */

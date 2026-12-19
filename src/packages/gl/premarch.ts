@@ -3,11 +3,11 @@
 //
 // Most of a primary ray's steps are spent walking through air to the place where
 // the surface starts to matter. A coarse pass finds that place for a whole cell
-// of pixels at once: the shader (built with WJH_PREMARCH, 𑁦/glsl/premarch)
+// of pixels at once: the shader (built with WJH_PREMARCH, 𐕣/glsl/premarch)
 // marches the centre ray of each `cell` x `cell` square of pixels, in a target
 // `cell` times smaller on each axis, and writes the distance at which it can no
 // longer promise that every ray of the square's cone is as clear as it is (the
-// march kit's `seed`, 𑁦/glsl/march, has the argument). The full pass (the
+// march kit's `seed`, 𐕣/glsl/march, has the argument). The full pass (the
 // shader built with WJH_SEED) starts each ray at the least of the four coarse
 // texels around its pixel: one of them is its own cell, and the rest are a
 // margin for a field that is not as tame as the argument says. The picture it
@@ -19,8 +19,8 @@
 // scene evaluations where the shader counts them), in a target sized by the
 // scene target's allocation, so a governor move reallocates nothing.
 
-import { CONFIG } from '𑁦/config/config'
-import { withDefines } from '𑁦/glsl/program'
+import { CONFIG } from '𐕣/config/config'
+import { withDefines } from '𐕣/glsl/program'
 import { startGlProgram, takeGlFailure } from './program'
 import type { GlProgram, GlProgramJob } from './program'
 import { QUAD_VS_300, createFullscreenQuad } from './quad'
@@ -53,7 +53,7 @@ export interface Premarch {
   dispose(): void;
 }
 
-/** The pre-march of `source`, a build of a shader that has the hooks of 𑁦/glsl/premarch. */
+/** The pre-march of `source`, a build of a shader that has the hooks of 𐕣/glsl/premarch. */
 export function createPremarch (gl: WebGL2RenderingContext, source: string, tag: string): Premarch {
   const { cell, safety, step } = CONFIG.pipeline.premarch
 

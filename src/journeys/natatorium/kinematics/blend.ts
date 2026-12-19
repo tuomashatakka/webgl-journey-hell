@@ -1,5 +1,5 @@
-import { mix, smootherstep } from '𑁦/math/scalar'
-import { lerp3 } from '𑁦/math/vec3'
+import { mix, smootherstep } from '𐕣/math/scalar'
+import { lerp3 } from '𐕣/math/vec3'
 import { Section, localFloor, sectionAt } from './route'
 
 // ---- cornering ------------------------------------------------------------

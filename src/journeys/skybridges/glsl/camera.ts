@@ -1,5 +1,5 @@
-import { cameraRay } from '𑁦/glsl/camera'
-import { march } from '𑁦/glsl/march'
+import { cameraRay } from '𐕣/glsl/camera'
+import { march } from '𐕣/glsl/march'
 // The runner's head, and main(): set the per-pixel state, place the eye, march,
 // light, and then what the air and the event do to the picture.
 

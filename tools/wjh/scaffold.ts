@@ -76,7 +76,7 @@ function metaTs (n: Names): string {
   return `// What the index and the title card know about this journey: light, so the
 // index can list every journey without loading any of them.
 
-import type { JourneyMeta } from '𑁦/journey/definition'
+import type { JourneyMeta } from '𐕣/journey/definition'
 import { ${n.camel}Preview } from './preview'
 
 const meta: JourneyMeta = {
@@ -97,8 +97,8 @@ export default meta
 function journeyTs (n: Names): string {
   return `// The journey, declared once: its page and the bare harness both run this.
 
-import { defineJourney } from '𑁦/journey/definition'
-import { raymarch } from '𑁦/journey/render'
+import { defineJourney } from '𐕣/journey/definition'
+import { raymarch } from '𐕣/journey/render'
 import { create${n.pascal}Simulation } from './kinematics'
 import { ${n.camel}Look } from './look'
 import meta from './meta'
@@ -119,9 +119,9 @@ export default ${n.camel}
 }
 
 function timelineTs (n: Names): string {
-  return `// The route's structure, declared once (𑁦/journey/timeline). Position is metres.
+  return `// The route's structure, declared once (𐕣/journey/timeline). Position is metres.
 
-import type { TimelineSpec } from '𑁦/journey/timeline'
+import type { TimelineSpec } from '𐕣/journey/timeline'
 
 /** The walk's speed, metres per second of journey time. */
 export const ${n.upper}_SPEED = 1
@@ -143,7 +143,7 @@ export const ${n.upper}_TIMELINE: TimelineSpec = {
 function uniformsTs (n: Names): string {
   return `// What the simulation emits and the shader declares, in the shader's order.
 
-import { float, uniformBlock } from '𑁦/glsl/uniforms'
+import { float, uniformBlock } from '𐕣/glsl/uniforms'
 
 export const ${n.upper}_UNIFORMS = uniformBlock({
   uPosition: float(),
@@ -155,14 +155,14 @@ export const ${n.upper}_UNIFORMS = uniformBlock({
 
 function kinematicsTs (n: Names): string {
   return `// The simulation: the walk along the route. A position that only grows; the
-// engine folds it into laps and sections (𑁦/journey/timeline), so this only
+// engine folds it into laps and sections (𐕣/journey/timeline), so this only
 // keeps the uniforms the picture reads. Its state is one number, which is what
 // the snapshot carries: a seek through snapshots restores it bit for bit.
 
-import type { Uniforms } from '𑁦/glsl/uniforms'
-import { createTrack } from '𑁦/journey/timeline'
-import type { Place } from '𑁦/journey/timeline'
-import type { JourneySimulation, Writable } from '𑁦/journey/types'
+import type { Uniforms } from '𐕣/glsl/uniforms'
+import { createTrack } from '𐕣/journey/timeline'
+import type { Place } from '𐕣/journey/timeline'
+import type { JourneySimulation, Writable } from '𐕣/journey/types'
 import { ${n.upper}_SPEED, ${n.upper}_TIMELINE } from './timeline'
 import { ${n.upper}_UNIFORMS } from './uniforms'
 
@@ -219,8 +219,8 @@ function shaderTs (n: Names): string {
 // then main. The program is ES 3.00; its chunk and main are written in ES 1.00
 // and converted by program's es300.
 
-import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { chunk } from '𐕣/glsl/chunk'
+import { program } from '𐕣/glsl/program'
 import { ${n.upper}_UNIFORMS } from './uniforms'
 
 const SCENE = chunk('${n.slug}/scene', \`
@@ -272,7 +272,7 @@ void main () {
 function lookTs (n: Names): string {
   return `// The finishing, as the shared film takes it (docs/pipeline.md).
 
-import type { Look } from '𑁦/gl/look'
+import type { Look } from '𐕣/gl/look'
 
 export const ${n.camel}Look: Partial<Look> = {
   tone:  'aces',

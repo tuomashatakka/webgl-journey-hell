@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
-import CrtIndex, { CrtIndexFallback } from '✦/components/CrtIndex'
-import QueryLink from '✦/components/QueryLink'
-import SettingsButton from '✦/components/SettingsButton'
+import CrtIndex, { CrtIndexFallback } from '𐔆/components/CrtIndex'
+import QueryLink from '𐔆/components/QueryLink'
+import SettingsButton from '𐔆/components/SettingsButton'
 
 
 export const metadata: Metadata = {

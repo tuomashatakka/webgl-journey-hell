@@ -192,7 +192,7 @@ export interface MarchOptions extends Layout {
   rescue?: { when: string, then: string };
 
   /**
-   * The primary march of a raymarcher with a pre-march (𑁦/glsl/premarch, which
+   * The primary march of a raymarcher with a pre-march (𐕣/glsl/premarch, which
    * the program lists; needs `t0`): the ray starts at the coarse pass's seed
    * (`WJH_T0`), and the coarse build (`WJH_PREMARCH`) marches this ray's cone
    * instead and writes where it is proven safe. `lipschitz` is how much faster

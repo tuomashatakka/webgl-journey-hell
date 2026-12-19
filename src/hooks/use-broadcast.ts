@@ -14,22 +14,22 @@
 // (`wear`: a function of the programme's place and the time it has been on air).
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CONFIG } from '𑁦/config/config'
-import { createBroadcastBus, installBroadcastBus } from '𑁦/audio/broadcastBus'
-import type { BroadcastBus } from '𑁦/audio/broadcastBus'
-import type { JourneyDefinition, JourneyMeta } from '𑁦/journey/definition'
-import { seamLength } from '𑁦/journey/seam'
-import type { SeamLook } from '𑁦/journey/seam'
-import { tapeWear } from '𑁦/journey/tape'
-import { tuneIn } from '𑁦/journey/tuneIn'
-import { warmCompile } from '𑁦/journey/warm'
-import type { TunedIn } from '𑁦/journey/tuneIn'
-import type { JourneyMarks } from '𑁦/journey/types'
+import { CONFIG } from '𐕣/config/config'
+import { createBroadcastBus, installBroadcastBus } from '𐕣/audio/broadcastBus'
+import type { BroadcastBus } from '𐕣/audio/broadcastBus'
+import type { JourneyDefinition, JourneyMeta } from '𐕣/journey/definition'
+import { seamLength } from '𐕣/journey/seam'
+import type { SeamLook } from '𐕣/journey/seam'
+import { tapeWear } from '𐕣/journey/tape'
+import { tuneIn } from '𐕣/journey/tuneIn'
+import { warmCompile } from '𐕣/journey/warm'
+import type { TunedIn } from '𐕣/journey/tuneIn'
+import type { JourneyMarks } from '𐕣/journey/types'
 import { useSearchParams } from 'next/navigation'
-import { clamp01 } from '𑁦/math/scalar'
-import { journeyMeta } from '✦/journeys/catalog'
-import { loadJourney } from '✦/journeys/load'
-import { useDebugParams } from '✦/hooks/use-debug-params'
+import { clamp01 } from '𐕣/math/scalar'
+import { journeyMeta } from '𐔆/journeys/catalog'
+import { loadJourney } from '𐔆/journeys/load'
+import { useDebugParams } from '𐔆/hooks/use-debug-params'
 
 
 const { programmes, offerAfter } = CONFIG.broadcast
@@ -137,7 +137,7 @@ export function useBroadcast (): Broadcast {
   }, [ first, frozen ])
 
   // The night's one audio bus, in front of every soundtrack for as long as the
-  // broadcast is up (𑁦/audio/broadcastBus).
+  // broadcast is up (𐕣/audio/broadcastBus).
   useEffect(() => {
     const bus      = createBroadcastBus()
     busRef.current = bus

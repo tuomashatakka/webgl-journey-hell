@@ -37,6 +37,18 @@ by moving the evals tick into that branch for one run (t = 0 / 20 / 40 / 60 s):
 135 / 121 / 114 / 104 before, 43 / 28 / 30 / 24 after, against 49 / 48 / 43 / 41
 scene evaluations: two and a half per evaluation became under one.
 
+**the fittings stand whole.** The resident rooms overlap, and the map is the
+union of their air less the union of their fittings (`mapAir`), not each room's
+air clipped by its own fittings. Clipped room by room, a neighbour's air erased
+whatever of a room stood in it: THE GRAND HALL's columns ended in mid-air at THE
+LOCKER ROW's ceiling, the filters and the lockers were cut off where the next
+room's air reached. A room's fittings live inside its own box (the box bounds
+them, evaluated within `BOUND_SLACK` of it), every resident aisle is bored
+through the union, and the join blocks stay a clip of their own room's air (they
+are the shell, flush in its walls at rest). Shading asks the runner-up room for
+the material when the owner has no fitting at the hit. Scene evaluations per
+pixel rose at most 7.5 % (t = 48, mean 44.3 to 47.7): more of the rooms is there.
+
 **`LITE`** (`NATATORIUM_BUILDS[1]`, budgets at the top of `glsl/foundation.ts`),
 which a phone or a GPU fit only for tier 0 starts at and anything that will not
 link the full build falls to (`?tier=0` asks for it; a frozen `?t=` frame is the
@@ -117,7 +129,8 @@ groined brick vaults, carried on the board-formed walls.
 THE LOCKER ROW (the one `TYPE_LOCKER` room, 4.8 m wide and 3.2 m high) is a
 changing room: a bank of two-tier steel lockers down each wall and a slatted
 bench in front of each. It stands mostly inside THE GRAND HALL's and THE PLANT
-ROOM's air, so what shows of it is the stretch neither of them reaches.
+ROOM's air; its banks stand whole in their air, and from the hall the backs
+of the banks read as flat panels in a duller coat.
 
 * **banks**: `LOCK_D` 0.50 deep against each side wall, a whole number of
   doors `LOCK_P` 0.40 wide centred on the room, ending 1.8 m short of both end

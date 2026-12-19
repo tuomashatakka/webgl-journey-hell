@@ -1,4 +1,4 @@
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { classifyGpu, readGpuName } from './gpu'
 
 
@@ -33,7 +33,7 @@ export interface DeviceProfile {
   /** The GPU's renderer string, '' where the browser will not say. */
   gpu: string;
 
-  /** A software rasterizer: by its name, or because the browser would not make a context without the performance caveat (𑁦/gl/context). Everything is expensive. */
+  /** A software rasterizer: by its name, or because the browser would not make a context without the performance caveat (𐕣/gl/context). Everything is expensive. */
   software: boolean;
 }
 

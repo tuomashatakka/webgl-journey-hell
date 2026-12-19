@@ -2,7 +2,7 @@
 // an identity, so a journey names only what it changes; a journey whose look is
 // all identity (and which asks for 8-bit) shows exactly what its renderer drew.
 
-import type { FrameUniforms } from '𑁦/gl/uniforms'
+import type { FrameUniforms } from '𐕣/gl/uniforms'
 
 
 const LOOK_IDENTITY: Look = {

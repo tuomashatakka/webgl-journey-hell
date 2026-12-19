@@ -15,35 +15,37 @@
 //   display effects                      the same, on the film's 8-bit result
 //   output                               to the canvas at display resolution:
 //                                        a copy, a sharp upscale, or the CRT
+//   glass effects                        over the canvas at its own size,
+//                                        blended: what is on the glass
 //
 // The targets are allocated once, at the largest size the display can ask for,
 // and a frame is drawn into the rectangle (0, 0, w, h) of them: the governor
-// moves w and h as often as it likes and nothing is reallocated (𑁦/gl/viewRect
+// moves w and h as often as it likes and nothing is reallocated (𐕣/gl/viewRect
 // is how every pass that samples the picture knows the rectangle). The canvas
 // is the display. Nothing here or in a renderer reads the default framebuffer.
 
-import { createFilmPass } from '𑁦/gl/filmPass'
-import type { FilmPass } from '𑁦/gl/filmPass'
-import { resolveLook, lookIsIdentity } from '𑁦/gl/look'
-import { createOutputPass } from '𑁦/gl/outputPass'
-import type { CrtDrawOptions, OutputPass, Upscale } from '𑁦/gl/outputPass'
-import { createGlProgram, noteGlFailure } from '𑁦/gl/program'
-import type { GlProgram } from '𑁦/gl/program'
-import { QUAD_UV_VS_300, createFullscreenQuad } from '𑁦/gl/quad'
-import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
-import { createMsaaTarget, createRenderTarget, maxSamples, rgba8, sceneFormat } from '𑁦/gl/targets'
-import type { ColorFormat, MsaaTarget, RenderTarget } from '𑁦/gl/targets'
-import type { FrameUniforms } from '𑁦/gl/uniforms'
-import { VIEW_UV, viewRect } from '𑁦/gl/viewRect'
-import { CONFIG } from '𑁦/config/config'
-import type { DebugParams } from '𑁦/web/debugParams'
+import { createFilmPass } from '𐕣/gl/filmPass'
+import type { FilmPass } from '𐕣/gl/filmPass'
+import { resolveLook, lookIsIdentity } from '𐕣/gl/look'
+import { createOutputPass } from '𐕣/gl/outputPass'
+import type { CrtDrawOptions, OutputPass, Upscale } from '𐕣/gl/outputPass'
+import { createGlProgram, noteGlFailure } from '𐕣/gl/program'
+import type { GlProgram } from '𐕣/gl/program'
+import { QUAD_UV_VS_300, createFullscreenQuad } from '𐕣/gl/quad'
+import type { SceneRenderer, SceneTarget } from '𐕣/gl/scene'
+import { createMsaaTarget, createRenderTarget, maxSamples, rgba8, sceneFormat } from '𐕣/gl/targets'
+import type { ColorFormat, MsaaTarget, RenderTarget } from '𐕣/gl/targets'
+import type { FrameUniforms } from '𐕣/gl/uniforms'
+import { VIEW_UV, viewRect } from '𐕣/gl/viewRect'
+import { CONFIG } from '𐕣/config/config'
+import type { DebugParams } from '𐕣/web/debugParams'
 import { firstThatLinks, probeBuilds } from './builds'
 import type { EffectSpec, RenderSpec } from './render'
 
 
 /**
  * What an effect's `texture(uScene, uv)` becomes: `uv` is over the picture, and
- * the picture is the corner of the texture (`uSceneView`, 𑁦/gl/viewRect). An effect
+ * the picture is the corner of the texture (`uSceneView`, 𐕣/gl/viewRect). An effect
  * samples the scene and its depth and nothing else, both of them through
  * this, so a journey writes its passes as though the texture were the frame.
  */
@@ -118,7 +120,7 @@ interface Targets {
   dping: RenderTarget[];
 }
 
-/** The renderer, or null with the failure noted (𑁦/gl/program's takeGlFailure). */
+/** The renderer, or null with the failure noted (𐕣/gl/program's takeGlFailure). */
 function buildRenderer (gl: WebGL2RenderingContext, spec: RenderSpec, debug: DebugParams): SceneRenderer | null {
   if (spec.probe && debug.diag) {
     probeBuilds(gl, spec.probe, (source, tag) => spec.create(gl, debug, source, tag))
@@ -135,8 +137,8 @@ function tierUpscale (tier: number): Upscale {
   return { edgeAdaptive, sharpenStops: edgeAdaptive ? CONFIG.pipeline.easuSharpenStops : CONFIG.pipeline.sharpenStops }
 }
 
-/** `source` (ES 3.00) with `EFFECT_PRELUDE` after its `#version` line. */
-function withPrelude (source: string): string {
+/** An effect's `source` (ES 3.00) as it is compiled: `EFFECT_PRELUDE` after its `#version` line (tools/glslang.ts validates it so). */
+export function withEffectPrelude (source: string): string {
   const at = (/^\s*#version[^\n]*\n/).exec(source)?.[0].length ?? 0
   return source.slice(0, at) + EFFECT_PRELUDE + source.slice(at)
 }
@@ -144,7 +146,7 @@ function withPrelude (source: string): string {
 function buildEffects (gl: WebGL2RenderingContext, specs: readonly EffectSpec[]): Effect[] | null {
   const built: Effect[] = []
   for (const spec of specs) {
-    const prog = createGlProgram(gl, QUAD_UV_VS_300, withPrelude(spec.fragment), `effect ${spec.name}`)
+    const prog = createGlProgram(gl, QUAD_UV_VS_300, withEffectPrelude(spec.fragment), `effect ${spec.name}`)
     if (!prog) {
       built.forEach(e => e.prog.dispose())
       return null
@@ -191,6 +193,7 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
   const quad      = createFullscreenQuad(gl)
   const sceneFx   = effects.filter(e => e.spec.stage === 'scene')
   const displayFx = effects.filter(e => e.spec.stage === 'display')
+  const glassFx   = effects.filter(e => e.spec.stage === 'glass')
   const white     = whiteTexture(gl)
   const eight     = rgba8(gl)
   let targets: Targets | null = null
@@ -282,6 +285,37 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
     return tex
   }
 
+  /**
+   * What is on the glass, over the canvas the output has just drawn (still
+   * bound): each pass at the canvas's own size, premultiplied and blended, with
+   * the finished picture `tex` as its `uScene`.
+   */
+  const drawGlass = (tex: WebGLTexture, frame: FrameUniforms) => {
+    const canvas = gl.canvas as HTMLCanvasElement
+    let blending = false
+    for (const { spec: fx, prog } of glassFx) {
+      if (fx.enabled && !fx.enabled(frame))
+        continue
+
+      if (!blending) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        gl.viewport(0, 0, canvas.width, canvas.height)
+        gl.enable(gl.BLEND)
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+        blending = true
+      }
+      prog.use()
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, tex)
+      prog.uniform1i('uScene', 0)
+      prog.uniform4f('uSceneView', ...viewRect(rect.w, rect.h, targets!.w, targets!.h))
+      prog.frame(fx.uniforms ? { ...frame, custom: { ...frame.custom, ...fx.uniforms(frame, canvas.width, canvas.height) }} : frame, canvas.width, canvas.height)
+      quad.draw()
+    }
+    if (blending)
+      gl.disable(gl.BLEND)
+  }
+
   const resetState = () => {
     gl.disable(gl.BLEND)
     gl.disable(gl.CULL_FACE)
@@ -330,6 +364,8 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
 
       tex = runEffects(displayFx, tex, t.dping, eight, frame)
       output.draw(shown(tex), view.crt, up)
+      if (glassFx.length > 0)
+        drawGlass(tex, frame)
     },
 
     setOverlay: source => output.setOverlay(source),

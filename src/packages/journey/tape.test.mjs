@@ -1,7 +1,7 @@
 // The wearing tape is a pure function of where the night is.
 
 import { describe, expect, test } from 'bun:test'
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { tapeLook, tapeWear } from './tape'
 
 

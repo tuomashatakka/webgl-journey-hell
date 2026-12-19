@@ -467,9 +467,9 @@
   {
     "t": 40,
     "label": "THE SCAFFOLD VOID",
-    "mean": 27.3,
+    "mean": 26.7,
     "dark": 0.012,
-    "blown": 0,
+    "blown": 0.0004,
     "uniforms": {
       "uSecA": [
         -154.11983189280926,
@@ -1118,8 +1118,8 @@
   {
     "t": 96,
     "label": "LAP 2 · THE SCAFFOLD VOID",
-    "mean": 43.1,
-    "dark": 0.008,
+    "mean": 44.4,
+    "dark": 0.006,
     "blown": 0,
     "uniforms": {
       "uSecA": [

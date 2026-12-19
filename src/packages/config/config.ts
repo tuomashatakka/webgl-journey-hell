@@ -162,7 +162,7 @@ export const CONFIG = {
       /**
        * The lap at which the route has stopped going anywhere and the signal starts to
        * go with it. This journey has no ending to reach, so the count stands in for
-       * one. See 𑁦/journey/signalLoss.
+       * one. See 𐕣/journey/signalLoss.
        */
       loopLine: 5,
 
@@ -190,7 +190,7 @@ export const CONFIG = {
        * The lap at which the route has stopped going anywhere and the signal starts to
        * go with it. This journey has no ending to reach, so the count stands in for
        * one: by here its own decay has saturated and another lap says nothing new.
-       * See 𑁦/journey/signalLoss.
+       * See 𐕣/journey/signalLoss.
        */
       natatorium: 5,
     },
@@ -212,7 +212,8 @@ export const CONFIG = {
 
     /**
      * The night's running order (docs/refactor-plan.md, "the late broadcast"):
-     * up through the surface to the sky, then down without stopping to the sea.
+     * up through the surface to the sky, then down without stopping to the sea,
+     * and out of the sea under a sky that has torn.
      * Only the order is here. Where each programme is tuned in, when its way on
      * is offered and how the seam out of it looks are the journey's own `cues`
      * (src/journeys/<slug>/journey.ts); about two to five minutes each.
@@ -228,6 +229,7 @@ export const CONFIG = {
       'hollow-orchard',
       'natatorium',
       'stillwater-service',
+      'veilbreak',
     ],
 
     /**
@@ -268,7 +270,7 @@ export const CONFIG = {
     },
 
     /**
-     * One shared audio bus for the night (𑁦/audio/broadcastBus). `crossfadeMs`
+     * One shared audio bus for the night (𐕣/audio/broadcastBus). `crossfadeMs`
      * is how long a programme's sound takes to come up, and to go when its page
      * is taken down. The shared reverb sits at `rest` between seams and is
      * retuned to the room of the seam's shape for the length of one, over
@@ -312,6 +314,8 @@ export const CONFIG = {
       maxFrameRate: 60,
       gyroscope:    true,
       crt:          true,
+      // (an AudioContext needs a gesture: the sound starts off until the viewer turns it on)
+      audio:        false,
     },
 
     /** Allowed discrete choices surfaced in the settings UI. */
@@ -376,7 +380,7 @@ export const CONFIG = {
     /**
      * Renderer-string patterns (case-insensitive regular expressions) that cap
      * the device tier: a GPU named here is never trusted with more, whatever the
-     * CPU says. Unnamed GPUs keep the CPU's verdict. See 𑁦/quality/gpu.
+     * CPU says. Unnamed GPUs keep the CPU's verdict. See 𐕣/quality/gpu.
      */
     gpu: {
 
@@ -407,7 +411,7 @@ export const CONFIG = {
 
     /**
      * Load the material library as KTX2 (ETC1S, transcoded to the GPU's block
-     * format: 𑁦/delta/compressed) where the GPU has one, instead of the JPEG
+     * format: 𐕣/delta/compressed) where the GPU has one, instead of the JPEG
      * strips. Full-size layers only; a tier-0 device keeps the JPEG path. The
      * default and the measurements are in docs/asset-library.md.
      */
@@ -462,6 +466,13 @@ export const CONFIG = {
     /** Snapshots kept per journey; over it, every other one is dropped (the spacing doubles), so memory is bounded and the replay stays short. */
     maxSnapshots: 240,
 
+    /**
+     * A move (a seek, a chapter, a lap) shuttles there instead of cutting: it
+     * takes min + perRootSecond * sqrt(journey seconds moved) of real time, at
+     * most max (a 5 s seek about 0.9 s, a minute about 1.5 s).
+     */
+    shuttle: { min: 0.6, max: 1.6, perRootSecond: 0.13 },
+
     /** How long you must be *into* a section (or lap) before going back restarts it. */
     graceSection: 1.5,
     graceLoop:    3,
@@ -469,6 +480,20 @@ export const CONFIG = {
 
     /** A progress sample is kept every this much of the lap. */
     sampleStep: 0.0025,
+
+    /**
+     * A backward move whose replay is estimated to take longer than this many
+     * milliseconds (the steps still to walk, times the cost of a step) runs on the
+     * journey's worker (src/journeys/replayWorker.ts), and the tape spins while it
+     * does. A shorter replay runs here.
+     */
+    workerReplayMs: 30,
+
+    /**
+     * Milliseconds a replay step costs, before this page has replayed the journey
+     * and measured it. The measure takes over after the first replay here.
+     */
+    replayStepMs: 0.02,
   },
 
   titleCard: {
@@ -514,7 +539,7 @@ export const CONFIG = {
     },
   },
 
-  /** The shared frame (𑁦/journey/pipeline): film and output pass. */
+  /** The shared frame (𐕣/journey/pipeline): film and output pass. */
   pipeline: {
 
     /** The output pass's RCAS-style sharpen when it upscales, in stops below full (0 = full, higher = softer). */
@@ -534,7 +559,7 @@ export const CONFIG = {
     minBloomLevels: 2,
 
     /**
-     * The pre-march (𑁦/gl/premarch, docs/pipeline.md): a coarse pass whose
+     * The pre-march (𐕣/gl/premarch, docs/pipeline.md): a coarse pass whose
      * distances seed each raymarcher's primary march. `cell` is the coarse
      * pixel's size in pixels on each axis; `safety` multiplies the cone the
      * seed must keep clear (1 is the geometry's own bound); `step` is the
@@ -589,6 +614,9 @@ export const CONFIG = {
 
     /** Arrow-key scrub step, as a fraction of the lap. */
     transportKeyStep: 0.02,
+
+    /** In fullscreen, how long the chrome and the cursor stay after the pointer last moved. */
+    fullscreenWakeMs: 2200,
   },
 
   /** The index page: a CRT in a dark room, tuned to one journey at a time. */
@@ -738,10 +766,11 @@ export const CONFIG = {
         { slug: 'switchback', section: 'THE BOARDING PLATFORM' },
         { slug: 'loop-line', section: 'THE VIADUCT', t: 87 },
         { slug: 'stillwater-service', section: 'THE LESSON POOL', t: 23.4 },
+        { slug: 'veilbreak', section: 'THE CABLES UNCLASP THEIR HANDS', t: 272 },
       ],
 
       /** Instants the bare harness shoots at, for the journeys it is used for. */
-      bare: { 'loop-line': 87, 'stairwell': 24, 'skybridges': 30, 'foundry': 140, 'stillwater-service': 23.4 },
+      bare: { 'loop-line': 87, 'stairwell': 24, 'skybridges': 30, 'foundry': 140, 'stillwater-service': 23.4, 'veilbreak': 272 },
 
       /** Seeded into localStorage: cheap settings, because software GL runs at ~1 fps. */
       settings: {

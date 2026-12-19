@@ -1,6 +1,6 @@
-import { createTrack } from '𑁦/journey/timeline'
-import type { TimelineSpec } from '𑁦/journey/timeline'
-import { clamp01, mix, smootherstep } from '𑁦/math/scalar'
+import { createTrack } from '𐕣/journey/timeline'
+import type { TimelineSpec } from '𐕣/journey/timeline'
+import { clamp01, mix, smootherstep } from '𐕣/math/scalar'
 
 import { D, DECAY_SECTION, FALL_ENTRY, TYPE_FALL } from './constants'
 

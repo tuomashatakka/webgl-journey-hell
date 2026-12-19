@@ -11,8 +11,8 @@
 //   page    the dev tools themselves: the page reloads
 // A build error keeps the last good copy running and is logged.
 
-import { CONFIG } from '𑁦/config/config'
-import { createContext } from '𑁦/gl/context'
+import { CONFIG } from '𐕣/config/config'
+import { createContext } from '𐕣/gl/context'
 import type * as Core from './core'
 import type { Session } from './core'
 import { definesOf } from '../defines'

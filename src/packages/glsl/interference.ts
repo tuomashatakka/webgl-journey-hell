@@ -1,10 +1,10 @@
-// The signal going: the interference two journeys share (the liminal and the
-// stairwell, whose own was a copy of the liminal's). Three pieces for an effect
+// The signal going: the stairwell's interference (it began as a copy of the
+// liminal's, which has since gone to the shared pipeline). Three pieces for an effect
 // that samples the scene itself: a band-gated sideways tear, an injected red
 // flash, and the jolt of the last fall. How much is the journey's: `strength`
 // is 0 to 1, and a journey owns what drives it.
 //
-// Needs `hash12` (𑁦/glsl/hash) before it. `t` is wrapped seconds, as
+// Needs `hash12` (𐕣/glsl/hash) before it. `t` is wrapped seconds, as
 // `mod(iTime, 3600.0)`: sin() of an hour's ticks stops varying. Valid GLSL ES
 // 1.00 and 3.00.
 

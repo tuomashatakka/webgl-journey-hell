@@ -1,12 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CONFIG } from '𑁦/config/config'
-import { detectDevice } from '𑁦/quality/device'
-import { createCrtRoom } from '𑁦/web/crtRoom'
-import type { CrtChannel, CrtRoom } from '𑁦/web/crtRoom'
-import { frameLoopManager } from '𑁦/web/frameLoopManager'
-import type { FrameLoopManager } from '𑁦/web/frameLoopManager'
+import { CONFIG } from '𐕣/config/config'
+import { detectDevice } from '𐕣/quality/device'
+import { createCrtRoom } from '𐕣/web/crtRoom'
+import type { CrtChannel, CrtRoom } from '𐕣/web/crtRoom'
+import { frameLoopManager } from '𐕣/web/frameLoopManager'
+import type { FrameLoopManager } from '𐕣/web/frameLoopManager'
 
 
 /** Lay the overlay over the tube face: four custom properties, written straight to the element. */

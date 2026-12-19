@@ -4,7 +4,7 @@
 // retune it promises. The journeys' own graphs are gated by journeys/audio.test.
 
 import { afterEach, describe, expect, test } from 'bun:test'
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { createBroadcastBus, installBroadcastBus } from './broadcastBus'
 import { JourneyAudio } from './engine'
 

@@ -1,16 +1,17 @@
 'use client'
 
 // Glitching type over a journey: the opening title card, and the section
-// headings, which share its look. See 𑁦/web/glitchTitle for the renderer.
+// headings, which share its look. See 𐕣/web/glitchTitle for the renderer.
 //
 // Each runs on its own requestAnimationFrame rather than the shared frame loop:
 // it has nothing to do with the journey's clock (neither the speed setting nor
 // a pause may stretch it), and it unmounts itself — completely, not faded to a
 // ghost — when it is done.
 
-import type { SectionLabel } from '𑁦/journey/label'
-import type { GlitchTitleOptions } from '𑁦/web/glitchTitle'
-import { useGlitchTitle, useHeadingFontScale } from '✦/hooks/use-glitch-title'
+import { pretitleText, taglineText } from '𐕣/journey/label'
+import type { SectionLabel } from '𐕣/journey/label'
+import type { GlitchTitleOptions } from '𐕣/web/glitchTitle'
+import { useGlitchTitle, useHeadingFontScale } from '𐔆/hooks/use-glitch-title'
 
 
 interface CanvasProps extends Omit<GlitchTitleOptions, 'calm'> {
@@ -76,6 +77,7 @@ export function SectionHeading ({ label, accent, onDone }: SectionHeadingProps) 
     timing={{ in: 0.55, hold: 2.4, out: 3.3 }}
     maxScale={ 1.5 }
     title={ (label.event ?? label.title).toUpperCase() }
-    subtitle={ `SECTOR ${label.number} / ITERATION ${label.lap + 1}` }
+    pretitle={ pretitleText(label) }
+    subtitle={ taglineText(label) }
     onDone={ onDone } />
 }

@@ -70,7 +70,7 @@ export default defineJourney({
 Every journey is drawn through one pipeline (`docs/pipeline.md`): a scene target the renderer draws into, then the shared film and the output pass. Pick the helper by what the journey is (`src/packages/journey/render.ts`):
 
 * **`raymarch(frag, { envMapUrl, lite, mobileFrom, probe, ...options })`** — one
-  fragment shader (GLSL ES 1.00 or 3.00), assembled by `program()` (`𑁦/glsl/program`: the
+  fragment shader (GLSL ES 1.00 or 3.00), assembled by `program()` (`𐕣/glsl/program`: the
   `#version` line, the defines, the precision, the uniforms, then your `chunk()`s, dependencies
   first and each id once; a '300' program converts 1.00 sources by `es300`) on a full-screen quad, no depth buffer. `lite` is an optional list of
   lighter builds (`builds(base, ladder)`: one program under each rung of a define ladder), heaviest first: phones start at the first of them, anything else at the full
@@ -91,12 +91,13 @@ Whichever you pick, `draw(frame, target)` draws into `target` (`target.bind()`; 
 
 The rest of the definition:
 
-* `timeline` — the route's structure, declared once (`𑁦/journey/timeline`): one
+* `timeline` — the route's structure, declared once (`𐕣/journey/timeline`): one
   lap of named sections with their lengths, an `ending` (`laps` with an optional
   hold, a `section` never left after N laps, or an `event` the simulation
   reports with `ended()`; the counts come from `CONFIG.signal`), the `word`
   (`'LAP'` or `'LOOP'`), `bareFirst` and `numbering` (`'SECTION'`, `'SECTOR'`,
-  `'ROMAN'`) for the label. The engine derives the marks (lap, section,
+  `'ROMAN'`, or `'HOUR'` for a journey whose simulation counts its own hours
+  and whose heading gives no lap) for the label. The engine derives the marks (lap, section,
   progress, `terminal`, `signalAge`), the section label, the signal and the
   transport's chapters from it and from a position; a journey writes none of
   those and keeps no section table of its own for them (`Track.locate` folds a
@@ -122,7 +123,7 @@ The rest of the definition:
   where it is tuned in; `exit: 'signal' | { section }`, when the way on is offered; `seam: { colour, fog,
   shape }`, the wash it tears away in (`'void' | 'doorway' | 'horizon' | 'water'`). Required.
 * `uniforms.ts` — the uniforms the simulation emits, as `uniformBlock({ uCam:
-  vec4(), uSecA: vec4(3), uSeam: audio(float()) })` (`𑁦/glsl/uniforms`).
+  vec4(), uSecA: vec4(3), uSeam: audio(float()) })` (`𐕣/glsl/uniforms`).
   `BLOCK.glsl` is interpolated into the shader's declarations, `BLOCK.create()`
   gives the zeroed values the simulation allocates once and fills in place
   (`Uniforms<typeof BLOCK>` is its type), so the shader and the simulation cannot
@@ -135,7 +136,7 @@ The rest of the definition:
   soundtrack needs its log once: `AUDIO_GATE_UPDATE=1 bun test src/journeys/audio.test.mjs`.
 * Shared GLSL comes from `src/packages/glsl` (`${HASH21}`, `${valueNoise2('hash21')}`,
   `${SD_BOX}`, `${ACES}`…); shared scalar maths from `src/packages/math`. The HUD label and the
-  heading are built from the timeline (`𑁦/journey/label`, `SectionLabel`).
+  heading are built from the timeline (`𐕣/journey/label`, `SectionLabel`).
 
 Then register it:
 

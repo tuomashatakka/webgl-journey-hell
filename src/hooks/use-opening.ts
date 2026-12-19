@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { CONFIG } from '𑁦/config/config'
-import type { JourneyLoading } from '𑁦/journey/engine'
+import { CONFIG } from '𐕣/config/config'
+import type { JourneyLoading } from '𐕣/journey/engine'
 
 
 interface OpeningInput {

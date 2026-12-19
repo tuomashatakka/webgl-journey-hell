@@ -1,8 +1,8 @@
-import { HASH21 } from '𑁦/glsl/hash'
-import { SD_BOX, SD_BOX2, SD_ROUND_BOX } from '𑁦/glsl/sdf'
-import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
-import { LOD } from '𑁦/glsl/lod'
-import { POST_ENCODE } from '𑁦/glsl/post'
+import { HASH21 } from '𐕣/glsl/hash'
+import { SD_BOX, SD_BOX2, SD_ROUND_BOX } from '𐕣/glsl/sdf'
+import { fbm2, valueNoise2 } from '𐕣/glsl/noise'
+import { LOD } from '𐕣/glsl/lod'
+import { POST_ENCODE } from '𐕣/glsl/post'
 import { SWITCHBACK_UNIFORMS } from '../uniforms'
 
 

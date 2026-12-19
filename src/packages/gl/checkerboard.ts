@@ -2,7 +2,7 @@
 //
 // The expensive part of a raymarched frame is the march, and the picture changes
 // little between two frames. Each frame the shader (built with WJH_CHECKER,
-// 𑁦/glsl/checker) marches one colour of a checkerboard, into a target half as
+// 𐕣/glsl/checker) marches one colour of a checkerboard, into a target half as
 // wide (so half the fragments run; a discard would leave the other half of every
 // 2x2 quad idling in its lane and save nothing), and this module composes the
 // whole frame:
@@ -24,7 +24,7 @@
 // 4x1 float target the program draws (mode 2) in front of each frame, kept for
 // the next. Everything the effects and the film see is the composed frame.
 
-import { withDefines } from '𑁦/glsl/program'
+import { withDefines } from '𐕣/glsl/program'
 import { createGlProgram, startGlProgram, takeGlFailure } from './program'
 import type { GlProgram, GlProgramJob } from './program'
 import { QUAD_VS_300, createFullscreenQuad } from './quad'
@@ -41,7 +41,7 @@ const DEPTH_SLACK     = 0.05
 /** A step of the clock longer than this (seconds) is a jump, and the history is not carried across it. */
 const LONGEST_STEP = 0.25
 
-/** The shader's modes (`uCheckerMode`, 𑁦/glsl/checker). */
+/** The shader's modes (`uCheckerMode`, 𐕣/glsl/checker). */
 const FULL   = 0
 const HALF   = 1
 const CAMERA = 2
@@ -168,7 +168,7 @@ interface Buffers {
 
 /**
  * The checkerboard of `source`, a build of a shader that has the hooks of
- * 𑁦/glsl/checker. The program is built (as `source` with WJH_CHECKER) when a
+ * 𐕣/glsl/checker. The program is built (as `source` with WJH_CHECKER) when a
  * frame first asks for it, and until it has linked the frames are the caller's.
  */
 export function createCheckerboard (gl: WebGL2RenderingContext, source: string, tag: string): Checkerboard {

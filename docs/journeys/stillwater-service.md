@@ -88,7 +88,7 @@ transport still seeks and replays; the shared signal loss counts from the stop.
 ## Construction (settled constants)
 
 * **Route**: a turtle path (straights, arcs, a helix) in metres, sampled every
-  2 m into a closed Catmull-Rom curve (`𑁦/geometry/curve`). Turns sum to
+  2 m into a closed Catmull-Rom curve (`𐕣/geometry/curve`). Turns sum to
   three full turns; the two free straights (the dive's level run, the lift) are
   solved so the path closes exactly. Heights are eased per leg with
   smootherstep, so grade is continuous everywhere and zero at every leg end.
@@ -101,7 +101,7 @@ transport still seeks and replays; the shared signal loss counts from the stop.
 * **Flume**: radius 0.62 m, open 95° each side of the bottom (lip 0.67 m),
   the rider's eye 0.78 m up, sitting up by 0.3 m where the speed is under
   2.6 m/s,
-  3 cm shell, a bolted flange every 2.4 m, swept with `𑁦/geometry/sweep`.
+  3 cm shell, a bolted flange every 2.4 m, swept with `𐕣/geometry/sweep`.
   The lounge closes the profile to a full circle (the acrylic tube); the
   pool's is tiled; the lift is a troughed conveyor: a black rubber belt over
   the bottom 0.75 rad either side, with chevron cleats 2.5 cm proud every

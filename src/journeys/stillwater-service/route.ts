@@ -3,10 +3,10 @@
 //
 // Pure maths, no GL: the renderer, the audio and the tests all read it.
 
-import { createClosedCurve, newFrame } from '𑁦/geometry/curve'
-import type { ClosedCurve, Frame } from '𑁦/geometry/curve'
-import { levelFrame } from '𑁦/geometry/sweep'
-import { clamp, smootherstep, smoothstep } from '𑁦/math/scalar'
+import { createClosedCurve, newFrame } from '𐕣/geometry/curve'
+import type { ClosedCurve, Frame } from '𐕣/geometry/curve'
+import { levelFrame } from '𐕣/geometry/sweep'
+import { clamp, smootherstep, smoothstep } from '𐕣/math/scalar'
 import type { Act } from './timeline'
 import { LAP_COUNT, LAP_SECONDS } from './timeline'
 

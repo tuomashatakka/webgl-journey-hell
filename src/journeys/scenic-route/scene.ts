@@ -1,6 +1,6 @@
 // THE SCENIC ROUTE — the renderer.
 //
-// A WebGL2 rasterizer behind its scene() renderer (𑁦/journey/render), following
+// A WebGL2 rasterizer behind its scene() renderer (𐕣/journey/render), following
 // loop-line's shape: everything built once at construction, a frame that is a
 // few dozen draws and a post chain, nothing uploaded per frame but uniforms.
 //
@@ -30,15 +30,15 @@
 // the ?debug=1 panel; sixteen floats cannot. scene/camera.ts turns the pose into
 // the view (the projection, the pointer look).
 
-import { createMaterialArrays } from '𑁦/delta/gl'
-import type { DebugParams } from '𑁦/web/debugParams'
-import type { SceneRenderer, SceneTarget } from '𑁦/gl/scene'
-import { createFullscreenQuad } from '𑁦/gl/quad'
-import type { GlProgram } from '𑁦/gl/program'
-import { lookAt, multiply } from '𑁦/math/mat4'
-import { aimCamera, createCamera } from '𑁦/math/camera'
-import type { Mat4 } from '𑁦/math/mat4'
-import type { FrameUniforms } from '𑁦/gl/uniforms'
+import { createMaterialArrays } from '𐕣/delta/gl'
+import type { DebugParams } from '𐕣/web/debugParams'
+import type { SceneRenderer, SceneTarget } from '𐕣/gl/scene'
+import { createFullscreenQuad } from '𐕣/gl/quad'
+import type { GlProgram } from '𐕣/gl/program'
+import { lookAt, multiply } from '𐕣/math/mat4'
+import { aimCamera, createCamera } from '𐕣/math/camera'
+import type { Mat4 } from '𐕣/math/mat4'
+import type { FrameUniforms } from '𐕣/gl/uniforms'
 import type { ScenicView } from './kinematics'
 import { BANK_STEP, bankGainAt, getRoute } from './course'
 import { SEA_PATCH } from './geometry'
@@ -56,7 +56,7 @@ import { createPrograms } from './scene/programs'
 import { createCockpitRig } from './scene/rig'
 import { createTargets, sizeShadowMap } from './scene/textures'
 import { buildWorld } from './scene/world'
-import { sphereVisible } from '𑁦/geometry/cull'
+import { sphereVisible } from '𐕣/geometry/cull'
 import { MIRROR_W, MIRROR_H, mirrorDue } from './scene/shared'
 
 /** Beyond this the fog has closed and a terrain chunk contributes nothing. */

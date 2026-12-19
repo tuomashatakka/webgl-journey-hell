@@ -7,10 +7,14 @@
 // the first t at which signalAge > 0. The label sequence and the signal start
 // must be what they were for all ten journeys. Marks must be too, except for the
 // explicit, commented range fixes below, which are the only places they moved.
+//
+// Liminal's rows were recorded again when its hydraulics hall grew from 70 to
+// 120 units (the lap from 500 to 550), in the convention of the first
+// recording (sector 666 a seventh section), so its range fix still applies.
 
 import { describe, expect, test } from 'bun:test'
-import { labelText } from '𑁦/journey/label'
-import { createRun } from '𑁦/journey/run'
+import { labelText } from '𐕣/journey/label'
+import { createRun } from '𐕣/journey/run'
 import { JOURNEYS } from './catalog'
 import fixture from './labels.fixture.json'
 import { loadJourney } from './load'

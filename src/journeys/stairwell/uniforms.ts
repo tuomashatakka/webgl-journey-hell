@@ -1,4 +1,4 @@
-import { audio, float, uniformBlock } from '𑁦/glsl/uniforms'
+import { audio, float, uniformBlock } from '𐕣/glsl/uniforms'
 
 
 /**

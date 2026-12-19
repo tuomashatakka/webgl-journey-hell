@@ -6,7 +6,7 @@
 // Marks are kept column by column (MarkSamples), one entry per walked step, so
 // a long walk costs a few plain arrays and the scans below are index loops.
 
-import type { JourneyMarks } from '𑁦/journey/types'
+import type { JourneyMarks } from '𐕣/journey/types'
 
 
 /** The marks of every step. A step without marks is `marked: false` and counts for nothing. */

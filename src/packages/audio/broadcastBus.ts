@@ -19,7 +19,7 @@
 // contexts gets no lane and the soundtrack goes straight to the speakers, as it
 // does without a bus.
 
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { createAudioContext } from './nodes'
 import { createRoomReverb } from './room'
 import type { RoomReverb, RoomTone } from './room'

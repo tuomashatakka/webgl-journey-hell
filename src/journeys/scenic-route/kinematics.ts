@@ -26,14 +26,14 @@
 // unity), so there is no s at which the acceleration jumps. There is therefore
 // also no closed form for "where am I at t = 90", which is what makes this a
 // simulation the shell has to *seek* with a fixed timestep rather than a curve
-// it can evaluate. See 𑁦/web/debugParams.
+// it can evaluate. See 𐕣/web/debugParams.
 //
 // ---------------------------------------------------------------------------
 // The pose
 // ---------------------------------------------------------------------------
 //
 // The car's frame is the level frame at s rolled by the authored bank; that is
-// also exactly how the asphalt was swept (𑁦/geometry/sweep + the bank LUT in the vertex
+// also exactly how the asphalt was swept (𐕣/geometry/sweep + the bank LUT in the vertex
 // shader), so the car sits on the road by construction. The camera is then a
 // person in that car: their head rolls a fraction *against* the lateral load the
 // bank is not cancelling, their body sways with it on a damped spring, they
@@ -41,15 +41,15 @@
 // down the bonnet. In the cave the car floats, and the same pose picks up the
 // water's heave, roll and a slow yaw drift on the eddies.
 
-import { CONFIG } from '𑁦/config/config'
-import type { EndingClock } from '𑁦/journey/ending'
-import type { JourneySimulation, Writable } from '𑁦/journey/types'
-import type { TimelineSpec } from '𑁦/journey/timeline'
-import { copy3, set2, set4, uniformBlock, vec2, vec3, vec4 } from '𑁦/glsl/uniforms'
-import type { Uniforms } from '𑁦/glsl/uniforms'
-import type { Frame } from '𑁦/geometry/curve'
-import { levelFrame } from '𑁦/geometry/sweep'
-import { newFrame } from '𑁦/geometry/curve'
+import { CONFIG } from '𐕣/config/config'
+import type { EndingClock } from '𐕣/journey/ending'
+import type { JourneySimulation, Writable } from '𐕣/journey/types'
+import type { TimelineSpec } from '𐕣/journey/timeline'
+import { copy3, set2, set4, uniformBlock, vec2, vec3, vec4 } from '𐕣/glsl/uniforms'
+import type { Uniforms } from '𐕣/glsl/uniforms'
+import type { Frame } from '𐕣/geometry/curve'
+import { levelFrame } from '𐕣/geometry/sweep'
+import { newFrame } from '𐕣/geometry/curve'
 import {
   DECAY_SECTION,
   SECTION_COUNT,
@@ -65,8 +65,8 @@ import {
 
 } from './course'
 import type { LookParams, Route, SpeedParams } from './course'
-import { approach, hash1, smootherstep } from '𑁦/math/scalar'
-import { CurveRide } from '𑁦/journey/curveRide'
+import { approach, hash1, smootherstep } from '𐕣/math/scalar'
+import { CurveRide } from '𐕣/journey/curveRide'
 
 
 const G = 9.81

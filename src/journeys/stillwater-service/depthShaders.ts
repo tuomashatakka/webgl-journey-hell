@@ -7,8 +7,8 @@
 
 import { SECTION } from './route'
 import { LIGHT } from './shaders'
-import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { chunk } from '𐕣/glsl/chunk'
+import { program } from '𐕣/glsl/program'
 
 
 /** The camera's clip planes, shared by the projection and every depth read. */

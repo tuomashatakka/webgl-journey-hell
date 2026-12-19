@@ -7,15 +7,15 @@
 // chromatic aberration the rot widens, and the power cuts arriving a lap at a
 // time.
 
-import { HASH12 } from '𑁦/glsl/hash'
-import { clamp } from '𑁦/math/scalar'
-import type { FrameUniforms } from '𑁦/gl/uniforms'
-import type { EffectSpec } from '𑁦/journey/render'
+import { HASH12 } from '𐕣/glsl/hash'
+import { clamp } from '𐕣/math/scalar'
+import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { EffectSpec } from '𐕣/journey/render'
 import { exposureAt } from './scene/lighting'
 import type { LoopLineView } from './kinematics'
 import { getCircuits } from './stations'
-import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { chunk } from '𐕣/glsl/chunk'
+import { program } from '𐕣/glsl/program'
 
 
 /** Speed smear, chromatic aberration and the power cuts, on the HDR scene. */

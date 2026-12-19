@@ -20,7 +20,7 @@
 //   ?pointer=0.3,-0.2  hold the pan offset, to look somewhere other than ahead
 //   ?tier=0          render as a device tier (0 phone, 1 mid, 2 desktop); a
 //                    frozen ?t= frame is tier 2 unless this says otherwise
-//   ?graph=1         the live graph overlay (𑁦/devtools); ?graph=uCam,uWalk
+//   ?graph=1         the live graph overlay (𐕣/devtools); ?graph=uCam,uWalk
 //                    only the channels starting with those prefixes
 //   ?lod=0.5         hold the quality ladder (0..1) instead of letting the
 //                    governor move it; a frozen frame is 1 unless this says
@@ -30,6 +30,9 @@
 //                    governor engage it; only a live frame, never a frozen one
 //   ?premarch=1      hold the pre-march on (0 off), also in a frozen frame, where it
 //                    is otherwise off, to measure it (docs/pipeline.md)
+//   ?ktx2=1          the material library from its KTX2 pages, transcoded in a
+//                    worker (?ktx2=main: on the main thread; ?ktx2=0: off), whatever
+//                    CONFIG.quality.compressedMaterials says (𐕣/delta/gl)
 //   ?budget=240      the frame rate the governor holds, instead of the setting's
 //                    (240 makes any machine over budget and the governor walk
 //                    the scale down; 1, under it and walk it up): to watch it move
@@ -40,26 +43,27 @@
 // sequence of deltas, so seeking with real frame times would drift between runs
 // and between machines. A fixed dt makes the seek a pure function of t.
 
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 
 
 export const NO_DEBUG: DebugParams = {
-  t:        null,
-  dt:       CONFIG.transport.seekDt,
-  debug:    false,
-  hud:      true,
-  w:        null,
-  h:        null,
-  res:      null,
-  pointer:  null,
-  tier:     null,
-  lod:      null,
-  checker:  null,
+  t:       null,
+  dt:      CONFIG.transport.seekDt,
+  debug:   false,
+  hud:     true,
+  w:       null,
+  h:       null,
+  res:     null,
+  pointer: null,
+  tier:    null,
+  lod:     null,
+  checker: null,
   premarch: null,
-  budget:   null,
-  diag:     false,
-  seam:     1,
-  graph:    null,
+  ktx2:    null,
+  budget:  null,
+  diag:    false,
+  seam:    1,
+  graph:   null,
 }
 
 export interface DebugParams {
@@ -97,6 +101,8 @@ export interface DebugParams {
 
   /** The pre-march, held on or off (journeys that have it; a frozen frame is otherwise without it). */
   premarch: boolean | null;
+  /** The compressed material path: on in a worker, on on the main thread, or off; null leaves CONFIG to say. */
+  ktx2: 'worker' | 'main' | 'off' | null;
 
   /** The frame rate the governor holds, overriding the settings'. */
   budget: number | null;
@@ -104,7 +110,7 @@ export interface DebugParams {
   /** How many times slower the broadcast's seams run; 1 is as authored. */
   seam: number;
 
-  /** The raw `graph` parameter (𑁦/devtools/filter reads it); null when absent. */
+  /** The raw `graph` parameter (𐕣/devtools/filter reads it); null when absent. */
   graph: string | null;
 
   /** Link every named build and report which did (journey/builds), drawing nothing. */
@@ -146,6 +152,14 @@ function tierOf (raw: string | null): 0 | 1 | 2 | null {
   return raw === '0' || raw === '1' || raw === '2' ? Number(raw) as 0 | 1 | 2 : null
 }
 
+function ktx2Of (raw: string | null): DebugParams['ktx2'] {
+  if (raw === '1' || raw === 'worker')
+    return 'worker'
+  if (raw === 'main')
+    return 'main'
+  return raw === '0' ? 'off' : null
+}
+
 function bool (raw: string | null, fallback: boolean): boolean {
   if (raw === null)
     return fallback
@@ -180,14 +194,15 @@ export function readDebugParams (search: string | URLSearchParams): DebugParams 
     h:        num(q.get('h'), 16, 8192),
     res:      num(q.get('res'), 0.1, 2),
     pointer,
-    tier:     tierOf(q.get('tier')),
-    lod:      num(q.get('lod'), 0, 1),
-    checker:  q.has('checker') ? bool(q.get('checker'), false) : null,
+    tier:    tierOf(q.get('tier')),
+    lod:     num(q.get('lod'), 0, 1),
+    checker: q.has('checker') ? bool(q.get('checker'), false) : null,
     premarch: q.has('premarch') ? bool(q.get('premarch'), false) : null,
-    budget:   num(q.get('budget'), 1, 1000),
-    diag:     q.get('diag') === '1',
-    seam:     num(q.get('seam'), 1, 20) ?? 1,
-    graph:    q.get('graph'),
+    ktx2:    ktx2Of(q.get('ktx2')),
+    budget:  num(q.get('budget'), 1, 1000),
+    diag:    q.get('diag') === '1',
+    seam:    num(q.get('seam'), 1, 20) ?? 1,
+    graph:   q.get('graph'),
   }
 }
 

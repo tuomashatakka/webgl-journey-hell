@@ -9,7 +9,7 @@ import { encodePng } from '../png'
 import { withSession } from '../session'
 
 /**
- * How far the pre-march (𑁦/gl/premarch) is from the frame it seeds: for each
+ * How far the pre-march (𐕣/gl/premarch) is from the frame it seeds: for each
  * --at instant the same pinned frame is drawn without the seeds and with them
  * (`?premarch=1`), and the finished pictures (8-bit, the canvas) are compared
  * byte for byte. The seeds are conservative, so the difference is a march

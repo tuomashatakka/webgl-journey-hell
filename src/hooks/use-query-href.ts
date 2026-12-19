@@ -4,7 +4,7 @@
 // Suspense boundary above it (useSearchParams): see components/QueryLink.
 
 import { useSearchParams } from 'next/navigation'
-import { withSearch } from '𑁦/web/query'
+import { withSearch } from '𐕣/web/query'
 
 
 export function useQueryHref (path: string): string {

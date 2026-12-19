@@ -1,5 +1,5 @@
 // The pre-march: a coarse march whose distances seed the full-resolution one
-// (𑁦/gl/premarch, docs/pipeline.md).
+// (𐕣/gl/premarch, docs/pipeline.md).
 //
 // A raymarcher that opts in (`raymarch(..., { premarch: true })`) lists this
 // chunk, makes one edit to its main() and passes `seed` to its primary march:
@@ -11,7 +11,7 @@
 //
 //   WJH_PREMARCH  the coarse pass. A texel of a target `cell` times smaller on
 //                 each axis marches the ray through the centre of its cell of
-//                 pixels, with the march kit's seed block (𑁦/glsl/march) in
+//                 pixels, with the march kit's seed block (𐕣/glsl/march) in
 //                 place of the loop, and writes where that ray is proven safe
 //                 (R: `t`; G: the scene evaluations it took, under WJH_EVALS).
 //   WJH_SEED      the full pass. The primary march starts at the smallest seed

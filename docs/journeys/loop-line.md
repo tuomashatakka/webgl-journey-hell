@@ -237,7 +237,7 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
   test, the sky's far-plane test and the cab's clear all need it. The resolved
   depth texture is not read by this journey's effects; dropping that is a
   pipeline change (`depth` split into a buffer and a texture), not made here.
-* Draw order: the bays in reach nearest first (opaque, so the depth test decides; the order changes cost, not pixels), the headwalls, then the sky as one quad at the
+* Draw order: the flood's reflection pass while THE ANNEX is in reach (above); then the bays in reach nearest first (opaque, so the depth test decides; the order changes cost, not pixels), the headwalls, then the sky as one quad at the
   far plane (`z = 1`, `depth LEQUAL`, no depth write), so it fills only what no
   opaque geometry covered; then the flood (blended), then the cab. The sky used
   to be drawn first with the depth test off; the frame is byte-identical, and the
@@ -250,6 +250,23 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
   one small array on a sunny sky, and `skyCrossfade`'s result object.
 * The flood is a level plane, not a track-following one: the annex is the bottom
   of a dip, so the water lies only where the floor is below it.
+* **The flood reflects the room.** While THE ANNEX is in reach (and the camera
+  is above the water), a reflection pass draws first: the annex and the two
+  bays seen through its mouths (THE CUT behind, THE VIADUCT ahead), their
+  headwalls and the sky, from the camera mirrored through the water
+  (`aimMirrorCamera` in `𐕣/math/camera`, whose near plane is the water itself,
+  so nothing under it is drawn), into a target of half the picture's size
+  (`REFL_SCALE`, 0.5) with parallax off. The lamps, media and headlight are the
+  real ones and only the eye moves, so the reflected air is the reflected ray's
+  whole length and that part of the water is not fogged again. The water looks
+  the reflection up by projecting its own fragment with the mirror camera,
+  displaced by the ripples (`REFL_RIPPLE`, falling off with distance) and
+  dimmed to 0.86 by the silt; Fresnel against the murk as before. The columns
+  stand on their own reflections, the tubes are strips in the water and the
+  viaduct's mouth is a pale patch in it. This replaced a mirror made of the fog
+  colour and two Phong lobes per lamp, which read as a pale sheet with white
+  blots. From under the water (late laps, the camera below the level) the old
+  lamp-lobe mirror is kept. The other bays are byte-identical on the probe.
 * A slim cab — a dashboard band and two pillars at the frame's edges — rides
   with the car, lit by whatever it is passing.
 * HDR (`RGBA16F`, 4× MSAA) where `EXT_color_buffer_float` exists, Reinhard-

@@ -1,16 +1,16 @@
 // The journey, declared once: its page and the bare harness both run this.
 
-import { defineJourney } from '𑁦/journey/definition'
-import { raymarch } from '𑁦/journey/render'
+import { defineJourney } from '𐕣/journey/definition'
+import { raymarch } from '𐕣/journey/render'
 import { createLiminalAudio } from './audio'
 import { LIMINAL_TIMELINE, createLiminalSimulation } from './kinematics'
-import { liminalLens, liminalLook, liminalScreen } from './look'
+import { liminalLook } from './look'
 import { LIMINAL_BUILDS } from './shaders'
 import meta from './meta'
 
 
 const continuity = {
-  uIteration: 'step', // integer iteration counter: steps by one per descent
+  uIteration: 'C0', // the laps the rot has had: level through a lap, eased over the 60 units before each seam
 } as const
 
 const liminal = defineJourney({
@@ -19,7 +19,6 @@ const liminal = defineJourney({
     lite:         LIMINAL_BUILDS.slice(1),
     checkerboard: true,
     premarch:     true,
-    effects:      [ liminalLens, liminalScreen ],
     look:         liminalLook,
   }),
   createAudio:      createLiminalAudio,

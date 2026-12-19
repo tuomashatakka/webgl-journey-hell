@@ -7,8 +7,8 @@
 // entry there.
 
 import { describe, expect, test } from 'bun:test'
-import { CONFIG } from '𑁦/config/config'
-import { analyse, judge, kindOf, walk } from '𑁦/journey/continuity'
+import { CONFIG } from '𐕣/config/config'
+import { analyse, judge, kindOf, walk } from '𐕣/journey/continuity'
 import { JOURNEYS } from './catalog'
 import { loadJourney } from './load'
 

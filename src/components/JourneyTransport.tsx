@@ -16,11 +16,11 @@
 // The track is a slider: press (or touch) anywhere on it and drag to scrub
 // through the current lap; arrow keys step it when focused.
 
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 
 import { useCallback, useImperativeHandle, useRef } from 'react'
 
-import type { TransportAction, TransportMode } from '𑁦/journey/transport'
+import type { TransportAction, TransportMode } from '𐕣/journey/transport'
 
 import { useJourneyRuntimeContext } from './JourneyRuntimeContext'
 

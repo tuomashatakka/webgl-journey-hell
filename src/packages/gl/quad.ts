@@ -1,6 +1,6 @@
 // The full-screen quad every pass in the repo draws.
 //
-// Four vertices as a triangle strip, on attribute 0 (𑁦/gl/program binds
+// Four vertices as a triangle strip, on attribute 0 (𐕣/gl/program binds
 // `position` there before linking). On WebGL 2 the attribute state lives in its
 // own vertex array, so drawing a quad can never disturb the vertex array a
 // rasterizer left bound — the bug class that "only breaks on one driver".

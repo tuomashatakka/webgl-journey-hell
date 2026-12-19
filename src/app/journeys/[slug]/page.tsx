@@ -2,8 +2,8 @@
 // catalog. The page carries the journey's metadata; its code is loaded by the
 // client (components/JourneyRoute), so each journey is its own chunk.
 
-import JourneyRoute from '✦/components/JourneyRoute'
-import { JOURNEYS } from '✦/journeys/catalog'
+import JourneyRoute from '𐔆/components/JourneyRoute'
+import { JOURNEYS } from '𐔆/journeys/catalog'
 
 
 /** A slug the catalog does not list is a 404, not a page built on request. */

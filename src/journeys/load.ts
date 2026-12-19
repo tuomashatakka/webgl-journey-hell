@@ -1,7 +1,7 @@
 // A journey's code, by slug, loaded when it is needed: each is its own chunk,
 // so a page carries one journey and the index carries none.
 
-import type { JourneyDefinition } from '𑁦/journey/definition'
+import type { JourneyDefinition } from '𐕣/journey/definition'
 
 
 const LOADERS: Record<string, Loader> = {
@@ -15,6 +15,7 @@ const LOADERS: Record<string, Loader> = {
   'loop-line':          () => import('./loop-line/journey'),
   'scenic-route':       () => import('./scenic-route/journey'),
   'stillwater-service': () => import('./stillwater-service/journey'),
+  'veilbreak':          () => import('./veilbreak/journey'),
 }
 
 type Loader = () => Promise<{ default: JourneyDefinition }>

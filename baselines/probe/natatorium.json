@@ -2,9 +2,9 @@
   {
     "t": 0,
     "label": "THE SHALLOW END",
-    "mean": 69.3,
+    "mean": 69.2,
     "dark": 0,
-    "blown": 0.0058,
+    "blown": 0.0057,
     "uniforms": {
       "uSecA": [
         0.9510565162951535,
@@ -85,7 +85,7 @@
   {
     "t": 8,
     "label": "TILE CORRIDOR",
-    "mean": 81.5,
+    "mean": 81.2,
     "dark": 0,
     "blown": 0.0016,
     "uniforms": {
@@ -168,7 +168,7 @@
   {
     "t": 16,
     "label": "THE LANE POOL",
-    "mean": 100.5,
+    "mean": 99.6,
     "dark": 0,
     "blown": 0.0058,
     "uniforms": {
@@ -251,7 +251,7 @@
   {
     "t": 24,
     "label": "THE GRAND HALL",
-    "mean": 36.9,
+    "mean": 36.2,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -334,7 +334,7 @@
   {
     "t": 32,
     "label": "THE GRAND HALL",
-    "mean": 58.7,
+    "mean": 57.9,
     "dark": 0.001,
     "blown": 0,
     "uniforms": {
@@ -417,7 +417,7 @@
   {
     "t": 40,
     "label": "THE PLANT ROOM",
-    "mean": 72.5,
+    "mean": 72.4,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -500,7 +500,7 @@
   {
     "t": 48,
     "label": "THE STAIR DOWN",
-    "mean": 64.1,
+    "mean": 61.6,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -749,7 +749,7 @@
   {
     "t": 72,
     "label": "THE DIVING WELL ↓",
-    "mean": 48.3,
+    "mean": 48.1,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -832,7 +832,7 @@
   {
     "t": 80,
     "label": "THE DRAIN ↓",
-    "mean": 32,
+    "mean": 31.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1081,7 +1081,7 @@
   {
     "t": 104,
     "label": "THE CISTERN ↓",
-    "mean": 36.3,
+    "mean": 36.2,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1164,7 +1164,7 @@
   {
     "t": 112,
     "label": "THE RISER ↓",
-    "mean": 25.6,
+    "mean": 28.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1247,7 +1247,7 @@
   {
     "t": 120,
     "label": "THE RISER ↓",
-    "mean": 27.2,
+    "mean": 27.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {

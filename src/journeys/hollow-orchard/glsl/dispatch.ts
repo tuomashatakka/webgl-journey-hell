@@ -1,4 +1,4 @@
-import { normalLoop, normalTetra, occlusion } from '𑁦/glsl/march'
+import { normalLoop, normalTetra, occlusion } from '𐕣/glsl/march'
 
 
 // The stage functions in the order of their ids. A program is built for one

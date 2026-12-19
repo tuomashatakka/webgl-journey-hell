@@ -1,8 +1,8 @@
 // The loop line's one-shot sounds, and the plan of an announcement. Each takes
 // the context and where to connect; none hold state.
 
-import { bandpass, gainAt, osc } from '𑁦/audio/nodes'
-import { clamp01 } from '𑁦/math/scalar'
+import { bandpass, gainAt, osc } from '𐕣/audio/nodes'
+import { clamp01 } from '𐕣/math/scalar'
 import { SYLLABLES } from './patches'
 
 /** The door chime lasts this long before the first syllable. */

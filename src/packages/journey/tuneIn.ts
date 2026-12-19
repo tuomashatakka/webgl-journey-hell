@@ -7,7 +7,7 @@
 // the lap has begun, and hands over the run itself, already there, so nothing
 // has to be replayed twice.
 
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { createRun } from './run'
 import type { JourneyRun, RunDefinition } from './run'
 

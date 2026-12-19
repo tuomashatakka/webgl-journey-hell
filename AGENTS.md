@@ -17,7 +17,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Rules for changes
 
 * **Layers.** React and Next code lives only in `src/app`, `src/components`, `src/hooks`. Generic code goes in a package under `src/packages/` (no react, no next, no `.tsx`). Journey content stays in `src/journeys/<slug>/`.
-* **No barrels.** Import from the module that defines the symbol (`𑁦/math/scalar`). There is no `index.ts` and no `export *`. A package is a folder under `src/packages/`, and every file in it is addressed by path through the `𑁦/*` tsconfig alias: a new module needs no registration.
+* **No barrels.** Import from the module that defines the symbol (`𐕣/math/scalar`). There is no `index.ts` and no `export *`. A package is a folder under `src/packages/`, and every file in it is addressed by path through the `𐕣/*` tsconfig alias: a new module needs no registration.
 * **One config file.** Tunables go in `src/packages/config/config.ts`; authored content stays beside its owner (the boundary is in that file's header).
 * **State.** Components render. `useState` and `useEffect` belong in `src/hooks/` or a provider; per-frame data bypasses React.
 * **No dead code.** `bun run check` runs tsc, eslint, knip and the tests; all must pass. Delete what is unused instead of leaving it.

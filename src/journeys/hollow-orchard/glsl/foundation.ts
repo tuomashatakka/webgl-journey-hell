@@ -1,7 +1,7 @@
-import { HASH11, HASH21 } from '𑁦/glsl/hash'
-import { ROT, SD_BOX, SD_SPHERE, SMAX, SMIN } from '𑁦/glsl/sdf'
-import { LOD } from '𑁦/glsl/lod'
-import { POST_ENCODE } from '𑁦/glsl/post'
+import { HASH11, HASH21 } from '𐕣/glsl/hash'
+import { ROT, SD_BOX, SD_SPHERE, SMAX, SMIN } from '𐕣/glsl/sdf'
+import { LOD } from '𐕣/glsl/lod'
+import { POST_ENCODE } from '𐕣/glsl/post'
 import { HOLLOW_ORCHARD_UNIFORMS } from '../uniforms'
 
 

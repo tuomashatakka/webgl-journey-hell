@@ -4,7 +4,7 @@
 // by the index's footer and by every journey's toolbar.
 
 import { Settings as SettingsIcon } from 'lucide-react'
-import { useSettingsDialog } from '✦/hooks/use-settings-dialog'
+import { useSettingsDialog } from '𐔆/hooks/use-settings-dialog'
 import { useSettings } from './SettingsProvider'
 import SettingsView from './SettingsView'
 import ToolbarButton from './ToolbarButton'

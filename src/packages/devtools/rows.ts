@@ -3,8 +3,8 @@
 // and its live ring by label, whichever arrived first, and is judged once its
 // whole precomputed span is walked (one row per frame, so the sort never stalls).
 
-import { analyse, judge } from '𑁦/journey/continuity'
-import type { Channel, ContinuityKind } from '𑁦/journey/continuity'
+import { analyse, judge } from '𐕣/journey/continuity'
+import type { Channel, ContinuityKind } from '𐕣/journey/continuity'
 import type { MarkSamples } from './bands'
 import type { GraphFilter } from './filter'
 import { shownBy } from './filter'

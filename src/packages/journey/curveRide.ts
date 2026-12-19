@@ -5,7 +5,7 @@
 // its own speed law (an approach to a target, or an integral with drag and
 // gravity) and keeps everything else about itself.
 
-import { smootherstep } from '𑁦/math/scalar'
+import { smootherstep } from '𐕣/math/scalar'
 
 /** Hard clamp on the integration step, seconds. A backgrounded tab must not teleport. */
 const MAX_STEP = 0.05

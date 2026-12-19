@@ -1,13 +1,13 @@
 'use client'
 
-// The late broadcast: the ten journeys as one night on the index's set
+// The late broadcast: the eleven journeys as one night on the index's set
 // (hooks/use-broadcast). Each programme is the journey's own page; over it, the
 // channel it is on, and — once its signal has been going a while — the way on,
 // which waits for the viewer. The seam and the wearing tape are the CRT pass's,
 // not DOM: the hook hands them to the page as `seam` and `wear`.
 
-import type { JourneyMeta } from '𑁦/journey/definition'
-import { useBroadcast } from '✦/hooks/use-broadcast'
+import type { JourneyMeta } from '𐕣/journey/definition'
+import { useBroadcast } from '𐔆/hooks/use-broadcast'
 import JourneyShell, { JourneyPending } from './JourneyShell'
 
 

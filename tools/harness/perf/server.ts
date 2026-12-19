@@ -13,13 +13,13 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
-import { CONFIG } from '𑁦/config/config'
+import { CONFIG } from '𐕣/config/config'
 import { bundle, errorText, ROOT } from '../bundle'
 
 
 const PAGE                          = path.join(ROOT, 'tools/harness/perf/page.ts')
 const PUBLIC                        = '/__perf/'
-const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png' }
+const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.ts': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png' }
 
 const STYLE = `
 body{margin:0;padding:12px;background:#0a0c0f;color:#d8dde3;font:14px/1.4 system-ui,sans-serif}

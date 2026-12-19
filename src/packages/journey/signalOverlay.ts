@@ -1,6 +1,6 @@
 // The signal-loss caption, drawn to a 2D canvas so the CRT pass can swallow it.
 //
-// It is *not* DOM. A DOM overlay sits above the canvas, and the CRT (𑁦/gl/outputPass) bends
+// It is *not* DOM. A DOM overlay sits above the canvas, and the CRT (𐕣/gl/outputPass) bends
 // the finished picture — so anything in DOM ends up
 // flat and square on top of a curved, torn, fringed picture, which gives the whole
 // effect away in one frame. This is uploaded as a texture and composited inside
@@ -12,12 +12,12 @@
 //
 // Nothing in here may call Math.random() or read a clock. Every mark is a
 // function of the SignalLoss it is handed, because `?t=` has to redraw the same
-// frame twice — see 𑁦/journey/signalLoss for why that constraint reaches this far.
+// frame twice — see 𐕣/journey/signalLoss for why that constraint reaches this far.
 
-import { CONFIG } from '𑁦/config/config'
-import { dbAt, signalHash } from './signalLoss'
+import { CONFIG } from '𐕣/config/config'
+import { attendantAt, dbAt, signalHash } from './signalLoss'
 import type { SignalLoss } from './signalLoss'
-import { spacedText } from '𑁦/web/canvasText'
+import { spacedText } from '𐕣/web/canvasText'
 
 
 export interface SignalOverlay {
@@ -117,6 +117,51 @@ function drawMeter (
   ctx.fillText(`${loss.db.toFixed(1)} dB`, left + w, top - u * 1.4)
 }
 
+/**
+ * The attendant (𐕣/glsl/attendant: the same outline, drawn as a path), black,
+ * `tall` pixels from his soles at (x, foot) to the top of his head. The pass
+ * lays the overlay over the picture by its alpha, so he is a hole in it.
+ */
+function drawAttendant (ctx: CanvasRenderingContext2D, x: number, foot: number, tall: number): void {
+  const m    = tall / 1.91
+  const at   = (px: number, py: number): [ number, number ] => [ x + px * m, foot - py * m ]
+  const limb = (ax: number, ay: number, bx: number, by: number, w: number): void => {
+    ctx.lineWidth = w * m
+    for (const side of [ -1, 1 ]) {
+      ctx.beginPath()
+      ctx.moveTo(...at(side * ax, ay))
+      ctx.lineTo(...at(side * bx, by))
+      ctx.stroke()
+    }
+  }
+
+  ctx.fillStyle   = 'rgba(0,0,0,0.9)'
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)'
+  ctx.lineCap     = 'round'
+
+  // The head, a little long, and the neck.
+  ctx.beginPath()
+  ctx.ellipse(x, foot - 1.79 * m, 0.1 * m, 0.119 * m, 0, 0, Math.PI * 2)
+  ctx.fill()
+  limb(0, 1.6, 0, 1.7, 0.09)
+
+  // The coat: the shoulders, and straight down to the shin.
+  ctx.beginPath()
+  ctx.moveTo(...at(-0.2, 0.42))
+  ctx.lineTo(...at(-0.235, 1.48))
+  ctx.lineTo(...at(-0.145, 1.585))
+  ctx.lineTo(...at(0.145, 1.585))
+  ctx.lineTo(...at(0.235, 1.48))
+  ctx.lineTo(...at(0.2, 0.42))
+  ctx.closePath()
+  ctx.fill()
+
+  // The arms, straight down; the legs, together; the shoes.
+  limb(0.235, 1.5, 0.265, 0.7, 0.094)
+  limb(0.075, 0.45, 0.07, 0.06, 0.124)
+  limb(0.07, 0.035, 0.1, 0.03, 0.08)
+}
+
 export function createSignalOverlay (): SignalOverlay | null {
   if (typeof document === 'undefined')
     return null
@@ -185,6 +230,11 @@ export function createSignalOverlay (): SignalOverlay | null {
       }
 
       ctx.globalAlpha = 1
+
+      // He stands further up the picture the further off he is.
+      const who = attendantAt(loss.age)
+      if (who)
+        drawAttendant(ctx, who.x * dw, dh * (0.7 + 0.5 * who.tall), who.tall * dh)
       return true
     },
 

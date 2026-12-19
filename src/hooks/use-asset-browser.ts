@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { MAP_MODES } from '𑁦/delta/browserShader'
+import type { MAP_MODES } from '𐕣/delta/browserShader'
 import { useAssetCanvas } from './use-asset-canvas'
 
 

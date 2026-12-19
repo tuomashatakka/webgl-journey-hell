@@ -8,8 +8,8 @@
 // The camera constants live in ./crtRoom.ts too: the HTML over the tube face is
 // placed by projecting the same rectangle with the same camera.
 
-import { HASH12 } from '𑁦/glsl/hash'
-import { SD_BOX, SD_ROUND_BOX } from '𑁦/glsl/sdf'
+import { HASH12 } from '𐕣/glsl/hash'
+import { SD_BOX, SD_ROUND_BOX } from '𐕣/glsl/sdf'
 
 
 export const ROOM_FRAG = /* glsl */`

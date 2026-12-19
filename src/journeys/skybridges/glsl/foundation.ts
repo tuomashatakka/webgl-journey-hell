@@ -2,11 +2,11 @@
 // runner follows and the height of their eye along it. Everything else builds
 // on the per-pixel state declared here and filled in once by main().
 
-import { HASH21 } from '𑁦/glsl/hash'
-import { ROT, SD_BOX, SMIN } from '𑁦/glsl/sdf'
-import { fbm2, valueNoise2 } from '𑁦/glsl/noise'
-import { POST_ENCODE } from '𑁦/glsl/post'
-import { LOD } from '𑁦/glsl/lod'
+import { HASH21 } from '𐕣/glsl/hash'
+import { ROT, SD_BOX, SMIN } from '𐕣/glsl/sdf'
+import { fbm2, valueNoise2 } from '𐕣/glsl/noise'
+import { POST_ENCODE } from '𐕣/glsl/post'
+import { LOD } from '𐕣/glsl/lod'
 import { ROUTE_GLSL } from './route'
 
 

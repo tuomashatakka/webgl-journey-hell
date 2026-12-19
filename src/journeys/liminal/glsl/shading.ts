@@ -1,4 +1,4 @@
-import { march, normalTetra, occlusion, softShadow } from '𑁦/glsl/march'
+import { march, normalTetra, occlusion, softShadow } from '𐕣/glsl/march'
 
 
 const PRIMARY_GATHER = `
@@ -21,7 +21,7 @@ const PRIMARY_GATHER = `
                 float fY_p = getFloorY(p.z);
                 float heightAboveFloor = p.y - fY_p;
                 if (heightAboveFloor > 0.0 && heightAboveFloor < 15.0) {
-                    float fCrack = getFloorCrack(p, lZ, loop);
+                    float fCrack = getFloorCrack(p, lZ, rot);
                     godRayAccum += fCrack * exp(-heightAboveFloor * 0.28) * 0.02 * (1.0 + 3.0 * decayFactor);
                 }
             }
@@ -81,18 +81,18 @@ export const shadingGlsl = `    // Standard Normal Calculation
 
     // How much of the tiled-hall look a route position has.
     float hallWeight(float z) {
-        if (z >= 2000.0) return 0.0;
-        float lz = mod(z, 500.0);
+        if (z >= ABYSS_Z) return 0.0;
+        float lz = mod(z, LOOP_Z);
         float w = 1.0 - smoothstep_custom(50.0, 66.0, lz);
-        if (z < 500.0) w = max(w, smoothstep_custom(345.0, 365.0, lz));
+        if (z < LOOP_Z) w = max(w, smoothstep_custom(395.0, 415.0, lz));
+        // (every lap but the last closes back into the pools: the hall comes on before the seam)
+        else if (z < ABYSS_Z - LOOP_Z) w = max(w, smoothstep_custom(LOOP_Z - 40.0, LOOP_Z - 10.0, lz));
         return w;
     }
 
     // The hall at z, the way the map builds it: floor, ceiling, squeeze, lap.
     void hallFrame(float z, out float fY, out float ceilY, out float cF, out float sl) {
-        float lz = mod(z, 500.0);
-        sl = floor(z / 500.0);
-        if (z < 500.0 && lz > 400.0) sl += smoothstep_custom(400.0, 500.0, lz);
+        sl = decayLoop(z);
         cF = 1.0 - clamp(sl * 0.14, 0.0, 0.72);
         fY = getFloorY(z);
         ceilY = fY + 7.0 * mix(1.0, 0.45, 1.0 - cF);
@@ -203,7 +203,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
             vec2 tilt = (vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5) * 0.05 * lod;
             nt = normalize(n + (abs(n.y) > 0.6 ? vec3(tilt.x, 0.0, tilt.y) : (abs(n.x) > 0.6 ? vec3(0.0, tilt.y, tilt.x) : vec3(tilt.x, tilt.y, 0.0))));
         }
-        albedo = decayDecals(albedo, p, mod(p.z, 500.0), sl, decay);
+        albedo = decayDecals(albedo, p, mod(p.z, LOOP_Z), sl, decay);
 
         // --- the light: three rows of panels as line lights ---
         vec3 lamp = mix(vec3(1.0, 0.98, 0.93), vec3(1.0, 0.62, 0.48), decay);
@@ -277,8 +277,8 @@ export const shadingGlsl = `    // Standard Normal Calculation
         vec3 fl = shadeHall(pf, n, rr, 1.0, dist + path);
         vec2 q = vec2(abs(pf.x) - 4.5 * cF, mod(pf.z + 3.0, 6.0) - 3.0);
         // (the columns stand in the pool, and again where the hall runs back into it)
-        float lz = mod(pf.z, 500.0);
-        float cols = max(1.0 - smoothstep_custom(50.0, 70.0, lz), smoothstep_custom(450.0, 500.0, lz));
+        float lz = mod(pf.z, LOOP_Z);
+        float cols = max(1.0 - smoothstep_custom(50.0, 70.0, lz), smoothstep_custom(500.0, 550.0, lz));
         fl *= 1.0 - 0.65 * cols * smoothstep_custom(0.3, 0.0, max(abs(q.x), abs(q.y)) - 0.45);
         fl *= 0.78 + 1.0 * hallCaustic(pf.xz, iTime) / (1.0 + dist * 0.05);
         vec3 absorb = exp(-(path + 0.35) * vec3(0.60, 0.13, 0.09));
@@ -299,18 +299,19 @@ export const shadingGlsl = `    // Standard Normal Calculation
         getSegmentData(camZ, loop, sector, descent, setpieceA, setpieceB, blend, localZ, secLen, fallAmt, isCrystal);
 
         bool is666 = (sector == 666.0);
-        if (is666 && fallAmt < 0.5) {
-            // Intense scary rumbling screenshakes during the walls sequence
-            walkBob += sin(iTime * 85.0) * 0.35;
-            walkSway += cos(iTime * 75.0) * 0.35;
-        }
+        // how much of the abyss the eye is in: it comes on and goes as the sector's ends do
+        float a666 = is666 ? abyssEase(loop, descent) : 0.0;
+        // Intense scary rumbling screenshakes during the walls sequence, eased in and out with the fall
+        float shake = a666 * (1.0 - smoothstep_custom(0.3, 0.5, fallAmt));
+        walkBob += sin(iTime * 85.0) * 0.35 * shake;
+        walkSway += cos(iTime * 75.0) * 0.35 * shake;
 
         float camX = getCamX(camZ) + walkSway;
         float minCamY = getFloorY(camZ) + getCamOffset(camZ);
         float currentWaterY = -1000.0;
 
         if (sector == 1.0) {
-            currentWaterY = 0.3 + loop * 0.6;
+            currentWaterY = 0.3 + decayLoop(camZ) * 0.6;
         } else if (sector == 2.0) {
             float t = clamp(localZ / secLen, 0.0, 1.0);
             currentWaterY = mix(0.3 + loop * 0.6, -22.0 + loop * 0.6 * 0.3, pow(t, 0.7));
@@ -321,8 +322,9 @@ export const shadingGlsl = `    // Standard Normal Calculation
         camY = max(camY, currentWaterY + 1.15);
 
         // Global descent measure + finale fall distance (used for FOV & perpetual drift)
-        float gd = loop + (is666 ? descent : clamp(mod(camZ, 500.0) / 360.0, 0.0, 0.999));
-        float zFinale = max(camZ - 2000.0, 0.0);
+        // (through the lap at the one rate, so the field of view does not step where sector 666 starts)
+        float gd = camZ >= ABYSS_Z ? loop + 1.0 : loop + clamp(mod(camZ, LOOP_Z) / LOOP_Z, 0.0, 0.999);
+        float zFinale = max(camZ - ABYSS_Z, 0.0);
 
         // Perpetual always-on drift (walk-speed independent)
         float driftAmt = mix(0.06, 0.5, clamp(zFinale / 300.0, 0.0, 1.0));
@@ -375,7 +377,9 @@ export const shadingGlsl = `    // Standard Normal Calculation
         // --- PRIMARY RAYMARCH ---
         float matID = 0.0;
         float godRayAccum = 0.0;
-        float decayFactor = clamp(loop * 0.15, 0.0, 0.9);
+        // the rot, eased across every seam (decayLoop): the blood and the cracks do not step there
+        float rot = decayLoop(camZ);
+        float decayFactor = clamp(rot * 0.15, 0.0, 0.9);
 
         float crystalGlow = 0.0;
         float fogTension = 0.0;
@@ -403,10 +407,12 @@ export const shadingGlsl = `    // Standard Normal Calculation
             if (matID != MAT_WATER || s_p != 1.0) n = calcNormal(p, 0.0);
 
             // How much of the tiled halls is in this hit.
-            float hw = (s_p == 666.0) ? 0.0 : hallWeight(p.z);
+            float hw = hallWeight(p.z);
+            // How much of the abyss: at the ends of sector 666 the hit is also the hall's.
+            float aw_p = (s_p == 666.0) ? abyssEase(l_p, dc_p) : 0.0;
 
             // (down the cave's chute the occlusion does not see the camera's carve, which is no surface)
-            float aoMap = (s_p != 666.0 && caveTight(mod(p.z, 500.0)) > 0.001) ? 2.0 : 0.0;
+            float aoMap = (s_p != 666.0 && caveTight(mod(p.z, LOOP_Z)) > 0.001) ? 2.0 : 0.0;
         #ifdef LITE
             float aoHit = max(calcAO(p, n, aoMap), 0.35);
             #define HIT_AO aoHit
@@ -414,6 +420,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
             #define HIT_AO max(calcAO(p, n, aoMap), 0.35)
         #endif
 
+            vec3 abyssCol = vec3(0.0);
             if (s_p == 666.0) {
                 // Unified ABYSS palette: oxblood rock + glowing lava-blood veins, cross-faded across set-pieces.
                 float ao = HIT_AO;
@@ -423,9 +430,12 @@ export const shadingGlsl = `    // Standard Normal Calculation
                 float vInt = mix(pieceVeinInt(sa_p), pieceVeinInt(sb_p), bl_p);
                 vec3 albedo = mix(ABYSS_ROCK, ABYSS_DEEP, clamp(dc_p, 0.0, 1.0)) * tint;
 
-                col = albedo * (dif * 0.45 + 0.12) * ao;
+                abyssCol = albedo * (dif * 0.45 + 0.12) * ao;
                 float deepen = 1.0 + dc_p * 0.8;
-                col += abyssEmissive(p, iTime, vInt * deepen);
+                abyssCol += abyssEmissive(p, iTime, vInt * deepen);
+            }
+            if (aw_p > 0.999) {
+                col = abyssCol;
             } else if (matID == MAT_WATER) {
                 float flow = iTime * 3.0;
                 if (s_p == 2.0) flow = iTime * 12.0;
@@ -489,7 +499,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
                         albedo *= mix(0.6, 1.0, lines);
                     }
 
-                    albedo = decayDecals(albedo, p, lZ_p, loop, decayFactor);
+                    albedo = decayDecals(albedo, p, lZ_p, rot, decayFactor);
                 }
 
                 if (matID == MAT_FLESH) {
@@ -505,7 +515,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
                 float hyw = (s_p == 666.0) ? 0.0 : hydWeight(p.z);
                 if ((matID == MAT_MATTE || matID == 0.0) && hyw > 0.001) {
                     vec3 hyd = shadeHyd(p, n, rd, ao, t);
-                    col = mix(col, decayDecals(hyd, p, lZ_p, loop, decayFactor * hyw), hyw);
+                    col = mix(col, decayDecals(hyd, p, lZ_p, rot, decayFactor * hyw), hyw);
                 }
                 float lw = (s_p == 666.0) ? 0.0 : labWeight(p.z);
                 if (matID == MAT_MATTE && lw > 0.001) {
@@ -514,14 +524,14 @@ export const shadingGlsl = `    // Standard Normal Calculation
                     sh = labShadow(p + n * 0.03, labSun());
                 #endif
                     vec3 lab = shadeLab(p, n, rd, ao, sh, t);
-                    col = mix(col, decayDecals(lab, p, lZ_p, loop, decayFactor * lw), lw);
+                    col = mix(col, decayDecals(lab, p, lZ_p, rot, decayFactor * lw), lw);
                 }
 
                 float cvw = (s_p == 666.0) ? 0.0 : caveWeight(p.z);
                 // (a ray that ran out of steps is short of the rock, and shaded as the rock)
                 if ((matID == MAT_MATTE || matID == MAT_CRYSTAL || matID == 0.0) && cvw > 0.001) {
                     vec3 cave = shadeCave(p, n, rd, ao, ro, cw, matID == MAT_CRYSTAL ? 1.0 : 0.0, loop);
-                    if (matID != MAT_CRYSTAL) cave = decayDecals(cave, p, lZ_p, loop, decayFactor * cvw);
+                    if (matID != MAT_CRYSTAL) cave = decayDecals(cave, p, lZ_p, rot, decayFactor * cvw);
                     col = mix(col, cave, cvw);
                 }
 
@@ -563,22 +573,15 @@ export const shadingGlsl = `    // Standard Normal Calculation
                     }
                 }
             }
+            if (s_p == 666.0 && aw_p <= 0.999) col = mix(col, abyssCol, aw_p);
         } else {
-            if (is666 && fallAmt > 0.5) {
-                if (loop < 3.0) {
-                    col = vec3(0.04, 0.012, 0.012);
-                } else {
-                    col = vec3(0.02, 0.004, 0.006);
-                }
-            } else {
-                col = fogColor;
-            }
+            // (the fall's dark comes on with the fall, not at a threshold)
+            vec3 fallDark = loop < 3.0 ? vec3(0.04, 0.012, 0.012) : vec3(0.02, 0.004, 0.006);
+            col = mix(fogColor, fallDark, a666 * smoothstep_custom(0.4, 0.6, fallAmt));
         }
 
         float fogFactor = 1.0 - exp(-0.012 * t);
-        if (is666) {
-            fogFactor = 1.0 - exp(-0.025 * t);
-        }
+        if (a666 > 0.001) fogFactor = mix(fogFactor, 1.0 - exp(-0.025 * t), a666);
 
         if (lwc > 0.001) fogFactor = mix(fogFactor, 1.0 - exp(-0.011 * t), lwc);
         if (cvc > 0.001) fogFactor = mix(fogFactor, 1.0 - exp(-0.022 * t), cvc);
@@ -589,12 +592,12 @@ export const shadingGlsl = `    // Standard Normal Calculation
         if (hyc > 0.001) col += hydGlow(ro, rd, min(t, MAX_DIST)) * hyc;
 
         // Apply accumulated atmospheric volumetric glows
-        if (is666 && fallAmt > 0.5) {
+        float glowOn = a666 * smoothstep_custom(0.4, 0.6, fallAmt);
+        if (glowOn > 0.001) {
             if (loop < 3.0) {
-                col += vec3(1.3, 0.25, 0.05) * crystalGlow * 0.025;
-                col += vec3(1.0, 0.12, 0.03) * fogTension * 0.04;
+                col += (vec3(1.3, 0.25, 0.05) * crystalGlow * 0.025 + vec3(1.0, 0.12, 0.03) * fogTension * 0.04) * glowOn;
             } else {
-                col += vec3(0.8, 0.1, 0.0) * voidGlow * 0.035;
+                col += vec3(0.8, 0.1, 0.0) * voidGlow * 0.035 * glowOn;
             }
         }
 

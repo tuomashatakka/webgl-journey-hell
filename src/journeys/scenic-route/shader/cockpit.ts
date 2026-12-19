@@ -1,6 +1,6 @@
 import { brdfChunk, lightingChunk, noiseChunk, skyLookupChunk } from './chunks'
-import { chunk } from '𑁦/glsl/chunk'
-import { program } from '𑁦/glsl/program'
+import { chunk } from '𐕣/glsl/chunk'
+import { program } from '𐕣/glsl/program'
 
 // ---------------------------------------------------------------------------
 // the cockpit

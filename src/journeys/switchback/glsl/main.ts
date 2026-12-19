@@ -1,5 +1,5 @@
-import { cameraRay } from '𑁦/glsl/camera'
-import { march } from '𑁦/glsl/march'
+import { cameraRay } from '𐕣/glsl/camera'
+import { march } from '𐕣/glsl/march'
 
 
 export const mainGlsl = `  // ---- main ----------------------------------------------------------------
@@ -165,7 +165,7 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     // --- what stays of the post ---
     //
     // The vignette, the bloom, the Reinhard curve, the grade and the grain are the
-    // shared film's (look.ts, 𑁦/gl/filmPass): this shader hands it linear light.
+    // shared film's (look.ts, 𐕣/gl/filmPass): this shader hands it linear light.
 
     // A power cut arriving one lap at a time.
     // The tick wrapped before it is hashed: sin() of an hour's ticks stops varying.

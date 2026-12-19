@@ -1,6 +1,6 @@
 'use client'
 
-// The live graph overlay (`?graph=`, 𑁦/devtools): the React side. It owns the
+// The live graph overlay (`?graph=`, 𐕣/devtools): the React side. It owns the
 // overlay's canvas and the G key's visibility state, and while visible it
 // subscribes to the engine's frame listener. Nothing here renders per frame:
 // the listener records the frame into the live trace, and the painter is asked
@@ -8,23 +8,23 @@
 // the only React state, and it changes on a keypress.
 //
 // The precomputed timeline is walked headless, a slice at a time in idle time
-// (𑁦/devtools/pump), and cached per journey for the life of the page.
+// (𐕣/devtools/pump), and cached per journey for the life of the page.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { CONFIG } from '𑁦/config/config'
-import { readColours } from '𑁦/devtools/colours'
-import { createGraphPainter } from '𑁦/devtools/painter'
-import type { GraphPainter } from '𑁦/devtools/painter'
-import { graphFilter } from '𑁦/devtools/filter'
-import { createPump } from '𑁦/devtools/pump'
-import { createTimeline, stepsFor } from '𑁦/devtools/timeline'
-import type { Timeline } from '𑁦/devtools/timeline'
-import { createLiveTrace } from '𑁦/devtools/trace'
-import type { JourneyDefinition } from '𑁦/journey/definition'
-import type { JourneyEngine } from '𑁦/journey/engine'
-import type { FrameTick } from '𑁦/journey/frameListeners'
-import type { DebugParams } from '𑁦/web/debugParams'
+import { CONFIG } from '𐕣/config/config'
+import { readColours } from '𐕣/devtools/colours'
+import { createGraphPainter } from '𐕣/devtools/painter'
+import type { GraphPainter } from '𐕣/devtools/painter'
+import { graphFilter } from '𐕣/devtools/filter'
+import { createPump } from '𐕣/devtools/pump'
+import { createTimeline, stepsFor } from '𐕣/devtools/timeline'
+import type { Timeline } from '𐕣/devtools/timeline'
+import { createLiveTrace } from '𐕣/devtools/trace'
+import type { JourneyDefinition } from '𐕣/journey/definition'
+import type { JourneyEngine } from '𐕣/journey/engine'
+import type { FrameTick } from '𐕣/journey/frameListeners'
+import type { DebugParams } from '𐕣/web/debugParams'
 
 
 /** Timelines outlive the mount: the same journey on a remount reuses its walk. */
