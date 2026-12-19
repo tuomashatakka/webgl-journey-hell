@@ -23,7 +23,7 @@
 import { createGlProgram } from './program'
 import type { GlProgram } from './program'
 import { QUAD_UV_VS_300, createFullscreenQuad } from './quad'
-import { POST_LUMA } from '𑁦/glsl/post'
+import { POST_LUMA } from '𐕣/glsl/post'
 import { VIEW_UV, viewRect } from './viewRect'
 
 
