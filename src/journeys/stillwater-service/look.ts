@@ -17,7 +17,7 @@
 // `1 - smoothstep(0.39, 0.8, r) * (1 - (1 - s)^(1/2.2))`.
 
 import type { EffectSpec } from '𐕣/journey/render'
-import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { FrameIn } from '𐕣/gl/uniforms'
 import { exposureAt, rideAt } from './camera'
 import { CLIP } from './depthShaders'
 import { chunk } from '𐕣/glsl/chunk'
@@ -143,7 +143,7 @@ void main () {
 }
 
 /** The grade the print gives: colour drained, blacks milky, a cold cast. */
-export function stillwaterLook (frame: FrameUniforms) {
+export function stillwaterLook (frame: FrameIn) {
   const { now, cue } = rideAt(frame)
   return {
     exposure:   exposureAt(now.pose),
@@ -174,7 +174,7 @@ function columns (name: string, m: ArrayLike<number>) {
 }
 
 /** The camera as the lens needs it: now and as the shutter opened, the clock, the warp. */
-function lensUniforms (frame: FrameUniforms, width: number, height: number) {
+function lensUniforms (frame: FrameIn, width: number, height: number) {
   const { now, before, cue, clock } = rideAt(frame, { width, height })
   const { forward }                 = now.pose
   const fl                          = Math.hypot(...forward) || 1
@@ -191,6 +191,6 @@ function lensUniforms (frame: FrameUniforms, width: number, height: number) {
 }
 
 /** What the sensor sees of the warp, for the display pass. */
-function sensorUniforms (frame: FrameUniforms) {
+function sensorUniforms (frame: FrameIn) {
   return { uClock: rideAt(frame).clock }
 }

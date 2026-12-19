@@ -38,7 +38,7 @@ import type { GlProgram } from '𐕣/gl/program'
 import { lookAt, multiply } from '𐕣/math/mat4'
 import { aimCamera, createCamera } from '𐕣/math/camera'
 import type { Mat4 } from '𐕣/math/mat4'
-import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { FrameIn } from '𐕣/gl/uniforms'
 import type { ScenicView } from './kinematics'
 import { BANK_STEP, bankGainAt, getRoute } from './course'
 import { SEA_PATCH } from './geometry'
@@ -179,7 +179,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
     ready:    () => materials.ready,
     progress: () => materials.ready ? 1 : 0,
 
-    draw ({ time, pointer, heavy, state, quality, pinned }: FrameUniforms<ScenicView>, out: SceneTarget) {
+    draw ({ time, pointer, heavy, state, quality, pinned }: FrameIn<ScenicView>, out: SceneTarget) {
       if (shadowSize !== quality.shadowMap) {
         shadowSize = quality.shadowMap
         sizeShadowMap(gl, shadowTex, shadowSize)

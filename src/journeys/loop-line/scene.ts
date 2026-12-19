@@ -47,7 +47,7 @@ import { aimCamera, aimMirrorCamera, createCamera } from '𐕣/math/camera'
 import { createRenderTarget, sceneFormat } from '𐕣/gl/targets'
 import type { RenderTarget } from '𐕣/gl/targets'
 import { sphereVisible } from '𐕣/geometry/cull'
-import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { FrameIn } from '𐕣/gl/uniforms'
 import { createMaterialArrays, createSkyTexture } from '𐕣/delta/gl'
 import type { SkyTexture } from '𐕣/delta/gl'
 import type { DebugParams } from '𐕣/web/debugParams'
@@ -277,7 +277,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       return done / (skies.size + 1)
     },
 
-    draw ({ time, pointer, state, heavy, quality }: FrameUniforms<LoopLineView>, out: SceneTarget) {
+    draw ({ time, pointer, state, heavy, quality }: FrameIn<LoopLineView>, out: SceneTarget) {
       const w = out.width
       const h = out.height
 

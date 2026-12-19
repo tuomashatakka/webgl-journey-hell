@@ -1,8 +1,8 @@
 // The two halves of the render contract that the GL helpers need to name: the
 // target a renderer draws into and the renderer itself. The rest of the
-// contract (RenderSpec, effects, the helpers) is 𐕣/journey/render.
+// contract (RendererSpec, effects, the helpers) is 𐕣/journey/render.
 
-import type { FrameUniforms } from './uniforms'
+import type { FrameIn } from './uniforms'
 
 /** The target a renderer draws its frame into. */
 export interface SceneTarget {
@@ -37,7 +37,7 @@ export interface SceneTarget {
 export interface SceneRenderer<V = unknown> {
 
   /** Draw one frame into `target` (bind it first, and again after any pass of your own). */
-  draw(frame: FrameUniforms<V>, target: SceneTarget): void;
+  draw(frame: FrameIn<V>, target: SceneTarget): void;
 
   /** Release every GL resource the renderer owns. */
   dispose(): void;

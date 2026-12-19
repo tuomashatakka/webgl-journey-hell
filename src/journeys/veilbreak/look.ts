@@ -6,7 +6,7 @@
 // (finale.ts): the corners open, and the hardness, the grain and most of the
 // bloom go.
 
-import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { FrameIn } from '𐕣/gl/uniforms'
 import { UTOPIA_AT } from './finale'
 import type { VeilbreakView } from './kinematics'
 
@@ -24,7 +24,7 @@ const LOOK = {
   grain:      0,
 }
 
-export function veilbreakLook ({ state: { rot, heartbeat, calm, ended }}: FrameUniforms<VeilbreakView>) {
+export function veilbreakLook ({ state: { rot, heartbeat, calm, ended }}: FrameIn<VeilbreakView>) {
   const sick = rot * (1 - calm)
   const hard = 1 - 0.7 * calm
 

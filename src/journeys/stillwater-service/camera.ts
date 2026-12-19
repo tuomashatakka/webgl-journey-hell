@@ -2,7 +2,7 @@
 // picture (look.ts): both need the same pose, the same view and the one just
 // before it, so it is aimed once per frame, here.
 
-import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { FrameIn } from '𐕣/gl/uniforms'
 import { aimCamera, createCamera } from '𐕣/math/camera'
 import type { Camera as Matrices } from '𐕣/math/camera'
 import { mix, smoothstep } from '𐕣/math/scalar'
@@ -62,7 +62,7 @@ function aim (camera: Camera, at: number, aspect: number, pointer?: Pointer): vo
  * falls in, and the clock its image effects keep: the journey's own time, which
  * stops when the signal goes.
  */
-export function rideAt (frame: FrameUniforms, size?: Size) {
+export function rideAt (frame: FrameIn, size?: Size) {
   const { time, pointer } = frame
   const aspect            = size ? size.width / Math.max(1, size.height) : aimed?.aspect ?? 1
   if (!aimed || aimed.time !== time || aimed.x !== pointer.x || aimed.y !== pointer.y || aimed.aspect !== aspect) {

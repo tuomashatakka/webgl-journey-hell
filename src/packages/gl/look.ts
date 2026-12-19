@@ -2,7 +2,7 @@
 // an identity, so a journey names only what it changes; a journey whose look is
 // all identity (and which asks for 8-bit) shows exactly what its renderer drew.
 
-import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { FrameIn } from '𐕣/gl/uniforms'
 
 
 const LOOK_IDENTITY: Look = {
@@ -74,10 +74,10 @@ export interface Look {
 type LookSpec = Partial<Omit<Look, 'bloom'>> & { bloom?: Partial<Look['bloom']> }
 
 /** A look, or one that follows the frame (a vignette that tightens with speed). */
-export type LookSource<V = unknown> = LookSpec | ((frame: FrameUniforms<V>) => LookSpec)
+export type LookSource<V = unknown> = LookSpec | ((frame: FrameIn<V>) => LookSpec)
 
 /** The journey's look at this frame, over the identity. */
-export function resolveLook<V> (source: LookSource<V> | undefined, frame: FrameUniforms<V>): Look {
+export function resolveLook<V> (source: LookSource<V> | undefined, frame: FrameIn<V>): Look {
   const spec = typeof source === 'function' ? source(frame) : source ?? {}
   return { ...LOOK_IDENTITY, ...spec, bloom: { ...LOOK_IDENTITY.bloom, ...spec.bloom }}
 }

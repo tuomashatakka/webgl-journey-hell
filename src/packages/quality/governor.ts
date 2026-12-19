@@ -41,7 +41,7 @@ export interface GovernorOptions {
   /** Frame rate to hold. */
   targetFps: number;
 
-  /** The renderer has the checkerboard rung (`RenderSpec.checkerboard`). */
+  /** The renderer has the checkerboard rung (`RendererSpec.checkerboard`). */
   checkerboard?: boolean;
 }
 

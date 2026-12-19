@@ -4,7 +4,7 @@
 // the bare harness all used to assemble this themselves, and a harness that
 // disagreed with the shell would lie about what a URL renders. One function.
 
-import type { FrameUniforms, QualityHints } from '𐕣/gl/uniforms'
+import type { FrameIn, QualityHints } from '𐕣/gl/uniforms'
 import type { SectionLabel } from './label'
 import { hudText } from './label'
 import type { JourneyRun } from './run'
@@ -25,10 +25,10 @@ export interface FrameInputs {
 
   quality: QualityHints;
 
-  /** The governor's checkerboard rung is engaged (`FrameUniforms.checkerboard`); false when the frame is pinned. */
+  /** The governor's checkerboard rung is engaged (`FrameIn.checkerboard`); false when the frame is pinned. */
   checkerboard: boolean;
 
-  /** The raymarch starts from the pre-march's seeds (`FrameUniforms.premarch`); never on a pinned frame unless `?premarch=1` holds it. */
+  /** The raymarch starts from the pre-march's seeds (`FrameIn.premarch`); never on a pinned frame unless `?premarch=1` holds it. */
   premarch?: boolean;
 
   /** The instant is fixed by the caller (`?t=`, the harness): draw everything every frame, cache nothing across frames. */
@@ -36,10 +36,10 @@ export interface FrameInputs {
 }
 
 /** The renderer's inputs, and what the shell reads of the journey at the same instant. */
-export interface JourneyFrame extends FrameUniforms {
+export interface JourneyFrame extends FrameIn {
 
   /** The simulation's uniform map, plus uSignalLoss once the signal is going. */
-  custom: NonNullable<FrameUniforms['custom']>;
+  custom: NonNullable<FrameIn['custom']>;
   marks:  JourneyMarks;
   label:  SectionLabel;
 

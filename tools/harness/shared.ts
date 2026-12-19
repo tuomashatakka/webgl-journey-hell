@@ -4,7 +4,7 @@
 // one place; a second copy would be the harness lying about the page.
 
 import type { JourneyDefinition } from '𐕣/journey/definition'
-import type { RenderSpec } from '𐕣/journey/render'
+import type { RendererSpec } from '𐕣/journey/render'
 import type { DebugParams } from '𐕣/web/debugParams'
 import type { FrameInputs } from '𐕣/journey/frame'
 import { createRun } from '𐕣/journey/run'
@@ -48,7 +48,7 @@ export function frameInputs (d: DebugParams, search: string = location.search): 
  * keeps only the Nth of a renderer's builds, heaviest first, so that build is
  * the one that is compiled and drawn; a renderer without builds is unchanged.
  */
-export function renderFor (journey: JourneyDefinition, search: string = location.search): RenderSpec {
+export function renderFor (journey: JourneyDefinition, search: string = location.search): RendererSpec {
   const raw        = new URLSearchParams(search).get('build')
   const { builds } = journey.render
   if (raw === null || !builds?.length)

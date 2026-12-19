@@ -27,7 +27,7 @@ import { QUAD_VS_300, createFullscreenQuad } from './quad'
 import { createRenderTarget } from './targets'
 import type { ColorFormat, RenderTarget } from './targets'
 import type { SceneTarget } from './scene'
-import type { FrameUniforms } from './uniforms'
+import type { FrameIn } from './uniforms'
 
 
 /** The texture unit the seeds are bound on: the last of the sixteen every device has, out of the way of a journey's own. */
@@ -49,7 +49,7 @@ export interface Premarch {
    * draws the frame whole. `bind` readies what the quad keeps in its own draw
    * (its textures, `uEnvLoaded`, `uEncode`) for the coarse program.
    */
-  seed(frame: FrameUniforms, target: SceneTarget, bind: (program: GlProgram) => void): GlProgram | null;
+  seed(frame: FrameIn, target: SceneTarget, bind: (program: GlProgram) => void): GlProgram | null;
   dispose(): void;
 }
 

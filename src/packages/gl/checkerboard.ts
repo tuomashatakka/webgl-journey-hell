@@ -31,7 +31,7 @@ import { QUAD_VS_300, createFullscreenQuad } from './quad'
 import { createRenderTarget } from './targets'
 import type { ColorFormat, RenderTarget } from './targets'
 import type { SceneTarget } from './scene'
-import type { FrameUniforms } from './uniforms'
+import type { FrameIn } from './uniforms'
 
 
 /** A pixel of the previous frame is kept if its distance is within this share of the expected one, plus the slack (metres). */
@@ -153,7 +153,7 @@ export interface Checkerboard {
    * keeps in its own draw (its textures, `uEnvLoaded`, `uEncode`) for the
    * program about to draw.
    */
-  draw(frame: FrameUniforms, target: SceneTarget, bind: (program: GlProgram) => void): boolean;
+  draw(frame: FrameIn, target: SceneTarget, bind: (program: GlProgram) => void): boolean;
   dispose(): void;
 }
 
@@ -249,7 +249,7 @@ export function createCheckerboard (gl: WebGL2RenderingContext, source: string, 
   }
 
   /** The march into the corner `vw` × `vh` of `to`, for a frame `w` × `h`. */
-  const drawMarch = (to: RenderTarget, frame: FrameUniforms, w: number, h: number, vw: number, vh: number, mode: number, bind: (p: GlProgram) => void) => {
+  const drawMarch = (to: RenderTarget, frame: FrameIn, w: number, h: number, vw: number, vh: number, mode: number, bind: (p: GlProgram) => void) => {
     to.bind(vw, vh)
     march!.use()
     bind(march!)

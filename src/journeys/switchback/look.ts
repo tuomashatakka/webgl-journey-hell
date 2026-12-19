@@ -2,7 +2,7 @@
 // what its shader used to do in the last forty lines.
 
 import { clamp } from '𐕣/math/scalar'
-import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { FrameIn } from '𐕣/gl/uniforms'
 import type { EffectSpec } from '𐕣/journey/render'
 import { LOOK_REINHARD_WHITE } from '𐕣/glsl/post'
 import { chunk } from '𐕣/glsl/chunk'
@@ -45,7 +45,7 @@ void main () {
  * closing in is the sensation, and the fall closes it further), a bloom chain
  * for the cheap one the shader had, and the gamma and grain it ended on.
  */
-export function switchbackLook ({ state }: FrameUniforms<SwitchbackView>) {
+export function switchbackLook ({ state }: FrameIn<SwitchbackView>) {
   const rush = clamp(state.speed / 20, 0, 1)
   const fall = state.fallSpeed
   return {

@@ -9,7 +9,7 @@
 
 import { createShaderQuad } from '𐕣/gl/shaderQuad'
 import type { QuadVariants } from '𐕣/gl/shaderQuad'
-import type { CustomUniforms, FrameUniforms } from '𐕣/gl/uniforms'
+import type { CustomUniforms, FrameIn } from '𐕣/gl/uniforms'
 import type { SceneRenderer } from '𐕣/gl/scene'
 import type { LookSource } from '𐕣/gl/look'
 import type { DebugParams } from '𐕣/web/debugParams'
@@ -32,13 +32,13 @@ export interface EffectSpec<V = unknown> {
   fragment: string;
 
   /** Skip the pass on frames where this says no. */
-  enabled?: (frame: FrameUniforms<V>) => boolean;
+  enabled?: (frame: FrameIn<V>) => boolean;
 
   /** Uniforms of this pass alone, over the frame's own: what only the journey's camera knows. */
-  uniforms?: (frame: FrameUniforms<V>, width: number, height: number) => CustomUniforms;
+  uniforms?: (frame: FrameIn<V>, width: number, height: number) => CustomUniforms;
 }
 
-export interface RenderSpec<V = unknown> {
+export interface RendererSpec<V = unknown> {
 
   /** Sources of the same program, heaviest first; `create` gets the first that links. */
   builds?: readonly string[];
@@ -77,7 +77,7 @@ export interface RenderSpec<V = unknown> {
 /** What a journey says besides how to draw its frame. */
 export interface RenderOptions<V = unknown> {
 
-  /** Sources of one program, heaviest first, and where in them a phone starts (`RenderSpec`); `create` is handed the one to build. */
+  /** Sources of one program, heaviest first, and where in them a phone starts (`RendererSpec`); `create` is handed the one to build. */
   builds?:     readonly string[];
   mobileFrom?: number;
   hdr?:        boolean;
@@ -124,7 +124,7 @@ export interface RaymarchOptions<V = unknown> extends RenderOptions<V> {
  * shader is GLSL ES 1.00 or 3.00 (the quad's vertex stage follows its first
  * line) and reads what 𐕣/gl/shaderQuad lists.
  */
-export function raymarch<V = unknown> (fragment: string, options: RaymarchOptions<V> = {}): RenderSpec<V> {
+export function raymarch<V = unknown> (fragment: string, options: RaymarchOptions<V> = {}): RendererSpec<V> {
   const { checkerboard, envMapUrl, lite, mobileFrom, premarch, probe, variants, ...rest } = options
   return {
     ...rest,
@@ -141,6 +141,6 @@ export function raymarch<V = unknown> (fragment: string, options: RaymarchOption
 }
 
 /** A hand-built renderer: passes of its own, or rasterized geometry, with a depth buffer unless it says not. */
-export function scene<V = unknown> (create: RenderSpec<V>['create'], options: RenderOptions<V> = {}): RenderSpec<V> {
+export function scene<V = unknown> (create: RendererSpec<V>['create'], options: RenderOptions<V> = {}): RendererSpec<V> {
   return { depth: true, ...options, create }
 }

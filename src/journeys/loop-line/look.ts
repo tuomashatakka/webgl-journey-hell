@@ -9,7 +9,7 @@
 
 import { HASH12 } from '𐕣/glsl/hash'
 import { clamp } from '𐕣/math/scalar'
-import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { FrameIn } from '𐕣/gl/uniforms'
 import type { EffectSpec } from '𐕣/journey/render'
 import { exposureAt } from './scene/lighting'
 import type { LoopLineView } from './kinematics'
@@ -77,7 +77,7 @@ void main () {
 }
 
 /** The picture's grade: the line's exposure by where it is, its vignette by speed, its colour by rot. */
-export function loopLineLook ({ state }: FrameUniforms<LoopLineView>) {
+export function loopLineLook ({ state }: FrameIn<LoopLineView>) {
   const circuits = getCircuits()
   const spans    = state.onAlt ? circuits.altBays : circuits.mainBays
   const length   = (state.onAlt ? circuits.alt : circuits.main).length

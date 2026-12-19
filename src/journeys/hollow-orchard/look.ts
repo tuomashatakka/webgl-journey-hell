@@ -1,7 +1,7 @@
 // The hollow orchard's finishing, as the shared film takes it (docs/pipeline.md):
 // what its shader used to do in the last forty lines.
 
-import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { FrameIn } from '𐕣/gl/uniforms'
 import type { HollowOrchardView } from './kinematics'
 
 
@@ -16,7 +16,7 @@ const GAMMA = 1 / 0.9
  * The film clamps to 0..1 where the old shader clamped to 1.7; the difference
  * only shows in highlights the output clips anyway.
  */
-export function hollowOrchardLook ({ state: { rot, breath }}: FrameUniforms<HollowOrchardView>) {
+export function hollowOrchardLook ({ state: { rot, breath }}: FrameIn<HollowOrchardView>) {
   const grade  = (k: number) => (1 + rot * (k - 1)) ** GAMMA
   return {
     exposure: (0.94 + 0.06 * breath) ** GAMMA,

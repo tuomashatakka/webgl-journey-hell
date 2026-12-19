@@ -5,7 +5,7 @@
 // journey's own, and what the film cannot express, so they are display effects.
 
 import { clamp } from '𐕣/math/scalar'
-import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { FrameIn } from '𐕣/gl/uniforms'
 import type { Look } from '𐕣/gl/look'
 import type { EffectSpec } from '𐕣/journey/render'
 import { HASH11 } from '𐕣/glsl/hash'
@@ -101,7 +101,7 @@ function decayVis ({ decay, smoothLoop }: FoundryView): number {
  * grades as gains, the gamma, the vignette and the grain. Each is a function of
  * the frame's uniforms, so the look follows the lap, the decay and the fall.
  */
-export function foundryLook ({ state }: FrameUniforms<FoundryView>): Partial<Look> {
+export function foundryLook ({ state }: FrameIn<FoundryView>): Partial<Look> {
   const dec  = decayVis(state)
   const wrap = (state.smoothLoop >= 0.5 ? 1 : 0) * Math.exp(-state.z * 0.45)
   const ob   = state.doomed ? 1 : 0

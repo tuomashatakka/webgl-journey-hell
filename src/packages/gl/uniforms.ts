@@ -46,7 +46,7 @@ export interface QualityHints {
  * frame, a frozen `?t=` frame and the bare harness all fill every field, so no
  * renderer keeps a default of its own.
  */
-export interface FrameUniforms<V = unknown> {
+export interface FrameIn<V = unknown> {
   time:    number;
   pointer: { x: number; y: number };
 
@@ -97,7 +97,7 @@ export interface FrameUniforms<V = unknown> {
 }
 
 /** What a full-screen program reads of a frame (`GlProgram.frame`). */
-export type ProgramFrame = Pick<FrameUniforms, 'time' | 'pointer' | 'heavy' | 'lod' | 'custom'>
+export type ProgramFrame = Pick<FrameIn, 'time' | 'pointer' | 'heavy' | 'lod' | 'custom'>
 
 /** Resolves a uniform location by name; null when the shader has none. */
 export type UniformLocator = (name: string) => WebGLUniformLocation | null

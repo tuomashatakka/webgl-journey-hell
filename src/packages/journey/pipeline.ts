@@ -35,12 +35,12 @@ import { QUAD_UV_VS_300, createFullscreenQuad } from '𐕣/gl/quad'
 import type { SceneRenderer, SceneTarget } from '𐕣/gl/scene'
 import { createMsaaTarget, createRenderTarget, maxSamples, rgba8, sceneFormat } from '𐕣/gl/targets'
 import type { ColorFormat, MsaaTarget, RenderTarget } from '𐕣/gl/targets'
-import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { FrameIn } from '𐕣/gl/uniforms'
 import { VIEW_UV, viewRect } from '𐕣/gl/viewRect'
 import { CONFIG } from '𐕣/config/config'
 import type { DebugParams } from '𐕣/web/debugParams'
 import { firstThatLinks, probeBuilds } from './builds'
-import type { EffectSpec, RenderSpec } from './render'
+import type { EffectSpec, RendererSpec } from './render'
 
 
 /**
@@ -93,7 +93,7 @@ interface PipelineView {
 }
 
 export interface Pipeline {
-  draw(frame: FrameUniforms, view: PipelineView): void;
+  draw(frame: FrameIn, view: PipelineView): void;
   setOverlay(source: HTMLCanvasElement | null): void;
 
   /** The renderer waits on assets of its own (it has a `ready`). */
@@ -121,7 +121,7 @@ interface Targets {
 }
 
 /** The renderer, or null with the failure noted (𐕣/gl/program's takeGlFailure). */
-function buildRenderer (gl: WebGL2RenderingContext, spec: RenderSpec, debug: DebugParams): SceneRenderer | null {
+function buildRenderer (gl: WebGL2RenderingContext, spec: RendererSpec, debug: DebugParams): SceneRenderer | null {
   if (spec.probe && debug.diag) {
     probeBuilds(gl, spec.probe, (source, tag) => spec.create(gl, debug, source, tag))
     return null
@@ -171,7 +171,7 @@ function whiteTexture (gl: WebGL2RenderingContext): WebGLTexture {
  * it will not build (the failure is noted for the loading bar).
  */
 /** `debug` is the query's debug parameters: the caller reads them, the pipeline does not. */
-export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, debug: DebugParams): Pipeline | null {
+export function createPipeline (gl: WebGL2RenderingContext, spec: RendererSpec, debug: DebugParams): Pipeline | null {
   const renderer = buildRenderer(gl, spec, debug)
   if (!renderer)
     return null
@@ -260,7 +260,7 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
   }
 
   /** Run `passes` over `tex`, each into the other of two targets; the texture left at the end. */
-  const runEffects = (passes: Effect[], from: WebGLTexture, list: RenderTarget[], fmt: ColorFormat, frame: FrameUniforms): WebGLTexture => {
+  const runEffects = (passes: Effect[], from: WebGLTexture, list: RenderTarget[], fmt: ColorFormat, frame: FrameIn): WebGLTexture => {
     let tex = from
     let n   = 0
     for (const { spec: fx, prog } of passes) {
@@ -290,7 +290,7 @@ export function createPipeline (gl: WebGL2RenderingContext, spec: RenderSpec, de
    * bound): each pass at the canvas's own size, premultiplied and blended, with
    * the finished picture `tex` as its `uScene`.
    */
-  const drawGlass = (tex: WebGLTexture, frame: FrameUniforms) => {
+  const drawGlass = (tex: WebGLTexture, frame: FrameIn) => {
     const canvas = gl.canvas as HTMLCanvasElement
     let blending = false
     for (const { spec: fx, prog } of glassFx) {

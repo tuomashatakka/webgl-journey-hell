@@ -23,7 +23,7 @@ import type { GlProgram, GlProgramJob } from './program'
 import { QUAD_VS_100, QUAD_VS_300, createFullscreenQuad } from './quad'
 import { loadImageTexture } from './texture'
 import type { SceneRenderer } from './scene'
-import type { FrameUniforms } from './uniforms'
+import type { FrameIn } from './uniforms'
 
 
 /** The linked variants kept at once; the least recently drawn goes first. */
@@ -45,7 +45,7 @@ export interface QuadVariants {
    * they are wanted (and where the driver compiles in parallel, while the
    * current one plays).
    */
-  pick(frame: FrameUniforms): { now: string; ahead: readonly string[] };
+  pick(frame: FrameIn): { now: string; ahead: readonly string[] };
 
   /** The fragment source of a variant of the build in hand. */
   source(build: string, key: string): string;
@@ -64,14 +64,14 @@ export interface ShaderQuadOptions {
 
   /**
    * The shader has the hooks of 𐕣/glsl/checker, and a live frame that asks for
-   * it (`FrameUniforms.checkerboard`) marks half the pixels (𐕣/gl/checkerboard).
+   * it (`FrameIn.checkerboard`) marks half the pixels (𐕣/gl/checkerboard).
    * Not with `variants`.
    */
   checkerboard?: boolean;
 
   /**
    * The shader has the hooks of 𐕣/glsl/premarch, and a frame that asks for it
-   * (`FrameUniforms.premarch`) draws from a coarse pass's seeds (𐕣/gl/premarch).
+   * (`FrameIn.premarch`) draws from a coarse pass's seeds (𐕣/gl/premarch).
    * With `variants`, a pre-march for each variant drawn (four kept, as the
    * programs are); a frame whose variant has not linked is drawn whole.
    */
@@ -83,7 +83,7 @@ export type ShaderQuad = SceneRenderer & { ready(): boolean }
 
 /** What a quad draws with: the one program, or the variant this frame picks. */
 interface QuadPrograms {
-  pick(frame: FrameUniforms): GlProgram;
+  pick(frame: FrameIn): GlProgram;
   dispose(): void;
 }
 
@@ -176,7 +176,7 @@ export function createShaderQuad (gl: WebGL2RenderingContext, fragmentSource: st
 
   // The pre-march of the program a frame draws, built when a frame first asks for it.
   const marchers  = new Map<string, Premarch>()
-  const marcherOf = (frame: FrameUniforms): Premarch | null => {
+  const marcherOf = (frame: FrameIn): Premarch | null => {
     if (!options.premarch)
       return null
 

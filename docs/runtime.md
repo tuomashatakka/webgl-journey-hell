@@ -88,7 +88,7 @@ scale is not a constant (`src/packages/quality`):
   from the last, `docs/pipeline.md`); then, if frames still run over, it lowers
   `lod` (0..1, a rung of `CONFIG.governor.lodStep` per window); once frames hold it
   climbs back, `lod` first, then the checkerboard, then the scale. A probe that
-  costs too much is reverted, whichever rung it was. Every frame carries it (`FrameUniforms.lod`, the
+  costs too much is reverted, whichever rung it was. Every frame carries it (`FrameIn.lod`, the
   `uLod` uniform, `𐕣/glsl/lod`): each raymarcher spends it on its march
   budget (`lodSteps`, under half the steps at 0; liminal and the orchard, which
   step short, keep more with `lodShare`), and liminal on its shadow and its two

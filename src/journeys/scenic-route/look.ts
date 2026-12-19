@@ -21,7 +21,7 @@
 // dark as it is), so a last display effect takes the encode back off it.
 
 import { clamp } from '𐕣/math/scalar'
-import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { FrameIn } from '𐕣/gl/uniforms'
 import type { EffectSpec } from '𐕣/journey/render'
 import { getRoute } from './course'
 import type { ScenicView } from './kinematics'
@@ -250,7 +250,7 @@ void main () {
 }
 
 /** The picture's grade: the sky's exposure, the road's teal and warmth. */
-export function scenicLook ({ state }: FrameUniforms<ScenicView>) {
+export function scenicLook ({ state }: FrameIn<ScenicView>) {
   return {
     exposure:   EXPOSURE_BASE * Math.pow(2, state.env[0]),
     tone:       'aces' as const,
@@ -266,7 +266,7 @@ export function scenicLook ({ state }: FrameUniforms<ScenicView>) {
 }
 
 /** The lens's inputs: where the sun is on the screen, and how wet, how fast, how late in the lap. */
-function lensUniforms (frame: FrameUniforms<ScenicView>, width: number, height: number) {
+function lensUniforms (frame: FrameIn<ScenicView>, width: number, height: number) {
   const { state, pointer }         = frame
   const { camPos, ride, sun, env } = state
   const { viewProj }               = aimView(view, state, pointer, width / Math.max(1, height))

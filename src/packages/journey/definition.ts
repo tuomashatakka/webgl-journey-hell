@@ -10,7 +10,7 @@
 
 import type { JourneyAudioEngine, JourneySimulation } from './types'
 import type { EndingClock } from './ending'
-import type { RenderSpec } from './render'
+import type { RendererSpec } from './render'
 import type { TimelineSpec } from './timeline'
 
 /** What is known about a journey without loading it. */
@@ -80,7 +80,7 @@ export interface JourneyDefinition<V = unknown> {
   meta: JourneyMeta;
 
   /** How it is drawn: the scene renderer, its effects and its look (./render). */
-  render: RenderSpec<V>;
+  render: RendererSpec<V>;
 
   /**
    * Per-mount CPU simulation, given the run's ending clock for a soundtrack

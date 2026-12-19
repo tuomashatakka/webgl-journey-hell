@@ -115,7 +115,7 @@ The rest of the definition:
   `'THE CABLE PARTS'`, or `{ title, number }` to change the number too) and
   `ended()` for an `event` ending. A journey with no simulation, whose route is
   a pure function of time, sets `clock` (position per second) instead.
-* Nothing in TypeScript reads the uniform map by name. A look is `(frame: FrameUniforms<MyView>)`,
+* Nothing in TypeScript reads the uniform map by name. A look is `(frame: FrameIn<MyView>)`,
   an effect `EffectSpec<MyView>`, a scene `SceneRenderer<MyView>`, and `frame.state` is the view;
   `defineJourney` checks that they and the simulation and the soundtrack agree on it, so a
   misspelt field is a tsc error.

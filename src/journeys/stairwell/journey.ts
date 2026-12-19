@@ -1,7 +1,7 @@
 // The journey, declared once: its page and the bare harness both run this.
 
 import { defineJourney } from '𐕣/journey/definition'
-import type { RenderSpec } from '𐕣/journey/render'
+import type { RendererSpec } from '𐕣/journey/render'
 import { createStairwellAudio } from './audio'
 import { STAIRWELL_TIMELINE, createStairwellSimulation } from './kinematics'
 import type { StairwellView } from './kinematics'
@@ -26,7 +26,7 @@ const continuity = {
 
 // Phones start at the light build (mobileFrom 1), as liminal's do; a build that
 // does not link falls through to the next one (`firstThatLinks`).
-const render: RenderSpec<StairwellView> = {
+const render: RendererSpec<StairwellView> = {
   depth:      false,
   builds:     STAIRWELL_BUILDS,
   mobileFrom: 1,

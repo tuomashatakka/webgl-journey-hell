@@ -6,7 +6,7 @@
 // app's, as for every journey.
 
 import { clamp, mix, smoothstep } from '𐕣/math/scalar'
-import type { FrameUniforms } from '𐕣/gl/uniforms'
+import type { FrameIn } from '𐕣/gl/uniforms'
 import { LIMINAL_ABYSS_Z, rotLaps } from './kinematics'
 import type { LiminalView } from './kinematics'
 
@@ -19,7 +19,7 @@ const ROT_GAIN = [ 1.15, 0.72, 0.65 ] as const
  * laps walked (eased across each seam, so nothing steps). The tone is a clamp:
  * the scene is drawn as the old 8-bit target held it.
  */
-export function liminalLook ({ state: { z }}: FrameUniforms<LiminalView>) {
+export function liminalLook ({ state: { z }}: FrameIn<LiminalView>) {
   const decay = clamp(rotLaps(z) * 0.15, 0, 0.9)
   const calm  = smoothstep(LIMINAL_ABYSS_Z, LIMINAL_ABYSS_Z + 300, z)
   const drain = decay * 0.75
