@@ -14,7 +14,7 @@ import { withSession } from '../session'
  * storage are counted (there must be none), and the picture upscaled to the
  * canvas is compared with the one a pipeline allocated at exactly that size draws
  * (the same, but for the rounding of a uv scaled into a larger texture: a few
- * texels a frame a level or two off, more where a hard edge meets the sharpen;
+ * texels a frame a few levels off where a hard edge meets the sharpen;
  * a picture that fills the whole target is the same bytes).
  * Exits 1 on either. With --checker each scale is a short live sequence drawn as
  * a checkerboard (a raymarch that has the rung), the last frame compared. Each is saved as kept | reference |
@@ -27,9 +27,16 @@ export const scale: Command = {
   run,
 }
 
-/** The mean difference over the frame, and the share of bytes more than 3 levels off, past which the picture is not the same. */
-const MAX_MAE      = 0.5
-const MAX_OUTLIERS = 0.02
+/**
+ * The most a byte may differ from a fresh allocation's, and the mean over the frame, past which the
+ * picture is not the same. The rounding of a uv scaled into a larger texture moves a few isolated
+ * texels by a few levels where a hard edge meets the output pass's sharpen (the scenic route's
+ * 0.62: 14, five bytes; skybridges' 0.75: 4), so the largest step is 16; the mean is the strict
+ * 0.01 it was before the EASU pass, which a whole-frame fault (a multisample resolve, a stale
+ * rectangle) cannot pass.
+ */
+const MAX_DIFF = 16
+const MAX_MAE  = 0.01
 
 interface Step {
   scale:     number
@@ -70,7 +77,7 @@ async function run (cli: Cli): Promise<void> {
     for (const s of report.steps) {
       const allocs = Object.entries(s.allocs).map(([ k, n ]) => `${k} ${n}`)
         .join(', ')
-      const fail   = allocs !== '' || s.maxDiff > (s.scale === 1 ? 0 : Infinity) || s.mae > MAX_MAE || s.outliers > MAX_OUTLIERS
+      const fail   = allocs !== '' || s.maxDiff > (s.scale === 1 ? 0 : MAX_DIFF) || s.mae > MAX_MAE
       bad         += fail ? 1 : 0
 
       const file   = path.join(dir, `${slug}-${String(s.scale).replace('.', '_')}.png`)

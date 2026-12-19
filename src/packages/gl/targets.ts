@@ -209,8 +209,16 @@ export function createMsaaTarget (
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo)
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target.fbo)
 
-      const bits = target.depthTex ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT
-      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, bits, gl.NEAREST)
+      // An 8-bit surface is resolved whole: the implementation resolves a whole
+      // 8-bit surface and a corner of one by different routes, which round
+      // differently (up to 20 levels, scattered), so a picture in the corner of
+      // a larger target was not the one a target of its own size draws. A
+      // float surface resolves the same either way, and only the corner.
+      const cw = fmt.hdr ? w : width
+      const ch = fmt.hdr ? h : height
+      gl.blitFramebuffer(0, 0, cw, ch, 0, 0, cw, ch, gl.COLOR_BUFFER_BIT, gl.NEAREST)
+      if (target.depthTex)
+        gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.DEPTH_BUFFER_BIT, gl.NEAREST)
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null)
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null)
     },
