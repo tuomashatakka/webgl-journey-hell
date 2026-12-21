@@ -16,6 +16,9 @@
 // Caller text that spans lines (a hook, a hit) is dedented and re-indented to
 // the loop body.
 
+/** How far a receding surface may stretch the step: the slope the extrapolation is held under (four clear radii). */
+const RELAX_SLOPE = '0.5'
+
 /** Where a generator's text goes, and how it nests. */
 interface Layout {
 
@@ -393,9 +396,6 @@ function seedBlock (o: MarchOptions): string[] {
   ]
 }
 
-/** How far a receding surface may stretch the step: the slope the extrapolation is held under (four clear radii). */
-const RELAX_SLOPE = '0.5'
-
 /**
  * The auto-relaxed march (after Balint and Valasek, 2018): the step that lands
  * where the next clear ball would just touch this one, if the surface goes on
@@ -441,6 +441,14 @@ function relaxStep (o: MarchOptions): string[] {
   ]
 }
 
+/** The plain march's step (or the site's own `advance`), with the far plane before or after it. */
+function plainStep (o: MarchOptions): string[] {
+  const { t = 't', tab = 2 } = o
+  const far                  = `${pad(tab)}if (${t} > ${o.tMax}) break;`
+  const step                 = o.advance ? nest(o.advance, 1, tab) : [ `${pad(tab)}${t} += ${o.step};` ]
+  return o.farFirst ? [ far, ...step ] : [ ...step, far ]
+}
+
 /** Everything up to the hit test: the start, the loop's head, its breaks, the position and the evaluation. */
 function loopHead (o: MarchOptions): string[] {
   const { map, mapArgs = '', ro = 'ro', rd = 'rd', t = 't', p } = o
@@ -469,19 +477,13 @@ function loopHead (o: MarchOptions): string[] {
  */
 export function march (o: MarchOptions): string {
   const tab = o.tab ?? 2
-  const t   = o.t ?? 't'
-  const far = `${pad(tab)}if (${t} > ${o.tMax}) break;`
   return lay([
     ...loopHead(o),
     ...when(o.relax, () => relaxHead(o, fieldOf(o).dist)),
     ...when(o.onStep, v => nest(v, 1, tab)),
     ...hitTest(o, fieldOf(o).dist),
     ...when(o.beforeStep, v => nest(v, 1, tab)),
-    ...o.relax ? relaxStep(o) : [
-      ...o.farFirst ? [ far ] : [],
-      ...o.advance ? nest(o.advance, 1, tab) : [ `${pad(tab)}${t} += ${o.step};` ],
-      ...o.farFirst ? [] : [ far ],
-    ],
+    ...o.relax ? relaxStep(o) : plainStep(o),
     '}',
     ...when(o.rescue, r => [ `if (${r.when}) ${r.then}` ]),
   ], o)

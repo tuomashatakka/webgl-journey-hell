@@ -65,6 +65,42 @@ describe('the march kit', () => {
   })
 })
 
+describe('the relaxed march', () => {
+  const site = { map: 'm', t0: '0.0', steps: 'N', eps: '0.002', hit: 'hit = 1.0;', relax: 'K', tMax: 'FAR' }
+
+  test('it backs up where two balls do not overlap, before the hit test, and steps by the slope', () => {
+    const text = squash(march(site))
+    expect(text).toContain('float wjhR = 0.0, wjhS = 0.0, wjhM = -1.0; for (int i = 0; i < N; i++) { float d = m(ro + rd * t); float wjhD = d * K; if (wjhS > wjhR + max(wjhD, 0.0)) { t += wjhR - wjhS; wjhS = wjhR; wjhM = -1.0; continue; } if (d < 0.002) { hit = 1.0; break; }')
+    expect(text).toContain('wjhS = 2.0 * wjhD / (1.0 - wjhM); if (t + wjhR > FAR) { t += wjhR; break; } t += wjhS; }')
+  })
+
+  // The generated loop itself, run on a field of two dimensions: GLSL this plain is JavaScript.
+  const run = (field, rd, steps, relaxed) => {
+    const loop = march({ ...site, ...relaxed ? {} : { relax: undefined, step: 'd * K' }})
+      .replace(/\b(float|int) /g, 'let ')
+      .replace('ro + rd * t', 't')
+    return new Function('m', 'max', 'mix', 'clamp', `let hit = 0, n = 0; const N = ${steps}, K = 0.85, FAR = 100.0; ${loop.replace('m(t)', '(n++, m(t))')} return { hit, t, n }`)(
+      t => field(rd[0] * t, rd[1] * t), Math.max, (a, b, k) => a + (b - a) * k, (x, lo, hi) => Math.min(Math.max(x, lo), hi))
+  }
+  // A long wall the ray skims, a thin plate across the way (0.02 thick), and nothing else.
+  const scene = (x, y) => Math.min(1.5 - y, Math.max(Math.abs(x - 40) - 0.01, -10))
+
+  test('it stops at the surface the plain march stops at, thin plates included, on fewer samples', () => {
+    for (const slope of [ 0, 0.01, 0.02, 0.03 ]) {
+      const rd      = [ Math.cos(slope), Math.sin(slope) ]
+      const plain   = run(scene, rd, 2000, false)
+      const relaxed = run(scene, rd, 2000, true)
+      expect(relaxed.hit).toBe(1)
+      expect(Math.abs(relaxed.t - plain.t)).toBeLessThan(0.1)
+      expect(relaxed.n).toBeLessThan(plain.n * 0.75)
+    }
+  })
+
+  test('a ray that starts inside something hits it there', () => {
+    expect(run(() => -0.1, [ 1, 0 ], 50, true)).toEqual({ hit: 1, t: 0, n: 1 })
+  })
+})
+
 describe('the pre-march seed', () => {
   const site = { map: 'mapScene', t0: '0.05', steps: 'MARCH_STEPS', eps: '0.0025 * (1.0 + t * 0.012)', hit: 'hit = true;', step: 'd * 0.95', tMax: '70.0' }
 
