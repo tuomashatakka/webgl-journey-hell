@@ -651,6 +651,13 @@ export const CONFIG = {
 
   tools: {
 
+    /**
+     * How long a tool waits for a journey's first frame before it calls the page
+     * hung. It is a compile and a draw: veilbreak's is 55 s of software GL, most of
+     * it on one thread, so a slower clock is all it takes to pass a minute.
+     */
+    readyMs: 300_000,
+
     /** Where `bun run dev` serves, before the base path. */
     devOrigin: 'http://localhost:3000',
 

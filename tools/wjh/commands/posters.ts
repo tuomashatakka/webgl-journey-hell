@@ -79,7 +79,7 @@ async function bareShots (requested: string[], out: string): Promise<void> {
 
       const t = cfg.bare[slug as keyof typeof cfg.bare]
       await page.goto(`${harness.url}/journeys/${slug}?t=${t}&w=${cfg.width}&h=${cfg.height}&hud=0&debug=0`)
-      await waitReady(page, 300_000)
+      await waitReady(page)
 
       const jpeg = await page.evaluate(q => document.querySelector('canvas')!.toDataURL('image/jpeg', q / 100), cfg.quality)
       await writeFile(path.join(out, `${slug}.jpg`), Buffer.from(jpeg.split(',')[1], 'base64'))

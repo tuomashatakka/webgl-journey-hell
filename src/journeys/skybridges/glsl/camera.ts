@@ -87,8 +87,12 @@ export const cameraGlsl = /* glsl */`
     #endif
 
     // --- the march ---
+    // A ray that runs out of steps skimming a surface ends on it: taken for an
+    // escape, it was a speck of sky in the wall. (Nearer than any stand-in: a
+    // bound is not a surface, and a flat one has no normal.)
     float hit = 0.0;
-    ${march({ map: 'map', t0: '0.0', seed: {}, steps: 'RM_STEPS', lod: 'lodSteps(float(RM_STEPS))', eps: '0.0012 * t + 0.0015', hit: 'hit = 1.0;', step: 'd * STEP_K', tMax: 'MAX_DIST', indent: 4 })}
+    float d = 0.0;
+    ${march({ map: 'mapAlong', mapArgs: ', rd', t0: '0.0', seed: {}, steps: 'RM_STEPS', lod: 'lodSteps(float(RM_STEPS))', field: { declared: true }, eps: '0.0012 * t + 0.0015', hit: 'hit = 1.0;', relax: 'STEP_K', tMax: 'MAX_DIST', rescue: { when: 'hit < 0.5 && t < MAX_DIST && d < min(0.02 * t, 0.15)', then: 'hit = 1.0;' }, indent: 4 })}
 
     vec3 col;
     float onTrain = hit * step(abs(gMat - M_TRAIN), 0.5);
@@ -103,7 +107,8 @@ export const cameraGlsl = /* glsl */`
       // The pressure wave in front of whatever this is: it swallows towers whole.
       if (gWallT < t) col = mix(col, gViewWall.rgb, gViewWall.a);
     } else {
-      col = sky(rd, ro.y, 1.0);
+      // In the snowstorm a ray that got nowhere ends in the snow, not in a clear sky.
+      col = t < MAX_DIST && gFrost > 0.5 ? fogCol(rd) * 0.7 : sky(rd, ro.y, 1.0);
       t = MAX_DIST * 4.0;
     }
 

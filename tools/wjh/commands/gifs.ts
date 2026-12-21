@@ -104,7 +104,7 @@ async function film (session: Launched, base: string, slug: string, out: string)
   const page          = await session.newPage()
   try {
     await page.goto(`${base}/journeys/${slug}?t=0&w=${cfg.width}&h=${cfg.height}&hud=0&debug=0`, { waitUntil: 'commit' })
-    await waitReady(page, 300_000)
+    await waitReady(page)
 
     const onset   = await page.evaluate(limit => (window as unknown as FilmWindow).__harnessOnset!(limit), cfg.maxSeconds)
     const end     = onset + CONFIG.signal.rampSeconds + cfg.holdSeconds

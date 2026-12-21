@@ -67,8 +67,8 @@ export function journeyUrl (base: string, slug: string, opts: Opts, t: number, e
  * after draw() has returned for that frame, so this cannot race. The attribute
  * sits on the html element, which has no size: `attached`, never `visible`.
  */
-export async function waitReady (page: Page, timeout = 60_000): Promise<void> {
-  await page.waitForSelector('html[data-journey-ready="1"]', { state: 'attached', timeout })
+export async function waitReady (page: Page): Promise<void> {
+  await page.waitForSelector('html[data-journey-ready="1"]', { state: 'attached', timeout: CONFIG.tools.readyMs })
 }
 
 /**

@@ -270,9 +270,9 @@
     "bytes": 4853
   },
   "src/journeys/skybridges/glsl/camera.ts#cameraGlsl": {
-    "raw": "0b2a0edf8bc138a6",
-    "norm": "920a3026783575be",
-    "bytes": 9128
+    "raw": "3202bc7104b15e1c",
+    "norm": "a4d62f45cb1ec445",
+    "bytes": 9964
   },
   "src/journeys/skybridges/preview.ts#skybridgesPreviewFrag": {
     "raw": "706012b515cf5e85",
@@ -280,89 +280,89 @@
     "bytes": 4842
   },
   "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[0]": {
-    "raw": "2d8a85bc5bb89927",
-    "norm": "487ed69b3bd56c34",
-    "bytes": 115831
+    "raw": "cfcff844ac66f00a",
+    "norm": "7b87e31550feded3",
+    "bytes": 128245
   },
   "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[1]": {
-    "raw": "39b11080d2942522",
-    "norm": "898917969a06f62f",
-    "bytes": 115844
+    "raw": "6506aaf60108bfd9",
+    "norm": "95bdeb8ff6e4f86e",
+    "bytes": 128258
   },
   "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[2]": {
-    "raw": "f267563b65632d22",
-    "norm": "20ff18f9a13f8f98",
-    "bytes": 115843
+    "raw": "add22e0e276fbde9",
+    "norm": "530d84c9c72b83da",
+    "bytes": 128257
   },
   "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[3]": {
-    "raw": "09b94c681fe7797e",
-    "norm": "65a6e1fc11720ba5",
-    "bytes": 115863
+    "raw": "98c36c805d3fbd23",
+    "norm": "76ccc2c07d4f9a79",
+    "bytes": 128277
   },
   "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[4]": {
-    "raw": "f294d1f1c76b14b9",
-    "norm": "dee4fc26d9a01b05",
-    "bytes": 115883
+    "raw": "9d0c779afe7af589",
+    "norm": "426c80ada224d7d1",
+    "bytes": 128297
   },
   "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[5]": {
-    "raw": "74fdb69e0c105e1d",
-    "norm": "a9b0096fc8c89cb2",
-    "bytes": 115847
+    "raw": "584a1c148d30ad50",
+    "norm": "c3319161a38c13b5",
+    "bytes": 128261
   },
   "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[6]": {
-    "raw": "8041dd359f0baf92",
-    "norm": "85efe0650f1dd736",
-    "bytes": 115844
+    "raw": "7eb2f8e7ae6ce098",
+    "norm": "5b3d69cc38ad52fa",
+    "bytes": 128258
   },
   "src/journeys/skybridges/shader.ts#SKYBRIDGES_BUILDS[7]": {
-    "raw": "68af0ee8e81c39e1",
-    "norm": "22b1e5403e45a3b3",
-    "bytes": 115844
+    "raw": "f2745b048790d593",
+    "norm": "a88087c6de6b4e04",
+    "bytes": 128258
   },
   "src/journeys/skybridges/shader.ts#skybridgesProbe[-all]": {
-    "raw": "a85286a7421933d5",
-    "norm": "35abc11044dfa82c",
-    "bytes": 115897
+    "raw": "87dc2c9cd3bf481f",
+    "norm": "f9d7e4247e6da18f",
+    "bytes": 128311
   },
   "src/journeys/skybridges/shader.ts#skybridgesProbe[-crack]": {
-    "raw": "e883aada4432176a",
-    "norm": "0cc7eb9591be3c60",
-    "bytes": 115867
+    "raw": "450acc2e1fe6ffc5",
+    "norm": "498e7c263a9d81d9",
+    "bytes": 128281
   },
   "src/journeys/skybridges/shader.ts#skybridgesProbe[-map]": {
-    "raw": "ddf57f961a125794",
-    "norm": "ccd07a71c00e6c37",
-    "bytes": 115861
+    "raw": "6ac7a1bae5b42678",
+    "norm": "cedeee27ca59e565",
+    "bytes": 128275
   },
   "src/journeys/skybridges/shader.ts#skybridgesProbe[-shade-sky]": {
-    "raw": "81c23a6fa66dc9cc",
-    "norm": "9041b98562ab914d",
-    "bytes": 115880
+    "raw": "08318a4cd7e6137c",
+    "norm": "5e8e5d1a9290a4ff",
+    "bytes": 128294
   },
   "src/journeys/skybridges/shader.ts#skybridgesProbe[-shade]": {
-    "raw": "d4e07f7c03cb7e1d",
-    "norm": "8f46d5da906a21eb",
-    "bytes": 115863
+    "raw": "3c8326808d289c50",
+    "norm": "790c4f1daf791c10",
+    "bytes": 128277
   },
   "src/journeys/skybridges/shader.ts#skybridgesProbe[-sky]": {
-    "raw": "ca0c72d5eacd8da1",
-    "norm": "bd7eacc03114f4a1",
-    "bytes": 115861
+    "raw": "276930ac457ffbd9",
+    "norm": "e1133edad12110c1",
+    "bytes": 128275
   },
   "src/journeys/skybridges/shader.ts#skybridgesProbe[-storm]": {
-    "raw": "8bd698cb38ea7956",
-    "norm": "e757d05924cfd57e",
-    "bytes": 115867
+    "raw": "6da10c48272a6c5c",
+    "norm": "ba7cabfd42717c4c",
+    "bytes": 128281
   },
   "src/journeys/skybridges/shader.ts#skybridgesProbe[-three]": {
-    "raw": "00697ee9f84ec83d",
-    "norm": "3456cbf31c1aea26",
-    "bytes": 115912
+    "raw": "a220a2f01a58fa6e",
+    "norm": "ca89a7fc734f256a",
+    "bytes": 128326
   },
   "src/journeys/skybridges/shader.ts#skybridgesProbe[-view]": {
-    "raw": "c344f0e90e8ddb76",
-    "norm": "b61cbfb9ce164e78",
-    "bytes": 115866
+    "raw": "69e07f440273b897",
+    "norm": "53eae7d023d3a3f9",
+    "bytes": 128280
   },
   "src/journeys/skybridges/shader.ts#skybridgesProbe[flat]": {
     "raw": "343e08b4cd75cff9",
