@@ -72,7 +72,13 @@ export const structuresGlsl = /* glsl */`
     float iz = floor(p.z / PANE_L);
     float cx = ix * PANE_W, cz = (iz + 0.5) * PANE_L;
     float x0 = max(cx - PANE_W * 0.5, -hw), x1 = min(cx + PANE_W * 0.5, hw);
-    if (x1 <= x0) return max(abs(p.x) - hw, 0.0) + 0.02;
+    if (x1 <= x0) {
+      // Beside the deck: the slab's own edge (the frame covers it). A flat
+      // stand-in here was less than a far ray's hit distance, and stood as a
+      // curtain of glass along both sides of every deck past fifteen metres.
+      float off = abs(p.x) - hw;
+      return p.z < gZ + 2.0 ? max(off, 0.0) + 0.2 : length(max(vec2(off, abs(p.y - top + 0.075) - 0.06), 0.0));
+    }
     vec4 fate = deckPane(ix, iz, cz);
     vec3 hs = vec3((x1 - x0) * 0.5 - 0.012, 0.06, PANE_L * 0.5 - 0.012);
     vec3 lp = p - vec3((x0 + x1) * 0.5, top - 0.075, cz);
@@ -105,21 +111,28 @@ export const structuresGlsl = /* glsl */`
   float mapDeck(vec3 p) {
     float zl = mod(p.z, LOOP_Z);
     float top = deckTop(p.z);
-    if (top > 9000.0) return max(gapBound(p, zl), 0.05);
+    if (top > 9000.0) return max(gapBound(p, zl), 0.25);   // over the hit distance at MAX_DIST: a bound, never a surface
     float hw = deckHalfW(zl);
-    // Far from the deck, a bound. Behind the runner the deck is falling, so not below it.
-    float behind = p.z < gZ - 1.0 ? 1.0 : 0.0;
-    float bound = max(abs(p.x) - hw - 0.6 - behind * 1.5, p.y - top - 1.6);
-    if (behind < 0.5) bound = max(bound, top - 1.0 - p.y);
-    if (bound > 0.4) return bound;
-
     // Ramps: the vertical distance overstates the real one by the slope. Most
     // of the lap is level, and there both samples land on the same constant
     // (exactly: the difference is 0 and k is 1), so the two extra deckTop calls
-    // are spent only where the deck climbs or meets a gap.
-    float k = 1.0;
+    // are spent only near a deck that climbs or meets a gap; its box takes the
+    // steepest the stretch has (the catch, 300 to 306, and the rest).
     bool level = (zl > 0.25 && zl < 119.75) || (zl > 180.25 && zl < 224.75) || (zl > 236.25 && zl < 247.75)
       || (zl > 356.25 && zl < 419.75) || (zl > 480.25 && zl < 525.75);
+    float k = level ? 1.0 : zl > 299.0 && zl < 307.0 ? 0.26 : 0.75;
+
+    // Away from the deck, the distance to the box round it: rails, frame and
+    // stringers. Behind the runner it is falling, so there it is wider, and
+    // there is nothing to be told from below it.
+    if (p.z < gZ - 1.0) {
+      float bound = max(abs(p.x) - hw - 2.1, p.y - top - 1.6);
+      if (bound > 0.4) return bound;
+    } else {
+      vec2 off = max(vec2(abs(p.x) - hw - 0.05, max(p.y - top - 1.15, top - 0.65 - p.y) * k), 0.0);
+      float bound = length(off);
+      if (bound > 0.25) return bound;
+    }
     if (!level) {
       float slope = (deckTop(p.z + 0.25) - deckTop(p.z - 0.25)) * 2.0;
       k = 1.0 / sqrt(1.0 + min(slope * slope, 64.0));

@@ -1,4 +1,4 @@
-import { normalLoop } from '𐕣/glsl/march'
+import { march, normalLoop } from '𐕣/glsl/march'
 import { facadesGlsl } from './facades'
 
 // The scene map, normals, sunlight, and how each material takes the light:
@@ -45,9 +45,28 @@ export const materialsGlsl = /* glsl */`
     keep(mapHelix(p), best);
     keep(mapCrown(p), best);
     keep(mapTowers(p), best);
-    // A bent world is not a distance field any more: scale the step by the stretch.
-    return best / (1.0 + length(w.xz - vec2(0.0, gZ)) * abs(turnRate(w.z)));
+    return best;
   }
+
+  /**
+   * How much faster than the ray its image goes by in canonical space, at w
+   * along rd: the length of rd under unbend's derivative. map is a distance
+   * there, not in the bent world, so a march divides by this. Exact for the ray
+   * it is asked about; what every direction needs is far more, and spent the
+   * far side of a bend in steps so short that the rays ran out in mid-air.
+   */
+  float stretchAlong(vec3 w, vec3 rd) {
+    float k = turnRate(w.z);
+    vec2 r = w.xz - vec2(0.0, gZ);
+    #ifdef WJH_PREMARCH
+    return 1.0 + length(r) * abs(k);   // the coarse pass speaks for a cone of rays: any direction's
+    #else
+    return max(length(vec3(rd.xz - k * rd.z * vec2(r.y, -r.x), rd.y)), 1.0);
+    #endif
+  }
+
+  /** The scene's distance as a ray along rd may step it. */
+  float mapAlong(vec3 w, vec3 rd) { return map(w) / stretchAlong(w, rd); }
 
   /**
    * The tetrahedral normal, its four taps in a loop. Written out as four calls
@@ -451,27 +470,19 @@ ${facadesGlsl}
   /** Heavy effects: carry on through a pane and light what is behind it plainly. */
   vec3 throughGlass(vec3 w, vec3 rd, vec3 n) {
     vec3 ro = w + rd * (0.18 / max(abs(dot(rd, n)), 0.15));
-    float t = 0.0;
-    for (int i = 0; i < SEETHRU_STEPS; i++) {
-      vec3 p = ro + rd * t;
-      float d = map(p);
-      if (d < 0.002 + 0.002 * t) {
-        // A phone's build lights what it sees through the glass as if it faced
-        // the eye: one copy of the city fewer for its compiler to swallow.
-        #ifdef LITE
-        vec3 nn = -rd;
-        #else
-        vec3 nn = normalAt(p, t);
-        #endif
-        vec3 col;
-        if (abs(gMat - M_FACADE) < 0.5) col = skyBase(toWorld(reflect(rd, nn))) * 0.35 + vec3(0.03, 0.035, 0.04);
-        else if (gMat < 0.5 || abs(gMat - M_FROST) < 0.5) col = mix(sky(rd, p.y, 1.0), skyBase(toWorld(reflect(rd, nn))), 0.2);
-        else col = vec3(0.3) * (ambient(nn) + direct(nn, 1.0));
-        return mix(col, fogCol(rd), 1.0 - exp(-(t + 0.5) * gHaze));
-      }
-      t += d * 0.85;
-      if (t > SEETHRU_DIST) break;
-    }
+    ${march({ map: 'mapAlong', mapArgs: ', rd', t0: '0.0', steps: 'SEETHRU_STEPS', p: 'p', eps: '0.002 + 0.002 * t', relax: '0.85', tMax: 'SEETHRU_DIST', exit: false, indent: 4, hit: `
+      // A phone's build lights what it sees through the glass as if it faced
+      // the eye: one copy of the city fewer for its compiler to swallow.
+      #ifdef LITE
+      vec3 nn = -rd;
+      #else
+      vec3 nn = normalAt(p, t);
+      #endif
+      vec3 col;
+      if (abs(gMat - M_FACADE) < 0.5) col = skyBase(toWorld(reflect(rd, nn))) * 0.35 + vec3(0.03, 0.035, 0.04);
+      else if (gMat < 0.5 || abs(gMat - M_FROST) < 0.5) col = mix(sky(rd, p.y, 1.0), skyBase(toWorld(reflect(rd, nn))), 0.2);
+      else col = vec3(0.3) * (ambient(nn) + direct(nn, 1.0));
+      return mix(col, fogCol(rd), 1.0 - exp(-(t + 0.5) * gHaze));` })}
     return sky(rd, w.y, 1.0);
   }
 

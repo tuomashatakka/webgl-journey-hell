@@ -184,6 +184,13 @@ export interface MarchOptions extends Layout {
   step?:    string;
   advance?: string;
 
+  /**
+   * In place of `step`: the auto-relaxed step. The value is the part of the
+   * field that is a clear radius (what `step` would multiply it by). See
+   * `relaxHead`.
+   */
+  relax?: string;
+
   /** The far plane; tested after the step, or before it with `farFirst`. */
   tMax:      string;
   farFirst?: boolean;
@@ -386,6 +393,54 @@ function seedBlock (o: MarchOptions): string[] {
   ]
 }
 
+/** How far a receding surface may stretch the step: the slope the extrapolation is held under (four clear radii). */
+const RELAX_SLOPE = '0.5'
+
+/**
+ * The auto-relaxed march (after Balint and Valasek, 2018): the step that lands
+ * where the next clear ball would just touch this one, if the surface goes on
+ * as the last two samples say. The slope `m` is how fast the clear radius `d`
+ * changes along the ray (-1 head on, 0 alongside, above it receding), so the
+ * step is `2 d / (1 - m)`: the plain march's head on, twice it along a wall,
+ * which is where a plain march spends its budget.
+ *
+ * Nothing is taken on trust. Where two balls in a row do not overlap the stretch
+ * between them was not proven clear, so the ray goes back to the edge of the
+ * first and steps plainly from there. Every ray therefore walks through
+ * overlapping empty balls, exactly what the plain march promises, and a field
+ * that jumps (an early-out bound) costs a step rather than a surface. A plain
+ * step is never taken back, so a ray that starts inside something hits it.
+ *
+ * Not for a march whose steps carry something (`onStep`): the samples are not
+ * evenly spaced, and some are taken back.
+ */
+function relaxHead (o: MarchOptions, dist: string): string[] {
+  const { t = 't', relax } = o
+  const [ in1, in2 ]       = [ pad(o.tab ?? 2), pad(2 * (o.tab ?? 2)) ]
+  return [
+    `${in1}float wjhD = ${dist} * ${relax};`,
+    `${in1}if (wjhS > wjhR + max(wjhD, 0.0)) {`,
+    `${in2}${t} += wjhR - wjhS;`,
+    `${in2}wjhS = wjhR;`,
+    `${in2}wjhM = -1.0;`,
+    `${in2}continue;`,
+    `${in1}}`,
+  ]
+}
+
+/** The relaxed march's step, and its far plane: past it by what has been proven clear, not by what was guessed. */
+function relaxStep (o: MarchOptions): string[] {
+  const { t = 't' } = o
+  const in1         = pad(o.tab ?? 2)
+  return [
+    `${in1}if (wjhS > 0.0) wjhM = mix(wjhM, clamp((wjhD - wjhR) / wjhS, -1.0, ${RELAX_SLOPE}), 0.5);`,
+    `${in1}wjhR = wjhD;`,
+    `${in1}wjhS = 2.0 * wjhD / (1.0 - wjhM);`,
+    `${in1}if (${t} + wjhR > ${o.tMax}) { ${t} += wjhR; break; }`,
+    `${in1}${t} += wjhS;`,
+  ]
+}
+
 /** Everything up to the hit test: the start, the loop's head, its breaks, the position and the evaluation. */
 function loopHead (o: MarchOptions): string[] {
   const { map, mapArgs = '', ro = 'ro', rd = 'rd', t = 't', p } = o
@@ -395,6 +450,7 @@ function loopHead (o: MarchOptions): string[] {
   return [
     ...when(o.t0, v => [ `float ${t} = ${o.seed ? `WJH_T0(${v})` : v};` ]),
     ...o.seed ? seedBlock(o) : [],
+    ...when(o.relax, () => [ 'float wjhR = 0.0, wjhS = 0.0, wjhM = -1.0;' ]),
     `for (int i = 0; i < ${o.steps}; i++) {`,
     ...when(o.cap, c => [ `${in1}if (${c}) break;` ]),
     ...when(o.lod, c => [ `${in1}if (float(i) >= ${c}) ${o.lodBreak ? `{ ${o.lodBreak} break; }` : 'break;'}` ]),
@@ -417,12 +473,15 @@ export function march (o: MarchOptions): string {
   const far = `${pad(tab)}if (${t} > ${o.tMax}) break;`
   return lay([
     ...loopHead(o),
+    ...when(o.relax, () => relaxHead(o, fieldOf(o).dist)),
     ...when(o.onStep, v => nest(v, 1, tab)),
     ...hitTest(o, fieldOf(o).dist),
     ...when(o.beforeStep, v => nest(v, 1, tab)),
-    ...o.farFirst ? [ far ] : [],
-    ...o.advance ? nest(o.advance, 1, tab) : [ `${pad(tab)}${t} += ${o.step};` ],
-    ...o.farFirst ? [] : [ far ],
+    ...o.relax ? relaxStep(o) : [
+      ...o.farFirst ? [ far ] : [],
+      ...o.advance ? nest(o.advance, 1, tab) : [ `${pad(tab)}${t} += ${o.step};` ],
+      ...o.farFirst ? [] : [ far ],
+    ],
     '}',
     ...when(o.rescue, r => [ `if (${r.when}) ${r.then}` ]),
   ], o)
