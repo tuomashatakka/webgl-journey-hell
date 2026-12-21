@@ -16,6 +16,9 @@ export const MIRROR_W = 320
 export const MIRROR_H = 96
 
 
+/** Half the edge of the sun's box, metres: what the shadow map covers. */
+export const SHADOW_HALF = 170
+
 export interface Drawable {
   mesh:   Mesh;
   cx:     number;

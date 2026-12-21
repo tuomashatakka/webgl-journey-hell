@@ -290,7 +290,7 @@ build-time spatial hash of curve samples at 2 m gives nearest-`s` in O(1), and
 THE INCLINE and the tunnel portal at the seam are the same rule with the sign
 flipped (terrain forced *above* the tube). Fields, hedgerows, fence posts,
 telegraph poles, hay bales, a barn, wind turbines (rotating in the VS), and
-mid-distance trees as crossed alpha-tested quads with fbm canopies.
+trees grown by space colonisation and hung with leaf sprays (Revision 10).
 
 ### The cockpit
 
@@ -316,7 +316,8 @@ eight tower units, ~14 prop units, the maw, the cockpit. A frame is then:
 * cockpit;
 * the pipeline's resolve, lens, film and display effect.
 
-Around 70–110 draw calls, nothing uploaded per frame but uniforms. Target: 60 fps
+Around 70–110 draw calls, nothing uploaded per frame but uniforms and the list
+of trees in sight (Revision 10; the trees are up to about 60 more, small, draws). Target: 60 fps
 at 1400×860 on the dev machine with `heavy = 1`; `heavy = 0` halves the shadow
 map, drops the atmosphere samples and the in-scatter, and skips the cloud layer.
 
@@ -420,7 +421,8 @@ plan above. The plan is kept as written; this is the record.
 | `course.ts` | sections, the closed curve, spans, bank LUT and gain, section weights, speed and look params, the sun |
 | `kinematics.ts` (per journey) | `ScenicRide`: the speed model, gearbox, pose, float dynamics, uniforms, `uSignal` |
 | `geometry.ts` | height field, coastline, spine index with per-section lift, corridor pull, near/far terrain with a per-vertex carve value for the tube, sea quad and fine sea patch |
-| `props.ts` | instanced units and world-space strips: fence rails post to post, telegraph poles and wires, hay bales, the house on its plinth, lobed trees, turbines with rotors about the hub, piers, stalactites |
+| `props.ts` | instanced units and world-space strips: fence rails post to post, telegraph poles and wires, hay bales, the house on its plinth, turbines with rotors about the hub, piers, stalactites |
+| `trees/` | what grows: `species.ts` the four unit trees, `leafAtlas.ts` the sprays' texture and its mips, `detail.ts` how much of a tree is drawn and which trees; drawn by `scene/trees.ts` with `shader/trees.ts`, planted by `props.ts` |
 | `city.ts` | downtown: unit-box towers with bend parameters per instance, `bendGainAt` |
 | `cutting.ts` | the incline's rock cutting and retaining walls: the face height table, the cross-section, `cutAt` for the land and the poles, `buildCutting` |
 | `rail.ts` | the coast road's guardrail: the W-beam swept on the sea side, posts and blockouts, the buried start, the wrap round the road's end torn open across it, `buildRail` |
@@ -431,6 +433,8 @@ plan above. The plan is kept as written; this is the record.
 | `shader/*.ts` | every GLSL program: sky LUT and dome, sweep/mesh/prop/tower/jaw/cockpit vertex shaders, all materials |
 | `scene.ts` | the renderer: sky LUT → shadow map → rear world pass into the mirror → world → dome → cockpit, into the pipeline's scene target (`look.ts` finishes it) |
 | `kinematics.test.mjs` | seventeen tests: derivative sweeps of bank, curvature, speed; lap timing; lap-seam continuity of the float; signal loss |
+| `trees/trees.test.mjs` | the picking, the ranks against the index order, the mips' coverage |
+| `src/packages/geometry/branching.ts` | branches by space colonisation, thickness by the pipe model, tested on its own |
 | `src/packages/geometry/sweep.ts`, `src/packages/gl/mesh.ts` | the level-frame profile sweep and the custom-layout mesh path; invariants in `tools/verify-geometry.ts` |
 
 ### Constants that moved
@@ -805,3 +809,49 @@ nothing in the route, the speeds, the bank or the lap rules moved.
   missing by lap (`hash(panel) < (lapF − 0.7) · 0.22`); the posts stay.
 - About 6.5k swept beam vertices and 4k for the wrap and the boxes, one draw and one shadow draw,
   as before. Frames that do not see the coast road are unchanged.
+
+## Revision 10 — the trees are trees
+
+A tree was four smooth ellipsoids on a post, the first thing on screen and the
+same balloon 295 times, all of them drawn whole in every pass of every frame,
+the cave's included. What changed (`trees/`, `shader/trees.ts`,
+`scene/trees.ts`); nothing in the route, the speeds, the bank, the lap rules or
+where a tree stands moved, except that the wider crowns drop a few more that
+would reach over a road.
+
+- **Four kinds.** An oak (9.4 m, broad, its crown 7.4 m across), an ash (11.4 m,
+  upright), a hawthorn (5.3 m) and the leaves of a hedge. Hedgerows and stands
+  mix oak and ash by seed; the coast's are hawthorns bent inland by the sea wind
+  (`lean`, 0.7 to 1.3, as the square of the height).
+- **The wood is grown.** A crown is 8 to 13 lobes set round it by the golden
+  angle; 170 points strewn in them pull the branches out of a clear trunk by
+  space colonisation (`𐕣/geometry/branching`), 0.42 m a step, thickness by the
+  pipe model from 17 mm twigs to a 0.36 m foot with a flare. Bark is plates
+  between fissures, with moss low on one side.
+- **The leaves are sprays**: quads 0.95 to 1.15 m on trees and 0.62 m on hedges,
+  420 to 940 a tree, cut from an atlas of four rasterised once on the CPU
+  (512², tone, normal and coverage; the colour is the shader's). Its mips are
+  made there too, each level's alpha scaled so as much of it passes the cut as at
+  the top, or a crown goes bald with distance. They are lit on the crown's
+  roundness and their own relief, darker deep in, and through from behind. On a
+  multisampled target the cut edge is alpha to coverage.
+- **A hedge is its old bank drawn 14 % smaller**, the dark inside, with a leaf
+  bush standing on it every 2 m, out to 150 m.
+- **One mesh, no levels that pop.** Limbs are in order of thickness and sprays
+  shuffled lobe by lobe; each vertex carries its part's rank and the point it
+  shrinks to. A tree at `d` metres draws the share `48 / d` of its parts (at
+  least 0.09), the last fifth of them shrinking away, what is left up to 2.4×
+  larger so the crown stays full. `treeShare` is one constant set in TypeScript
+  and GLSL. A 0.4 s scan of the county road peaks at 1.2× its own baseline, as before.
+- **Only what is seen.** Each frame picks the trees for its three passes (the
+  picture, the sun's box, the mirror's cone) into one small instance buffer and
+  draws ranges of it (`drawInstanceRange`). The sun's pass draws 0.6 of the
+  leaves and the mirror 0.35. `CONFIG.quality.tiers[].foliage` (0.45, 0.75, 1)
+  is the device's share.
+- **Cost**, tree and hedge-leaf triangles over the three passes, counted along
+  lap 1: 717k in every frame before; 450k to 540k on the county road now, 170k
+  half way up the incline, 50k downtown (tier 2), and 245k at most at tier 0. The leaf
+  shader has no noise and no scans in it, where the old crown paid for both.
+- **By lap** as before, on the same uniforms: a quarter of the sprays fall in
+  autumn and the rest turn at their own pace; the third lap keeps about one in
+  twelve, scorched, on charred limbs.

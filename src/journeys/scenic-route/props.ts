@@ -9,7 +9,9 @@ import type { SpineIndex } from './geometry'
 import { ROCK_START, tubeRadius, tubeWidth } from './maw'
 import { farmWeight, fieldBorders } from './fields'
 import { hash } from './props/hash'
-import { V3, bar, boxOf, boxT, cylinderX, lobe, quadN, taperY } from './props/primitives'
+import { KIND } from './trees/species'
+import type { TreeKind } from './trees/species'
+import { V3, bar, boxOf, boxT, cylinderX, quadN, taperY } from './props/primitives'
 
 
 const PROP_FLOATS = 8
@@ -21,8 +23,6 @@ const MAT = {
   HAY:       2,
   BARN_WALL: 3,
   BARN_ROOF: 4,
-  CANOPY:    5,
-  TRUNK:     6,
   TURBINE:   7,
   STEEL:     8,
   CONCRETE:  9,
@@ -39,9 +39,9 @@ const HUB_Y = 62
 
 const HUB_Z = 2.4
 
-/** A hedge's cross-section, (across, up): a rounded bank of leaves. */
+/** A hedge's cross-section, (across, up): the dark inside its leaves. */
 const HEDGE_PROFILE: [ number, number ][] = [
-  [ -0.85, 0 ], [ -1, 0.75 ], [ -0.7, 1.55 ], [ 0, 1.95 ], [ 0.7, 1.55 ], [ 1, 0.75 ], [ 0.85, 0 ],
+  [ -0.75, 0 ], [ -0.86, 0.68 ], [ -0.6, 1.36 ], [ 0, 1.68 ], [ 0.6, 1.36 ], [ 0.86, 0.68 ], [ 0.75, 0 ],
 ]
 
 export interface PropSet {
@@ -51,11 +51,17 @@ export interface PropSet {
   instances: Float32Array;
   count:     number;
 
-  /** Drawn without face culling (canopy lobes, thin bars). */
+  /** Drawn without face culling (thin bars). */
   twoSided: boolean;
 
   /** Angular speed about the unit's local z, rad/s; 0 for a still thing. */
   spin: number;
+}
+
+/** Everything that stands about: the sets, and the trees of each kind by `KIND`. */
+export interface Props {
+  sets:  PropSet[];
+  trees: Float32Array[];
 }
 
 interface Placer {
@@ -85,9 +91,9 @@ class Instances {
 
   data: number[] = []
 
-  /** `ys` > 0 stretches the unit's height to that many metres (piers). */
-  add (x: number, y: number, z: number, yaw: number, scale = 1, seed = 0, sway = 0, ys = 0): void {
-    this.data.push(x, y, z, yaw, scale, seed, sway, ys)
+  /** `lean` bends a tree inland; `ys` > 0 stretches the unit's height to that many metres (piers). */
+  add (x: number, y: number, z: number, yaw: number, scale = 1, seed = 0, lean = 0, ys = 0): void {
+    this.data.push(x, y, z, yaw, scale, seed, lean, ys)
   }
 
   get count (): number {
@@ -108,6 +114,26 @@ class Instances {
         out.data.push(...this.data.slice(o, o + PROP_FLOATS))
     }
     return out
+  }
+}
+
+/** The trees, planted by kind. */
+class Grove {
+  kinds = Object.values(KIND).map(() => new Instances())
+
+  /** A hedgerow's or a stand's broadleaf: an oak or an ash, by its seed. */
+  broadleaf (x: number, y: number, z: number, scale: number, seed: number): void {
+    this.plant(seed * 13.7 % 1 < 0.55 ? KIND.OAK : KIND.ASH, x, y, z, scale, seed)
+  }
+
+  plant (kind: TreeKind, x: number, y: number, z: number, scale: number, seed: number, lean = 0): void {
+    this.kinds[kind].add(x, y, z, seed * 47.1 % 1 * Math.PI * 2, scale, seed, lean)
+  }
+
+  /** What stands clear of every road, by its crown's radius. A hedge's leaves lie on a bank that is. */
+  pack (all: SpineIndex): Float32Array[] {
+    const crown = { [KIND.OAK]: 3.9, [KIND.ASH]: 3, [KIND.THORN]: 2.9 }
+    return this.kinds.map((k, kind) => (kind in crown ? k.clear(all, crown[kind as keyof typeof crown], 11) : k).pack())
   }
 }
 
@@ -155,26 +181,6 @@ function telegraphPole (): MeshBuilder {
 function hayBale (): MeshBuilder {
   const b = createMeshBuilder()
   cylinderX(b, 0, 0.8, 0, 0.8, 0.65, 14)
-  return b
-}
-
-/** Trunk, then three boughs up into the lobes. */
-function trunk (): MeshBuilder {
-  const b = createMeshBuilder()
-  taperY(b, 0.28, 0.15, 4.8, 9)
-  bar(b, [ 0, 3.6, 0 ], [ 1.5, 5.8, 0.9 ], 0.07)
-  bar(b, [ 0, 3.9, 0 ], [ -1.4, 6.1, -1 ], 0.07)
-  bar(b, [ 0, 4.4, 0 ], [ 0.3, 8, -0.4 ], 0.06)
-  return b
-}
-
-/** Four lobes: a broad middle, two shoulders, a crown. */
-function canopy (): MeshBuilder {
-  const b = createMeshBuilder()
-  lobe(b, 0, 6.6, 0, 3, 2.5, 3, 1)
-  lobe(b, 1.6, 5.7, 0.9, 2.1, 1.8, 2.1, 2)
-  lobe(b, -1.5, 6, -1.1, 2.2, 1.9, 2.2, 3)
-  lobe(b, 0.3, 8.3, -0.4, 1.8, 1.5, 1.8, 4)
   return b
 }
 
@@ -293,9 +299,10 @@ function fenceStrip (pl: Placer, all: SpineIndex, s0: number, s1: number, side: 
  * The hedgerows: one strip mesh along every field border in the valley
  * (fields.ts), where the ground is farmland, broken where a road or a gate
  * crosses. Height and girth wander along the hedge, the ends taper into the
- * ground, and now and then a tree has grown up out of it.
+ * ground, and now and then a tree has grown up out of it. The mesh is the dark
+ * of the hedge; its leaves stand on it every couple of metres.
  */
-function hedgeStrip (idx: SpineIndex, all: SpineIndex, trees: Instances): MeshBuilder {
+function hedgeStrip (idx: SpineIndex, all: SpineIndex, grove: Grove): MeshBuilder {
   const b     = createMeshBuilder()
   const lines = fieldBorders(-300, -320, 300, 980, 2)
   type Pt = [ number, number, number ]
@@ -321,11 +328,14 @@ function hedgeStrip (idx: SpineIndex, all: SpineIndex, trees: Instances): MeshBu
       const taper          = Math.max(0.15, Math.min(1, ends / 2))
       const hgt            = (0.95 + 0.25 * Math.sin(x * 0.31 + z * 0.17) + 0.15 * Math.sin(x * 0.07 - z * 0.11)) * taper
       const wid            = (0.95 + 0.2 * Math.sin(x * 0.23 - z * 0.29)) * Math.max(0.5, taper)
+      const seed           = hash(x * 0.83 - z * 0.57)
+      grove.plant(KIND.HEDGE, x, y - 0.15, z, Math.max(0.35, hgt) * (0.95 + 0.2 * seed), seed)
+
       const ring: number[] = []
       for (let j = 0; j < HEDGE_PROFILE.length; j++) {
         const [ ac, up ] = HEDGE_PROFILE[j]
         const na         = ac
-        const nu         = up - 0.8
+        const nu         = up - 0.7
         const nl         = Math.hypot(na, nu) || 1
         ring.push(b.vertex(
           x + sx * ac * wid, y - 0.15 + up * hgt, z + sz * ac * wid,
@@ -361,7 +371,7 @@ function hedgeStrip (idx: SpineIndex, all: SpineIndex, trees: Instances): MeshBu
 
       run.push([ x, y, z ])
       if (hash(x * 0.37 + z * 0.71) < 0.03)
-        trees.add(x, y - 0.2, z, hash(x + z) * Math.PI * 2, 0.8 + 0.5 * hash(x * 1.3 - z), hash(x * 0.9 + z * 1.1), 1)
+        grove.broadleaf(x, y - 0.2, z, 0.8 + 0.5 * hash(x * 1.3 - z), hash(x * 0.9 + z * 1.1))
     }
     emit(run)
   })
@@ -513,7 +523,7 @@ function house (pl: Placer, X: number, Z: number, yaw: number): House {
   return { wall, roof, trim, dark, glass, plinth }
 }
 
-export function buildProps (route: Route, idx: SpineIndex): PropSet[] {
+export function buildProps (route: Route, idx: SpineIndex): Props {
   const pl: Placer = {
     route,
     idx,
@@ -561,8 +571,8 @@ export function buildProps (route: Route, idx: SpineIndex): PropSet[] {
 
   // Trees: clusters on both sides of the county road, a stand on the incline,
   // a wind-bent few on the coast.
-  let trees     = new Instances()
-  const cluster = (s: number, r: number, n: number, seed: number, radius: number, minOff: number) => {
+  const grove   = new Grove()
+  const cluster = (s: number, r: number, n: number, seed: number, radius: number, minOff: number, windBent = false) => {
     for (let k = 0; k < n; k++) {
       const a  = hash(seed + k * 3) * Math.PI * 2
       const d  = Math.sqrt(hash(seed + k * 3 + 1)) * radius
@@ -574,7 +584,11 @@ export function buildProps (route: Route, idx: SpineIndex): PropSet[] {
       beside(pl, ss, rr, p)
 
       const scale = 0.75 + hash(seed + k * 3 + 2) * 0.6
-      trees.add(p[0], p[1] - 0.2, p[2], hash(seed + k) * Math.PI * 2, scale, hash(seed + k * 11), 1)
+      const own   = hash(seed + k * 11)
+      if (windBent)
+        grove.plant(KIND.THORN, p[0], p[1] - 0.2, p[2], scale * 1.15, own, 0.7 + 0.6 * own)
+      else
+        grove.broadleaf(p[0], p[1] - 0.2, p[2], scale, own)
     }
   }
   for (let c = 0; c < 6; c++) {
@@ -584,11 +598,10 @@ export function buildProps (route: Route, idx: SpineIndex): PropSet[] {
   }
   cluster(incline.s0 + 120, 34, 26, 5000, 55, 12)
   cluster(incline.s0 + 300, -30, 18, 6000, 40, 12)
-  cluster(coast.s0 + 90, -26, 9, 7000, 30, 8)
-  cluster(coast.s0 + 230, -22, 7, 8000, 24, 8)
+  cluster(coast.s0 + 90, -26, 9, 7000, 30, 8, true)
+  cluster(coast.s0 + 230, -22, 7, 8000, 24, 8, true)
 
-  const hedges = hedgeStrip(idx, all, trees)
-  trees = trees.clear(all, 3.2, 10)
+  const hedges = hedgeStrip(idx, all, grove)
 
   // The farmhouse, on the hill side, turned a little off the road.
   const farm = (() => {
@@ -667,7 +680,7 @@ export function buildProps (route: Route, idx: SpineIndex): PropSet[] {
     spin,
   })
 
-  return [
+  const sets = [
     set('fence', fence, MAT.WOOD, Instances.world(), true),
     set('poles', telegraphPole(), MAT.CREOSOTE, poles),
     set('wires', wires, MAT.CREOSOTE, Instances.world(), true),
@@ -678,12 +691,11 @@ export function buildProps (route: Route, idx: SpineIndex): PropSet[] {
     set('house-trim', farm.trim, MAT.PAINT, Instances.world(), true),
     set('house-dark', farm.dark, MAT.CREOSOTE, Instances.world(), true),
     set('house-glass', farm.glass, MAT.GLASS, Instances.world(), true),
-    set('trunks', trunk(), MAT.TRUNK, trees, true),
-    set('canopies', canopy(), MAT.CANOPY, trees, true),
     set('hedges', hedges, MAT.HEDGE, Instances.world(), true),
     set('towers', turbineTower(), MAT.TURBINE, towers),
     set('rotors', turbineRotor(), MAT.TURBINE, rotors, true, 1.35),
     set('piers', pier(), MAT.CONCRETE, piers),
     set('stalactites', stalactite(), MAT.ROCK, drips),
   ]
+  return { sets, trees: grove.pack(all) }
 }

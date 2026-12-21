@@ -1,5 +1,4 @@
 import type { MeshBuilder } from '𐕣/geometry/meshBuilder'
-import { hash } from './hash'
 
 // ---------------------------------------------------------------------------
 // mesh helpers
@@ -134,45 +133,4 @@ export function taperY (b: MeshBuilder, r0: number, r1: number, h: number, segs:
     b.face(lower[i], upper[i + 1], upper[i])
     b.face(lower[i], lower[i + 1], upper[i + 1])
   }
-}
-
-/**
- * A jittered ellipsoid: a lobe of a tree's crown. Spherical uv (u round, v
- * up) so the leaf mask can tear holes in it; the radius wobbles per vertex
- * so no two silhouettes are the same ball.
- */
-export function lobe (
-  b: MeshBuilder, cx: number, cy: number, cz: number,
-  rx: number, ry: number, rz: number, seed: number,
-): void {
-  const SEG             = 12
-  const RING            = 8
-  const ids: number[][] = []
-  for (let j = 0; j <= RING; j++) {
-    const v  = j / RING
-    const th = v * Math.PI
-    ids.push([])
-    for (let i = 0; i <= SEG; i++) {
-      const u   = i / SEG
-      const ph  = u * Math.PI * 2
-      const nx  = Math.sin(th) * Math.cos(ph)
-      const ny  = -Math.cos(th)
-      const nz  = Math.sin(th) * Math.sin(ph)
-      const i0  = i === SEG ? 0 : i
-      const jit = 0.84 + 0.3 * hash(seed + j * 37 + i0 * 101)
-      let mx = nx / rx
-      let my = ny / ry
-      let mz = nz / rz
-      const l   = Math.hypot(mx, my, mz) || 1
-      mx       /= l
-      my       /= l
-      mz       /= l
-      ids[j].push(b.vertex(cx + nx * rx * jit, cy + ny * ry * jit, cz + nz * rz * jit, mx, my, mz, u, v))
-    }
-  }
-  for (let j = 0; j < RING; j++)
-    for (let i = 0; i < SEG; i++) {
-      b.face(ids[j][i], ids[j + 1][i + 1], ids[j + 1][i])
-      b.face(ids[j][i], ids[j][i + 1], ids[j + 1][i + 1])
-    }
 }

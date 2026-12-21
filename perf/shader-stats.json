@@ -410,6 +410,42 @@
       "raymarch": false
     },
     {
+      "id": "src/journeys/scenic-route/shader/trees.ts#barkFrag",
+      "journey": "scenic-route",
+      "bytes": 9696,
+      "lines": 250,
+      "loops": 5,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/trees.ts#leafDepthFrag",
+      "journey": "scenic-route",
+      "bytes": 164,
+      "lines": 9,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/trees.ts#leafFrag",
+      "journey": "scenic-route",
+      "bytes": 10335,
+      "lines": 265,
+      "loops": 5,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/trees.ts#treeVert",
+      "journey": "scenic-route",
+      "bytes": 2984,
+      "lines": 81,
+      "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
       "id": "src/journeys/scenic-route/shader/world.ts#depthFrag",
       "journey": "scenic-route",
       "bytes": 76,
@@ -428,19 +464,10 @@
       "raymarch": false
     },
     {
-      "id": "src/journeys/scenic-route/shader/world.ts#propDepthFrag",
-      "journey": "scenic-route",
-      "bytes": 1961,
-      "lines": 81,
-      "loops": 2,
-      "mapCallSites": 0,
-      "raymarch": false
-    },
-    {
       "id": "src/journeys/scenic-route/shader/world.ts#propFrag",
       "journey": "scenic-route",
-      "bytes": 18229,
-      "lines": 453,
+      "bytes": 16673,
+      "lines": 426,
       "loops": 5,
       "mapCallSites": 0,
       "raymarch": false
@@ -448,8 +475,8 @@
     {
       "id": "src/journeys/scenic-route/shader/world.ts#propVert",
       "journey": "scenic-route",
-      "bytes": 1379,
-      "lines": 44,
+      "bytes": 950,
+      "lines": 35,
       "loops": 0,
       "mapCallSites": 0,
       "raymarch": false

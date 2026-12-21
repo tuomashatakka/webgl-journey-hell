@@ -404,9 +404,9 @@ export const CONFIG = {
 
     /** What a renderer may spend at each device tier (0 phone .. 2 desktop). See QualityHints. */
     tiers: [
-      { msaa: 0, bloomLevels: 3, shadowMap: 512, materialSize: 256, parallax: false, mirrorEvery: 3 },
-      { msaa: 2, bloomLevels: 4, shadowMap: 1024, materialSize: 512, parallax: true, mirrorEvery: 1 },
-      { msaa: 4, bloomLevels: 5, shadowMap: 2048, materialSize: 512, parallax: true, mirrorEvery: 1 },
+      { msaa: 0, bloomLevels: 3, shadowMap: 512, materialSize: 256, parallax: false, mirrorEvery: 3, foliage: 0.45 },
+      { msaa: 2, bloomLevels: 4, shadowMap: 1024, materialSize: 512, parallax: true, mirrorEvery: 1, foliage: 0.75 },
+      { msaa: 4, bloomLevels: 5, shadowMap: 2048, materialSize: 512, parallax: true, mirrorEvery: 1, foliage: 1 },
     ],
 
     /**

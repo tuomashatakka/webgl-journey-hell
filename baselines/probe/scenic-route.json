@@ -98,7 +98,7 @@
   {
     "t": 8,
     "label": "LAP 1 · THE COUNTY ROAD",
-    "mean": 73.9,
+    "mean": 70.7,
     "dark": 0.289,
     "blown": 0,
     "uniforms": {
@@ -194,7 +194,7 @@
   {
     "t": 16,
     "label": "LAP 1 · THE COUNTY ROAD",
-    "mean": 78.2,
+    "mean": 77.5,
     "dark": 0.285,
     "blown": 0,
     "uniforms": {
@@ -290,8 +290,8 @@
   {
     "t": 24,
     "label": "LAP 1 · THE COUNTY ROAD",
-    "mean": 63.5,
-    "dark": 0.297,
+    "mean": 63.3,
+    "dark": 0.299,
     "blown": 0,
     "uniforms": {
       "uCamPos": [
@@ -1154,7 +1154,7 @@
   {
     "t": 96,
     "label": "LAP 1 · THE COAST ROAD",
-    "mean": 89.1,
+    "mean": 90.7,
     "dark": 0.184,
     "blown": 0,
     "uniforms": {

@@ -219,6 +219,26 @@
     "norm": "569d903c4335dad4",
     "bytes": 2668
   },
+  "src/journeys/scenic-route/shader/trees.ts#barkFrag": {
+    "raw": "2d04b7ba453a654d",
+    "norm": "00eba4dd52e65f81",
+    "bytes": 9696
+  },
+  "src/journeys/scenic-route/shader/trees.ts#leafDepthFrag": {
+    "raw": "18a01af72ac75b37",
+    "norm": "ef2dbabea50ad001",
+    "bytes": 164
+  },
+  "src/journeys/scenic-route/shader/trees.ts#leafFrag": {
+    "raw": "7636e4a694bb040c",
+    "norm": "580f01d50008f04d",
+    "bytes": 10335
+  },
+  "src/journeys/scenic-route/shader/trees.ts#treeVert": {
+    "raw": "fa9af9e18800a64c",
+    "norm": "620420abded38cdf",
+    "bytes": 2984
+  },
   "src/journeys/scenic-route/shader/world.ts#depthFrag": {
     "raw": "9b60f42c7938092d",
     "norm": "01b5b60818847fa0",
@@ -229,20 +249,15 @@
     "norm": "b0c91b549b61d105",
     "bytes": 489
   },
-  "src/journeys/scenic-route/shader/world.ts#propDepthFrag": {
-    "raw": "4ea3bbe95be6e1f1",
-    "norm": "28c88971baac24ab",
-    "bytes": 1961
-  },
   "src/journeys/scenic-route/shader/world.ts#propFrag": {
-    "raw": "e32e4c1d352938dc",
-    "norm": "26825907ea360e00",
-    "bytes": 18228
+    "raw": "c95f8c4d1be222b2",
+    "norm": "0a0687c6f6e847dc",
+    "bytes": 16672
   },
   "src/journeys/scenic-route/shader/world.ts#propVert": {
-    "raw": "952476e89e36618e",
-    "norm": "247809e6c4b8e9f5",
-    "bytes": 1379
+    "raw": "77f07b3df35cc717",
+    "norm": "05c6871e4e930aee",
+    "bytes": 950
   },
   "src/journeys/scenic-route/shader/world.ts#seaFrag": {
     "raw": "90e0239531a50028",

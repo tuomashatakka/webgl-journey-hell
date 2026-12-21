@@ -490,8 +490,8 @@ out vec4 fragColor;
 
 /**
  * Props: one unit mesh per kind, instanced. iXform is (pos.xyz, yaw), iParams
- * (scale, seed, sway, spare). A rotor spins about its local z when uSpin is set;
- * a canopy sways with its own seed. Material is per set, a uniform.
+ * (scale, seed, spare, height). A rotor spins about its local z when uSpin is
+ * set. Material is per set, a uniform. The trees are their own (shader/trees.ts).
  */
 export const propVert = program({
   dialect:   '300',
@@ -509,15 +509,11 @@ uniform float uSpin;
 out vec3 vWorld;
 out vec3 vNormal;
 out vec2 vUv;
-out float vSeed;
-out vec3 vCentre;
 void main () {
   vec3 p = aPos * iParams.x;
   // A pier is a unit column stretched to the deck: iParams.w is its height.
   if (iParams.w > 0.0) p.y = aPos.y * iParams.w;
   vec3 n = aNormal;
-  // Where a canopy's fake sphere is centred: the crown, scaled with the tree.
-  vCentre = iXform.xyz + vec3(0.0, 5.9 * iParams.x, 0.0);
   if (uSpin != 0.0) {
     float a = uTime * uSpin + iParams.y * 6.2831853;
     mat2 R = mat2(cos(a), -sin(a), sin(a), cos(a));
@@ -528,31 +524,14 @@ void main () {
   p.xz = Y * p.xz;
   n.xz = Y * n.xz;
   vec3 w = iXform.xyz + p;
-  // Wind: a lean that grows with height, phased by seed.
-  float lift = max(p.y - 1.5, 0.0);
-  w.x += iParams.z * sin(uTime * 1.1 + iParams.y * 9.0) * lift * 0.03;
-  w.z += iParams.z * cos(uTime * 0.8 + iParams.y * 5.0) * lift * 0.02;
   vWorld = w;
   vNormal = n;
   vUv = aUv;
-  vSeed = iParams.y;
   gl_Position = uViewProj * vec4(w, 1.0);
 }
 `),
   ],
 })
-
-/** Leaf mask for the crossed canopy quads: an ellipse eaten by noise. */
-const leafChunk = chunk('scenic/leafChunk', /* glsl */`
-// Holes torn in a crown lobe's skin, on its spherical uv: the lobe reads as
-// clumps of leaves with sky between them, not as a smooth green ball. Negative
-// is a hole.
-float leafMask (vec2 uv, float seed) {
-  float holes = fbm(uv * vec2(7.0, 4.5) + seed * 13.0) - 0.44;
-  holes += (fbm(uv * vec2(19.0, 12.0) + seed * 7.0) - 0.5) * 0.25;
-  return holes;
-}
-`)
 
 /** Prop materials by uMaterial, shared by every set. */
 export const propFrag = program({
@@ -563,8 +542,6 @@ export const propFrag = program({
     chunk('scenic/propFrag:0', /* glsl */`in vec3 vWorld;
 in vec3 vNormal;
 in vec2 vUv;
-in float vSeed;
-in vec3 vCentre;
 uniform int uMaterial;
 out vec4 fragColor;
 `),
@@ -573,17 +550,12 @@ out vec4 fragColor;
     skyLookupChunk,
     shadowChunk,
     lightingChunk,
-    leafChunk,
     MATERIAL_GLSL,
     SAMPLE_TRIPLANAR,
     chunk('scenic/propFrag:1', /* glsl */`void main () {
   vec3 p = vWorld;
   vec3 n = normalize(vNormal);
   if (dot(n, uCamPos - p) < 0.0) n = -n;
-  // A canopy quad is lit as the sphere it stands in for, so the crown rounds
-  // toward the sun instead of reading as a cardboard cutout.
-  if (uMaterial == 5)
-    n = normalize(mix(n, normalize(p - vCentre), 0.45));
   vec3 albedo; float rough = 0.85; float metal = 0.0;
   float det = 0.82 + 0.36 * fbm3(p * 3.1);
   if (uMaterial == 0)      { albedo = vec3(0.36, 0.28, 0.18); }                                 // wood
@@ -591,18 +563,6 @@ out vec4 fragColor;
   else if (uMaterial == 2) { albedo = vec3(0.58, 0.46, 0.20); rough = 0.95; det = 0.7 + 0.6 * fbm3(p * 9.0); }  // hay
   else if (uMaterial == 3) { albedo = vec3(0.42, 0.09, 0.07); rough = 0.7; }                    // barn wall
   else if (uMaterial == 4) { albedo = vec3(0.34, 0.35, 0.37); rough = 0.45; metal = 0.6; }      // barn roof
-  else if (uMaterial == 5) {                                                                     // canopy
-    // The dead lap strips the crowns: most of the leaves are gone.
-    if (leafMask(vUv, vSeed) < deadAt() * 0.42) discard;
-    albedo = mix(vec3(0.08, 0.17, 0.045), vec3(0.2, 0.26, 0.06), vnoise(vUv * 9.0 + vSeed)) * (0.75 + 0.6 * vUv.y);
-    // Autumn turns each tree its own way: rust, red or gold.
-    float hue = fract(vSeed * 7.31);
-    vec3 turned = hue < 0.4 ? vec3(0.34, 0.11, 0.02) : hue < 0.7 ? vec3(0.3, 0.035, 0.02) : vec3(0.42, 0.3, 0.03);
-    albedo = mix(albedo, turned * (0.7 + 0.6 * vnoise(vUv * 9.0 + vSeed)) * (0.75 + 0.6 * vUv.y), autumnAt());
-    albedo = mix(albedo, vec3(0.05, 0.035, 0.025), deadAt());
-    rough = 0.9;
-  }
-  else if (uMaterial == 6) { albedo = mix(vec3(0.22, 0.17, 0.12), vec3(0.04, 0.035, 0.03), deadAt()); rough = 0.92; }  // trunk, charred on the last lap
   else if (uMaterial == 7) { albedo = vec3(0.86, 0.87, 0.88); rough = 0.42; det = 1.0; }        // turbine
   else if (uMaterial == 8) { albedo = vec3(0.55, 0.56, 0.58); rough = 0.35; metal = 0.9; det = 0.9 + 0.2 * fbm3(p * 2.0); } // steel
   else if (uMaterial == 9) { albedo = vec3(0.5, 0.49, 0.46); rough = 0.85; det = 0.85 + 0.3 * fbm3(p * 0.7); }               // concrete
@@ -621,7 +581,7 @@ out vec4 fragColor;
   else                     { albedo = vec3(0.84, 0.83, 0.78); rough = 0.55; det = 0.94 + 0.12 * fbm3(p * 4.0); }              // paint
   albedo *= det;
   // Timber, sheet, steel, concrete and rock are Δ's scans under the set's colour.
-  float lay = uMaterial == 0 || uMaterial == 1 || uMaterial == 3 || uMaterial == 6 ? MAT_WOOD
+  float lay = uMaterial == 0 || uMaterial == 1 || uMaterial == 3 ? MAT_WOOD
     : uMaterial == 4 ? MAT_CORRUGATED : uMaterial == 8 ? MAT_STEEL : uMaterial == 9 ? MAT_CONCRETE
     : uMaterial == 11 ? MAT_ROCK : -1.0;
   if (lay >= 0.0) {
@@ -633,34 +593,14 @@ out vec4 fragColor;
   }
   float sh = shadowAt(p, n, uSunDir);
   vec3 col = lightSurface(p, n, albedo, rough, metal, 1.0, sh);
-  // Leaves are lit through: a wrapped sun term keeps the shade side of a crown
+  // Leaves are lit through: a wrapped sun term keeps the shade side of a hedge
   // green rather than black, and the sky fills it from every side.
-  if (uMaterial == 5 || uMaterial == 13) {
+  if (uMaterial == 13) {
     float wrap = 0.5 + 0.5 * dot(n, uSunDir);
     col += albedo * (sunRadiance() * (0.16 * wrap * sh) + skyLookup(vec3(0.0, 1.0, 0.0)) * 0.35);
   }
   col = applyFog(col, p);
   fragColor = vec4(col, 1.0);
-}
-`),
-  ],
-})
-
-/** Prop depth for the shadow pass: only the canopy needs its mask. */
-export const propDepthFrag = program({
-  dialect:   '300',
-  stage:     'fragment',
-  precision: 'highp',
-  chunks:    [
-    chunk('scenic/propDepthFrag:0', /* glsl */`in vec2 vUv;
-in float vSeed;
-uniform int uMaterial;
-uniform float uLapF;
-`),
-    noiseChunk,
-    leafChunk,
-    chunk('scenic/propDepthFrag:1', /* glsl */`void main () {
-  if (uMaterial == 5 && leafMask(vUv, vSeed) < clamp((uLapF - 1.7) * 1.6, 0.0, 1.0) * 0.42) discard;
 }
 `),
   ],
