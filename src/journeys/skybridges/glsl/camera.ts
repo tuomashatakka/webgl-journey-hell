@@ -88,10 +88,11 @@ export const cameraGlsl = /* glsl */`
 
     // --- the march ---
     // A ray that runs out of steps skimming a surface ends on it: taken for an
-    // escape, it was a speck of sky in the wall.
+    // escape, it was a speck of sky in the wall. (Nearer than any stand-in: a
+    // bound is not a surface, and a flat one has no normal.)
     float hit = 0.0;
     float d = 0.0;
-    ${march({ map: 'mapAlong', mapArgs: ', rd', t0: '0.0', seed: {}, steps: 'RM_STEPS', lod: 'lodSteps(float(RM_STEPS))', field: { declared: true }, eps: '0.0012 * t + 0.0015', hit: 'hit = 1.0;', relax: 'STEP_K', tMax: 'MAX_DIST', rescue: { when: 'hit < 0.5 && t < MAX_DIST && d < 0.02 * t', then: 'hit = 1.0;' }, indent: 4 })}
+    ${march({ map: 'mapAlong', mapArgs: ', rd', t0: '0.0', seed: {}, steps: 'RM_STEPS', lod: 'lodSteps(float(RM_STEPS))', field: { declared: true }, eps: '0.0012 * t + 0.0015', hit: 'hit = 1.0;', relax: 'STEP_K', tMax: 'MAX_DIST', rescue: { when: 'hit < 0.5 && t < MAX_DIST && d < min(0.02 * t, 0.15)', then: 'hit = 1.0;' }, indent: 4 })}
 
     vec3 col;
     float onTrain = hit * step(abs(gMat - M_TRAIN), 0.5);

@@ -65,8 +65,16 @@ export const materialsGlsl = /* glsl */`
     #endif
   }
 
-  /** The scene's distance as a ray along rd may step it. */
-  float mapAlong(vec3 w, vec3 rd) { return map(w) / stretchAlong(w, rd); }
+  /**
+   * The scene's distance as a ray along rd may step it. The stretch is taken
+   * over the step, not at its start: a long step out of the straight into a
+   * bend began at 1, ended at 6, and went clean through the tower there.
+   */
+  float mapAlong(vec3 w, vec3 rd) {
+    float d = map(w);
+    float k = stretchAlong(w, rd);
+    return 2.0 * d / (k + stretchAlong(w + rd * d / k, rd));
+  }
 
   /**
    * The tetrahedral normal, its four taps in a loop. Written out as four calls
@@ -495,6 +503,7 @@ ${facadesGlsl}
     vec4 info = gInfo;
     vec3 bc = gBoxC, bh = gBoxH;
     vec3 n = normalAt(w, t);
+    if (!(dot(n, n) > 0.5)) n = -rd;   // a flat field has none: a NaN, which the bloom would spread
     gMat = mat; gInfo = info; gBoxC = bc; gBoxH = bh;
     float px = t / (iResolution.y * 1.25);
 
