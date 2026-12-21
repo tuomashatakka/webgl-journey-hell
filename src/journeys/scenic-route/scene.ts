@@ -2,7 +2,8 @@
 //
 // A WebGL2 rasterizer behind its scene() renderer (𐕣/journey/render), following
 // loop-line's shape: everything built once at construction, a frame that is a
-// few dozen draws and a post chain, nothing uploaded per frame but uniforms.
+// few dozen draws and a post chain, nothing uploaded per frame but uniforms
+// and the list of trees in sight.
 //
 // ---------------------------------------------------------------------------
 // The frame
@@ -47,7 +48,6 @@ import { bendGainAt } from './city'
 import { wallStart } from './cutting'
 
 
-const SHADOW_HALF  = 170
 const SHADOW_DEPTH = 900
 
 
@@ -57,7 +57,7 @@ import { createCockpitRig } from './scene/rig'
 import { createTargets, sizeShadowMap } from './scene/textures'
 import { buildWorld } from './scene/world'
 import { sphereVisible } from '𐕣/geometry/cull'
-import { MIRROR_W, MIRROR_H, mirrorDue } from './scene/shared'
+import { MIRROR_W, MIRROR_H, SHADOW_HALF, mirrorDue } from './scene/shared'
 
 /** Beyond this the fog has closed and a terrain chunk contributes nothing. */
 const CULL_DIST = 1700
@@ -68,6 +68,15 @@ const HEAD_DROP = 95
 /** Jaw angle (rad, lower jaw's share) that shuts the mouth before the car is off the lip. */
 const JAW_SHUT = 1
 import { cockpitPass } from './scene/post'
+
+/** The mirror is 96 rows tall: this share of the leaves is all it can show. */
+const MIRROR_FOLIAGE = 0.35
+
+/** The sun's texels are a hand wide: a shadow needs fewer, larger leaves than the tree. */
+const SHADOW_FOLIAGE = 0.6
+
+/** Which of the frame's tree passes is which, in the order they are picked. */
+const TREES = { VIEW: 0, SUN: 1, MIRROR: 2 } as const
 
 /** The [-1,1] -> [0,1] remap the shadow lookup wants, as a matrix. */
 const BIAS: Mat4 = new Float32Array([
@@ -93,7 +102,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
   if (!programs)
     return null
 
-  const { skyLutP, skyDomeP, roadP, roadDepthP, terrainP, meshDepthP, seaP, mawP, jawP, jawDepthP, strandP, fallsP, tubeP, waterP, cockpitP, propP, propDepthP, railP, cutP, cutDepthP, towerP, towerDepthP } = programs
+  const { skyLutP, skyDomeP, roadP, roadDepthP, terrainP, meshDepthP, seaP, mawP, jawP, jawDepthP, strandP, fallsP, tubeP, waterP, cockpitP, propP, propDepthP, leafP, barkP, leafDepthP, barkDepthP, railP, cutP, cutDepthP, towerP, towerDepthP } = programs
 
   const route     = getRoute()
   const materials = createMaterialArrays(gl, debug)
@@ -106,7 +115,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
   // Live frames counted for the rear view's cadence (scene/shared mirrorDue).
   let mirrorTick = 0
 
-  const { roadMesh, cutMesh, chunks, farMesh, seaMesh, patchMesh, maw, mouthDir, headMesh, jaws, rings, lureMesh, strandMesh, falls, fallsMesh, tube, tubeFront, tubeBack, waterMesh, props, city, towerMesh, railMesh } = buildWorld(gl, route)
+  const { roadMesh, cutMesh, chunks, farMesh, seaMesh, patchMesh, maw, mouthDir, headMesh, jaws, rings, lureMesh, strandMesh, falls, fallsMesh, tube, tubeFront, tubeBack, waterMesh, props, trees, city, towerMesh, railMesh } = buildWorld(gl, route)
 
   // Where the incline's rock gives way to its retaining walls.
   const wallFrom = wallStart(route)
@@ -220,6 +229,18 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
 
       gl.disable(gl.BLEND)
 
+      // The trees each pass will draw. The rear view's cadence is decided here:
+      // on a tier that cuts it, it is drawn on every third live frame and the
+      // last picture kept between; a pinned frame always draws it.
+      const mirrored = mirrorDue(mirrorTick++, quality.mirrorEvery, pinned)
+      const sunBox   = [ camPos[0] + fx * 70, camPos[1] + fy * 70, camPos[2] + fz * 70 ]
+      const behind   = [ -carFwd[0], -carFwd[1], -carFwd[2] ]
+      trees.pick([
+        { eye: camPos, detail: quality.foliage, fwd: forward, box: null },
+        shadowOn ? { eye: camPos, detail: quality.foliage * SHADOW_FOLIAGE, fwd: null, box: sunBox } : null,
+        mirrored ? { eye: camPos, detail: quality.foliage * MIRROR_FOLIAGE, fwd: behind, box: null } : null,
+      ])
+
       // --- 1. the sky LUT ---
       skyTarget.bind()
       gl.disable(gl.DEPTH_TEST)
@@ -235,9 +256,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
       // sun. The box follows the camera, so the map is always spent where the
       // picture is.
       if (shadowOn) {
-        const cxs = camPos[0] + fx * 70
-        const cys = camPos[1] + fy * 70
-        const czs = camPos[2] + fz * 70
+        const [ cxs, cys, czs ] = sunBox
         eye[0]    = cxs + sun[0] * SHADOW_DEPTH * 0.5
         eye[1]    = cys + sun[1] * SHADOW_DEPTH * 0.5
         eye[2]    = czs + sun[2] * SHADOW_DEPTH * 0.5
@@ -281,12 +300,17 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
         propDepthP.use()
         propDepthP.uniformMatrix4fv('uViewProj', lightVP)
         propDepthP.uniform1f('uTime', time)
-        propDepthP.uniform1f('uLapF', lapF)
         for (const { set, mesh } of props) {
           propDepthP.uniform1i('uMaterial', set.material)
           propDepthP.uniform1f('uSpin', set.spin)
           mesh.drawInstanced(gl, set.count)
         }
+
+        const sunPass = { viewProj: lightVP, time, lapF }
+        barkDepthP.use()
+        trees.drawWood(barkDepthP, TREES.SUN, sunPass)
+        leafDepthP.use()
+        trees.drawLeaves(leafDepthP, TREES.SUN, sunPass)
 
         cutDepthP.use()
         cutDepthP.uniformMatrix4fv('uViewProj', lightVP)
@@ -318,7 +342,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
 
       // The world, from any camera: the mirror's rear pass and the main pass
       // share every draw, uniform and cull, only the matrices differ.
-      const drawWorld = (vp: Mat4, cp: typeof camPos, fwd: number[], invVP: Mat4) => {
+      const drawWorld = (vp: Mat4, cp: typeof camPos, fwd: number[], invVP: Mat4, treesOf: number) => {
       // The land.
         gl.enable(gl.CULL_FACE)
         gl.cullFace(gl.BACK)
@@ -471,6 +495,21 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
         }
         gl.disable(gl.CULL_FACE)
 
+        // The trees: the wood, then the leaves, whose cut edge is spread over the
+        // samples of a multisampled target. Their alpha is that coverage and stays
+        // out of the picture's.
+        const treePass = { viewProj: vp, time, lapF }
+        barkP.use()
+        bindLit(barkP, cp, sun, env, fogCol, time, shadowOn)
+        trees.drawWood(barkP, treesOf, treePass)
+        leafP.use()
+        bindLit(leafP, cp, sun, env, fogCol, time, shadowOn)
+        gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+        gl.colorMask(true, true, true, false)
+        trees.drawLeaves(leafP, treesOf, treePass)
+        gl.colorMask(true, true, true, true)
+        gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+
         // --- 4. the sky dome ---
         gl.depthMask(false)
         skyDomeP.use()
@@ -489,9 +528,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
 
       // --- 2b. the rear view ---
       // Looking back along the car, wide, into the mirror's texture.
-      // On a tier that cuts it, the rear view is drawn on every third live frame
-      // and the last picture kept between; a pinned frame always draws it.
-      if (mirrorDue(mirrorTick++, quality.mirrorEvery, pinned)) {
+      if (mirrored) {
         mirror.bind()
         gl.enable(gl.DEPTH_TEST)
         gl.depthFunc(gl.LEQUAL)
@@ -508,7 +545,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
         mUp[1]     = carUp[1]
         mUp[2]     = carUp[2]
         aimCamera(mirrorCam, mEye, mTarget, mUp, 80 * Math.PI / 180, MIRROR_W / MIRROR_H, 0.3, 4000)
-        drawWorld(mirrorCam.viewProj, camPos, [ -carFwd[0], -carFwd[1], -carFwd[2] ], mirrorCam.invViewProj)
+        drawWorld(mirrorCam.viewProj, camPos, behind, mirrorCam.invViewProj, TREES.MIRROR)
       }
 
       // --- 3. the world ---
@@ -519,7 +556,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
       gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 
-      drawWorld(viewProj, camPos, [ fx, fy, fz ], invViewProj)
+      drawWorld(viewProj, camPos, forward, invViewProj, TREES.VIEW)
 
       cockpitPass(gl, rig, { viewProj, camPos, sun, env, fogCol, time, shadowOn, ride, loop, car, fall, carPos, carFwd, carRight, carUp, cockpitP, bindLit })
     },
@@ -558,10 +595,11 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
       fallsMesh.dispose(gl)
       for (const { mesh } of props)
         mesh.dispose(gl)
+      trees.dispose()
       towerMesh.dispose(gl)
       for (const p of [
         skyLutP, skyDomeP, roadP, roadDepthP, terrainP, meshDepthP, seaP,
-        propP, propDepthP, railP, cutP, cutDepthP, towerP, towerDepthP,
+        propP, propDepthP, leafP, barkP, leafDepthP, barkDepthP, railP, cutP, cutDepthP, towerP, towerDepthP,
         mawP, jawP, jawDepthP, strandP, fallsP, tubeP, waterP, cockpitP,
       ])
         p.dispose()

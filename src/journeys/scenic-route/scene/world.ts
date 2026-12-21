@@ -16,6 +16,7 @@ import { buildCutting, cutAt } from '../cutting'
 import { buildRail } from '../rail'
 import { STANDARD_LAYOUT, VERTEX_FLOATS } from '𐕣/geometry/meshBuilder'
 
+import { createTrees } from './trees'
 import { PORTAL_LIFT } from './shared'
 import type { Drawable } from './shared'
 
@@ -101,7 +102,9 @@ export function buildWorld (gl: WebGL2RenderingContext, route: Route) {
   const waterMesh                             = createSweepMesh(gl, tube.water)
 
   // --- the props ---------------------------------------------------------------
-  const props: { set: PropSet; mesh: Mesh }[] = buildProps(route, spine).map(set => {
+  const placed                                = buildProps(route, spine)
+  const trees                                 = createTrees(gl, placed.trees)
+  const props: { set: PropSet; mesh: Mesh }[] = placed.sets.map(set => {
     const mesh = createMesh(gl, set.builder, 2)
     mesh.setInstances(gl, set.instances)
     return { set, mesh }
@@ -122,5 +125,5 @@ export function buildWorld (gl: WebGL2RenderingContext, route: Route) {
   const cutArrays     = buildCutting(route)
   const cutMesh: Mesh = createSweepMesh(gl, cutArrays)
 
-  return { profile, roadMesh, cutMesh, chunks, far, farMesh, seaMesh, patchMesh, maw, mouthDir, headMesh, jaws, rings, lureMesh, strandMesh, falls, fallsMesh, tube, tubeFront, tubeBack, waterMesh, props, city, towerMesh, railMesh }
+  return { profile, roadMesh, cutMesh, chunks, far, farMesh, seaMesh, patchMesh, maw, mouthDir, headMesh, jaws, rings, lureMesh, strandMesh, falls, fallsMesh, tube, tubeFront, tubeBack, waterMesh, props, trees, city, towerMesh, railMesh }
 }
