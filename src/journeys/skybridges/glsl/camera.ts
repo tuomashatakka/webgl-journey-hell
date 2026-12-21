@@ -107,7 +107,8 @@ export const cameraGlsl = /* glsl */`
       // The pressure wave in front of whatever this is: it swallows towers whole.
       if (gWallT < t) col = mix(col, gViewWall.rgb, gViewWall.a);
     } else {
-      col = sky(rd, ro.y, 1.0);
+      // In the snowstorm a ray that got nowhere ends in the snow, not in a clear sky.
+      col = t < MAX_DIST && gFrost > 0.5 ? fogCol(rd) * 0.7 : sky(rd, ro.y, 1.0);
       t = MAX_DIST * 4.0;
     }
 

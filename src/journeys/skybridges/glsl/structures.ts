@@ -1,3 +1,5 @@
+import { tubeGlsl } from './frost'
+
 // The things in the world, in canonical space (after unbend). Each structure
 // writes its candidate material (cMat, cInfo, and for facades cBoxC/cBoxH);
 // the scene map keeps the nearest.
@@ -370,21 +372,7 @@ export const structuresGlsl = /* glsl */`
     return sdBox(p - c, h);
   }
 
-  // --- 7 frost gallery: a glass tube round the deck ------------------------------
-  float mapTube(vec3 p) {
-    float zl = mod(p.z, LOOP_Z);
-    float bz = max(356.0 - zl, zl - 424.0);
-    if (bz > 0.0) return bz + 6.0;
-    vec2 c = vec2(p.x, p.y - deckTop(p.z) - 1.25);
-    float r = length(c);
-    float ends = max(362.0 - zl, zl - 418.0);
-    float shell = max(abs(r - 2.6) - 0.03, ends);
-    float rib = max(length(vec2(r - 2.63, (fract(zl / 3.0 + 0.5) - 0.5) * 3.0)) - 0.07, ends);
-    if (rib < shell) { cMat = M_STEEL; cInfo = vec4(6.0, 0.0, 0.0, 0.0); return rib; }
-    cMat = M_FROST; cInfo = vec4(0.0);
-    return shell;
-  }
-
+${tubeGlsl}
   // --- 8 the night helix: the tower the route coils round -----------------------
   float mapHelix(vec3 p) {
     float zl = mod(p.z, LOOP_Z);

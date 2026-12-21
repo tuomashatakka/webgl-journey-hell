@@ -241,34 +241,48 @@ the laps, and the blast's shockfront finishes the job.
   (z 300–306), then climbs out of the slot to −20.
 
 ### 7 · FROST GALLERY (z 360–420)
-- **Place:** an enclosed tube bridge (r 2.6 m, steel rings every 3 m), its glass
-  frosted and rimed; snow outside; the world beyond only blurred shapes. The tube
-  curves +120°.
-  - **The frost** is hoarfrost grown inward from the rings (the cold steel): a
-    solid band at each ring falling off over about 0.4 m, thicker towards the
-    bottom where the cold air pools, broken by fbm and feathered into fern at
-    its front (three stretched noises, along the ring's normal and on both
-    diagonals); the fern's edges catch the light. It never thins below about
-    half, so nothing sharp is ever seen through it. Crystals glint here and
-    there (faded out below a pixel), and growing damage thickens it.
-  - **Through it** (`frostBeyond`): the overcast and the towers outside as soft
-    dark shapes, a ten-step march of the towers alone held as a cone of about
+- **Place:** an enclosed tube bridge (r 2.6 m, its axis 1.25 m over the deck,
+  z 363–417), glazed, frosted and rimed; a snowstorm outside; the world beyond
+  only blurred shapes. The tube curves +120°. It is all in `glsl/frost.ts`: the
+  geometry (`mapTube`) and the light on it.
+  - **The structure:** box-section steel hoops every 3 m (`TUBE_BAY`), ten
+    glazing bars round (`TUBE_ARC`, 36°, one pane square on the crown), so a
+    pane is 3 × 1.63 m; an arm from the deck's edge to every hoop, and a
+    handrail each side (1.1 and 0.58 m, a post every pane) that carries the
+    balustrades' line on through. Icicles hang from the crown of the hoops in
+    clumps, to 0.45 m (not in the phone builds).
+  - **The frost** is ice ferns (`𐕣/glsl/fern`): a stem, barbs at sixty degrees
+    to it and barbs on those, because that is how water vapour freezes on
+    glass. They grow out of all four edges of a pane (the steel is what is
+    cold), large ones (a root every 0.21 m) and small ones over their roots
+    (0.075 m), on a crust of rime at the steel that thins out under them, with
+    a film of ice over the middle of the pane: nothing sharp is ever seen
+    through it. They are longer lower down, where the cold air pools, and lengthen
+    with the damage; their roots stay put. Each has a relief: slopes towards
+    the light are bright, the others dark. Barbs finer than a pixel go to their mean.
+  - **Through it** (`frostBeyond`): the storm, dark, and the towers outside as
+    soft shapes, a ten-step march of the towers alone held as a cone of about
     0.2 rad (the soft-shadow trick, six steps on the phone builds), faded by
     the snow in the air within a few tens of metres, their floors smeared to
     warm bands. Frost is not seen through with the see-through march: it
     blurs, so it does not pay for one.
-  - **Snow** lies on the crown outside in a drift with a ragged edge and dims the
-    light through it; flakes slide over the outside, soft through the frost.
-    The screen's falling snow stops inside the sealed tube (on the tube and
+  - **Snow** has caught on the outside: all over the crown's pane, deep on the
+    next one down and a wedge on the bar of the one under that, with a ragged
+    edge. The day comes through it at the thin edge and hardly at all lower
+    down, blue. What sweeps past outside is a soft flicker in the panes. The
+    screen's falling snow stops inside the sealed tube (on the tube and
     within 6 m) and falls only past its open ends.
-  - **The rings** are rimed: the cold metal furred white in patches, thickest
-    underneath (steel `cInfo.x` 6).
-- **Light:** overcast, cold, diffuse; the sun a pale smear. The tube is lit
-  through its own glass: each point glows with the overcast outside it
-  (`ambient` of the outward normal), bright overhead and the cloud sea's paler
-  bounce below.
+  - **The steel** is rimed (`rimed`; steel `cInfo.x` 6, `y` how much): the cold metal
+    furred white in patches, thickest underneath, the handrails less than the hoops.
+  - **The deck** has the same ferns on every pane (`frostedDeck`), shorter and
+    fewer where the run goes; the cracks are newer than the ice and cut it.
+- **Light:** overcast, cold, diffuse; the sun a pale smear, and no glint of its
+  disc on anything (`glint` is damped as the disc is). The tube is lit through
+  its own glass (`frostDay`): each point glows with the overcast outside it
+  (`ambient` of the outward normal), and the side towards the sun with a little more.
 - **Breaks:** white fracture lines run through the frost layer, crystalline, as
-  the tube flexes in the wind.
+  the tube flexes in the wind: one star to a pane, on a third of the panes and
+  on more as the damage grows.
 - **Out:** level, storm sway in and out.
 
 ### 8 · NIGHT HELIX (z 420–480)
@@ -410,6 +424,23 @@ Things to keep true:
   else is the same at every tier. Frost takes no see-through march (it
   blurs what is behind it with `frostBeyond`, towers only), which more than
   doubled the frost gallery's frame rate with heavy effects on.
+- **The march arrives.** The bent world is not a distance field: `map` is a
+  distance in canonical space, and `mapAlong(w, rd)` divides it by how much
+  faster than the ray its image goes by there, `stretchAlong`: the length of
+  `rd` under `unbend`'s derivative, `|rd.xz - a'(z) rd.z (r.y, -r.x), rd.y|`,
+  averaged over the step's two ends (a step out of the straight into a bend
+  began at 1 and ended at 6, and went through the tower there). The old bound,
+  `1 + r a'` for any direction, spent the far side of a bend in tiny steps. The
+  steps are auto-relaxed (the march kit's `relax`), and a ray out of steps within
+  0.15 m of what it skims ends on it. Evals per pixel fell from 44.9 to 37.4 over
+  the probe's instants (17 %; the phone build's, 56 to 104 s, from 33.8 to 30.0),
+  against a picture that no longer has specks of sky in the canyon's walls, or,
+  on 48 steps, bites out of the towers and no far deck at all.
+- **A deck's edge is not a curtain.** Beside the deck `deckPanes` hands back the
+  distance to the slab's edge, and the gaps in the deck a bound of at least
+  0.25 m, which is more than a hit's distance at `MAX_DIST` (0.21 m). They were
+  a flat 0.02 and 0.05, and stood as sheets of glass along both sides of every
+  deck from 15 m off (`gotchas.md`).
 - Set pieces sit behind band tests: each of the nine banded set-piece sub-maps returns a
   bound before its body when the point is outside its z band (the bands cover
   every part of the piece). The deck has no band, it is bounded by its box; the
@@ -452,6 +483,8 @@ Things to keep true:
   running cracks), `glsl/structures.ts` (deck, set pieces, towers),
   `glsl/materials.ts` (scene, normals, shading) with `glsl/facades.ts` spliced
   into it (curtain walls: rooms, panes, the canyon's fins and mirror),
+  `glsl/frost.ts` spliced into both (the frost gallery: `tubeGlsl` into the
+  structures, `frostGlsl` into the materials),
   `glsl/camera.ts` (choreography, main).
 - `kinematics.ts` — speed, lap, section names and bands (HUD and the shader both
   read them).
