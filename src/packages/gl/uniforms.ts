@@ -39,6 +39,9 @@ export interface QualityHints {
 
   /** Scenic-route's rear view is drawn every this many live frames (1: every frame). Pinned frames always draw it. */
   mirrorEvery: number;
+
+  /** Share of the leaves a tree is drawn with, 0..1; what is left is drawn larger. */
+  foliage: number;
 }
 
 /**

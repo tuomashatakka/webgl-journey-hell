@@ -26,6 +26,13 @@ export interface Mesh {
   /** Bind the VAO and issue drawElementsInstanced. */
   drawInstanced(gl: WebGL2RenderingContext, count: number): void;
 
+  /**
+   * The same for `count` instances from `first` on, drawing only the first
+   * `indexCount` indices of the mesh: a mesh whose triangles are in order of
+   * importance is its own level of detail.
+   */
+  drawInstanceRange(gl: WebGL2RenderingContext, first: number, count: number, indexCount: number): void;
+
   /** Upload/replace the per-instance buffer: 8 floats per instance (xform vec4 + params vec4). */
   setInstances(gl: WebGL2RenderingContext, data: Float32Array): void;
   dispose(gl: WebGL2RenderingContext): void;
@@ -99,6 +106,12 @@ export function createMeshFromArrays (
   let instanceVBO: WebGLBuffer | null = null
   let instanceCap                     = 0
 
+  /** Point the instance attributes (iXform vec4 at 4, iParams vec4 at 5, then any extra) at instance `first`. The VAO and the instance VBO are bound. */
+  const pointInstances = (first: number) => {
+    for (let i = 0; i < instanceVec4s; i++)
+      gl.vertexAttribPointer(4 + i, 4, gl.FLOAT, false, instanceStride, first * instanceStride + i * 16)
+  }
+
   return {
     get indexCount () {
       return iData.length
@@ -113,6 +126,17 @@ export function createMeshFromArrays (
     drawInstanced (gl, count) {
       gl.bindVertexArray(vao)
       gl.drawElementsInstanced(gl.TRIANGLES, iData.length, gl.UNSIGNED_INT, 0, count)
+      gl.bindVertexArray(null)
+    },
+
+    // WebGL 2 has no base instance, so the range is a move of the pointers,
+    // put back afterwards for the draws that start at zero.
+    drawInstanceRange (gl, first, count, indexCount) {
+      gl.bindVertexArray(vao)
+      gl.bindBuffer(gl.ARRAY_BUFFER, instanceVBO)
+      pointInstances(first)
+      gl.drawElementsInstanced(gl.TRIANGLES, indexCount, gl.UNSIGNED_INT, 0, count)
+      pointInstances(0)
       gl.bindVertexArray(null)
     },
 
@@ -132,10 +156,9 @@ export function createMeshFromArrays (
 
         gl.bindVertexArray(vao)
 
-        // layout(location = 4) iXform vec4, 5 iParams vec4, then any extra.
+        pointInstances(0)
         for (let i = 0; i < instanceVec4s; i++) {
           gl.enableVertexAttribArray(4 + i)
-          gl.vertexAttribPointer(4 + i, 4, gl.FLOAT, false, instanceStride, i * 16)
           gl.vertexAttribDivisor(4 + i, 1)
         }
 
