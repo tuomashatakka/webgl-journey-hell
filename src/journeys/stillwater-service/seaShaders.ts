@@ -54,10 +54,12 @@ export const seaVert = program({
   precision: 'highp',
   chunks:    [
     chunk('stillwater/seaVert:0', /* glsl */`layout(location = 0) in vec3 aPosition;
-out vec3 vWorld;
-out vec3 vNormal;
-out float vDist;
-out float vCrest;
+// Centroid: toward the horizon a triangle is thinner than a pixel, and a
+// varying taken at the pixel's centre, off the triangle, runs to infinity.
+centroid out vec3 vWorld;
+centroid out vec3 vNormal;
+centroid out float vDist;
+centroid out float vCrest;
 `),
     WARP,
     GERSTNER,
@@ -84,10 +86,10 @@ export const seaFrag = program({
   precision: 'highp',
   chunks:    [
     LIGHT,
-    chunk('stillwater/seaFrag', /* glsl */`in vec3 vWorld;
-in vec3 vNormal;
-in float vDist;
-in float vCrest;
+    chunk('stillwater/seaFrag', /* glsl */`centroid in vec3 vWorld;
+centroid in vec3 vNormal;
+centroid in float vDist;
+centroid in float vCrest;
 ${breakwater}
 ${surf}
 uniform highp sampler2D uClear;
@@ -202,7 +204,10 @@ void main () {
     color = body * (1.0 - fresnel) + sky * fresnel * 0.3 + uSunColor * glint * lapGrade();
     color = mix(color, skyLight(vec3(0.0, 1.0, 0.0)) * 1.05 * lapGrade(), foam * 0.88);
   }
-  fragColor = vec4(sceneOut(fogged(color, p, vDist)), 1.0);
+  // The sea's own troughs lie under the mean level, not under water: seen from
+  // above there is no murk before them. Eased in as the eye comes up through it.
+  float level = mix(p.y, max(p.y, 0.0), smoothstep(0.0, 1.0, uEye.y));
+  fragColor = vec4(sceneOut(fogged(color, vec3(p.x, level, p.z), vDist)), 1.0);
 }
 `),
   ],

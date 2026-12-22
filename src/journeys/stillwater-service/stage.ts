@@ -12,7 +12,7 @@ import { MAT } from '𐕣/delta/manifest'
 
 
 /** Procedural kinds, mirrored as constants in the world shader. */
-export const KIND = { library: 0, lamp: 1, carpet: 2, glass: 3, ceiling: 4, paint: 5, rubber: 6, water: 7, spray: 8, mosaic: 9 } as const
+export const KIND = { library: 0, lamp: 1, carpet: 2, glass: 3, ceiling: 4, paint: 5, rubber: 6, water: 7, spray: 8, mosaic: 9, cladding: 10, plates: 11, mesh: 12 } as const
 
 const MATERIALS = {
   wallTile:   library('TILE', [ 0.92, 0.97, 0.95 ]),
@@ -25,7 +25,6 @@ const MATERIALS = {
   concrete:   library('CONCRETE', [ 0.86, 0.88, 0.88 ]),
   steel:      library('STEEL', [ 0.9, 0.9, 0.88 ]),
   galvanised: library('STEEL', [ 0.62, 0.66, 0.68 ], 0.45),
-  corrugated: library('CORRUGATED', [ 0.86, 0.9, 0.9 ], 0.55),
   timber:     library('PLANKS', [ 0.86, 0.8, 0.72 ]),
   plaster:    library('PLASTER', [ 0.92, 0.88, 0.8 ]),
   hazard:     library('HAZARD'),
@@ -49,7 +48,27 @@ const MATERIALS = {
   floodWater: { kind: KIND.water, tint: [ 0.25, 0.22, 0.14 ]},
   spray:      { kind: KIND.spray, tint: [ 0.9, 0.94, 0.93 ]},
   mosaic:     { kind: KIND.mosaic, tint: [ 0.84, 0.88, 0.88 ], rough: 0.3 },
+  cladding:   { kind: KIND.cladding, tint: [ 0.64, 0.66, 0.62 ], rough: 0.5 },
+  plates:     { kind: KIND.plates, tint: [ 0.1, 0.105, 0.11 ], rough: 0.5 },
+  mesh:       { kind: KIND.mesh, tint: [ 0.2, 0.22, 0.22 ]},
+  frame:      { kind: KIND.paint, tint: [ 0.3, 0.37, 0.36 ], rough: 0.5 },
+  stainless:  { kind: KIND.paint, tint: [ 0.46, 0.48, 0.49 ], rough: 0.32 },
+  caseGrey:   { kind: KIND.paint, tint: [ 0.17, 0.18, 0.19 ], rough: 0.5 },
+  carton:     { kind: KIND.paint, tint: [ 0.42, 0.29, 0.17 ], rough: 0.95 },
+  caseTan:    { kind: KIND.paint, tint: [ 0.2, 0.115, 0.06 ], rough: 0.55 },
+  caseRed:    { kind: KIND.paint, tint: [ 0.13, 0.04, 0.035 ], rough: 0.5 },
+  caseGreen:  { kind: KIND.paint, tint: [ 0.08, 0.1, 0.075 ], rough: 0.6 },
 } satisfies Record<string, Material>
+
+/**
+ * The longest piece of anything built, metres. The warp moves vertices, and
+ * the flume is swept in short steps: a floor of one 30 m quad stays flat while
+ * the trough over it bends, and comes up through it. Capped per side for the
+ * sea bed and the colossi, which are hundreds of metres across.
+ */
+const PIECE = 2
+
+const PIECES_MAX = 14
 
 interface Material {
   kind:   number;
@@ -67,6 +86,16 @@ export interface Style {
   carried?:  boolean;
   firstLap?: number;
   lastLap?:  number;
+
+  /** Drawn only while the eye is this near in plan (set by `clutter`). */
+  near?: Near;
+}
+
+/** A point in plan and how far from it a thing is still worth drawing, metres. */
+export interface Near {
+  x:     number;
+  z:     number;
+  range: number;
 }
 
 export interface Batch {
@@ -82,59 +111,63 @@ export type Stage = ReturnType<typeof createStage>
 /**
  * A box with its edges chamfered: nothing built is knife-sharp, and an edge
  * that catches the light is half of what makes a box read as a made thing.
- * Each face keeps its own normal on its own four vertices, so the chamfer
- * strips and corner triangles between faces interpolate from one normal to
- * the next and shade like a rounded edge. The same 24 vertices as a plain
- * box, 44 triangles instead of 12. Up to 1.5 cm, never more than 30 % of the
- * thinnest side.
+ * Each face keeps its own normal on its own vertices, so the chamfer strips
+ * and corner triangles between faces interpolate from one normal to the next
+ * and shade like a rounded edge. Sides longer than PIECE are cut into pieces,
+ * the same cuts on every face that shares them, so it bends without opening.
+ * 24 vertices and 44 triangles where nothing is cut. Up to 1.5 cm, never more
+ * than 30 % of the thinnest side. `yaw` turns it about its own upright.
  */
-function bevelBox (g: MeshBuilder, c: V3, h: V3): void {
+function bevelBox (g: MeshBuilder, c: V3, h: V3, yaw: number): void {
   const r     = Math.min(0.015, 0.3 * Math.min(...h))
+  const cuts  = h.map(half => Math.min(PIECES_MAX, Math.ceil(half * 2 / PIECE)))
+  const cy    = Math.cos(yaw)
+  const sy    = Math.sin(yaw)
+  const turn  = ([ x, y, z ]: number[]): V3 => [ x * cy + z * sy, y, z * cy - x * sy ]
   const index = new Map<string, number>()
-  // The vertex of face `axis` that sits near box corner `corner` (signs).
-  const at = (axis: number, corner: V3): number => {
-    const key = `${axis}${corner.join('')}`
+  // The vertex of face `axis` at cut `k` along each side (0 or its last along its own axis).
+  const at = (axis: number, k: V3): number => {
+    const key = `${axis}/${k.join('/')}`
     let i     = index.get(key)
     if (i === undefined) {
-      const p = [ 0, 1, 2 ].map(k => c[k] + corner[k] * (k === axis ? h[k] : h[k] - r))
-      const n = [ 0, 1, 2 ].map(k => k === axis ? corner[k] : 0)
-      i       = g.vertex(p[0], p[1], p[2], n[0], n[1], n[2], 0, 0)
+      const side = [ 0, 1, 2 ].map(d => k[d] / cuts[d] * 2 - 1)
+      const p    = turn(side.map((v, d) => v * (d === axis ? h[d] : h[d] - r)))
+      const n    = turn(side.map((v, d) => d === axis ? v : 0))
+      i          = g.vertex(c[0] + p[0], c[1] + p[1], c[2] + p[2], n[0], n[1], n[2], 0, 0)
       index.set(key, i)
     }
     return i
   }
-  const signs  = [ -1, 1 ]
-  const corner = (axis: number, sa: number, other: number, so: number, third: number, st: number): V3 => {
-    const v: V3 = [ 0, 0, 0 ]
-    v[axis]     = sa
-    v[other]    = so
-    v[third]    = st
-    return v
+  const quad = (a: number, b: number, d: number, e: number) => {
+    g.face(a, b, d)
+    g.face(a, d, e)
   }
   for (let a = 0; a < 3; a++) {
-    const u = (a + 1) % 3
-    const w = (a + 2) % 3
-    for (const sa of signs) {
-      // The face itself.
-      const q = [[ -1, -1 ], [ 1, -1 ], [ 1, 1 ], [ -1, 1 ]].map(([ su, sw ]) => at(a, corner(a, sa, u, su, w, sw)))
-      g.face(q[0], q[1], q[2])
-      g.face(q[0], q[2], q[3])
-      // The chamfer along its edge with the next axis round.
-      for (const su of signs) {
-        const e = [ -1, 1 ].map(sw => corner(a, sa, u, su, w, sw))
-        const s = [ at(a, e[0]), at(a, e[1]), at(u, e[1]), at(u, e[0]) ]
-        g.face(s[0], s[1], s[2])
-        g.face(s[0], s[2], s[3])
-      }
+    const u     = (a + 1) % 3
+    const w     = (a + 2) % 3
+    const place = (ka: number, ku: number, kw: number): V3 => {
+      const v: V3 = [ 0, 0, 0 ]
+      v[a]        = ka
+      v[u]        = ku
+      v[w]        = kw
+      return v
     }
+    for (const ka of [ 0, cuts[a] ])
+      for (let kw = 0; kw < cuts[w]; kw++) {
+        // The face itself, then the chamfer along its edges with the next axis round.
+        for (let ku = 0; ku < cuts[u]; ku++)
+          quad(at(a, place(ka, ku, kw)), at(a, place(ka, ku + 1, kw)), at(a, place(ka, ku + 1, kw + 1)), at(a, place(ka, ku, kw + 1)))
+        for (const ku of [ 0, cuts[u] ]) {
+          const e = [ place(ka, ku, kw), place(ka, ku, kw + 1) ]
+          quad(at(a, e[0]), at(a, e[1]), at(u, e[1]), at(u, e[0]))
+        }
+      }
   }
   // A triangle at every corner, between its three faces.
-  for (const sx of signs)
-    for (const sy of signs)
-      for (const sz of signs) {
-        const k: V3 = [ sx, sy, sz ]
-        g.face(at(0, k), at(1, k), at(2, k))
-      }
+  for (const x of [ 0, cuts[0] ])
+    for (const y of [ 0, cuts[1] ])
+      for (const z of [ 0, cuts[2] ])
+        g.face(at(0, [ x, y, z ]), at(1, [ x, y, z ]), at(2, [ x, y, z ]))
 }
 
 function library (id: string, tint: [number, number, number] = [ 1, 1, 1 ], rough?: number): Material {
@@ -144,9 +177,11 @@ function library (id: string, tint: [number, number, number] = [ 1, 1, 1 ], roug
 export function createStage () {
   const groups = new Map<string, { geometry: MeshBuilder; style: Style }>()
 
+  let near: Near | undefined
+
   function geometry (style: Style | MaterialKey): MeshBuilder {
-    const s   = typeof style === 'string' ? { mat: style } : style
-    const key = [ s.mat, s.carried, s.firstLap, s.lastLap ].join('/')
+    const s   = { ...typeof style === 'string' ? { mat: style } : style, near }
+    const key = [ s.mat, s.carried, s.firstLap, s.lastLap, near?.x, near?.z ].join('/')
     let group = groups.get(key)
     if (!group) {
       group = { style: s, geometry: createMeshBuilder() }
@@ -155,9 +190,19 @@ export function createStage () {
     return group.geometry
   }
 
-  /** An axis-aligned box by centre and full size, its edges eased (see `bevelBox`). */
-  function box (style: Style | MaterialKey, center: V3, size: V3): void {
-    bevelBox(geometry(style), center, [ size[0] / 2, size[1] / 2, size[2] / 2 ])
+  /**
+   * Whatever `build` adds is small stuff inside a room: batched apart, and not
+   * drawn from further off than the haze and its size let it be told apart.
+   */
+  function clutter (from: Near, build: () => void): void {
+    near = from
+    build()
+    near = undefined
+  }
+
+  /** An axis-aligned box by centre and full size, its edges eased (see `bevelBox`), turned by `yaw` about its upright. */
+  function box (style: Style | MaterialKey, center: V3, size: V3, yaw = 0): void {
+    bevelBox(geometry(style), center, [ size[0] / 2, size[1] / 2, size[2] / 2 ], yaw)
   }
 
   /** A box from its minimum corner to its maximum one. */
@@ -166,11 +211,41 @@ export function createStage () {
         [ max[0] - min[0], max[1] - min[1], max[2] - min[2] ])
   }
 
-  /** A round bar between two points. */
+  /** A round bar between two points, cut as a box is. */
   function bar (style: Style | MaterialKey, a: V3, b: V3, radius: number, sides = 8): void {
     const vertical = Math.abs(b[1] - a[1]) > 0.9 * Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
     const up       = vertical ? [ 1, 0, 0 ] : [ 0, 1, 0 ]
-    geometry(style).tube([[ ...a, ...up ], [ ...b, ...up ]], radius, sides)
+    const cuts     = Math.min(PIECES_MAX, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / PIECE))
+    const path     = Array.from({ length: cuts + 1 }, (_, i) => [ ...a.map((v, k) => v + (b[k] - v) * i / cuts), ...up ])
+    geometry(style).tube(path, radius, sides)
+  }
+
+  /**
+   * A profile of [ radius, height ] turned about the upright through (x, z),
+   * smooth round it and hard between its segments. Run the profile up the
+   * outside and in over the top: the normals point left of the way it runs.
+   */
+  function turned (style: Style | MaterialKey, x: number, z: number, profile: [number, number][], sides: number): void {
+    const g = geometry(style)
+    for (let k = 1; k < profile.length; k++) {
+      const [ r0, y0 ] = profile[k - 1]
+      const [ r1, y1 ] = profile[k]
+      const l          = Math.hypot(r1 - r0, y1 - y0) || 1
+      const out        = (y1 - y0) / l
+      const up         = (r0 - r1) / l
+      let last         = -1
+      for (let i = 0; i <= sides; i++) {
+        const s = Math.sin(i / sides * Math.PI * 2)
+        const c = Math.cos(i / sides * Math.PI * 2)
+        const a = g.vertex(x + s * r0, y0, z + c * r0, s * out, up, c * out, 0, 0)
+        const b = g.vertex(x + s * r1, y1, z + c * r1, s * out, up, c * out, 0, 0)
+        if (last >= 0) {
+          g.face(last, a, b)
+          g.face(last, b, last + 1)
+        }
+        last = a
+      }
+    }
   }
 
   return {
@@ -178,6 +253,8 @@ export function createStage () {
     box,
     span,
     bar,
+    turned,
+    clutter,
     upload (gl: WebGL2RenderingContext): Batch[] {
       return Array.from(groups.values(), ({ style, geometry: mesh }) => ({
         style,

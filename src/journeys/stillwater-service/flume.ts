@@ -7,7 +7,7 @@ import type { ProfilePoint, SweepArrays } from '𐕣/geometry/sweep'
 import { createSweepMesh } from '𐕣/gl/mesh'
 import type { Mesh } from '𐕣/gl/mesh'
 import { smoothstep } from '𐕣/math/scalar'
-import { RIGS } from './rooms'
+import { RIGS } from './rigs'
 import { FLUME, getRoute, SECTION } from './route'
 import type { Stage } from './stage'
 
@@ -155,7 +155,8 @@ export function buildSupports (stage: Stage): void {
       continue
     }
     if (inside(p)) {
-      stage.bar('steel', at(p, -0.72, -0.03), at(p, 0.72, -0.03), 0.045, 6)
+      // Under the shell: any higher and the bar comes up through the trough's floor.
+      stage.bar('steel', at(p, -0.72, -0.08), at(p, 0.72, -0.08), 0.045, 6)
       continue
     }
     if (leg === helix) {
@@ -217,7 +218,8 @@ export function buildSupports (stage: Stage): void {
  * The volume the flume and its rider occupy, as a plan map: for each cell the
  * lowest flume floor and the highest head room over it. The sea discards any
  * fragment that falls inside, so no swell ever passes through the trough or the
- * tube, at any lap or wave phase.
+ * tube, at any lap or wave phase. A room at sea level (`dry` in rigs.ts) is kept
+ * clear of it over its whole plan, floor to roof.
  */
 export function buildClearance () {
   const route  = getRoute()
@@ -225,12 +227,20 @@ export function buildClearance () {
   const reach  = FLUME.radius + FLUME.shell + 0.12
   const bounds = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity }
   const q      = { x: 0, y: 0, z: 0 }
+  const dry    = RIGS.filter(rig => rig.dry !== undefined)
   for (let s = 0; s < route.length; s += 1) {
     route.curve.pointAtDistance(s, q)
     bounds.x0 = Math.min(bounds.x0, q.x - 2)
     bounds.z0 = Math.min(bounds.z0, q.z - 2)
     bounds.x1 = Math.max(bounds.x1, q.x + 2)
     bounds.z1 = Math.max(bounds.z1, q.z + 2)
+  }
+
+  for (const rig of dry) {
+    bounds.x0 = Math.min(bounds.x0, rig.min[0])
+    bounds.z0 = Math.min(bounds.z0, rig.min[2])
+    bounds.x1 = Math.max(bounds.x1, rig.max[0])
+    bounds.z1 = Math.max(bounds.z1, rig.max[2])
   }
 
   const width  = Math.ceil((bounds.x1 - bounds.x0) / CLEAR_CELL)
@@ -240,6 +250,19 @@ export function buildClearance () {
     data[i * 2]     = 1e4
     data[i * 2 + 1] = -1e4
   }
+
+  for (const rig of dry)
+    for (let iz = 0; iz < height; iz++)
+      for (let ix = 0; ix < width; ix++) {
+        const x = bounds.x0 + (ix + 0.5) * CLEAR_CELL
+        const z = bounds.z0 + (iz + 0.5) * CLEAR_CELL
+        if (x < rig.min[0] || x > rig.max[0] || z < rig.min[2] || z > rig.max[2])
+          continue
+
+        const o     = (iz * width + ix) * 2
+        data[o]     = rig.dry!
+        data[o + 1] = rig.max[1]
+      }
 
   const span = Math.ceil(reach / CLEAR_CELL) + 1
   for (let s = 0; s < route.length; s += CLEAR_CELL * 0.5) {

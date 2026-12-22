@@ -4,7 +4,7 @@
 
 import { hash1 } from '𐕣/math/scalar'
 import { tip, turnedBox } from './breakwater'
-import { SEABED } from './rooms'
+import { SEABED } from './rigs'
 import type { Stage } from './stage'
 
 
