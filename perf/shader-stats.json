@@ -79,8 +79,8 @@
     {
       "id": "src/journeys/hollow-orchard/shader.ts#HOLLOW_ORCHARD_BUILDS[0]",
       "journey": "hollow-orchard",
-      "bytes": 87755,
-      "lines": 1988,
+      "bytes": 97334,
+      "lines": 2184,
       "loops": 15,
       "mapCallSites": 11,
       "raymarch": true
@@ -88,8 +88,8 @@
     {
       "id": "src/journeys/hollow-orchard/shader.ts#HOLLOW_ORCHARD_BUILDS[1]",
       "journey": "hollow-orchard",
-      "bytes": 87766,
-      "lines": 1989,
+      "bytes": 97345,
+      "lines": 2185,
       "loops": 15,
       "mapCallSites": 11,
       "raymarch": true
