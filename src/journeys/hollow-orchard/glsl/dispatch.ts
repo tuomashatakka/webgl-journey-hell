@@ -65,10 +65,19 @@ ${withLanterns('B')}
   // the shell crosses only the route's shear, which inflates the field by at most
   // (sqrt(s^2 + 4) + s) / 2 for the steepest slope s the route has: farGain is
   // the reciprocal, from uPath, and is the step's share of d out there.
+  // THE NURSERY keeps every slope of its field under 1.1 (its ceiling divided by
+  // its own), so inside the shell too the shear is nearly all there is.
+  float stepShare(float farGain) {
+#if STAGE_HAS(1)
+    return mix(0.48, 0.9 * farGain, stageOn(1.0));
+#else
+    return 0.48;
+#endif
+  }
   float shellStep(vec3 p, float d, float farGain) {
     float far = d * farGain;
     vec3  o   = vec3(p.x - pathX(p.z), p.y, p.z) - gRo;
-    return length(o) - far > SHELL_FAR + WARP_SLACK ? far : d * 0.48;
+    return length(o) - far > SHELL_FAR + WARP_SLACK ? far : d * stepShare(farGain);
   }
 
   // The light build takes the normal in a loop: one inlined map where four would be.

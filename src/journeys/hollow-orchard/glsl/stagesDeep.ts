@@ -12,15 +12,14 @@ export const stagesDeepGlsl = `#if STAGE_HAS(6)
     float d = floorD;
     gMat = 2.0; gWet = 0.3; gGlow = 0.0;
 
-    // Dead saplings, thinning out.
-    vec3 q    = p;
-    vec2 cell = floor((p.xz + 2.0) / 4.0);
-    q.x       = repS(q.x, 4.0);
-    q.z       = repS(q.z, 4.0);
-    float rnd = hash21(cell + 11.0);
-    if (rnd > open * 0.8) {
-      float trunk = sdVertCone(q, mix(1.6, 3.4, rnd), 0.13, 0.03);
-      if (trunk < d) { d = trunk; gMat = 1.0; gWet = 0.1; gGlow = 0.0; }
+    // The nursery's saplings, dead: fewer the further the floor has opened, and
+    // none over the hole, where they went down with the ground they stood in:
+    // out there a ray owes them nothing, not even the bounds of their cells.
+    if (p.y > 4.2) {
+      d = min(d, p.y - 3.4);
+    } else if (hole > 0.5) {
+      vec2 sap = sdSaplings(p, p.y, 1.0, max(open * 0.8, smoothstep(2.5, 0.5, hole) * 1.2));
+      if (sap.x < d) { d = sap.x; gMat = sap.y; gWet = 0.1; gGlow = 0.0; }
     }
 
     // The shaft wall you are about to drop past. Displaced so it reads as torn
@@ -30,12 +29,19 @@ export const stagesDeepGlsl = `#if STAGE_HAS(6)
     shaft = max(shaft, -p.y - 2.0);
     if (shaft < d) { d = shaft; gMat = 2.0; gWet = 0.4; gGlow = 0.1; }
 
-    // Roots torn loose from the rim, hanging into the opening.
-    vec3 r = p;
-    r.z    = repS(r.z, 7.0);
-    r.x    = repS(r.x, 5.0);
-    float dangle = sdCapsule(r, vec3(0.0, 0.4, 0.0), vec3(0.3, -3.0 * open, 0.2), 0.09);
-    if (dangle < d) { d = dangle; gMat = 1.0; gWet = 0.3; gGlow = 0.05; }
+    // Roots torn loose from the rim, hanging into the opening: one to a sector
+    // of the hole, out of its edge and down, thinning to the tip.
+    if (p.y < 0.8 && open > 0.02) {
+      vec2  o   = vec2(p.x, repS(p.z, 60.0));
+      float af  = atan(o.y, o.x) / TAU * 36.0;
+      float rh  = hash11(floor(af) + 5.0);
+      float len = mix(0.8, 3.6, rh * rh) * min(open * 3.0, 1.0);
+      float u   = clamp((0.1 - p.y) / len, 0.0, 1.0);
+      float arc = (fract(af) - 0.5) * TAU / 36.0 * length(o) - 0.12 * sin(p.y * 2.3 + rh * 20.0);
+      float in_ = hole + 0.25 + 0.5 * u * (1.0 - u) - 0.5 * (1.0 - u) * (1.0 - u);
+      float dangle = max(length(vec2(arc, in_)) - mix(0.09, 0.012, u), max(p.y - 0.1, 0.1 - len - p.y)) * 0.8;
+      if (dangle < d) { d = dangle; gMat = 2.0; gWet = 0.3; gGlow = 0.05; }
+    }
     return d;
   }
 #endif
