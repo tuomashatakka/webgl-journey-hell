@@ -2,42 +2,41 @@ export const stagesGlsl = `  // --- the twelve stages: the first six; glsl/stage
   // Each returns a distance and leaves gMat / gWet / gGlow describing the surface.
 
 #if STAGE_HAS(1)
-  // 1 · THE NURSERY — rows of pale saplings under a low ceiling.
+  // 1 · THE NURSERY — rows of pale saplings under a low ceiling. The saplings
+  // are glsl/saplings.ts.
   float sdNursery(vec3 p) {
     float lod = lodAt(p);
-    float d   = p.y;
-    if (lod > 0.02)
-      d += fbm3(vec3(p.x, 0.0, p.z) * 0.55) * 0.35 * lod;
+
+    // The displacement only ever takes the floor and the ceiling away from the
+    // air between them, so out there the flat bound will do, without the fbm.
+    // The floor's fades in: the saplings are measured up from it.
+    float d = p.y + sapBed(p);
+    if (d < 1.6 && lod > 0.02)
+      d += fbm3(vec3(p.x, 0.0, p.z) * 0.55) * 0.35 * lod * smoothstep(1.6, 0.6, d);
     gMat = 2.0; gWet = 0.15; gGlow = 0.0;
 
-    vec3 q     = p;
-    vec2 cell  = floor((p.xz + 1.5) / 3.0);
-    q.x        = repS(q.x, 3.0);
-    q.z        = repS(q.z, 3.0);
-    float rnd  = hash21(cell);
-    float hgt  = mix(2.2, 4.4, rnd);
-    float lean = (rnd - 0.5) * 0.55;
-    q.xz      += vec2(lean, lean * 0.6) * q.y;
-
-    float trunk = sdVertCone(q, hgt, 0.16, 0.045);
-    // Fur only on the sick upper half, only nearby, and only with heavy effects —
-    // this is the densest stage in the journey and an fbm tap here costs real frames.
-    if (uHeavy > 0.5 && lod > 0.02)
-      trunk -= rotDisp(p * 0.9, 0.10) * smoothstep(1.2, 2.4, p.y) * (0.4 + uWalk.w) * lod;
-    if (trunk < d) { d = trunk; gMat = 1.0; gWet = 0.1; gGlow = 0.0; }
-
-    // A sick little cap on roughly a third of them.
-    if (rnd > 0.62) {
-      float cap = sdCap(q - vec3(0.0, hgt, 0.0), mix(0.28, 0.5, rnd), 0.22);
-      if (cap < d) { d = cap; gMat = 0.0; gWet = 0.45; gGlow = 0.25 + 0.5 * uWalk.w; }
+    if (p.y < 5.2) {
+      vec2 sap = sdSaplings(p, d, 0.0, 0.0);
+#ifndef LITE
+      if (d < 0.5) {
+        float seed = sdSeedlings(p, d);
+        if (seed < sap.x) sap = vec2(seed, 0.2);
+      }
+#endif
+      if (sap.x < d) {
+        d = sap.x; gMat = sap.y;
+        gWet  = sap.y < 0.5 ? 0.4 : 0.12;
+        gGlow = sap.y < 0.5 ? 0.2 + 0.5 * uWalk.w : 0.0;
+      }
     }
 
     // Sagging ceiling. Keep the displacement gentle: this term is min'd into the
     // scene distance, so a gradient over 1 makes it a distance *over*estimate and
-    // the march steps straight past the trunks, shredding them into fragments.
-    float ceil = 6.2 - p.y;
-    if (lod > 0.02)
+    // the march steps straight past the saplings, shredding them into fragments.
+    float ceil = 6.0 - p.y + 0.3 * sin(p.x * 0.5 + 1.0) * sin(p.z * 0.37);
+    if (ceil < 1.2 && lod > 0.02)
       ceil += fbm3(p * 0.4) * 0.9 * lod;
+    ceil *= 0.82;                                     // its slope: see stepShare
     if (ceil < d) { d = ceil; gMat = 2.0; gWet = 0.2; gGlow = 0.0; }
     return d;
   }

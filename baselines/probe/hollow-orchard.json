@@ -2,9 +2,9 @@
   {
     "t": 0,
     "label": "SECTOR 1: THE NURSERY",
-    "mean": 56.3,
+    "mean": 53.2,
     "dark": 0,
-    "blown": 0.0004,
+    "blown": 0,
     "uniforms": {
       "uStage": [
         1,
@@ -79,7 +79,7 @@
   {
     "t": 8,
     "label": "SECTOR 1: THE NURSERY",
-    "mean": 57.4,
+    "mean": 52.7,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -926,7 +926,7 @@
   {
     "t": 96,
     "label": "SECTOR 6: TRANSITION",
-    "mean": 25.6,
+    "mean": 21.6,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1003,7 +1003,7 @@
   {
     "t": 104,
     "label": "SECTOR 6: TRANSITION",
-    "mean": 31.1,
+    "mean": 29.2,
     "dark": 0,
     "blown": 0,
     "uniforms": {

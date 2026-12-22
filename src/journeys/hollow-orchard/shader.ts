@@ -24,6 +24,7 @@
 
 import { HASH21 } from '𐕣/glsl/hash'
 import { foundationGlsl } from './glsl/foundation'
+import { saplingsGlsl } from './glsl/saplings'
 import { stagesGlsl } from './glsl/stages'
 import { stagesDeepGlsl } from './glsl/stagesDeep'
 import { lanternsGlsl } from './glsl/lanterns'
@@ -178,12 +179,21 @@ const SCENE = chunk('hollow-orchard/scene', `
         base = mix(base, vec3(0.34, 0.40, 0.56) * (0.7 + 0.6 * vnoise3(p * vec3(19.0, 19.0, 2.5))), web);
     }
 
+    // The saplings and the soil they stand in, alive in THE NURSERY and dead in
+    // TRANSITION.
+    float sapling = 0.0;
+#ifdef SAPLINGS
+    sapling = stageOn(1.0) + stageOn(6.0);
+    if (mat < 1.5)      base = mix(base, saplingSkin(p, n, mat), sapling);
+    else if (mat < 2.5) base = mix(base, saplingSoil(p), sapling);
+#endif
+
     // Rot mottling, and gills where a cap is facing down.
     float mott = fbm3(p * 2.4);
     base *= mix(1.0, 0.55 + mott * 0.9, 0.35 + 0.5 * uWalk.w);
     if (mat < 0.5) {
       float gill = 0.5 + 0.5 * sin(atan(p.z, p.x) * 36.0);
-      base *= mix(1.0, 0.72 + gill * 0.5, clamp(-n.y, 0.0, 1.0) * (1.0 - gills - nave));
+      base *= mix(1.0, 0.72 + gill * 0.5, clamp(-n.y, 0.0, 1.0) * (1.0 - gills - nave - sapling));
       // Veins under the wall of the gut and of the host, dark and bruised.
       if (gut + host + vault > 0.0) {
         float vein = ridge(p * vec3(0.6, 0.6, 0.3) + 7.0);
@@ -247,7 +257,7 @@ const SCENE = chunk('hollow-orchard/scene', `
     // And gone from the gills, where it marbled every plate like lava.
 #ifndef LITE
     if (uHeavy > 0.5)
-      col += uTint * pow(ridge(p * 3.2 + vec3(0.0, 0.0, iTime * 0.06)), 6.0) * glow * 0.7 * (1.0 - 0.7 * gut) * (1.0 - gills - nave);
+      col += uTint * pow(ridge(p * 3.2 + vec3(0.0, 0.0, iTime * 0.06)), 6.0) * glow * 0.7 * (1.0 - 0.7 * gut) * (1.0 - gills - nave - sapling);
 #endif
 
     // The breach: scorched lips, red heat in the fissures, and the red light from
@@ -305,10 +315,11 @@ const SCENE = chunk('hollow-orchard/scene', `
     // inflates it again by its amplitude.
     ${march({ map: 'mapScene', t0: '0.05', seed: { lipschitz: '2.1' }, steps: 'RM_STEPS', lod: 'lodShare(float(RM_STEPS), 0.7)', p: 'p', field: { declared: true }, eps: '0.0015 * t + 0.0012', hit: 'hit = true;', farFirst: true, step: 'shellStep(p, d, farGain) / (1.0 + 0.9 * uRift.y)', tMax: '120.0', indent: 4 })}
 
-    // SPORE CATHEDRAL's floor runs out to the far plane between the stems, and
-    // a ray that grazes it past a stem's foot spends its steps there and
-    // misses: a black notch cut out of the floor. Close enough, it is the floor.
-    if (!hit && t < 120.0 && d < 0.25 && stageOn(2.0) > 0.0) hit = true;
+    // The floors of THE NURSERY, SPORE CATHEDRAL and TRANSITION run out to the far plane
+    // between the stems, and a ray that grazes one past a stem's foot spends its
+    // steps there and misses: a black notch cut out of the floor. Close enough,
+    // it is the floor.
+    if (!hit && t < 120.0 && d < 0.25 && stageOn(1.0) + stageOn(2.0) + stageOn(6.0) > 0.0) hit = true;
 
     vec3 col = uBg;
     if (hit) {
@@ -329,8 +340,10 @@ const SCENE = chunk('hollow-orchard/scene', `
     // showing a hole.
     // MYCELIAL FALL has no walls to stop the eye, so its air does: the web
     // thins into the dark instead of standing sharp to the far plane.
+    // The rows of THE NURSERY and TRANSITION go on for ever, and the march does
+    // not: they are gone into the dark by the time it gives out between them.
     float web   = stageOn(10.0);
-    float den   = 0.016 + 0.030 * uWalk.w + 0.05 * xfade + 0.02 * uPulse.z + 0.018 * stageOn(5.0) + 0.034 * stageOn(8.0) + 0.034 * web;
+    float den   = 0.016 + 0.030 * uWalk.w + 0.05 * xfade + 0.02 * uPulse.z + 0.018 * stageOn(5.0) + 0.034 * stageOn(8.0) + 0.034 * web + 0.016 * (stageOn(1.0) + stageOn(6.0));
     col = mix(uBg, col, exp(-t * den));
     // And past where the march gives out there is more web, too fine to resolve.
     if (web > 0.0 && !hit) {
@@ -374,6 +387,7 @@ const CHUNKS = [
   PREMARCH,
   chunk('hollow-orchard/foundation', foundationGlsl),
   chunk('hollow-orchard/rift', riftGlsl),
+  chunk('hollow-orchard/saplings', saplingsGlsl),
   chunk('hollow-orchard/stages', stagesGlsl),
   chunk('hollow-orchard/stages-deep', stagesDeepGlsl),
   chunk('hollow-orchard/lanterns', lanternsGlsl),

@@ -31,12 +31,12 @@ speed is per stage and integrated, so z is a distance and not `time * SPEED`.
 
 | stage | len | eye | speed | contract | lanterns |
 | --- | ---: | ---: | ---: | --- | --- |
-| 1 · the nursery | 90 | 1.7 | 7.5 | rows of pale saplings under a low sagging ceiling, caps on a third of them | cap clusters on the floor, foxfire green |
+| 1 · the nursery | 90 | 1.7 | 7.5 | rows of pale saplings under a low sagging ceiling, open caps on a third of them, the rest still buttons or bowed pins | cap clusters on the floor, foxfire green |
 | 2 · spore cathedral | 100 | 1.8 | 5.5 | stems as columns, caps as vaulting, the spores thickest | pods on long cords, green-gold |
 | 3 · marrow grove | 90 | 1.65 | 7 | knuckled bone-white trunks on dark loam, fallen bones: long bones stood on end, some snapped and showing marrow, rib cages in the loam | cap clusters, cold cyan |
 | 4 · the root labyrinth | 100 | 1.15 | 4 | a low passage dug on the walked line, braided shut: braids along the shoulders and crown, roots across the vault, rootlets from the ceiling; lit from the eye | pods hung from the arch, green |
 | 5 · fruiting body | 90 | 1.4 | 3.2 | a breathing tube of wet muscle, sphincter rings, polyps | nodules on the wall, pale cyan |
-| 6 · transition | 60 | 1.6 | 6 | the nursery dying, the floor opening into the shaft | cap clusters, guttering |
+| 6 · transition | 60 | 1.6 | 6 | the nursery dying, its saplings shrivelled, the floor opening into the shaft | cap clusters, guttering |
 | the bloom | 21.7 | 1.2 | 5 | one enormous cap overhead, falling into its gilled funnel and throat | pods under the cap, amber |
 | host | 21.7 | 1.75 | 4 | bodies grown flat into the wall of a shaft of flesh, face to the lumen, legs going under | nodules on the wall, green |
 | the harvest | 21.7 | 1.6 | 4.5 | fruiting bodies hung on cords in a torn shaft | pods, yellow-green |
@@ -117,7 +117,8 @@ three ramps carry the arc, all continuous in distance walked, none table-driven.
   noise, five spore layers for twelve and eight samples of the breach's shafts.
   it composes with the stage pairs: each pair's program is of the light build
   too. evals per pixel at most 70 (it was 101), mean 31 to 53 against 35 to 64.
-  the stages live in `glsl/stages.ts` (1 to 5) and `glsl/stagesDeep.ts` (6 to 12).
+  the stages live in `glsl/stages.ts` (1 to 5) and `glsl/stagesDeep.ts` (6 to 12),
+  the saplings two of them share in `glsl/saplings.ts`.
 - the route bends by warping the domain (`pathX`), and an **aisle** (a capsule
   swept along the walked line) is carved out of everything, so the camera can
   never be inside geometry. the breach's warp is applied after the bend and
@@ -146,6 +147,37 @@ three ramps carry the arc, all continuous in distance walked, none table-driven.
   shading while the stage is on screen (`stageOn(5.)`): veins under the flesh,
   the key at 55 %, the lanterns' specular on the wet wall (`lanternGloss`),
   0.018 more fog so the bore closes into the dark where the march gives out.
+- **the nursery's saplings** (`glsl/saplings.ts`, compiled only where a pair has
+  stage 1 or 6: `SAPLINGS`) are one model and one planting for the nursery and
+  the transition. rows `SAP_ROW` (3) apart run either side of the walked line
+  and follow it, the first cell `SAP_LANE` (0.45) off it and every other row
+  staggered, so the route goes down a lane between two rows (on the axis, the
+  aisle bored every trunk into a stub hanging in the air). a third have opened:
+  2.7 to 4.3 tall, a skirt of a ring at 0.76 of the way up, a cap 0.36 to 0.56
+  in radius with 30 gills as plates in the SDF, which shrink away between 14
+  and 22 units out. a third are buttons, 1.7 to 3 tall, the cap an egg shut on
+  its stem. the rest are pins, 1.1 to 2.3, the tip arced over and the head hung
+  beside it. every stem grows on a curve (0.15 to 0.5 at the tip, never into the
+  lane from the first row), is stouter at the foot and stands in the torn cup
+  it came up through; between them this year's come up in patches a hand high,
+  inside 15 units. they are planted on beds: a ridge 0.1 high under each row, a
+  furrow between. a neighbour's bound is the cell edge plus `SAP_NEAR` (0.55),
+  across the lane from the row opposite, opened by 0.7 past 24 units. shading
+  (`stageOn(1.)` and `stageOn(6.)`): stems fibrous and soil-stained at the foot,
+  caps scaled with veil and dark between the gills, the shared threads running
+  white through the loam and thickest in the roof; no tracery on the caps. the
+  floor's and the roof's fbm are read only within reach of them, and the roof is
+  divided by its own slope, so the stage steps at 0.9 of `farGain` inside the
+  shell where the others step at 0.48 (`stepShare`): scene evaluations per pixel
+  fell from 64 to 62 at t = 0 and 63 to 60 at t = 8, for all of the above. a ray
+  out of steps within 0.25 of a surface is a hit, and the air is 0.016 thicker,
+  so the rows go into the dark before the march gives out.
+- **the transition** plants the same saplings dead (`sdSaplings`' `dead`): a
+  quarter shorter, thinner, the caps shut to bells without gills. they go back
+  into the ground as the floor opens, and one the hole reaches goes down with
+  its ground; over the hole nothing is evaluated for them. the torn roots grow
+  out of the hole's rim, one to each of 36 sectors, 0.8 to 3.6 long. evaluations
+  per pixel over t = 92 to 104 went from 42 to 44.
 - **the spore cathedral** is a nave: one stem per `NAVE_BAY` (11) unit bay, in
   two rows half a bay either side of the walked line (on the axis, the aisle
   bored every stem into a waisted stump), jittered 0.3 across and 0.8 along
