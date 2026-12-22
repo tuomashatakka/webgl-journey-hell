@@ -7,7 +7,8 @@ import { POST_ENCODE, POST_LUMA } from '𐕣/glsl/post'
 import { FLUME, SECTION } from './route'
 import { BELT } from './belt'
 import { BREAKWATER } from './breakwater'
-import { ROOM_COUNT } from './rooms'
+import { ROOM_COUNT } from './rigs'
+import { HALL } from './hall'
 import { KIND } from './stage'
 import { chunk } from '𐕣/glsl/chunk'
 import { program } from '𐕣/glsl/program'
@@ -45,7 +46,9 @@ vec3 warpWorld (vec3 p) {
   float reach = min(dist * 0.07, 3.0);
   d += vec3(sin(p.z * 0.21 + uTime * 0.9), 0.6 * sin(p.x * 0.17 - uTime * 0.7),
     sin(p.x * 0.23 + p.y * 0.19 + uTime * 0.8)) * w * reach;
-  float a = w * dist * 0.011 * (1.0 + 0.6 * sin(uTime * 0.13));
+  // The twist levels off with range: turning on without end, two corners of a
+  // far sea cell end up whole turns apart and the cell sweeps past the eye.
+  float a = w * dist / (1.0 + dist / 180.0) * 0.011 * (1.0 + 0.6 * sin(uTime * 0.13));
   float c = cos(a);
   float s = sin(a);
   d = d * c + cross(uForward, d) * s + uForward * dot(uForward, d) * (1.0 - c);
@@ -259,6 +262,7 @@ export const worldFrag = program({
     MATERIAL_GLSL,
     SAMPLE_MATERIAL,
     LIGHT,
+    HALL,
     chunk('stillwater/worldFrag', /* glsl */`${kinds}
 ${breakwater}
 uniform int uKind;
@@ -321,6 +325,20 @@ void main () {
     float forward = pow(max(dot(-V, uSunDir), 0.0), 6.0);
     color = (uTint * sky * 0.9 + uSunColor * forward * 0.35) * lapGrade();
   }
+  else if (uKind == K_MESH) {
+    // Welded wire on a frame: what it covers of the pixel, lit as the wire is.
+    alpha = weldmesh(uv);
+    if (alpha < 0.004)
+      discard;
+    Surface wire;
+    wire.normal = N * sign(dot(N, V));
+    wire.albedo = uTint;
+    wire.rough = 0.5;
+    wire.ao = 1.0;
+    wire.metal = 0.0;
+    wire.height = 0.0;
+    color = lit(wire, p, V, 1.0);
+  }
   else if (uKind == K_WATER) {
     // Standing water: clear, so what is under it shows through tinted by the
     // depth of it, and over it the room or the sky reflected through the same
@@ -347,9 +365,17 @@ void main () {
     float absorb = 0.3;
     alpha = F + (1.0 - F) * absorb;
     color = (reflection + body * (1.0 - F) * absorb) / alpha;
+    if (V.y < 0.0) {
+      // From under it: what is overhead, through Snell's window, and round
+      // that the surface as a mirror of the dark water.
+      float window = smoothstep(0.56, 0.74, -dot(n, V));
+      color = DEEP * 2.4 * lapGrade();
+      alpha = mix(0.9, 0.16, window);
+    }
   }
   else {
     Surface s;
+    vec3 glow = vec3(0.0);
     if (uKind == K_LIBRARY) {
       s = sampleMaterial(uLayer, uv, N, p, V, 0);
       s.albedo *= uTint;
@@ -400,6 +426,12 @@ void main () {
         s.albedo = mix(s.albedo, vec3(0.05, 0.08, 0.07), slime * 0.8);
         s.rough = mix(s.rough, 0.12, wet * 0.8);
       }
+      else if (uKind == K_CLADDING) {
+        s = cladding(s, p, uv);
+        glow = rooflight(N, p) * lapGrade();
+      }
+      else if (uKind == K_PLATES)
+        s = plates(s, p);
       else if (uKind == K_RUBBER) {
         s.albedo *= 0.8 + 0.3 * grain;
         s.rough = 0.75;
@@ -407,10 +439,12 @@ void main () {
       else
         s.albedo *= 0.9 + 0.1 * grain;
     }
-    color = lit(s, p, V, 1.0);
+    color = lit(s, p, V, 1.0) + glow;
   }
   color = fogged(color, p, vDist);
-  fragColor = vec4(sceneOut(color), alpha);
+  // Held to a little over a lamp: the instant the eye crosses a sheet of water
+  // it is edge on, and one pixel of it would light the whole lens.
+  fragColor = vec4(sceneOut(min(color, vec3(6.0))), alpha);
 }
 `),
   ],
@@ -456,6 +490,7 @@ export const flumeFrag = program({
     chunk('stillwater/flumeFrag', /* glsl */`${sections}
 
 const float S_FLANGE = 4.0;
+const vec3 GELCOAT = vec3(0.4, 0.55, 0.55);
 uniform int uPass;
 
 /** The water film's height in (across, along), in millimetres, with the flow advanced to flow. */
@@ -519,6 +554,13 @@ void main () {
     w.rough = 1.0;
     w.normal = N;
     vec3 light = lit(w, p, V, 1.0);
+    // Under a roof the film mirrors the room: a glancing ray meets the
+    // trough's own wall round the bend, a steep one the lit walls and roof.
+    int room = roomAt(p);
+    if (room >= 0) {
+      vec3 round = light * mix(vec3(0.4), GELCOAT * 0.8, smoothstep(0.5, 0.1, dot(reflect(-V, n), N)));
+      reflection += round * 0.75 * (1.0 - uRoomMin[room].w);
+    }
 
     // Air in it: a line of froth against each wall, and threads of bubbles
     // drawn out along the flow, thicker past each joint.
@@ -577,7 +619,7 @@ void main () {
     // what years of water and riders leave: a chalky tide line where the
     // film's edge runs, fine scratches combed along the run, grime gathered at
     // the joints, and the outside chalked by the weather.
-    m.albedo = inner ? vec3(0.4, 0.55, 0.55) : vec3(0.68, 0.68, 0.63);
+    m.albedo = inner ? GELCOAT : vec3(0.68, 0.68, 0.63);
     float lod = clamp(fwidth(s) * 6.0, 0.0, 1.0);
     // Hand-laid gelcoat is never flat: a faint orange peel breaks the highlight.
     vec2 peel = (vec2(noise2(vec2(angle * 60.0, s * 9.0)), noise2(vec2(angle * 60.0 + 7.0, s * 9.0))) - 0.5) * (1.0 - lod);

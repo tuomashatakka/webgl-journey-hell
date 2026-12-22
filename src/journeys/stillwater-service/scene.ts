@@ -24,7 +24,10 @@ import type { SceneRenderer, SceneTarget } from '𐕣/gl/scene'
 import { buildClearance, buildFlume, buildSupports } from './flume'
 import { buildBreakwater } from './breakwater'
 import { aoApplyFrag, aoBlurFrag, flumeDepthFrag, seaDepthFrag, ssaoFrag, worldDepthFrag } from './depthShaders'
-import { buildAnnex, buildLounge, buildPool, buildSorting, buildSpiral, rigUniforms } from './rooms'
+import { rigUniforms } from './rigs'
+import { buildAnnex, buildLounge, buildPool, buildSpiral } from './rooms'
+import { buildSorting } from './sorting'
+import { CAROUSEL } from './hall'
 import { seaFrag, seaVert } from './seaShaders'
 import { flumeFrag, flumeVert, skyFrag, worldFrag, worldVert } from './shaders'
 import { createStage, KIND } from './stage'
@@ -38,12 +41,9 @@ const SKY     = 'FOG'
 const SKY_YAW = 0.27
 
 /** Drawn after the flume, blended, without writing depth. */
-const CLEAR_KINDS: readonly number[] = [ KIND.glass, KIND.water, KIND.spray ]
+const CLEAR_KINDS: readonly number[] = [ KIND.glass, KIND.water, KIND.spray, KIND.mesh ]
 const SUN                            = [ 0.62, 0.66, 0.66 ] as const
 const SWELL                          = [ 1, 1.55, 2.6 ] as const
-
-/** Plates of the carousel the wet tile rides, metres and radians per second. */
-const CAROUSEL = { radius: 3.05, height: 1.37, speed: 0.21 } as const
 
 type Cue = ReturnType<typeof rideAt>['cue']
 
@@ -105,9 +105,10 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
 
   const batches = stage.upload(gl)
   const opaque  = batches.filter(b => !CLEAR_KINDS.includes(b.material.kind))
-  const clear   = batches.filter(b => !opaque.includes(b))
-  const trough  = buildFlume(gl)
-  const seas    = [ makeSea(gl, 128), makeSea(gl, 224) ]
+  // The mesh first: it is seen through the water, never the water through it.
+  const clear  = batches.filter(b => !opaque.includes(b)).sort((a, b) => Number(b.material.kind === KIND.mesh) - Number(a.material.kind === KIND.mesh))
+  const trough = buildFlume(gl)
+  const seas   = [ makeSea(gl, 128), makeSea(gl, 224) ]
 
   // The flume's volume in plan, so the sea can keep out of it.
   const clearance = buildClearance()
@@ -164,6 +165,8 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
   function drawBatches (p: GlProgram, list: Batch[], lap: number): void {
     for (const { mesh, style, material } of list) {
       if (lap < (style.firstLap ?? 0) || lap > (style.lastLap ?? 2))
+        continue
+      if (style.near && Math.hypot(pose.eye[0] - style.near.x, pose.eye[2] - style.near.z) > style.near.range)
         continue
       p.uniform1i('uKind', material.kind)
       p.uniform1f('uLayer', material.layer ?? 0)
@@ -273,9 +276,9 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
       const time        = frame.time - cue.signalAge
 
       const angle = time * CAROUSEL.speed
-      tile[0]     = -6 + Math.sin(angle) * CAROUSEL.radius
+      tile[0]     = CAROUSEL.x + Math.sin(angle) * CAROUSEL.radius
       tile[1]     = CAROUSEL.height
-      tile[2]     = -50.5 + Math.cos(angle) * CAROUSEL.radius
+      tile[2]     = CAROUSEL.z + Math.cos(angle) * CAROUSEL.radius
 
       // Allocate first: a new texture is bound to whichever unit is active.
       const deep = depthFormat && quality.tier > 0 ? depthTargets(depthFormat, out.allocWidth, out.allocHeight) : null

@@ -781,7 +781,7 @@
     {
       "id": "src/journeys/stillwater-service/depthShaders.ts#seaDepthFrag",
       "journey": "stillwater-service",
-      "bytes": 11525,
+      "bytes": 11552,
       "lines": 300,
       "loops": 3,
       "mapCallSites": 0,
@@ -835,8 +835,8 @@
     {
       "id": "src/journeys/stillwater-service/seaShaders.ts#seaFrag",
       "journey": "stillwater-service",
-      "bytes": 17492,
-      "lines": 433,
+      "bytes": 17781,
+      "lines": 436,
       "loops": 6,
       "mapCallSites": 0,
       "raymarch": false
@@ -844,8 +844,8 @@
     {
       "id": "src/journeys/stillwater-service/seaShaders.ts#seaVert",
       "journey": "stillwater-service",
-      "bytes": 2358,
-      "lines": 75,
+      "bytes": 2719,
+      "lines": 79,
       "loops": 1,
       "mapCallSites": 0,
       "raymarch": false
@@ -853,8 +853,8 @@
     {
       "id": "src/journeys/stillwater-service/shaders.ts#flumeFrag",
       "journey": "stillwater-service",
-      "bytes": 28425,
-      "lines": 693,
+      "bytes": 28822,
+      "lines": 701,
       "loops": 5,
       "mapCallSites": 0,
       "raymarch": false
@@ -862,8 +862,8 @@
     {
       "id": "src/journeys/stillwater-service/shaders.ts#flumeVert",
       "journey": "stillwater-service",
-      "bytes": 1366,
-      "lines": 46,
+      "bytes": 1545,
+      "lines": 48,
       "loops": 0,
       "mapCallSites": 0,
       "raymarch": false
@@ -880,8 +880,8 @@
     {
       "id": "src/journeys/stillwater-service/shaders.ts#worldFrag",
       "journey": "stillwater-service",
-      "bytes": 23272,
-      "lines": 610,
+      "bytes": 30109,
+      "lines": 768,
       "loops": 4,
       "mapCallSites": 0,
       "raymarch": false
@@ -889,8 +889,8 @@
     {
       "id": "src/journeys/stillwater-service/shaders.ts#worldVert",
       "journey": "stillwater-service",
-      "bytes": 1174,
-      "lines": 43,
+      "bytes": 1353,
+      "lines": 45,
       "loops": 0,
       "mapCallSites": 0,
       "raymarch": false

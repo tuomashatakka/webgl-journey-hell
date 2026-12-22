@@ -554,6 +554,9 @@ in the site. They are committed with each scheduled run (`AGENTS.md`).
   The same job then runs `probe --evals --check` (about twenty seconds a journey:
   one compile of the counting twin and sixteen held frames), so a change that
   makes a map dearer fails there.
+  Label it as it is opened: the job reads the labels of the event that started
+  it, so a re-run of a job that began without the label still fails, and only the
+  next push picks it up.
 
 ## Verifying the geometry primitives
 

@@ -56,7 +56,7 @@ uniform vec4 uClearMap;`, `  ivec2 cell = ivec2(floor((p.xz - uClearMap.xy) * uC
     vec2 clear = texelFetch(uClear, cell, 0).rg;
     if (p.y > clear.x && p.y < clear.y)
       discard;
-  }`)
+  }`, 'centroid ')
 
 /**
  * Twelve cosine-weighted taps in the hemisphere over each pixel, turned per
@@ -199,7 +199,8 @@ void main () {
   ],
 })
 
-function prepass (decl: string, body: string): string {
+/** `sampled` is how the vertex stage declares the varyings, which has to match. */
+function prepass (decl: string, body: string, sampled = ''): string {
   return program({
     dialect:   '300',
     stage:     'fragment',
@@ -208,9 +209,9 @@ function prepass (decl: string, body: string): string {
       LIGHT,
       linear,
       chunk('stillwater/prepass', /* glsl */`uniform mat4 uView;
-in vec3 vWorld;
-in vec3 vNormal;
-in float vDist;
+${sampled}in vec3 vWorld;
+${sampled}in vec3 vNormal;
+${sampled}in float vDist;
 ${decl}
 out vec4 fragColor;
 

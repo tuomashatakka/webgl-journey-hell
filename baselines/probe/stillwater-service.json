@@ -2,7 +2,7 @@
   {
     "t": 0,
     "label": "LAP 1 · THE LESSON POOL",
-    "mean": 140.4,
+    "mean": 143.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -10,7 +10,7 @@
   {
     "t": 8,
     "label": "LAP 1 · THE LESSON POOL",
-    "mean": 143.4,
+    "mean": 147,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -18,7 +18,7 @@
   {
     "t": 16,
     "label": "LAP 1 · THE LESSON POOL",
-    "mean": 139.4,
+    "mean": 142.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -26,7 +26,7 @@
   {
     "t": 24,
     "label": "LAP 1 · THE LESSON POOL",
-    "mean": 121.5,
+    "mean": 123,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -34,7 +34,7 @@
   {
     "t": 32,
     "label": "LAP 1 · THE ANNEX",
-    "mean": 129.6,
+    "mean": 132.8,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -42,7 +42,7 @@
   {
     "t": 40,
     "label": "LAP 1 · THE ANNEX",
-    "mean": 116.5,
+    "mean": 120,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -50,7 +50,7 @@
   {
     "t": 48,
     "label": "LAP 1 · THE SPIRAL",
-    "mean": 112.4,
+    "mean": 112.8,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -58,7 +58,7 @@
   {
     "t": 56,
     "label": "LAP 1 · THE SPIRAL",
-    "mean": 104.8,
+    "mean": 104.2,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -66,7 +66,7 @@
   {
     "t": 64,
     "label": "LAP 1 · THE SPIRAL",
-    "mean": 91.4,
+    "mean": 90,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -74,7 +74,7 @@
   {
     "t": 72,
     "label": "LAP 1 · THE BREAKWATER",
-    "mean": 123.5,
+    "mean": 124.1,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -82,7 +82,7 @@
   {
     "t": 80,
     "label": "LAP 1 · THE BREAKWATER",
-    "mean": 125.1,
+    "mean": 125.4,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -90,7 +90,7 @@
   {
     "t": 88,
     "label": "LAP 1 · THE BREAKWATER",
-    "mean": 131.3,
+    "mean": 132,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -98,7 +98,7 @@
   {
     "t": 96,
     "label": "LAP 1 · THE BREAKWATER",
-    "mean": 127.4,
+    "mean": 128.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -106,7 +106,7 @@
   {
     "t": 104,
     "label": "LAP 1 · THE DROWNED LOUNGE",
-    "mean": 97.7,
+    "mean": 100.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -114,7 +114,7 @@
   {
     "t": 112,
     "label": "LAP 1 · THE DROWNED LOUNGE",
-    "mean": 84.8,
+    "mean": 89.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -122,7 +122,7 @@
   {
     "t": 120,
     "label": "LAP 1 · LOST PROPERTY",
-    "mean": 177.4,
+    "mean": 183.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {}

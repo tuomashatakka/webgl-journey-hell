@@ -1,113 +1,21 @@
-// The six places the flume runs through, and the sea round them.
+// The places the flume runs through, the sorting hall (sorting.ts) aside.
 //
-// Every room is built in world metres against the route it serves, and each
-// enclosed one declares a light rig: its bounds, how open it is to the sky,
-// and a grid of lamps. The shader lights from the same table the fittings are
-// placed from, so a lamp that fails is dark in both.
+// Every room is built in world metres against the route it serves; an enclosed
+// one stands in its light rig's bounds (rigs.ts).
 
 import { hash1 } from '𐕣/math/scalar'
+import { bench, flumeDistance, lamps, piles } from './fittings'
+import { RIGS, SEABED } from './rigs'
 import { getRoute } from './route'
-import type { Stage, Style } from './stage'
+import type { Stage } from './stage'
 
-
-export const SEABED = -8.4
-
-export const RIGS: Rig[] = [
-  { min: [ -15.2, 13.6, -4.2 ], max: [ 3.2, 21.2, 42 ], open: 0.55, lampY: 20, grid: [ -15, -4, 6, 6.5 ], color: [ 0.86, 0.96, 0.8 ], power: 28 },
-  { min: [ 20, 10.6, 32 ], max: [ 56, 13.75, 60 ], open: 0.2, lampY: 13.62, grid: [ 20, 32, 3, 3.5 ], color: [ 0.8, 0.97, 0.84 ], power: 3.2 },
-  { min: [ 14, SEABED, -66 ], max: [ 46, -1.2, -49 ], open: 0.75, lampY: -1.8, grid: [ 14, -66, 8, 8.5 ], color: [ 0.35, 0.9, 0.85 ], power: 6 },
-  { min: [ -18, 0.4, -64 ], max: [ 8, 7.2, -34 ], open: 0.32, lampY: 6.6, grid: [ -18, -64, 5.2, 6 ], color: [ 0.82, 0.96, 0.86 ], power: 20 },
-]
-
-export const ROOM_COUNT = RIGS.length
 
 type V3 = [number, number, number]
-
-interface Rig {
-  min:   V3;
-  max:   V3;
-  open:  number;
-  lampY: number;
-  grid:  [number, number, number, number];
-  color: V3;
-  power: number;
-}
-
-/** The rigs as the four vec4 arrays the shaders take. */
-export function rigUniforms () {
-  const pack = (fn: (rig: Rig) => number[]) => new Float32Array(RIGS.flatMap(fn))
-  return {
-    min:  pack(r => [ ...r.min, r.open ]),
-    max:  pack(r => [ ...r.max, r.lampY ]),
-    grid: pack(r => r.grid),
-    lamp: pack(r => [ ...r.color, r.power ]),
-  }
-}
-
-/** How enclosed the eye is, 0 in the open to 1 deep inside a room, eased at the walls. */
-export function insideness (p: V3): number {
-  let best = 0
-  for (const rig of RIGS) {
-    let m = Infinity
-    for (let k = 0; k < 3; k++)
-      m = Math.min(m, p[k] - rig.min[k], rig.max[k] - p[k])
-    best = Math.max(best, Math.min(1, Math.max(0, (m + 0.5) / 3)) * (1 - rig.open * 0.6))
-  }
-  return best
-}
-
-function lamps (stage: Stage, rig: Rig, size: V3, mat: Style['mat'] = 'lamp'): void {
-  const [ x0, z0, dx, dz ] = rig.grid
-  const nx                 = Math.floor((rig.max[0] - x0) / dx)
-  const nz                 = Math.floor((rig.max[2] - z0) / dz)
-  for (let i = 0; i < nx; i++)
-    for (let j = 0; j < nz; j++)
-      stage.box(mat, [ x0 + (i + 0.5) * dx, rig.lampY, z0 + (j + 0.5) * dz ], size)
-}
-
-/** Concrete piles from the sea bed up to a slab. */
-function piles (stage: Stage, x0: number, x1: number, z0: number, z1: number, top: number, pitch: number): void {
-  for (let x = x0; x <= x1 + 0.01; x += pitch)
-    for (let z = z0; z <= z1 + 0.01; z += pitch) {
-      if (flumeDistance(x, z) < 1.6)
-        continue
-      stage.span('concrete', [ x - 0.35, SEABED, z - 0.35 ], [ x + 0.35, top, z + 0.35 ])
-      stage.span('concrete', [ x - 0.6, -0.6, z - 0.6 ], [ x + 0.6, 0.4, z + 0.6 ])
-    }
-}
-
-/** Nearest distance in plan from (x, z) to the flume, sampled. */
-export function flumeDistance (x: number, z: number): number {
-  const route = getRoute()
-  const q     = { x: 0, y: 0, z: 0 }
-  let best    = Infinity
-  for (let s = 0; s < route.length; s += 1) {
-    route.curve.pointAtDistance(s, q)
-    best = Math.min(best, Math.hypot(q.x - x, q.z - z))
-  }
-  return best
-}
 
 /** A float rope across the pool, alternating red and white. */
 function laneRope (stage: Stage, x: number, z0: number, z1: number, y: number): void {
   for (let z = z0, i = 0; z < z1; z += 0.42, i++)
     stage.bar(i % 3 === 0 ? 'white' : 'laneRed', [ x, y, z ], [ x, y, z + 0.4 ], 0.055, 6)
-}
-
-function bench (stage: Stage, x: number, y: number, z: number, along: 'x' | 'z', length: number): void {
-  const half = length / 2
-  for (let k = 0; k < 4; k++) {
-    const off = -0.18 + k * 0.12
-    if (along === 'x')
-      stage.span('timber', [ x - half, y + 0.42, z + off - 0.045 ], [ x + half, y + 0.45, z + off + 0.045 ])
-    else
-      stage.span('timber', [ x + off - 0.045, y + 0.42, z - half ], [ x + off + 0.045, y + 0.45, z + half ])
-  }
-  for (const end of [ -half + 0.2, half - 0.2 ])
-    if (along === 'x')
-      stage.span('steel', [ x + end - 0.03, y, z - 0.22 ], [ x + end + 0.03, y + 0.42, z + 0.22 ])
-    else
-      stage.span('steel', [ x - 0.22, y, z + end - 0.03 ], [ x + 0.22, y + 0.42, z + end + 0.03 ])
 }
 
 export function buildPool (stage: Stage): void {
@@ -183,6 +91,34 @@ export function buildPool (stage: Stage): void {
   span('mosaic', [ -1.7, deck - 2.4, 40.3 ], [ 3.2, deck - 0.35, 42 ])
 }
 
+/** Workstations in clusters of four wherever the flume is not. */
+function workstations ({ span }: Stage): void {
+  const [ , floor ]  = RIGS[1].min
+  const [ x1, , z1 ] = RIGS[1].max
+  const top          = floor + 0.35
+  for (let x = 22.5; x < x1 - 2; x += 3.4)
+    for (let z = 34; z < z1 - 2; z += 3.2) {
+      if (flumeDistance(x + 1.5, z + 1.4) < 3.2)
+        continue
+      span('partition', [ x, top, z + 1.37 ], [ x + 3, top + 1.45, z + 1.43 ])
+      span('partition', [ x + 1.47, top, z ], [ x + 1.53, top + 1.45, z + 2.8 ])
+      for (const [ dx, dz ] of [[ 0, 0 ], [ 1.55, 0 ], [ 0, 1.45 ], [ 1.55, 1.45 ]]) {
+        const cx = x + dx + 0.7
+        const cz = z + dz + 0.6
+        span('timber', [ cx - 0.65, top + 0.72, cz - 0.38 ], [ cx + 0.65, top + 0.75, cz + 0.38 ])
+        span('steel', [ cx - 0.6, top, cz - 0.3 ], [ cx - 0.56, top + 0.72, cz + 0.3 ])
+        span('steel', [ cx + 0.56, top, cz - 0.3 ], [ cx + 0.6, top + 0.72, cz + 0.3 ])
+        if (hash1(cx * 3.1 + cz) > 0.35)
+          span('navy', [ cx - 0.25, top + 0.75, cz - 0.05 ], [ cx + 0.25, top + 1.05, cz - 0.03 ])
+
+        const chair = hash1(cx + cz * 7.3) * 0.5
+        span('rubber', [ cx - 0.24 + chair * 0.3, top + 0.42, cz + 0.5 ], [ cx + 0.24 + chair * 0.3, top + 0.48, cz + 0.95 ])
+        span('rubber', [ cx - 0.22 + chair * 0.3, top + 0.48, cz + 0.92 ], [ cx + 0.22 + chair * 0.3, top + 0.95, cz + 0.97 ])
+        span('steel', [ cx - 0.02 + chair * 0.3, top, cz + 0.7 ], [ cx + 0.02 + chair * 0.3, top + 0.42, cz + 0.74 ])
+      }
+    }
+}
+
 export function buildAnnex (stage: Stage): void {
   const { span, box }     = stage
   const [ x0, floor, z0 ] = RIGS[1].min
@@ -226,28 +162,7 @@ export function buildAnnex (stage: Stage): void {
       if (flumeDistance(x, z) > 1.6)
         span('plaster', [ x - 0.35, top, z - 0.35 ], [ x + 0.35, 13.65, z + 0.35 ])
 
-  // Workstations in clusters of four wherever the flume is not.
-  for (let x = 22.5; x < x1 - 2; x += 3.4)
-    for (let z = 34; z < z1 - 2; z += 3.2) {
-      if (flumeDistance(x + 1.5, z + 1.4) < 3.2)
-        continue
-      span('partition', [ x, top, z + 1.37 ], [ x + 3, top + 1.45, z + 1.43 ])
-      span('partition', [ x + 1.47, top, z ], [ x + 1.53, top + 1.45, z + 2.8 ])
-      for (const [ dx, dz ] of [[ 0, 0 ], [ 1.55, 0 ], [ 0, 1.45 ], [ 1.55, 1.45 ]]) {
-        const cx = x + dx + 0.7
-        const cz = z + dz + 0.6
-        span('timber', [ cx - 0.65, top + 0.72, cz - 0.38 ], [ cx + 0.65, top + 0.75, cz + 0.38 ])
-        span('steel', [ cx - 0.6, top, cz - 0.3 ], [ cx - 0.56, top + 0.72, cz + 0.3 ])
-        span('steel', [ cx + 0.56, top, cz - 0.3 ], [ cx + 0.6, top + 0.72, cz + 0.3 ])
-        if (hash1(cx * 3.1 + cz) > 0.35)
-          span('navy', [ cx - 0.25, top + 0.75, cz - 0.05 ], [ cx + 0.25, top + 1.05, cz - 0.03 ])
-
-        const chair = hash1(cx + cz * 7.3) * 0.5
-        span('rubber', [ cx - 0.24 + chair * 0.3, top + 0.42, cz + 0.5 ], [ cx + 0.24 + chair * 0.3, top + 0.48, cz + 0.95 ])
-        span('rubber', [ cx - 0.22 + chair * 0.3, top + 0.48, cz + 0.92 ], [ cx + 0.22 + chair * 0.3, top + 0.95, cz + 0.97 ])
-        span('steel', [ cx - 0.02 + chair * 0.3, top, cz + 0.7 ], [ cx + 0.02 + chair * 0.3, top + 0.42, cz + 0.74 ])
-      }
-    }
+  stage.clutter({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, range: 50 }, () => workstations(stage))
   lamps(stage, RIGS[1], [ 1.18, 0.04, 0.58 ], 'coldLamp')
   box('lamp', [ x0 + 0.4, 13.2, 40 ], [ 0.05, 0.18, 0.4 ])
   piles(stage, x0 + 2, x1 - 2, z0 + 2, z1 - 2, floor - 0.3, 8)
@@ -323,7 +238,8 @@ export function buildLounge (stage: Stage): void {
     span('laneLine', [ x - 0.6, roof - 1.2, z1 - 0.02 ], [ x + 0.6, roof - 0.96, z1 ])
   }
   lamps(stage, RIGS[2], [ 0.9, 0.08, 0.3 ], 'coldLamp')
-  span('sand', [ -6000, SEABED - 0.4, -6000 ], [ 6000, SEABED - 0.05, 6000 ])
+  // As far as the murk lets anyone see it from the tube, and no further.
+  span('sand', [ -130, SEABED - 0.4, -190 ], [ 190, SEABED - 0.05, 130 ])
   for (let i = 0; i < 40; i++) {
     const x = hash1(i * 3.1) * 80 - 20
     const z = -40 - hash1(i * 7.7) * 40
@@ -333,83 +249,4 @@ export function buildLounge (stage: Stage): void {
     const r = 0.3 + hash1(i) * 0.9
     box('rock', [ x, SEABED + r * 0.4, z ], [ r * 1.6, r, r * 1.3 ])
   }
-}
-
-export function buildSorting (stage: Stage): void {
-  const { span, box, bar } = stage
-  const route              = getRoute()
-  const loop               = route.legs.find(leg => leg.act === 'carousel')!
-  const cx                 = loop.centerX
-  const cz                 = loop.centerZ
-  const [ x0, floor, z0 ]  = RIGS[3].min
-  const [ x1, roof, z1 ]   = RIGS[3].max
-  const top                = floor + 0.15
-  // The floor, with the sump the tube surfaces through.
-  span('deck', [ x0, floor - 0.4, z0 ], [ x1, top, -59.5 ])
-  span('deck', [ x0, floor - 0.4, -55.5 ], [ x1, top, z1 ])
-  span('deck', [ x0, floor - 0.4, -59.5 ], [ -8, top, -55.5 ])
-  span('poolTile', [ -8, -3, -59.6 ], [ x1, top, -59.5 ])
-  span('poolTile', [ -8, -3, -55.5 ], [ x1, top, -55.4 ])
-  span({ mat: 'poolWater' }, [ -8, -0.02, -59.5 ], [ x1, 0, -55.5 ])
-  for (const z of [ -59.5, -55.5 ])
-    span('hazard', [ -8, top, z - 0.12 ], [ x1, top + 0.01, z + 0.12 ])
-
-  // Corrugated walls on portal frames; the east roller door stands open.
-  span('corrugated', [ x0 - 0.2, top, z0 ], [ x0, roof, z1 ])
-  span('corrugated', [ x0, top, z0 - 0.2 ], [ x1, roof, z0 ])
-  span('corrugated', [ x0, top, z1 ], [ -1.2, roof, z1 + 0.2 ])
-  span('corrugated', [ 1.2, top, z1 ], [ x1, roof, z1 + 0.2 ])
-  span('corrugated', [ -1.2, 3.4, z1 ], [ 1.2, roof, z1 + 0.2 ])
-  span('corrugated', [ x1, top, z0 ], [ x1 + 0.2, roof, -50 ])
-  span('corrugated', [ x1, top, -42 ], [ x1 + 0.2, roof, z1 ])
-  span('corrugated', [ x1, 5.2, -50 ], [ x1 + 0.2, roof, -42 ])
-  span('hazard', [ x1 - 0.05, top, -50.3 ], [ x1 + 0.25, 5.2, -50 ])
-  span('hazard', [ x1 - 0.05, top, -42 ], [ x1 + 0.25, 5.2, -41.7 ])
-  span('steel', [ x1 - 0.4, 5.2, -50.3 ], [ x1 + 0.3, 5.8, -41.7 ])
-  span('corrugated', [ x0, roof, z0 ], [ x1, roof + 0.2, z1 ])
-  for (let z = z0 + 0.1; z < z1; z += 6) {
-    span('steel', [ x0, top, z ], [ x0 + 0.3, roof, z + 0.2 ])
-    span('steel', [ x1 - 0.3, top, z ], [ x1, roof, z + 0.2 ])
-    span('steel', [ x0, roof - 0.5, z ], [ x1, roof, z + 0.2 ])
-  }
-  lamps(stage, RIGS[3], [ 0.45, 0.2, 0.45 ], 'coldLamp')
-
-  // The carousel: a steel plinth and sloping plates round a centre island.
-  const plates = stage.geometry('rubber')
-  const plinth = stage.geometry('steel')
-  for (let i = 0; i < 48; i++) {
-    const a  = i / 48 * Math.PI * 2
-    const b  = (i + 1) / 48 * Math.PI * 2
-    const at = (r: number, y: number, t: number): number[] => [ cx + Math.sin(t) * r, y, cz + Math.cos(t) * r ]
-    plates.quad(at(3.6, top + 0.62, a), at(3.6, top + 0.62, b), at(2.5, top + 0.95, b), at(2.5, top + 0.95, a))
-    plinth.quad(at(3.62, top, a), at(3.62, top + 0.62, a), at(3.62, top + 0.62, b), at(3.62, top, b))
-    plinth.quad(at(2.48, top + 0.95, a), at(2.48, top + 1.05, a), at(1.8, top + 1.05, b), at(1.8, top + 0.95, b))
-  }
-  span('galvanised', [ cx - 1.8, top, cz - 1.8 ], [ cx + 1.8, top + 1.05, cz + 1.8 ])
-  box({ mat: 'poolTile', carried: true }, [ 0, 0, 0 ], [ 0.3, 0.05, 0.3 ])
-  box({ mat: 'poolWater', carried: true }, [ 0, -0.03, 0 ], [ 0.6, 0.01, 0.5 ])
-
-  // Wire cages along the west wall; numbered shelving on the south.
-  for (let z = z0 + 1; z < z1 - 2; z += 2.2) {
-    for (let k = 0; k <= 8; k++) {
-      bar('galvanised', [ x0 + 0.3, top, z + k * 0.25 ], [ x0 + 0.3, top + 2.4, z + k * 0.25 ], 0.008, 4)
-      bar('galvanised', [ x0 + 1.5, top, z + k * 0.25 ], [ x0 + 1.5, top + 2.4, z + k * 0.25 ], 0.008, 4)
-    }
-    for (let y = 0.3; y < 2.5; y += 0.3)
-      bar('galvanised', [ x0 + 1.5, top + y, z ], [ x0 + 1.5, top + y, z + 2 ], 0.008, 4)
-    if (hash1(z) > 0.3)
-      span('timber', [ x0 + 0.5, top + 0.02, z + 0.3 ], [ x0 + 1.3, top + 0.6, z + 1.2 ])
-  }
-  for (let x = x0 + 4; x < -2; x += 2.6) {
-    for (const y of [ 0.1, 0.8, 1.5, 2.2 ])
-      span('steel', [ x, top + y, z0 + 0.2 ], [ x + 2.4, top + y + 0.04, z0 + 0.9 ])
-    for (const dx of [ 0, 2.36 ])
-      span('steel', [ x + dx, top, z0 + 0.2 ], [ x + dx + 0.04, top + 2.4, z0 + 0.9 ])
-    span('yellow', [ x + 0.9, top + 2.25, z0 + 0.88 ], [ x + 1.5, top + 2.42, z0 + 0.92 ])
-    for (const y of [ 0.14, 0.84, 1.54 ])
-      if (hash1(x * 3 + y) > 0.4)
-        span('timber', [ x + 0.2 + hash1(x + y) * 0.8, top + y, z0 + 0.3 ], [ x + 1.1 + hash1(x + y) * 0.8, top + y + 0.45, z0 + 0.8 ])
-  }
-  bench(stage, x0 + 6, top, z1 - 1.5, 'x', 3)
-  piles(stage, x0 + 1, x1 - 1, z0 + 1, z1 - 1, floor - 0.4, 6.5)
 }

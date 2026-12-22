@@ -5,7 +5,8 @@
 // haze never resolves.
 
 import { hash1 } from '𐕣/math/scalar'
-import { flumeDistance, SEABED } from './rooms'
+import { flumeDistance } from './fittings'
+import { SEABED } from './rigs'
 import type { Stage, Style } from './stage'
 
 

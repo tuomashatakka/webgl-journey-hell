@@ -425,9 +425,9 @@
     "bytes": 11265
   },
   "src/journeys/stillwater-service/depthShaders.ts#seaDepthFrag": {
-    "raw": "49769dad1f2c9b66",
-    "norm": "88857f671f96fa06",
-    "bytes": 11523
+    "raw": "51f0846b2733681e",
+    "norm": "beaa5bc227fc99c5",
+    "bytes": 11550
   },
   "src/journeys/stillwater-service/depthShaders.ts#ssaoFrag": {
     "raw": "1d5acf7502b08771",
@@ -455,24 +455,24 @@
     "bytes": 2276
   },
   "src/journeys/stillwater-service/seaShaders.ts#seaFrag": {
-    "raw": "cb28b6265a345f77",
-    "norm": "8b58b5464f1aba05",
-    "bytes": 17490
+    "raw": "9dd7b6df433098f5",
+    "norm": "e157c66ef4325f09",
+    "bytes": 17779
   },
   "src/journeys/stillwater-service/seaShaders.ts#seaVert": {
-    "raw": "badb0df664e6c686",
-    "norm": "e053bdb5f91ca784",
-    "bytes": 2358
+    "raw": "a3775ddf154cfea6",
+    "norm": "e10834ffd65e7a06",
+    "bytes": 2719
   },
   "src/journeys/stillwater-service/shaders.ts#flumeFrag": {
-    "raw": "df5aceb1586a5747",
-    "norm": "43ef77daa657fec1",
-    "bytes": 28421
+    "raw": "839357c82950fead",
+    "norm": "b2fe52ffc0dc87fc",
+    "bytes": 28818
   },
   "src/journeys/stillwater-service/shaders.ts#flumeVert": {
-    "raw": "5fec19c1520be650",
-    "norm": "b10268486cc41aff",
-    "bytes": 1366
+    "raw": "16bcebf2821e0a7e",
+    "norm": "c2c01ab4a238b381",
+    "bytes": 1545
   },
   "src/journeys/stillwater-service/shaders.ts#skyFrag": {
     "raw": "b565759f9cf78bbb",
@@ -480,14 +480,14 @@
     "bytes": 16778
   },
   "src/journeys/stillwater-service/shaders.ts#worldFrag": {
-    "raw": "cf32a3487a3c8704",
-    "norm": "d7c2c4a874bc6291",
-    "bytes": 23268
+    "raw": "aa6640383eb90d84",
+    "norm": "44c8b10fe4c10ce6",
+    "bytes": 30105
   },
   "src/journeys/stillwater-service/shaders.ts#worldVert": {
-    "raw": "a29aa41f67a90af7",
-    "norm": "cbd0f9cea4642f20",
-    "bytes": 1174
+    "raw": "ffb2c6638bc975fe",
+    "norm": "cf606516400cc2ef",
+    "bytes": 1353
   },
   "src/journeys/switchback/glsl/main.ts#mainGlsl": {
     "raw": "f3686876247aff61",
