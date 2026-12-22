@@ -58,7 +58,8 @@ pulse), so there is no step at a lap seam. It bends everything except the few me
 in from 2.5 m to 24 m):
 
 * **twist**: the world rotates about the line of sight, more the further away
-  it is, so the route ahead corkscrews;
+  it is, so the route ahead corkscrews; it levels off with range
+  (`dist / (1 + dist / 180)`), so the far sea turns as one piece;
 * **curl**: distant geometry lifts as the square of its distance, so the sea
   stops being a floor and becomes a bowl, then walls, then a sphere that the
   rider is inside;
@@ -123,12 +124,19 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   threads drawn out past the joints.
 * **Bank**: `-atan(v² κ / g)` with κ signed toward the frame's right,
   windowed over ±3 m, clamped to ±70°.
+* **What is built bends with the flume** (`stage.ts`): the warp moves vertices,
+  so every box and bar is cut into pieces of about 2 m (at most 14 a side),
+  the same cuts on each face, and a room's floor stays under the trough on
+  every lap. Small stuff inside a room (the annex's workstations, the sorting
+  hall's cages, racks and trolleys) is batched apart (`clutter`) and drawn only
+  while the eye is within 50 m and 60 m of the room's middle: 53 % and 30 % of
+  a lap.
 * **Surfaces**: Δ library materials throughout (subway tile, quarry tile,
-  terrazzo, shuttered and spalled concrete, weathered and corrugated steel,
+  terrazzo, shuttered and spalled concrete, weathered steel,
   weathered planks for the benches and slats, plaster, hazard plate, a pool
   mosaic on the lesson pool's floor under the water, sand on the seabed) under GGX, their roughness raised by how
   fast the normal map turns across the pixel (geometric specular
-  anti-aliasing), the corrugated sheet dull at 0.55; gelcoat, carpet,
+  anti-aliasing); gelcoat, carpet,
   ceiling tile, glass and the sea's mosaic are procedural. Every box is
   bevelled up to 1.5 cm (never past 30 % of its thinnest side), its faces'
   normals interpolating across the chamfer so every edge catches the light.
@@ -171,7 +179,12 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   cells; for each, the lowest flume floor less 8 cm and the highest floor plus
   2.3 m of head room, within 0.77 m of the axis) is baked once, and any sea
   fragment inside it is discarded. Whatever the lap or the wave phase, no swell
-  passes through the trough, the tube or the rider's view of them.
+  passes through the trough, the tube or the rider's view of them. The sorting
+  hall stands at sea level, so its whole plan is in the map too (`dry` in
+  `rigs.ts`). Seen from above, a wave trough under y = 0 is not murked: it is
+  the surface, not something under it. The sea's varyings are `centroid`: at
+  the horizon a cell is thinner than a pixel, and extrapolated off it they ran
+  to infinity (black specks and flares along the skyline).
 * **Breakwater**: a rubble mound running straight along z from 34 to -40,
   west of the trestle (`BREAKWATER` in `breakwater.ts`), built so it reads over
   the flume's lip: a poured crown wall at x 49.6 in 6 m panels, its top walk
@@ -201,6 +214,31 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   the sea); pool ladders hang off it into the water; and two open tiled
   rooms (three walls, a doorway, one side open to the sea) stand in the
   water either side of it.
+* **Lost property** (`sorting.ts`; its surfaces `hall.ts`, what was left in it
+  `luggage.ts`): a steel shed 26 x 30 m, 6.65 m to the roof.
+  * **Shell**: seven portal frames of I-sections (0.32 m deep, haunched, on
+    base plates) at z -63.7, -60, -55, -50.4, -41.6, -38, -34.3, so that none
+    stands in the roller door or over the sump; girts at y 1.9, 3.7 and 5.5,
+    purlins every 2.6 m. White profiled sheeting (`K_CLADDING`): ribs 35 mm
+    proud every 0.25 m, laps every metre, a grey-green dado to y 1.75, fixings
+    at the girts with rust weeping from about one in five, damp up from the
+    floor and higher each lap. The ribs' slope is the section's own difference
+    across the pixel, and what that averages out is given back as roughness, so
+    no wall beats against the raster at any range. Every fifth metre of roof is
+    a translucent sheet with the overcast behind it.
+  * **Carousel** (`CAROUSEL`): a stainless skirt with a rubber bumper, 36
+    overlapping crescent plates (`K_PLATES`, radius 2.5 to 3.56, turning at
+    0.21 rad/s under the wet tile), an island with a chute behind rubber
+    strips, a black board with a 6 on both faces, a yellow line on the floor.
+    Nothing rides it but the tile.
+  * **What was handed in**: twelve numbered cages of welded mesh (4 mm at 50 mm,
+    its coverage filtered) down the west wall and six numbered bays of racking
+    (21 to 26) along the south, both with suitcases and cartons placed by hash,
+    umbrellas leant in the cages; benches; a nest of four trolleys.
+  * **Light**: the rig's lamps are twin battens under white reflectors, power
+    15. Under a roof the film in the trough mirrors the lit room.
+  * **The sump** is tiled on three sides. From under it, standing water is a
+    Snell window with the dark water mirrored round it.
 * **Underwater**: there is no global underwater state. Each fragment is murked
   by the part of its sight line that lies below sea level, so crossing the
   surface in the tube is continuous; the exposure opens by up to 1.7x over the
@@ -250,4 +288,5 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   lap seams at a fine step: no boundary may stand out from the ride's own
   motion, since there are no cuts.
 * The route's closure, grade and speed continuity are unit-tested
-  (`route.test.mjs`).
+  (`route.test.mjs`); that the sea keeps out of the flume and the hall, and
+  that a long box is cut, in `hall.test.mjs`.

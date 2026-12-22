@@ -36,6 +36,9 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 ## Rasterized scenes
 
 * **A height field cannot tunnel**, so carve with a per-fragment discard from a signed value in an unused attribute. **A displaced surface cannot make a hole**: holes are fragment discards.
+* **A vertex warp needs vertices.** The stillwater warp bent the flume, swept in short steps, and left each 30 m floor quad flat: from lap 2 the floor came up through the trough. Cut whatever is warped into pieces (`PIECE` in its `stage.ts`), and keep the warp's change across one far cell small: a twist that grew without end put a sea cell's corners whole turns apart, and the cell swept across the camera and blanked the picture for seconds. To find such a thing, paint each program a flat colour.
+* **A multisampled varying is extrapolated.** A triangle thinner than a pixel is shaded at the pixel's centre, off the triangle; toward a horizon that runs to infinity (black specks, flares). Declare it `centroid`, in the vertex stage and in every fragment stage that reads it.
+* **A photographed ribbed sheet beats against the raster**, whatever its mips do: the normals average, the light on them does not. Draw a regular profile in closed form and difference it across the pixel (`cladding`, stillwater's `hall.ts`).
 * **Knee under the exposure.** A luminance cap before the composite is multiplied by the section exposure and then tonemapped; a cap that looks sane in linear reads as a flat cream wall. Cap at about 0.2 * 2^-EV.
 * A rasterizer without a depth buffer draws its rooms in submission order and you see through the walls: geometry renderers request `depth: true`.
 * **Allocating a texture binds it** to whichever unit is active (`createRenderTarget` included). Allocate targets before binding the frame's samplers, or that frame samples an empty texture: the stillwater sky and every reflection went dark on the first frame this way.
