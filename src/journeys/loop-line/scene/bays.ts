@@ -5,6 +5,7 @@ import type { ClosedCurve } from '𐕣/geometry/curve'
 import { CHORD_BAY, Rupture, Theme, spanIndexAt } from '../stations'
 import type { Bay, BaySpan, Circuits } from '../stations'
 import { SURF } from '../geometry/surfaces'
+import { buildCliff, buildCollar } from '../geometry/cliff'
 import { UNITS, buildUnit } from '../geometry/units'
 import { fractureAll, sweepProfile } from '../geometry/sweep'
 import { profilesFor, rockLayer } from '../geometry/profiles'
@@ -84,6 +85,12 @@ function reachMask (lamps: Lamp[], data: ArrayLike<number>, unitRadius: number):
     }
   }
   return mask
+}
+
+/** The same for a mesh that stands still: the lamps within range of any of its vertices, give or take half a cell of it. */
+function reachPoints (lamps: Lamp[], points: number[][], slack: number): Uint8Array {
+  return Uint8Array.from(lamps, l =>
+    points.some(p => Math.hypot(p[0] - l.x, p[1] - l.y, p[2] - l.z) <= l.range + slack) ? 1 : 0)
 }
 
 export const IDENTITY = (s: number, bay: number): Float32Array => new Float32Array([
@@ -231,6 +238,32 @@ export function buildBays (gl: WebGL2RenderingContext, circuits: Circuits): BayR
         const mesh = createMesh(gl, b, 4)
         mesh.setInstances(gl, IDENTITY(0, bay.id))
         draws.push({ mesh, surface: SURF[key], count: 1, mapping: 0, shell: true })
+      }
+    }
+
+    // The turnback runs into a cliff, and the station is a hole in it: built in
+    // the frame of the plane where the bay ends, so one instance places it.
+    if (bay.theme === Theme.TRESTLE) {
+      const { pos, forward, up, right } = curve.frameAtDistance(span.s1)
+      const place                       = new Float32Array([
+        pos.x, pos.y, pos.z, 1, forward.x, forward.y, forward.z, 1, up.x, up.y, up.z, 1, span.s1, bay.id, 0, 0,
+      ])
+      for (const [ key, b ] of [[ 'cliff', buildCliff(span.s1) ], [ 'concreteDim', buildCollar(span.s1) ]] as const) {
+        const v      = b.vertices()
+        const points = Array.from({ length: b.vertexCount }, (_, i) =>
+          ([ 'x', 'y', 'z' ] as const).map(a => pos[a] - right[a] * v[i * 12] + up[a] * v[i * 12 + 1] + forward[a] * v[i * 12 + 2]))
+        points.forEach(([ x, y, z ]) => grow(x, y, z))
+
+        const mesh = createMesh(gl, b, 4)
+        mesh.setInstances(gl, place)
+        draws.push({
+          mesh,
+          surface:  SURF[key],
+          count:    1,
+          mapping:  1,
+          shell:    true,
+          lampMask: reachPoints(dressing?.lamps ?? [], points, 8),
+        })
       }
     }
 

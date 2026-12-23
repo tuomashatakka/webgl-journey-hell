@@ -16,6 +16,7 @@ const enum Mode {
   STAINED = 9,
   SHED_GLASS = 10,
   CLAD = 11,
+  CLIFF = 12,
 }
 
 export interface Surface {
@@ -111,6 +112,9 @@ export const SURF = {
   shedGlass:    { ...glow([ 0.62, 0.42, 0.2 ]), mode: Mode.SHED_GLASS },
   // THE STACKS' gable, seen from THE VIADUCT: profiled sheet with its bands drawn on.
   cladding:     { ...tex(MAT.CORRUGATED, [ 0.5, 0.52, 0.54 ], { pom: false }), mode: Mode.CLAD },
+
+  // THE TURNBACK's end: the rock the station is a hole in.
+  cliff: { ...tex(MAT.ROCK, [ 1.05, 1, 0.95 ], { pom: false }), mode: Mode.CLIFF },
 
   // Steel left out in the weather: the cut's overbridges, the depot's shed
   // frames, the turnback's plate deck; and the city's timber roof tanks.

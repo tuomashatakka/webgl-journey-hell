@@ -21,6 +21,7 @@ import type { ClosedCurve, Frame, Vec3 } from '𐕣/geometry/curve'
 import { BAYS, Theme } from './stations'
 import type { BaySpan, Circuits } from './stations'
 import { TIE_PITCH } from './geometry/units'
+import { CLIFF_ARM, CLIFF_LAMPS, cliffRelief } from './geometry/cliff'
 import { HALL, VIADUCT, portalFor } from './geometry/profiles'
 import type { SurfaceKey } from './geometry/surfaces'
 
@@ -140,12 +141,12 @@ class Dresser {
     return { x, y, z }
   }
 
-  lamp (s: number, r: number, u: number, rgb: [ number, number, number ], power: number, range: number): Lamp {
+  lamp (s: number, r: number, u: number, rgb: [ number, number, number ], power: number, range: number, dz = 0): Lamp {
     const f          = this.frame(s)
     const lamp: Lamp = {
-      x:    f.pos.x + f.right.x * r + f.up.x * u,
-      y:    f.pos.y + f.right.y * r + f.up.y * u,
-      z:    f.pos.z + f.right.z * r + f.up.z * u,
+      x:    f.pos.x + f.right.x * r + f.up.x * u + f.forward.x * dz,
+      y:    f.pos.y + f.right.y * r + f.up.y * u + f.forward.y * dz,
+      z:    f.pos.z + f.right.z * r + f.up.z * u + f.forward.z * dz,
       r:    rgb[0] * power,
       g:    rgb[1] * power,
       b:    rgb[2] * power,
@@ -451,6 +452,19 @@ export function dressBay (c: Circuits, span: BaySpan, onAlt: boolean, seed: numb
         d.put('redPost', s, r, -0.3)
         d.put('redLamp', s, r, -0.3, { seed: lamp.roll })
       }
+      // The cliff: obstruction lamps on arms out of the rock, and a pair of
+      // bulkheads over the mouth. Each stands off the relief where it is.
+      for (const [ left, up ] of CLIFF_LAMPS) {
+        const dz   = -cliffRelief(left, up) - CLIFF_ARM
+        const lamp = d.lamp(s1, -left, up, RED, 30, 40, dz)
+        d.put('cliffArm', s1, -left, up - 2.6, { dz })
+        d.put('redLamp', s1, -left, up - 2.6, { seed: lamp.roll, dz })
+      }
+      for (const r of [ -2.6, 2.6 ]) {
+        const lamp = d.lamp(s1, r, 6.7, TUNGSTEN, 16, 26, -1.3)
+        d.put('bulkBody', s1, r, 6.7, { yaw: -Math.PI / 2, dz: -0.85 })
+        d.put('bulkGlass', s1, r, 6.7, { yaw: -Math.PI / 2, dz: -0.85, seed: lamp.roll })
+      }
       break
     }
     case Theme.CHORD:
@@ -534,7 +548,8 @@ function dressRoof (d: Dresser, s: number, r: number, roof: number,
 
 /**
  * The headwalls: where a bay ends against a smaller mouth, or where an open
- * bay runs into a facade, a cliff, or a building. Hand-authored, because which
+ * bay runs into a facade or a building. (The turnback's cliff is a mesh:
+ * geometry/cliff.ts.) Hand-authored, because which
  * boundaries need one is a matter of what can be seen from where.
  */
 export function buildHeadwalls (c: Circuits): Headwall[] {
@@ -571,10 +586,6 @@ export function buildHeadwalls (c: Circuits): Headwall[] {
   wall(3, 4, [ -8.7, -0.38, 8.7, 11.7 ], 'brickCut')
   wall(4, 5, [ -10, -0.38, 22, 4.9 ], 'plasterDamp')
   wall(5, 6, [ -26, -18, 26, 13 ], 'cladding')
-
-  // The turnback ends in a cliff, and the station is a hole in it.
-  const cliff = wall(8, 0, [ -110, -80, 110, 70 ], 'rock')
-  cliff.s     = L
   return out
 }
 

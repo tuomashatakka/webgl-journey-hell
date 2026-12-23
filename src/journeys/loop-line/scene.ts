@@ -46,6 +46,7 @@ import type { GlProgram } from '𐕣/gl/program'
 import { aimCamera, aimMirrorCamera, createCamera } from '𐕣/math/camera'
 import { createRenderTarget, sceneFormat } from '𐕣/gl/targets'
 import type { RenderTarget } from '𐕣/gl/targets'
+import { norm3 } from '𐕣/math/vec3'
 import { sphereVisible } from '𐕣/geometry/cull'
 import type { FrameIn } from '𐕣/gl/uniforms'
 import { createMaterialArrays, createSkyTexture } from '𐕣/delta/gl'
@@ -65,6 +66,7 @@ import { mediumAt, buildBays } from './scene/bays'
 import type { BayRender } from './scene/bays'
 import { buildCab, buildFlood, buildWalls } from './scene/fixtures'
 import { gatherScatter, skyCrossfade } from './scene/lighting'
+import { sightLines } from './scene/visible'
 import { SKY_YAW, createBayUniforms, setFrame } from './scene/uniforms'
 import type { FrameType } from './scene/uniforms'
 
@@ -85,6 +87,14 @@ const NO_POS: number[]  = [ 0, 2, 0 ]
 const NO_FWD: number[]  = [ 0, 0, 1 ]
 const NO_UP: number[]   = [ 0, 1, 0 ]
 const NO_VEC4: number[] = [ 0, 0, 0, 0 ]
+
+/** The colours of THE CUT's sun and of THE TURNBACK's moon. */
+const SUNLIGHT  = [ 1, 0.95, 0.86 ]
+const MOONLIGHT = [ 0.62, 0.74, 1 ]
+
+/** Where that moon is: high on the left of the cliff and a little before it, so the light rakes the rock. */
+const MOON       = norm3([ 0.72, 0.5, -0.48 ])
+const MOON_POWER = 0.85
 
 interface Programs {
   surfProg:  GlProgram;
@@ -157,6 +167,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
   const seen      = new Uint8Array(bays.length)
   const order     = new Int32Array(bays.length)
   const keyDist   = new Float64Array(bays.length)
+  const sight     = sightLines(BAYS)
   const wallSlot  = walls.map(w => bays.indexOf(w.bay))
   const annexSlot = bays.indexOf(annex)
 
@@ -185,6 +196,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
     expA:      0,
     expB:      0,
     sun,
+    sunTint:   SUNLIGHT,
     scatCount: 0,
     scatter:   0,
   }
@@ -338,11 +350,20 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       const skyTexB = skies.get(skyB)!
       const assetA  = skyAsset(skyHere)
       if (assetA.sun && skyHere === 'DAY') {
-        const dir = sunDirection(assetA, SKY_YAW)
-        sun[0]    = dir[0]
-        sun[1]    = dir[1]
-        sun[2]    = dir[2]
-        sun[3]    = 2.6 * (1 - state.rot * 0.5)
+        const dir     = sunDirection(assetA, SKY_YAW)
+        sun[0]        = dir[0]
+        sun[1]        = dir[1]
+        sun[2]        = dir[2]
+        sun[3]        = 2.6 * (1 - state.rot * 0.5)
+        frame.sunTint = SUNLIGHT
+      }
+      else if (skyB === 'DEEP') {
+        // The turnback's moon comes up with its sky, across the crossfade.
+        sun[0]        = MOON[0]
+        sun[1]        = MOON[1]
+        sun[2]        = MOON[2]
+        sun[3]        = MOON_POWER * (skyHere === skyB ? 1 : skyMix) * (1 - state.rot * 0.5)
+        frame.sunTint = MOONLIGHT
       }
       else {
         sun[0] = 0
@@ -368,10 +389,11 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       frame.scatCount = sc
       frame.scatter   = camMed[3] * 0.16
 
-      // Which bays are in reach, nearest first.
+      // Which bays can be seen from this one and are in reach, nearest first.
+      const insight = sight[spans[spanIndexAt(spans, s, L)].bay.id]
       for (let i = 0; i < bays.length; i++) {
         const br      = bays[i]
-        const inReach = sphereVisible(br, eye, look, CULL_DIST, -0.5)
+        const inReach = insight.has(br.bay.id) && sphereVisible(br, eye, look, CULL_DIST, -0.5)
         seen[i]       = inReach ? 1 : 0
         order[i]      = i
         keyDist[i]    = inReach ? Math.hypot(br.cx - eye[0], br.cy - eye[1], br.cz - eye[2]) : Infinity
