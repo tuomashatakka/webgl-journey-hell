@@ -85,7 +85,7 @@
   {
     "t": 8,
     "label": "TILE CORRIDOR",
-    "mean": 81.2,
+    "mean": 81.3,
     "dark": 0,
     "blown": 0.0016,
     "uniforms": {
@@ -168,7 +168,7 @@
   {
     "t": 16,
     "label": "THE LANE POOL",
-    "mean": 99.6,
+    "mean": 99.3,
     "dark": 0,
     "blown": 0.0058,
     "uniforms": {
@@ -500,7 +500,7 @@
   {
     "t": 48,
     "label": "THE STAIR DOWN",
-    "mean": 61.6,
+    "mean": 67.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -583,7 +583,7 @@
   {
     "t": 56,
     "label": "THE DIVING WELL ↓",
-    "mean": 33.8,
+    "mean": 48.8,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -666,7 +666,7 @@
   {
     "t": 64,
     "label": "THE DIVING WELL ↓",
-    "mean": 36.4,
+    "mean": 46.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -749,7 +749,7 @@
   {
     "t": 72,
     "label": "THE DIVING WELL ↓",
-    "mean": 48.1,
+    "mean": 50.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -832,7 +832,7 @@
   {
     "t": 80,
     "label": "THE DRAIN ↓",
-    "mean": 31.9,
+    "mean": 32.2,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1164,7 +1164,7 @@
   {
     "t": 112,
     "label": "THE RISER ↓",
-    "mean": 28.3,
+    "mean": 28.4,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1247,7 +1247,7 @@
   {
     "t": 120,
     "label": "THE RISER ↓",
-    "mean": 27.3,
+    "mean": 30.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {
