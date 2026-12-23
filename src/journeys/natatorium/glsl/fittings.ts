@@ -59,8 +59,10 @@ export const fittingsGlsl = `  // --- the fittings -----------------------------
 
     // The flood in this section's own frame, held off the floor and the ceiling
     // so what floats on it still reads once the building is full.
-    float wy  = clamp(uWave.x - B.x, 0.35, H - 0.5);
-    float dec = decay();
+    // It is level and this frame is sheared, so on a ramp it climbs the frame.
+    float fall = C.x * clamp(qs.z, 0.0, B.w);
+    float wy   = clamp(uWave.x - B.x + fall, 0.35, H - 0.5);
+    float dec  = decay();
     gMat = MAT_TILE;
 
     // WHAT MOVED IN. Every room gets this, because the flood reaches every room:
@@ -82,15 +84,13 @@ export const fittingsGlsl = `  // --- the fittings -----------------------------
     }
     else d = gb;
 
-    if (t < 0.5) {
+    if (isWell(B, C)) d = wellFittings(vec3(qs.x, qs.y - fall, qs.z), qs, B, d);
+    else if (t < 0.5) {
       // Ropes sit in a thin slab at the waterline and span the room; the ladder
-      // hugs the wall, and the platform reaches 3.2 in — but only in the one
-      // hall tall enough to have one, so the shallow rooms are not made to pay
-      // for it. Branching on H is free here: it is a uniform.
-      float reach = H > 8.0 ? 3.25 : 1.35;
-      float bt = min(abs(qs.y - wy) - 0.12, hx - reach);
+      // and the planters hug the wall.
+      float bt = min(abs(qs.y - wy) - 0.12, hx - 1.35);
       if (bt > BOUND_SLACK) return min(d, bt);
-      // TILE — the swimming halls.
+      // TILE — the swimming halls (the deep one is the well's own, above).
       // Lane ropes, bobbing on the flood. Offset half a lane off centre so the
       // aisle does not have to eat one whole rope to let you through.
       float bob   = sin(qs.z * 0.7 + iTime * 0.9) * 0.03;
@@ -112,14 +112,6 @@ export const fittingsGlsl = `  // --- the fittings -----------------------------
       PUT(min(min(sdSeg(pb, vec3(0.0), vec3(-0.58, 0.66, 0.16), 0.042),
                   sdSeg(pb, vec3(0.0), vec3(-0.16, 0.98, -0.38), 0.042)),
               sdSeg(pb, vec3(0.0), vec3(0.14, 0.82, 0.48), 0.042)), MAT_LEAF)
-
-      // The deep room gets a dive platform. Among the tiled halls only THE
-      // DIVING WELL is this tall, so the height is the test.
-      if (H > 8.0) {
-        vec3 dp = vec3(abs(qs.x) - (W - 1.5), qs.y - H * 0.55, qs.z - B.w * 0.70);
-        PUT(sdRoundBox(dp, vec3(1.5, 0.10, 1.1), 0.05), MAT_CONC)
-        PUT(sdCapsuleY(vec3(dp.x, qs.y - H * 0.275, dp.z), H * 0.275, 0.13), MAT_CONC)
-      }
     }
     else if (t < 1.5) {
       // Conduit runs the ceiling corner, so it is bounded on both axes at once.

@@ -38,7 +38,8 @@ export const dressingGlsl = `  // --- dressing ---------------------------------
       // rooms keep the plain grey-white.
       alb *= typ < 0.5 ? vec3(0.78, 0.95, 0.98) : vec3(0.94, 0.95, 0.91);
 
-      if (typ < 0.5) {
+      if (isWell(B, C)) wellFloor(qs, B, far, alb, rough);
+      else if (typ < 0.5) {
         // Lane lines down the middle of each lane (the ropes are between them),
         // with the T a metre and a half short of each end wall.
         float lx = abs(latt(qs.x + 1.2, 2.4));

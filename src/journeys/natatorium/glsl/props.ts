@@ -5,8 +5,9 @@ export const propsGlsl = `  // --- the props -----------------------------------
 
   // Anything that is not the building. The same if-chain shape as the fittings
   // themselves, because it has to answer in the same order they were built in.
-  void propSurface(vec3 qs, float mat, float dec, vec4 B, out vec3 alb, out float rough) {
-    float n1 = hash21(floor(qs.xz * 7.0) + floor(qs.y * 7.0));
+  void propSurface(vec3 qs, float mat, float dec, float wy, vec4 B, out vec3 alb, out float rough) {
+    // Mottle, smooth: a hash of whole cells drew its own cubes on anything flat.
+    float n1 = vnoise(vec2(qs.x + qs.z * 0.71, qs.y + (qs.z - qs.x) * 0.37) * 5.0);
     if (mat < 1.5) {
       // Lane rope floats: red, white and blue in RUNS. The run is what makes a
       // line of spheres read as a lane rope instead of as beads on a string.
@@ -65,7 +66,6 @@ export const propsGlsl = `  // --- the props -----------------------------------
       float drum = (1.0 - smoothstep(0.006, 0.016, abs(latt(qs.y + ch * 0.4, 1.1)))) * (1.0 - lf);
       alb  = mix(vec3(0.50, 0.48, 0.43), vec3(0.58, 0.55, 0.50), ch) * (0.88 + 0.22 * n1);
       alb *= 1.0 - vein * 0.28 - drum * 0.45;
-      float wy = uWave.x - B.x;
       alb  = mix(alb, vec3(0.62, 0.62, 0.56), (1.0 - smoothstep(0.0, 0.10, abs(qs.y - wy))) * 0.55);
       alb  = mix(alb, vec3(0.16, 0.17, 0.13), smoothstep(1.4 + dec, 0.0, qs.y) * (0.45 + 0.35 * dec));
       alb  = mix(alb, alb * vec3(0.55, 0.72, 0.52), smoothstep(0.3, 0.8, vnoise(qs.xz * 2.0 + qs.y * 1.7)) * smoothstep(wy, wy - 1.2, qs.y) * 0.5);
@@ -113,7 +113,6 @@ export const propsGlsl = `  // --- the props -----------------------------------
       float run = smoothstep(0.55, 0.85, vnoise(vec2(u * 9.0, qs.y * 0.6 + vh * 13.0)))
                 * smoothstep(0.6, 2.2, qs.y) * smoothstep(2.25, 2.05, qs.y);
       alb  = mix(alb, vec3(0.34, 0.15, 0.06), clamp(run * (0.35 + 0.65 * dec), 0.0, 1.0));
-      float wy = uWave.x - B.x;
       alb  = mix(alb, vec3(0.58, 0.58, 0.52), (1.0 - smoothstep(0.0, 0.09, abs(qs.y - wy))) * 0.5);
       alb  = mix(alb, vec3(0.13, 0.14, 0.11), smoothstep(wy, wy - 0.6, qs.y) * (0.45 + 0.35 * dec));
       rough = mix(0.42, 0.70, smoothstep(0.2, 0.8, dec) * mot);
@@ -174,11 +173,10 @@ export const propsGlsl = `  // --- the props -----------------------------------
       rust = clamp(rust * (0.35 + 0.75 * dec), 0.0, 1.0);
       alb  = mix(alb, vec3(0.30, 0.13, 0.05) * (0.8 + 0.4 * mot), rust);
       rough = mix(rough, 0.80, rust);
-      float wy = uWave.x - B.x;
       alb  = mix(alb, vec3(0.36, 0.36, 0.30), (1.0 - smoothstep(0.0, 0.05, abs(qs.y - wy - 0.03))) * 0.45);
       alb  = mix(alb, alb * vec3(0.55, 0.62, 0.52), smoothstep(wy, wy - 0.4, qs.y) * (0.4 + 0.4 * dec));
     }
-    else {
+    else if (mat < 10.5) {
       // The bench slats: teak gone grey on top where it dried and dark where
       // it is waterlogged, the grain running down each slat.
       float lf  = lodFade(0.01);
@@ -186,9 +184,22 @@ export const propsGlsl = `  // --- the props -----------------------------------
       float grn = vnoise(vec2(qs.z * 2.4 + sh * 30.0, (qs.x + qs.y) * 70.0));
       alb  = mix(vec3(0.33, 0.20, 0.11), vec3(0.42, 0.28, 0.16), sh) * (0.80 + 0.30 * mix(grn, 0.5, lf));
       alb  = mix(alb, vec3(0.40, 0.38, 0.34), smoothstep(0.2, 0.9, dec) * 0.45);
-      float wy = uWave.x - B.x;
       alb  = mix(alb, alb * vec3(0.45, 0.42, 0.38), smoothstep(wy + 0.06, wy - 0.06, qs.y));
       rough = 0.66;
+    }
+    else {
+      // The springboards: aluminium planks under a blue grit coat, worn through
+      // down the middle where forty years of feet went, bare at the edges.
+      vec3  sb = sunkBoard(qs);
+      float x  = qs.x < 0.0 ? abs(qs.x - WELL_BX) - 1.3 : sb.x;
+      float z  = qs.x < 0.0 ? qs.z : sb.z;
+      float gt = mix(hash21(floor(vec2(x, z) * 160.0)), 0.5, lodFade(0.008));
+      float wr = smoothstep(0.60, 0.95, vnoise(vec2(x * 22.0, z * 2.6)) + 0.35 * exp(-x * x * 90.0));
+      float ed = smoothstep(0.215, 0.225, abs(x));
+      alb   = vec3(0.13, 0.30, 0.44) * (0.75 + 0.5 * gt);
+      alb   = mix(alb, vec3(0.50, 0.53, 0.54), max(ed, wr * 0.75));
+      alb   = mix(alb, vec3(0.20, 0.26, 0.16), smoothstep(0.2, 0.9, dec) * 0.4);
+      rough = mix(0.70, 0.28, max(ed, wr));
     }
   }
 `
