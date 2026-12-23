@@ -22,6 +22,7 @@ export type FrameType = {
   expA:      number;
   expB:      number
   sun:       number[];
+  sunTint:   number[];
   scatCount: number;
   scatter:   number
 }
@@ -66,6 +67,7 @@ export function setFrame (prog: GlProgram, frame: FrameType, shared: FrameShared
   prog.uniform1f('uHeadOn', 1)
   prog.uniform4f('uSky', frame.skyMix, frame.expA, frame.expB, SKY_YAW)
   prog.uniform4f('uSun', frame.sun[0], frame.sun[1], frame.sun[2], frame.sun[3])
+  prog.uniform3f('uSunTint', frame.sunTint[0], frame.sunTint[1], frame.sunTint[2])
   prog.uniform4fv('uScatPos', shared.scatPos)
   prog.uniform4fv('uScatCol', shared.scatCol)
   prog.uniform1i('uScatCount', frame.scatCount)

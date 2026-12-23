@@ -423,6 +423,10 @@ export const UNITS: Record<string, UnitSpec> = {
       lid(b, 1, 0.5, 14)
     },
   },
+
+  // An obstruction lamp's arm out of the turnback's cliff. New units go last:
+  // a unit's fracture seed is its place in this table.
+  cliffArm: { surface: 'darkGrey', cell: 0, build: b => b.box(0, 2.45, 1.7, 0.05, 0.05, 1.8) },
 }
 
 /**

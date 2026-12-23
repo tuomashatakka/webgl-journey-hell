@@ -44,6 +44,9 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 * A rasterizer without a depth buffer draws its rooms in submission order and you see through the walls: geometry renderers request `depth: true`.
 * **Allocating a texture binds it** to whichever unit is active (`createRenderTarget` included). Allocate targets before binding the frame's samplers, or that frame samples an empty texture: the stillwater sky and every reflection went dark on the first frame this way.
 
+* **A loop-line unit's fracture seed is its place in the `UNITS` table.** A unit added in the middle re-breaks every prop after it from lap 2 on, which the probe (120 s, lap 1) does not see. Add new units last.
+* **Lots of small triangles are not free.** The turnback's cliff at sub-pixel cells ran clearly slower on software GL for the same picture, while its shader made no difference; try a quarter of the cells before touching the shader.
+
 ## Verifying
 
 * **`?t=` implies `debug=1`.** A seeked URL shows the debug panel unless you add `&debug=0`; the poster tool does.

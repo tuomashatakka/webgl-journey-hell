@@ -80,9 +80,9 @@
     "bytes": 4325
   },
   "src/journeys/loop-line/shader/world.ts#skyFrag": {
-    "raw": "aee2605c77ad65d5",
-    "norm": "670fe9462b482d00",
-    "bytes": 12704
+    "raw": "273a0f93220d171a",
+    "norm": "3ba9dbfc66b65058",
+    "bytes": 12727
   },
   "src/journeys/loop-line/shader/world.ts#skyVert": {
     "raw": "c4b22e51856aea16",

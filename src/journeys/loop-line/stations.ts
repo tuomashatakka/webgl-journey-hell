@@ -294,7 +294,7 @@ export const DECAY_BAY = 8
 export const SWITCH_LAP = 2
 
 /** The bay the chord leaves from and the bay it rejoins in. */
-const JUNCTION_BAY = 2
+export const JUNCTION_BAY = 2
 
 export const REJOIN_BAY = 4
 

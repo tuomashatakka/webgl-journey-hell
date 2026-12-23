@@ -33,7 +33,7 @@ floor, no coordinate drift, and a track that could cross itself.
 | 6 | THE VIADUCT | a brick viaduct on arches over a city at dusk: shopfronts, storeys, roof plant and water tanks | sodium lamps on the parapets, a thousand windows | the city goes dark |
 | 7 | THE STACKS | a machine hall through a corrugated building, rows of 45 U cabinets under cable trays and roof beams | cold battens on drop rods, server LEDs, a beacon on every cabinet | the racks advance, and go dark |
 | 8 | THE DEPOT | a night yard: sidings, parked sets with lit windows, a shed | floodlight masts (Δ `NIGHT`) | the yard empties |
-| 9 | THE TURNBACK | a plate-girder trestle over nothing, ending in a cliff | red signal lamps, a deep-field sky | the structure leaves one member at a time |
+| 9 | THE TURNBACK | a plate-girder trestle over nothing, ending in a cliff | red signal lamps, a deep-field sky and its cold moon | the structure leaves one member at a time |
 
 Every open bay is fenced off from every other open bay by an enclosed one —
 noon, dusk and night do not agree, and the only way a sky can change without
@@ -86,7 +86,7 @@ boundary changed the colour of everything at once. Now:
   half-segments — the camera's air near, the surface's far — which is
   continuous everywhere and right at both ends.
 * **Portals are cut per pixel.** Where a bay ends against a smaller mouth, a
-  facade or a cliff, a single quad carries the wall and the fragment shader cuts
+  facade, a single quad carries the wall and the fragment shader cuts
   the opening(s) from a polygon distance field, antialiased through
   alpha-to-coverage. The concourse end wall has two: daylight, and the chord's
   skewed mouth, projected onto the wall along the chord's own direction.
@@ -233,6 +233,32 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
   corner until the lamps die. Every probe frame that does not see the city
   (through the annex's far mouth, or over the cut's coping) is
   byte-identical.
+* **THE TURNBACK ends in rock** (`geometry/cliff.ts`, `shader/cliff.ts`, mode
+  `CLIFF`). It was one flat quad in air half the station's, which was a blank
+  grey sheet with a ruled edge. The face is a mesh in the frame of the plane
+  where the bay ends: an annulus of 112 by 48 cells whose inside edge is the
+  mouth's own outline, so the hole is the topology and nothing is discarded, a
+  hand to a cell at the mouth and a few metres at the brow, 150 m to either
+  side. `cliffRelief` is how far the rock stands out toward the train:
+  buttresses up to 15 m with chimneys between them, beds 6.5 m thick dipping
+  0.16 across the face, joints that cut them into blocks, and a lean out at the
+  foot and back at the brow; it fades to nothing over the 9 m round the mouth,
+  and `cliff.test.mjs` holds it clear of the train. The shader adds what the
+  rock layer has none of: stone that differs by bed, run-off, scars. A vertex's
+  `uv.x` is the arc length its air is taken from, so the mouth stands in the
+  station's light and the rest in the bay's own dark. A concrete lining stands
+  0.7 m out of the rock round the mouth under two bulkheads; two columns of red
+  obstruction lamps climb either side on 3.2 m arms (`CLIFF_LAMPS`), and die by
+  lap with the others. The moon (`MOON`, `scene.ts`) uses the sun's slot: it
+  comes up with the deep sky across the crossfade, rakes the face from the
+  left, and dims with the rot. The mesh is that coarse because its vertices
+  were what it cost on software GL: 256 by 96 cells looked the same and ran slower.
+* **What a bay can see** (`scene/visible.ts`). Reach alone drew every bay within
+  420 m, most of them behind rock. A bay is now drawn only if it can be seen
+  from the eye's: along the line either way, on through the open air and
+  through one enclosed bay, stopping inside the next; the chord goes with the
+  two bays it joins. 26 % fewer triangles in THE CUT, 13 % in THE DEPOT, and the
+  turnback, cliff and all, draws 31 % fewer than it did.
 * Depth: `scene()` with its default depth buffer, and it is used: the bays' depth
   test, the sky's far-plane test and the cab's clear all need it. The resolved
   depth texture is not read by this journey's effects; dropping that is a
@@ -307,10 +333,10 @@ reads as confetti, and there is nowhere left for the next lap to go.
 ```
 stations.ts    the plan, the profile, the nine bays, both circuits, the chord
 kinematics.ts  JourneySimulation: integrates the train, owns lapF, packs uniforms
-geometry/     surfaces, the cross-sections, the sweep, baked AO, rock layers, unit props, rolling stock
+geometry/     surfaces, the cross-sections, the sweep, baked AO, rock layers, unit props, rolling stock, the cliff
 dressing.ts    where every prop, lamp, building and headwall goes
 scene.ts       the renderer: build once, then medium, sky, lamps, draws, post
-shader/       GLSL ES 3.00 (geometry, the parked cars, sky, bloom, composite) + the ES 1.00 preview
+shader/       GLSL ES 3.00 (geometry, the parked cars, the cliff's rock, the cut's weather, sky, bloom, composite) + the ES 1.00 preview
 audio.ts       traction motor, rail joints, room tones, degrading announcements
 ```
 
