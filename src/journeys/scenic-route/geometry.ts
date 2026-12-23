@@ -44,7 +44,7 @@
 
 import { VERTEX_FLOATS, createMeshBuilder } from '𐕣/geometry/meshBuilder'
 import type { MeshBuilder } from '𐕣/geometry/meshBuilder'
-import { hash2 } from '𐕣/math/rng'
+import { fbm2, ridged2 } from '𐕣/math/noise'
 import type { Route } from './course'
 import type { CutAt } from './cutting'
 import { tubeRadius, tubeWidth } from './maw'
@@ -115,37 +115,7 @@ export interface TerrainChunk {
   radius:  number;
 }
 
-// --- noise ---------------------------------------------------------------------
-
-function vnoise (x: number, z: number): number {
-  const ix = Math.floor(x)
-  const iz = Math.floor(z)
-  let fx = x - ix
-  let fz = z - iz
-  fx = fx * fx * (3 - 2 * fx)
-  fz = fz * fz * (3 - 2 * fz)
-
-  const a = hash2(ix, iz)
-  const b = hash2(ix + 1, iz)
-  const c = hash2(ix, iz + 1)
-  const d = hash2(ix + 1, iz + 1)
-  return (a + (b - a) * fx) * (1 - fz) + (c + (d - c) * fx) * fz
-}
-
-/** Five octaves, 0..1. */
-function fbm (x: number, z: number): number {
-  let amp = 0.5
-  let sum = 0
-  let px  = x
-  let pz  = z
-  for (let i = 0; i < 5; i++) {
-    sum += amp * vnoise(px, pz)
-    px   = px * 2.03 + 17.1
-    pz   = pz * 2.03 + 9.7
-    amp *= 0.5
-  }
-  return sum
-}
+// --- shapes --------------------------------------------------------------------
 
 /** x of the cliff edge at z, smoothed and wobbled. */
 function cliffX (z: number): number {
@@ -156,13 +126,7 @@ function cliffX (z: number): number {
   const [ z0, x0 ] = COAST[i]
   const [ z1, x1 ] = COAST[i + 1]
   const t          = smoothstep(z0, z1, z)
-  return x0 + (x1 - x0) * t + (fbm(z * 0.011, 3.3) - 0.5) * 22
-}
-
-/** Ridged noise, 0..1, sharp crests: the range's spine. */
-function ridged (x: number, z: number): number {
-  const r = 1 - Math.abs(fbm(x, z) * 2 - 1)
-  return r * r
+  return x0 + (x1 - x0) * t + (fbm2(z * 0.011, 3.3) - 0.5) * 22
 }
 
 /** The range behind the hills: zero inside the near field and over the sea. */
@@ -177,8 +141,8 @@ function mountains (x: number, z: number): number {
   if (w <= 0)
     return 0
 
-  const body  = fbm(x * 0.0009 + 5.3, z * 0.0009 - 2.1)
-  const spine = ridged(x * 0.0014 - 1.7, z * 0.0014 + 3.3)
+  const body  = fbm2(x * 0.0009 + 5.3, z * 0.0009 - 2.1)
+  const spine = ridged2(x * 0.0014 - 1.7, z * 0.0014 + 3.3)
   return w * (60 + 330 * body + 300 * spine)
 }
 
@@ -190,8 +154,8 @@ function naturalHeight (x: number, z: number): number {
 
   // Rolling relief: gentle on the valley floor, hilly on the ridge's flank.
   const amp = 4 + 28 * smoothstep(50, 260, x) * (1 - smoothstep(300, 440, x))
-  h += (fbm(x * 0.0041 + 3.1, z * 0.0041) - 0.5) * 2 * amp
-  h += (fbm(x * 0.021, z * 0.021 + 7.7) - 0.5) * 2 * 1.6
+  h += (fbm2(x * 0.0041 + 3.1, z * 0.0041) - 0.5) * 2 * amp
+  h += (fbm2(x * 0.021, z * 0.021 + 7.7) - 0.5) * 2 * 1.6
 
   // Downtown's plaza.
   const dPlaza = Math.hypot(x - PLAZA.x, z - PLAZA.z)
@@ -208,7 +172,7 @@ function naturalHeight (x: number, z: number): number {
   h         -= 30 * brow * brow
 
   const sea  = smoothstep(-3, 7, d)
-  h = h + (SEABED + (fbm(x * 0.03, z * 0.03) - 0.5) * 3 - h) * sea
+  h = h + (SEABED + (fbm2(x * 0.03, z * 0.03) - 0.5) * 3 - h) * sea
   return h
 }
 
