@@ -40,6 +40,7 @@ import { chunk } from '𐕣/glsl/chunk'
 import { builds } from '𐕣/glsl/program'
 import { cameraRay } from '𐕣/glsl/camera'
 import { march } from '𐕣/glsl/march'
+import { ATTENDANT_TORN } from '𐕣/glsl/attendant'
 import { WJH_EVALS } from '𐕣/glsl/evals'
 import { PREMARCH } from '𐕣/glsl/premarch'
 
@@ -213,6 +214,21 @@ const SCENE = chunk('natatorium/scene', `
   }
   #endif
 
+  // The attendant (docs/the-attendant.md): in THE DIVING WELL, and only in the
+  // mirror overhead, standing on the floor before the tower. There is nobody on
+  // the floor. p and r are the mirrored ray, in the camera's frame.
+  vec3 attendantMirrored(vec3 col, vec3 p, vec3 r) {
+    for (int i = 0; i < 3; i++) {
+      if (!isWell(uSecB[i], uSecC[i])) continue;
+      vec3  o  = toLocal(p, uSecA[i], uSecB[i].x);
+      vec3  at = vec3(0.7, -uSecC[i].x * 12.0, 12.0);
+      float far;
+      float cover = attendantTorn(o, dirToLocal(r, uSecA[i]), at, 1.0, 26.0, 2.0 / iResolution.y, 0.0, 0.0, far);
+      col = attendantOver(col, DEEP, 0.03, far, cover);
+    }
+    return col;
+  }
+
   // The water seen from under it. Inside Snell's window (48.6 degrees off
   // straight up) the ray is bent out into the room and finds what is there;
   // outside it the surface is a perfect mirror, and what it holds is the floor.
@@ -229,7 +245,7 @@ const SCENE = chunk('natatorium/scene', `
     if (dot(up, up) < 0.5) {
       // The mirror holds the lamps' light in the water as well as the floor.
       float down = min(14.0, max(wp.y + 2.0, 0.1) / -rr.y);
-      return reflectShade(wp, rr, DEEP, 0.115) + wellWater(wp, rr, 0.0, down);
+      return attendantMirrored(reflectShade(wp, rr, DEEP, 0.115) + wellWater(wp, rr, 0.0, down), wp, rr);
     }
     float fres = 0.02 + 0.98 * pow(clamp(1.0 - up.y, 0.0, 1.0), 5.0);
     return mix(reflectShade(wp, up, HAZE, 0.035) * (1.0 + causticAt(wp) * 0.4), DEEP, fres);
@@ -442,6 +458,7 @@ export const NATATORIUM_BUILDS = builds({
     chunk('natatorium/well light', wellLightGlsl),
     chunk('natatorium/props', propsGlsl),
     chunk('natatorium/dressing', dressingGlsl),
+    ATTENDANT_TORN,
     SCENE,
   ],
 }, [[], [[ 'LITE' ]]])

@@ -4,6 +4,28 @@ import { march } from '𐕣/glsl/march'
 
 export const mainGlsl = `  // ---- main ----------------------------------------------------------------
 
+  // The attendant (docs/the-attendant.md): on THE BOARDING PLATFORM, two lamps
+  // down the line. Every lamp the cart passes, he is on the other platform, and
+  // still two lamps down.
+  vec3 attendant(vec3 col, vec3 rd, vec3 air, float den, float px, float reach) {
+    for (int i = 0; i < 3; i++) {
+      if (abs(uSecA[i].z - T_PLATFORM) > 0.5) continue;
+      float z0   = uSecA[i].x;
+      float lamp = uSecB[i].z;
+      float past = max(-z0, 0.0) / lamp;
+      float k    = floor(past);
+      float z    = z0 + (k + 2.6) * lamp;
+      if (z > uSecA[i].y - 8.0) return col;
+      vec2  b    = bendAt(z);
+      vec3  at   = vec3((mod(k, 2.0) < 0.5 ? 2.7 : -2.7) + b.x, STATION_DECK + b.y - uCart.w, z);
+      float torn = past > 0.0 ? 0.8 * (1.0 - smoothstep(0.0, 0.10, fract(past))) + 0.8 * smoothstep(0.93, 1.0, fract(past)) : 0.0;
+      float far;
+      float cover = attendantTorn(vec3(0.0), rd, at, 1.0, reach, px, torn, floor(iTime * 12.0), far);
+      return attendantOver(col, air, den, far, cover);
+    }
+    return col;
+  }
+
   void main() {
     vec2 uv = (WJH_PRE_FRAGCOORD(gl_FragCoord.xy) - 0.5 * iResolution.xy) / iResolution.y;
 
@@ -144,6 +166,7 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     // already at a few percent there) and makes the seam unrepresentable.
     float f = exp(-tEnd * dens) * (1.0 - smoothstep(T_MAX * 0.72, T_MAX, tEnd));
     col = mix(fogCol, col, f);
+    col = attendant(col, rd, fogCol, dens, 1.0 / iResolution.y, tEnd);
 
     col += lampGlow(rd, tEnd);
     col += shafts(rd, tEnd) * (0.55 + uHeavy * 0.45);

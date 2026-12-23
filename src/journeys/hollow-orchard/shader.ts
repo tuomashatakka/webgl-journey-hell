@@ -22,6 +22,7 @@
 // rather than an absolute Y ramp — which is precisely what lets the CPU own the
 // timeline without the shader duplicating it.
 
+import { ATTENDANT_TORN } from '𐕣/glsl/attendant'
 import { HASH21 } from '𐕣/glsl/hash'
 import { foundationGlsl } from './glsl/foundation'
 import { saplingsGlsl } from './glsl/saplings'
@@ -274,6 +275,28 @@ const SCENE = chunk('hollow-orchard/scene', `
     return col;
   }
 
+  // The attendant (docs/the-attendant.md): in the nave of THE SPORE CATHEDRAL.
+  // One of him from the door, and another behind him for every five metres
+  // walked, each further out into the trees; and none of them for the last of it.
+  vec3 attendant(vec3 col, vec3 ro, vec3 rd, float den, float px, inout float reach) {
+    float off = 146.0 - ro.z;
+    if (stageOn(2.0) < 0.5 || off < 10.0 || off > 50.0) return col;
+    float count = 1.0 + floor((50.0 - off) / 5.0);
+    float torn  = smoothstep(14.0, 10.0, off);
+    for (int i = 0; i < 8; i++) {
+      float k = float(i);
+      if (k >= count) break;
+      float side = mod(k, 2.0) < 0.5 ? 1.0 : -1.0;
+      float z    = 146.0 + k * 1.3;
+      vec3  at   = vec3(pathX(z) + side * (0.8 + k * 0.55), -0.12, z);
+      float far;
+      float cover = attendantTorn(ro, rd, at, 1.0, reach, px, torn, floor(iTime * 12.0) + k, far);
+      if (cover > 0.5) reach = far;
+      col = attendantOver(col, uBg, den * 0.5, far, cover);
+    }
+    return col;
+  }
+
   void main() {
     vec2 uv = (WJH_PRE_FRAGCOORD(gl_FragCoord.xy) - 0.5 * iResolution.xy) / iResolution.y;
 
@@ -345,6 +368,8 @@ const SCENE = chunk('hollow-orchard/scene', `
     float web   = stageOn(10.0);
     float den   = 0.016 + 0.030 * uWalk.w + 0.05 * xfade + 0.02 * uPulse.z + 0.018 * stageOn(5.0) + 0.034 * stageOn(8.0) + 0.034 * web + 0.016 * (stageOn(1.0) + stageOn(6.0));
     col = mix(uBg, col, exp(-t * den));
+    float ends = hit ? t : 120.0;
+    col = attendant(col, ro, rd, den, 1.0 / (focal * iResolution.y), ends);
     // And past where the march gives out there is more web, too fine to resolve.
     if (web > 0.0 && !hit) {
       float far = ridge(rd * 7.0 + vec3(0.0, 0.0, uWalk.x * 0.02));
@@ -392,6 +417,7 @@ const CHUNKS = [
   chunk('hollow-orchard/stages-deep', stagesDeepGlsl),
   chunk('hollow-orchard/lanterns', lanternsGlsl),
   chunk('hollow-orchard/dispatch', dispatchGlsl),
+  ATTENDANT_TORN,
   SCENE,
 ]
 

@@ -286,6 +286,21 @@ export const shadingGlsl = `    // Standard Normal Calculation
         return fl * absorb + body * (1.0 - absorb.r);
     }
 
+    // The attendant (docs/the-attendant.md): on the water at the end of the
+    // pools, black against their light. He takes up the same of the picture
+    // however near the walk comes, so he is not getting nearer, he is getting
+    // smaller: knee high at eight metres, and then not there.
+    vec3 attendant(vec3 col, vec3 ro, vec3 rd, vec3 air, float px, inout float reach) {
+        float lap = floor(ro.z / LOOP_Z);
+        float off = lap * LOOP_Z + 53.0 - ro.z;
+        if (off < 7.0 || off > 60.0 || ro.z > ABYSS_Z) return col;
+        float far;
+        vec3  at    = vec3(1.5, 0.28 + decayLoop(ro.z) * 0.6, ro.z + off);
+        float cover = attendantTorn(ro, rd, at, off / 26.0, reach, px, smoothstep(10.0, 7.0, off), floor(iTime * 12.0), far);
+        if (cover > 0.5) reach = far;
+        return attendantOver(col, air, 0.012, far, cover);
+    }
+
     void main() {
         vec2 uv = (WJH_PRE_FRAGCOORD(WJH_FRAGCOORD) - 0.5 * iResolution.xy) / iResolution.y;
 
@@ -588,6 +603,7 @@ export const shadingGlsl = `    // Standard Normal Calculation
         if (hyc > 0.001) fogFactor = mix(fogFactor, 1.0 - exp(-0.02 * t), hyc);
 
         col = mix(col, fogColor, fogFactor);
+        col = attendant(col, ro, rd, fogColor, 1.0 / (focalLength * iResolution.y), t);
         col += vec3(1.3, 0.05, 0.01) * godRayAccum;
         if (hyc > 0.001) col += hydGlow(ro, rd, min(t, MAX_DIST)) * hyc;
 

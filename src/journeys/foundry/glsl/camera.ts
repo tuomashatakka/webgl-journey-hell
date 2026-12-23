@@ -115,6 +115,22 @@ export const cameraGlsl = /* glsl */`
     return exp(-max(h, 0.0) * 1.1) * (0.15 + wisp * wisp * 1.6) * (1.0 - smoothstep(SPAN_HALF - 1.5, SPAN_HALF + 2.0, dz));
   }
 
+  // The attendant (docs/the-attendant.md): past the doorway at the end of the
+  // hall, in the light of the next one. He is gone before it is reached, and
+  // when it has been walked through he is past the doorway after that: out of
+  // the long run, the coolant tier and the gearworks.
+  vec3 attendant(vec3 col, vec3 ro, vec3 rd, vec3 air, float den, float px, inout float reach) {
+    float zc  = cyc(ro.z);
+    float sec = secIndexAt(zc);
+    if (riding() > 0.5 || sec < 1.5 || sec > 4.5) return col;
+    float off = (sec + 1.0) * SEC_LEN + 2.5 - zc;
+    if (off < 6.5) return col;
+    float far;
+    float cover = attendantTorn(ro, rd, vec3(1.35, 0.0, ro.z + off), 1.0, reach, px, smoothstep(9.5, 6.5, off), floor(iTime * 12.0), far);
+    if (cover > 0.5) reach = far;
+    return attendantOver(col, air, den, far, cover);
+  }
+
   void main() {
     vec2 uv = (WJH_PRE_FRAGCOORD(gl_FragCoord.xy) - 0.5 * iResolution.xy) / iResolution.y;
     float dec = decayVis();
@@ -224,6 +240,7 @@ export const cameraGlsl = /* glsl */`
 
     // --- the air: lamp glow, steam, the leaks --------------------------------
     if (oblivion() < 0.5) {
+      col = attendant(col, ro, rd, lin(vec3(0.030, 0.026, 0.030)), 0.038 + dec * 0.012, 1.0 / (fov * iResolution.y), dist);
       float zc0 = cyc(ro.z);
       float a0 = secIndexAt(zc0);
       float start = ro.z - (zc0 - a0 * SEC_LEN);

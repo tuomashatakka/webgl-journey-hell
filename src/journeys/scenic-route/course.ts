@@ -47,7 +47,7 @@ import { smootherstep } from '𐕣/math/scalar'
 
 const D = Math.PI / 180
 
-const enum Kind {
+export const enum Kind {
   COUNTY = 0,
   INCLINE = 1,
   DOWNTOWN = 2,

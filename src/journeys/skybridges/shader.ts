@@ -21,6 +21,7 @@ import { foundationGlsl } from './glsl/foundation'
 import { materialsGlsl } from './glsl/materials'
 import { structuresGlsl } from './glsl/structures'
 import { SKYBRIDGES_BLAST_T, SKYBRIDGES_LOOP_Z, SKYBRIDGES_SPEED } from './kinematics'
+import { ATTENDANT_TORN } from '𐕣/glsl/attendant'
 import { CHECKER } from '𐕣/glsl/checker'
 import { WJH_EVALS } from '𐕣/glsl/evals'
 import { PREMARCH } from '𐕣/glsl/premarch'
@@ -29,7 +30,7 @@ import { PREMARCH } from '𐕣/glsl/premarch'
 const TIMELINE = { speed: SKYBRIDGES_SPEED, loopZ: SKYBRIDGES_LOOP_Z, blastT: SKYBRIDGES_BLAST_T }
 
 const COMMON = chunk('skybridges/scene', foundationGlsl(TIMELINE) + blastGlsl + atmosphereGlsl + cracksGlsl + structuresGlsl +
-  materialsGlsl + cameraGlsl, [ WJH_EVALS, PREMARCH, CHECKER ])
+  materialsGlsl + cameraGlsl, [ WJH_EVALS, PREMARCH, CHECKER, ATTENDANT_TORN ])
 
 // The builds, heaviest first: the route page's (env map bound, see-through
 // glass when heavy effects are on), then the lighter ones, of which a phone
@@ -48,7 +49,7 @@ const COMMON = chunk('skybridges/scene', foundationGlsl(TIMELINE) + blastGlsl + 
 const INDEX_BUDGET = budget(52, '120.0', '0.85', 2, 8, '20.0')
 const SMALL        = [ ...INDEX_BUDGET, [ 'LITE' ]] as Define[]
 
-export const SKYBRIDGES_BUILDS = builds({ dialect: '300', stage: 'fragment', chunks: [ COMMON ]}, [
+export const SKYBRIDGES_BUILDS = builds({ dialect: '300', stage: 'fragment', precision: 'highp', chunks: [ COMMON ]}, [
   budget(88, '170.0', '0.85', 3, 32, '60.0'),
   [ ...budget(48, '130.0', '0.85', 2, 16, '40.0'), [ 'LITE' ]],
   SMALL,
@@ -64,10 +65,11 @@ export const SKYBRIDGES_BUILDS = builds({ dialect: '300', stage: 'fragment', chu
 // nothing about why. "flat" is a trivial ES 1.00 shader, to show the probe
 // works. The stubs are defines.
 const probe = (...stubs: string[]) => program({
-  dialect: '300',
-  stage:   'fragment',
-  defines: [ ...lastResort(12), ...stubs.map((s): Define => [ s ]) ],
-  chunks:  [ COMMON ],
+  dialect:   '300',
+  stage:     'fragment',
+  precision: 'highp',
+  defines:   [ ...lastResort(12), ...stubs.map((s): Define => [ s ]) ],
+  chunks:    [ COMMON ],
 })
 
 export const skybridgesProbe = [

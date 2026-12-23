@@ -57,6 +57,8 @@ import { createCockpitRig } from './scene/rig'
 import { createTargets, sizeShadowMap } from './scene/textures'
 import { buildWorld } from './scene/world'
 import { sphereVisible } from '𐕣/geometry/cull'
+import { createAttendant } from '𐕣/gl/attendant'
+import { standingBehind } from './attendant'
 import { MIRROR_W, MIRROR_H, SHADOW_HALF, mirrorDue } from './scene/shared'
 
 /** Beyond this the fog has closed and a terrain chunk contributes nothing. */
@@ -106,6 +108,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
 
   const route     = getRoute()
   const materials = createMaterialArrays(gl, debug)
+  const attendant = createAttendant(gl)
 
   const { bankTex, skyTarget, skyTex, shadowTex, shadowFbo } = createTargets(gl, route)
 
@@ -546,6 +549,10 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
         mUp[2]     = carUp[2]
         aimCamera(mirrorCam, mEye, mTarget, mUp, 80 * Math.PI / 180, MIRROR_W / MIRROR_H, 0.3, 4000)
         drawWorld(mirrorCam.viewProj, camPos, behind, mirrorCam.invViewProj, TREES.MIRROR)
+
+        const who = standingBehind(state)
+        if (who)
+          attendant?.draw({ viewProj: mirrorCam.viewProj, eye: camPos, time, encoded: false }, who)
       }
 
       // --- 3. the world ---
@@ -563,6 +570,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
 
     dispose () {
       materials.dispose(gl)
+      attendant?.dispose()
       quad.dispose()
       gl.deleteTexture(bankTex)
       skyTarget.dispose()

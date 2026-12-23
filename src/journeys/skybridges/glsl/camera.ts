@@ -19,6 +19,20 @@ export const cameraGlsl = /* glsl */`
     return step(0.55, fract(h * 13.3)) * smoothstep(size, 0.0, length(fract(g) - 0.5 - o));
   }
 
+  // The attendant (docs/the-attendant.md): on the deck behind the runner, and
+  // only in the glances back. Nobody was passed. Each glance has him a metre
+  // nearer, and the sixth starts him off again.
+  vec3 attendant(vec3 col, vec3 ro, vec3 rd, float back, inout float reach) {
+    if (back < 0.02) return col;
+    float off = 9.0 - mod(floor(iTime / 13.0 + 0.35) - 1.0, 6.0);
+    float z   = gZ - off;
+    float far;
+    float cover = attendantTorn(ro, rd, vec3(-1.2, pathY(z) - EYE, z), 1.0, reach, 1.0 / (1.25 * iResolution.y),
+                                0.55 * step(0.9, hash21(vec2(floor(gTm * 9.0), 4.0))), floor(gTm * 12.0), far);
+    if (cover > 0.5) reach = far;
+    return attendantOver(col, fogCol(rd), gHaze, far, cover);
+  }
+
   void main() {
     gTm = mod(iTime, 1000.0);
     gZ = playerZ();
@@ -111,6 +125,8 @@ export const cameraGlsl = /* glsl */`
       col = t < MAX_DIST && gFrost > 0.5 ? fogCol(rd) * 0.7 : sky(rd, ro.y, 1.0);
       t = MAX_DIST * 4.0;
     }
+
+    col = attendant(col, ro, rd, back, t);
 
     // Behind the wave: the air is the city, ground up. Near things stay
     // legible; anything past a few tens of metres goes into the dust.

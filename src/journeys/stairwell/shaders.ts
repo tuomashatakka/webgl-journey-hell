@@ -42,6 +42,7 @@
 // (sun inscattering and extinction kept separate). Soft shadows are iq's
 // penumbra estimate along the shadow ray.
 
+import { ATTENDANT_TORN } from '𐕣/glsl/attendant'
 import { chunk } from '𐕣/glsl/chunk'
 import { SATURATE } from '𐕣/glsl/color'
 import { HASH11, HASH12 } from '𐕣/glsl/hash'
@@ -80,7 +81,7 @@ const STAIRWELL_BASE = {
     chunk('stairwell/cooling', coolingGlsl),
     chunk('stairwell/quarry', quarryGlsl),
     chunk('stairwell/acts', actsGlsl),
-    POST_LUMA, POST_ENCODE,
+    POST_LUMA, POST_ENCODE, ATTENDANT_TORN,
     chunk('stairwell/detail', detailGlsl),
     chunk('stairwell/skyAndMaterials', skyAndMaterialsGlsl),
   ],

@@ -190,6 +190,23 @@ void materialOf (float m, float a, out float layer, out vec3 tint, out float rou
 
 ${ACES}
 
+// The attendant (docs/the-attendant.md), twice a loop. In the turbine canyon
+// he stands level with the stair and four metres past its rail, where there is
+// nothing to stand on. In the shear horizon he is in the white mouth of the
+// last tunnel, on the flight, and lets go of the picture as it is come up to.
+vec3 attendant (vec3 col, vec3 ro, vec3 rd, float reach) {
+  bool canyon = gA > 1.5 && gA < 2.5;
+  if (!canyon && !(gA > 4.5 && gA < 5.5)) return col;
+  float z    = canyon ? gLenA * 0.55 : gLenA + 4.0;
+  float off  = z - ro.z;
+  float near = canyon ? 9.0 : 15.0;
+  if (off < near || off > 62.0) return col;
+  float far;
+  vec3  at    = vec3(pathXJ(z) + (canyon ? -5.5 : 0.5), railJ(z), z);
+  float cover = attendantTorn(ro, rd, at, 1.0, reach, 1.0 / (1.28 * iResolution.y), smoothstep(near + 5.0, near, off), floor(gTime * 12.0), far);
+  return attendantOver(col, hazeOf(0.0, rd), hazeDensity(gA), far, cover);
+}
+
 void main () {
   vec2 uv = (WJH_PRE_FRAGCOORD(gl_FragCoord.xy) - 0.5 * iResolution.xy) / iResolution.y;
   gTime = mod(iTime, 3600.0);
@@ -467,6 +484,8 @@ void main () {
 
   float tearAct = owner < 0.5 ? gA : owner < 1.5 ? gB : gC;
   if (tearAct > 0.5 && tearAct < 1.5) col = bridgeTear(col, rd, t);
+
+  col = attendant(col, ro, rd, t);
 
   vec4 plume = coolingPlumes(ro, rd, t, hazeOf(owner, rd));
   col = col * (1.0 - plume.a) + plume.rgb;

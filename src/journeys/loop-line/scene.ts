@@ -59,6 +59,8 @@ import { SURF } from './geometry/surfaces'
 import { MAX_SCATTER } from './shader/header'
 import { loopLineFrag, loopLineVert, skyFrag, skyVert } from './shader/world'
 
+import { createAttendant } from '𐕣/gl/attendant'
+import { standingAt } from './attendant'
 import { mediumAt, buildBays } from './scene/bays'
 import type { BayRender } from './scene/bays'
 import { buildCab, buildFlood, buildWalls } from './scene/fixtures'
@@ -110,6 +112,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
     return null
 
   const { surfProg, wallProg, waterProg, skyProg } = programs
+  const attendant                                  = createAttendant(gl)
 
   const materials = createMaterialArrays(gl, debug)
   const skyIds    = [ ...new Set([ ...BAYS, CHORD_BAY ].map(b => b.sky).filter(Boolean) as string[]) ]
@@ -435,6 +438,10 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       skyProg!.uniform1f('uSkyFog', 140)
       drawQuad()
       gl.depthMask(true)
+
+      const who = standingAt(curve, spans, s, camMed)
+      if (who)
+        attendant?.draw({ viewProj: camera.viewProj, eye, time, encoded: out.encoded }, who)
       gl.enable(gl.CULL_FACE)
       gl.cullFace(gl.BACK)
 
@@ -493,6 +500,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
 
     dispose () {
       quad.dispose()
+      attendant?.dispose()
       for (const br of bays)
         for (const d of br.draws)
           d.mesh.dispose(gl)

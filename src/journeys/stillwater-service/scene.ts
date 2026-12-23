@@ -33,6 +33,8 @@ import { flumeFrag, flumeVert, skyFrag, worldFrag, worldVert } from './shaders'
 import { createStage, KIND } from './stage'
 import type { Batch } from './stage'
 import { buildTiledSea } from './tiledSea'
+import { createAttendant } from '𐕣/gl/attendant'
+import { standingOnTheWall } from './attendant'
 import { cameras, rideAt } from './camera'
 import { getRoute } from './route'
 
@@ -98,6 +100,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
   const sun       = sunDirection(skyAsset(SKY), SKY_YAW)
   const rigs      = rigUniforms()
   const quad      = createFullscreenQuad(gl)
+  const attendant = createAttendant(gl)
 
   const stage = createStage()
   for (const build of [ buildPool, buildAnnex, buildSpiral, buildBreakwater, buildLounge, buildSorting, buildTiledSea, buildSupports ])
@@ -330,6 +333,10 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
 
       if (deep)
         occlude(out, deep[0], deep[1], deep[2])
+
+      const who = standingOnTheWall(cue.id, cue.local, pose.eye)
+      if (who)
+        attendant?.draw({ viewProj, eye: pose.eye, time, encoded }, who)
     },
 
     dispose () {
@@ -341,6 +348,7 @@ export function createStillwaterScene (gl: WebGL2RenderingContext, debug: DebugP
       seas.forEach(m => m.dispose(gl))
       gl.deleteTexture(keepOut)
       quad.dispose()
+      attendant?.dispose()
       deepTargets.forEach(t => t.dispose())
       materials.dispose(gl)
       skyMap.dispose(gl)

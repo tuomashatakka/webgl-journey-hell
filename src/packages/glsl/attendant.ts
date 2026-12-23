@@ -8,7 +8,9 @@
 // in metres, his feet at the origin and the top of his head 1.91 m up.
 //
 // A journey draws him where it wants him, on a plane that faces the eye
-// (`attendantOn`). docs/the-attendant.md says where each one does.
+// (`attendantOn`), torn where the picture lets go of him (`attendantTorn`). A
+// rasterized journey stands the same outline up as a quad (𐕣/gl/attendant).
+// docs/the-attendant.md says where each one does.
 
 import { chunk } from './chunk'
 
@@ -56,3 +58,41 @@ float attendantOn (vec3 ro, vec3 rd, vec3 at, float tall, float reach, float px,
   return 1.0 - smoothstep(-aa, aa, sdAttendant(q));
 }
 `)
+
+export const ATTENDANT_TORN = chunk('figure/attendant torn', /* glsl */`
+float attendantHash (float n) { return fract(sin(mod(n, 997.0) * 12.9898) * 43758.5453); }
+
+// His outline with the picture losing hold of it: 'tear' of 0 is the man, and
+// toward 1 he comes apart in slices, thrown sideways and dropped, a new set
+// with every tick.
+float sdAttendantTorn (vec2 q, float tear, float tick) {
+  if (tear > 0.0) {
+    float h = attendantHash(floor(q.y * 13.0) + tick * 31.0);
+    if (fract(h * 17.3) < tear * tear) return 1.0;
+    q.x += (h - 0.5) * tear * 1.6;
+  }
+  return sdAttendant(q);
+}
+
+// attendantOn, torn.
+float attendantTorn (vec3 ro, vec3 rd, vec3 at, float tall, float reach, float px, float tear, float tick, out float far) {
+  vec2  toEye = ro.xz - at.xz;
+  float len   = length(toEye);
+  far = 0.0;
+  if (len < 1e-3 || tear >= 1.0) return 0.0;
+  vec2  n   = toEye / len;
+  float den = dot(rd.xz, n);
+  if (den > -1e-4) return 0.0;
+  far = -len / den;
+  if (far > reach) return 0.0;
+  vec3  h  = ro + rd * far;
+  vec2  q  = vec2(dot(h.xz - at.xz, vec2(-n.y, n.x)), h.y - at.y) / tall;
+  float aa = px * far / tall;
+  return 1.0 - smoothstep(-aa, aa, sdAttendantTorn(q, tear, tick));
+}
+
+// Him over a picture: black, in 'air' of density 'den' as far as he stands.
+vec3 attendantOver (vec3 col, vec3 air, float den, float far, float cover) {
+  return mix(col, mix(air, vec3(0.003, 0.003, 0.004), exp(-far * den)), cover);
+}
+`, [ ATTENDANT ])

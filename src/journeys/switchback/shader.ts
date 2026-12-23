@@ -84,6 +84,7 @@ import { driftGlsl } from './glsl/drift'
 import { voidFrameGlsl, voidGlsl } from './glsl/void'
 import { surfacesGlsl } from './glsl/surfaces'
 import { lightingGlsl } from './glsl/lighting'
+import { ATTENDANT_TORN } from '𐕣/glsl/attendant'
 import { mainGlsl } from './glsl/main'
 import { WJH_EVALS } from '𐕣/glsl/evals'
 import { PREMARCH } from '𐕣/glsl/premarch'
@@ -113,6 +114,7 @@ export const SWITCHBACK_BUILDS = builds({
     chunk('switchback/void', voidGlsl),
     chunk('switchback/surfaces', surfacesGlsl),
     chunk('switchback/lighting', lightingGlsl),
+    ATTENDANT_TORN,
     chunk('switchback/main', mainGlsl),
   ],
 }, [[], [[ 'LITE' ]]])

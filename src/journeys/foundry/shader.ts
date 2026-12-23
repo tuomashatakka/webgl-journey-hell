@@ -59,6 +59,7 @@
 // Same road, one level deeper, worse every time round — and from the second
 // lap the cracks bleed red light into the air.
 
+import { ATTENDANT_TORN } from '𐕣/glsl/attendant'
 import { chunk } from '𐕣/glsl/chunk'
 import { builds } from '𐕣/glsl/program'
 import { foundationGlsl } from './glsl/foundation'
@@ -88,6 +89,7 @@ const COMMON = [
   chunk('foundry/props', propsGlsl),
   chunk('foundry/oblivion', oblivionGlsl),
   chunk('foundry/shading', shadingGlsl),
+  ATTENDANT_TORN,
   chunk('foundry/camera', cameraGlsl),
 ]
 
