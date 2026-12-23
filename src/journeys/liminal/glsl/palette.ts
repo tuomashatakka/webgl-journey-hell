@@ -46,6 +46,12 @@ export const paletteGlsl = `    // Domain-warped ridged noise tightened into thi
         return (d1.x < d2.x) ? d1 : d2;
     }
 
+    // How near a ray of length t passes to a lamp L away, and how far along it (tc).
+    float rayMiss(vec3 L, vec3 rd, float t, out float tc) {
+        tc = clamp(dot(L, rd), 0.0, t);
+        return length(rd * tc - L);
+    }
+
     vec3 rotX(vec3 p, float a) {
         float c = cos(a), s = sin(a);
         return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z);

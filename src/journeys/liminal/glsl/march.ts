@@ -40,8 +40,8 @@ export const marchGlsl = `    // The hall back up to the pools (sector 6), and t
 
         float cX = getCamX(p.z);
         float cY = fY + getCamOffset(p.z);
-        // (on the walked stair, down the cave's chute and over the hall's bridge the clearance tightens so the floor stands under the eye)
-        float dCamSafety = length(p.xy - vec2(cX, cY)) - (2.0 - 0.9 * labTight(currentZ) - 1.3 * caveTight(currentZ) - (sector < 666.0 ? 0.9 * hydTight(currentZ) : 0.0));
+        // (in the glass flume, on the walked stair, down the cave's chute and over the hall's bridge the clearance tightens so the floor stands under the eye)
+        float dCamSafety = length(p.xy - vec2(cX, cY)) - (2.0 - 0.9 * labTight(currentZ) - 1.3 * max(descTight(currentZ), caveTight(currentZ)) - (sector < 666.0 ? 0.9 * hydTight(currentZ) : 0.0));
 
         vec2 res = vec2(1000.0, MAT_MATTE);
 
@@ -82,48 +82,39 @@ export const marchGlsl = `    // The hall back up to the pools (sector 6), and t
         // for all six. The weights are the smoothsteps below, so the windows
         // are their supports.
         float dBase = 1000.0;
-        float dSlideHull = 1000.0;
         float cave = 1000.0;
         float crystal = 1000.0;
 
-        // --- SECTORS 1 & 2 (0 to 130, gone by 145) ---
-        if (currentZ < 145.0) {
-        // Interpolate width and height
-        float r_t = clamp((currentZ - 60.0) / 70.0, 0.0, 1.0);
-        if (currentZ < 60.0) r_t = 0.0;
-        float r_width = mix(12.0, 35.0, r_t) * cFactor;
-        float r_ceilH = mix(7.0, 40.0, r_t) * mix(1.0, 0.45, 1.0 - cFactor);
-        
-        float dFloor = p.y - fY;
-        float dCeil = (fY + r_ceilH) - p.y;
-        float dWalls = r_width - abs(p.x);
-        float dRoom12 = min(dFloor, min(dCeil, dWalls));
-
-        vec3 q2 = p; q2.z = mod(q2.z + 15.0, 30.0) - 15.0; q2.x = abs(q2.x) - 16.0 * cFactor;
-        float dCol2 = length(q2.xz) - 3.0;
-        
-        float dSec1 = min(dRoom12, dCol1);
-        float dSec2 = min(dRoom12, dCol2);
-        
-        dBase = mix(dSec1, dSec2, smoothstep_custom(50.0, 70.0, currentZ));
-
-        // Add glass slide for Sec 2
-        if (currentZ > 60.0 && currentZ < 130.0) {
-            float slide_x = cX;
-            float slide_y = fY + 1.2;
-            vec2 dSlideQ = vec2(p.x - slide_x, p.y - slide_y);
-            dSlideHull = max(abs(length(dSlideQ) - 1.8) - 0.1, dSlideQ.y - 0.2);
-            dBase = min(dBase, dSlideHull); 
+        // --- SECTORS 1 TO 3: THE POOLS, THE DESCENT, THE CRYSTAL CAVE (0 to 210, gone by 220) ---
+        // Three rooms that open into one another: the pools end at a lip over
+        // the slide hall, and the cave breaks through its far wall. A room's
+        // field is empty space, so the opening between two is the larger of
+        // the two, and each is built only as far as it reaches.
+        // The slide hall is flat faces and a pipe, so it takes back most of
+        // the 0.55 every step pays below, less as the laps warp it.
+        float dGlass = 1000.0;
+        if (currentZ < 220.0) {
+        dBase = -1000.0;
+        if (currentZ < DESC_LIP + 6.0) {
+            float dPool = min(p.y - fY, min((fY + 7.0 * mix(1.0, 0.45, 1.0 - cFactor)) - p.y, 12.0 * cFactor - abs(p.x)));
+            dBase = min(dPool, max(dCol1, currentZ - POOL_COLS_END));
         }
+        if (currentZ > DESC_LIP - 12.0 && currentZ < DESC_END + 12.0) {
+            float dPart;
+            dBase = max(dBase, descHall(p, currentZ, cFactor, smoothLoop, dPart) * (1.5 - 0.15 * smoothLoop));
         }
-
-        // --- SECTOR 3: CRYSTAL CAVE (130 to 210; in from 115, gone by 220) ---
-        if (currentZ > 115.0 && currentZ < 220.0) {
-        float dSec3 = caveField(p, vec3(p.x - cX, p.y - cY, p.z), fY - cY, crystal);
-        cave = dSec3;
-        dSec3 *= 0.6;
-
-        dBase = currentZ < 145.0 ? mix(dBase, dSec3, smoothstep_custom(115.0, 145.0, currentZ)) : dSec3;
+        // (the cave reaches a metre back through the wall and no further: its bore would eat the hall's last beam)
+        if (currentZ > DESC_END - 1.0) {
+            cave = caveField(p, vec3(p.x - cX, p.y - cY, p.z), fY - cY, crystal);
+            dBase = max(dBase, min(cave * 0.6, currentZ - DESC_END + 1.0));
+        }
+        if (currentZ > DESC_LIP - 2.0 && currentZ < FLUME_END + 2.0) {
+            vec2 q = vec2(p.x - cX, p.y - fY);
+            float kPipe = 1.25 - 0.08 * smoothLoop;
+            dBase = min(dBase, flumeSteel(q, currentZ) * kPipe);
+            if (ignoreWater < 2.5) dGlass = flumeGlass(q, currentZ) * kPipe;
+            dBase = min(dBase, dGlass);
+        }
         }
 
         // --- SECTOR 4: THE IRON HYDRAULICS (210 to 330; in from 200, gone by 340) ---
@@ -157,43 +148,23 @@ export const marchGlsl = `    // The hall back up to the pools (sector 6), and t
         }
         res = opU(res, vec2(dBase, MAT_MATTE));
 
-        // Resolve Material details (Crystal vs Matte vs Glass Tube)
-        if (dBase == dSlideHull && currentZ > 60.0 && currentZ < 130.0) {
-            res.y = MAT_GLASS;
-        }
-        if (currentZ > 120.0 && currentZ < 220.0 && crystal <= cave) {
-            res.y = MAT_CRYSTAL;
-        }
+        // Resolve Material details (Crystal vs Matte vs Glass)
+        if (dGlass < 900.0 && dBase == dGlass) res.y = MAT_GLASS;
+        if (currentZ > DESC_END && currentZ < 220.0 && crystal <= cave) res.y = MAT_CRYSTAL;
 
-        // Fluids
-        float dSlideWater = 1000.0;
-        if (currentZ > 60.0 && currentZ < 130.0) {
-            float slide_x = cX;
-            float slide_y = fY + 1.2;
-            vec2 dSlideQ = vec2(p.x - slide_x, p.y - slide_y);
-            // Dynamic rushing water inside waterslide tube
-            dSlideWater = max(length(dSlideQ) - 1.72, dSlideQ.y - 0.0);
-            vec3 pWaterWave = p;
-            pWaterWave.y += sin(p.z * 1.5 - iTime * 15.0) * 0.1;
-            dSlideWater = max(dSlideWater, pWaterWave.y - (fY + 0.5));
-        }
-
-        float waterY = -9000.0;
-        float wRise = smoothLoop * 0.6;
-        if (currentZ < 65.0) {
-            waterY = 0.3 + wRise;
-        } else if (currentZ < 135.0) {
-            waterY = mix(0.3 + wRise, -9000.0, smoothstep_custom(65.0, 85.0, currentZ));
-        } else if (currentZ > 401.0) {
-            waterY = fY + 0.3 + wRise; // Elevates dynamically with fY back to 0.3 at the seam
-        }
-        
-        if (waterY > -900.0 && ignoreWater < 0.5) {
-            float dWater = p.y - (waterY + sin(p.x * 2.5 + iTime * 2.0) * cos(p.z * 2.5 + iTime * 2.5) * 0.03);
+        // Fluids: the pool, spilling over its lip; the flume's water and the
+        // tank's under it; the hall back up to the pools.
+        if (ignoreWater < 0.5) {
+            float dWater = 1000.0;
+            float wave = sin(p.x * 2.5 + iTime * 2.0) * cos(p.z * 2.5 + iTime * 2.5) * 0.03;
+            if (currentZ < DESC_LIP + 6.0) {
+                dWater = max(p.y - (0.3 + smoothLoop * 0.6 + wave), currentZ - DESC_LIP);
+            } else if (currentZ > 401.0) {
+                dWater = p.y - (fY + 0.3 + smoothLoop * 0.6 + wave); // Elevates dynamically with fY back to 0.3 at the seam
+            }
+            if (currentZ > DESC_LIP - 3.0 && currentZ < DESC_END + 12.0)
+                dWater = min(dWater, descWater(p, vec2(p.x - cX, p.y - fY), cX, currentZ, smoothLoop));
             res = opU(res, vec2(dWater, MAT_WATER));
-        }
-        if (dSlideWater < 900.0 && ignoreWater < 0.5) {
-            res = opU(res, vec2(dSlideWater, MAT_WATER));
         }
 
         if (loop >= 1.0 && res.y == MAT_MATTE) {

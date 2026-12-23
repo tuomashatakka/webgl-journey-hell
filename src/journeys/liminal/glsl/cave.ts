@@ -10,11 +10,18 @@ export const caveGlsl = `
 
     #define MAT_CRYSTAL 5.0
 
-    // How much of the cave look a route position has.
-    float caveWeight(float z) {
+    // How much of the cave's air a route position has.
+    float caveAir(float z) {
         if (z >= ABYSS_Z) return 0.0;
         float lz = mod(z, LOOP_Z);
         return smoothstep_custom(122.0, 136.0, lz) * (1.0 - smoothstep_custom(204.0, 216.0, lz));
+    }
+
+    // How much of the cave look a surface has: it starts at the wall it broke through.
+    float caveWeight(float z) {
+        if (z >= ABYSS_Z) return 0.0;
+        float lz = mod(z, LOOP_Z);
+        return step(DESC_END, lz) * (1.0 - smoothstep_custom(204.0, 216.0, lz));
     }
 
     // Where the camera's carve shrinks, so the chute floor stands under the eye.
@@ -159,6 +166,8 @@ export const caveGlsl = `
         d = length(L);
         l = L / d;
         float spot = mix(0.3, 1.0, smoothstep_custom(0.7, 0.95, dot(-l, fwd)));
+        // (it comes up as the rider nears the hole in the slide hall's wall)
+        spot *= mix(0.12, 1.0, smoothstep_custom(96.0, 128.0, mod(ro.z, LOOP_Z)));
         return vec3(1.0, 0.91, 0.78) * 9.0 * spot / (1.0 + 0.008 * d * d);
     }
 

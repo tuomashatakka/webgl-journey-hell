@@ -228,9 +228,8 @@ export const hydraulicsGlsl = `
         vec3 g = vec3(0.0);
         for (int i = 0; i < 6; i++) {
             float j = j0 + float(i);
-            vec3 L = hydLampPos(j, base) - ro;
-            float tc = clamp(dot(L, rd), 0.0, t);
-            float dd = length(rd * tc - L);
+            float tc;
+            float dd = rayMiss(hydLampPos(j, base) - ro, rd, t, tc);
             g += lc * hydLampOn(j, lp) * (0.003 / (dd * dd + 0.003) + 0.03 * exp(-dd * 1.1)) * exp(-0.02 * tc);
         }
         // the arc lamps on the columns, both sides
@@ -238,9 +237,8 @@ export const hydraulicsGlsl = `
         for (int i = 0; i < 5; i++) {
             float zc = base + 10.0 * (k0 + float(i)) + 5.0;
             for (int s = 0; s < 2; s++) {
-                vec3 L = vec3(s == 0 ? 8.25 : -8.25, -113.0, zc) - ro;
-                float tc = clamp(dot(L, rd), 0.0, t);
-                float dd = length(rd * tc - L);
+                float tc;
+                float dd = rayMiss(vec3(s == 0 ? 8.25 : -8.25, -113.0, zc) - ro, rd, t, tc);
                 g += lc * (0.006 / (dd * dd + 0.02) + 0.02 * exp(-dd * 0.5)) * exp(-0.02 * tc);
             }
         }
