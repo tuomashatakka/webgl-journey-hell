@@ -2,7 +2,7 @@
   {
     "t": 0,
     "label": "LAP 1 · PLATFORM SIX",
-    "mean": 45.1,
+    "mean": 45.2,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -872,7 +872,7 @@
   {
     "t": 120,
     "label": "LAP 1 · THE DEPOT",
-    "mean": 38.1,
+    "mean": 37.8,
     "dark": 0,
     "blown": 0,
     "uniforms": {

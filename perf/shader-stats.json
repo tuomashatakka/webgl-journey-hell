@@ -160,8 +160,8 @@
     {
       "id": "src/journeys/loop-line/shader/world.ts#skyFrag",
       "journey": "loop-line",
-      "bytes": 12708,
-      "lines": 378,
+      "bytes": 12731,
+      "lines": 379,
       "loops": 2,
       "mapCallSites": 0,
       "raymarch": false
