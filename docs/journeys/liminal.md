@@ -337,3 +337,7 @@ the drop to -180 at 18 m/s and the wade into sector 6.
 * **haze.** density 0.011, from 0.40 looking down to 0.80 looking up,
   reddened by the laps. `labWeight` (in over 282..292, out over 352..362)
   mixes all of it with the old shading, so neither join has an edge.
+
+## The attendant
+
+SECTOR 1, on the water at z 53 of every lap: he is `off / 26` times life size, so he keeps his share of the picture and shrinks as he is come up to (`attendant`, `glsl/shading.ts`). The rules are in `docs/the-attendant.md`.

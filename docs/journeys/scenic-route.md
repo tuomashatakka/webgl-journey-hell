@@ -855,3 +855,7 @@ would reach over a road.
 - **By lap** as before, on the same uniforms: a quarter of the sprays fall in
   autumn and the rest turn at their own pace; the third lap keeps about one in
   twelve, scorched, on charred limbs.
+
+## The attendant
+
+Only in the rear-view mirror, on the county road and the coast road: on the car's boot in the first quarter of the section, in the back seat in the third, nobody in the others (`attendant.ts`). The rules are in `docs/the-attendant.md`.

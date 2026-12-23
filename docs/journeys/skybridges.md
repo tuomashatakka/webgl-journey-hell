@@ -489,3 +489,7 @@ Things to keep true:
 - `kinematics.ts` — speed, lap, section names and bands (HUD and the shader both
   read them).
 - `journey.ts` — wires the env map.
+
+## The attendant
+
+On the deck behind the runner in every glance back, 9 m off and a metre nearer each glance for six glances (`attendant`, `glsl/camera.ts`). He is never in front. The rules are in `docs/the-attendant.md`.

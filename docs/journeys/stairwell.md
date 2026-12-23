@@ -481,3 +481,7 @@ acceptance gates:
 - no spike at an act switch beyond the motion through the tunnel itself, at a
   10 ms step;
 - the simulation passes 2000 units and keeps walking, indefinitely.
+
+## The attendant
+
+THE TURBINE CANYON, 5.5 m off the stair's line at 0.55 of the act, past the rail and level with the treads, until 9 m; THE SHEAR HORIZON, 4 m past the last seam, against its white, until 15 m (`attendant`, `glsl/skyAndMaterials.ts`). The rules are in `docs/the-attendant.md`.

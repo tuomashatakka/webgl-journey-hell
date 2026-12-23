@@ -503,3 +503,7 @@ acceptance gates:
 ## Finishing
 
 The shader is GLSL ES 3.00 (`es300` over the assembled source) and ends at linear light: the vignette (0.40 + rush * 0.24 + fall * 0.26, from `uCart` and `uFall`), the bloom, the Reinhard curve (white 2.7), the 0.94 power and the 0.026 grain are the shared film's, set by `switchbackLook` in `look.ts`. The one journey-specific piece, the rooted-and-multiplied lift, is a display effect (`switchbackLift`). The power-cut flicker stays in the shader.
+
+## The attendant
+
+THE BOARDING PLATFORM, 2.7 m off the rails and between 1.6 and 2.6 lamps ahead; he changes platform as each lamp is passed (`attendant`, `glsl/main.ts`). The rules are in `docs/the-attendant.md`.

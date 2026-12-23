@@ -317,3 +317,7 @@ audio.ts       traction motor, rail joints, room tones, degrading announcements
 The audio engine's rooms are *sounds*, not bays: `Bay.sound` maps nine bays onto
 its seven room tones (the tube sounds like the chord, the viaduct like the cut),
 and `uLoop[3]` carries the sound.
+
+## The attendant
+
+PLATFORM SIX, 6.4 m off the rails and 3 m past the 6th, 10th, 14th and 18th columns; he goes at the instant the column is square across the sight line, and the next is then the one to see (`attendant.ts`, and its test). The rules are in `docs/the-attendant.md`.

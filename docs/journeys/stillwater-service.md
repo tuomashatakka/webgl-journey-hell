@@ -290,3 +290,7 @@ transport still seeks and replays; the shared signal loss counts from the stop.
 * The route's closure, grade and speed continuity are unit-tested
   (`route.test.mjs`); that the sea keeps out of the flume and the hall, and
   that a long box is cut, in `hall.test.mjs`.
+
+## The attendant
+
+THE BREAKWATER, on top of the crown wall, always 27 m ahead of the rider and always at the wall's first height, so he is over the water once it has sunk (`attendant.ts`). The rules are in `docs/the-attendant.md`.

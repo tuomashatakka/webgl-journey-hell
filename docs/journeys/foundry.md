@@ -480,3 +480,7 @@ bun tools/journey.mjs scan  foundry --from=94 --to=114 --step=0.25   # the cross
 bun tools/journey.mjs fps   foundry --at=20,100,390
 node tools/journey.mjs glsl foundry --bare
 ```
+
+## The attendant
+
+2.5 m past the doorway out of the long run, the coolant tier and the gearworks, against the next hall's light; he tears from 9.5 m and is gone at 6.5 (`attendant`, `glsl/camera.ts`). The rules are in `docs/the-attendant.md`.

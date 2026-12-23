@@ -317,3 +317,7 @@ three ramps carry the arc, all continuous in distance walked, none table-driven.
   stage and its crossfades are byte-identical.
 - the first loop must be untouched by the breach: probe `--from=0 --to=120` is
   byte-identical with the breach code removed.
+
+## The attendant
+
+THE SPORE CATHEDRAL, from z 146 of the lap: one of him at 50 m and one more every 5 m walked, eight at most; they tear from 14 m and are gone at 10 (`attendant`, `shader.ts`). The rules are in `docs/the-attendant.md`.

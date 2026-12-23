@@ -15,17 +15,15 @@ shown, and is never explained. What he is for is the second look.
   an outline against something brighter than he is, so every sighting puts a
   light behind him: a lit stair, the place two strips meet, a beam, snow.
 * **Still.** Everything else in a journey moves. He does not sway, walk, turn
-  or gesture. He is on a plane that faces the eye, so he is always turned to
+  or gesture. He is only ever somewhere else, or the wrong size, or not there. He is on a plane that faces the eye, so he is always turned to
   you, and that is all he does.
 * **Somewhere the route does not go, or somewhere it has not got to yet.** A
-  gallery, a far platform, the other bank, the end of the road. Never beside
-  the way.
+  gallery, a far platform, the other bank, the end of the road, behind you.
 * **Not there the second time.** Each sighting has a distance inside which he
   is simply not drawn, so the look that goes back to check finds the place
-  empty. A lap later he is somewhere else, and nearer.
-* **Small, then once close.** A degree or two of the picture for most of a
-  journey: a thing a still frame can be searched for. Once, late, he is close,
-  for a handful of frames.
+  empty. Where the picture itself loses him he goes in slices (`tear`).
+* **Small, mostly.** A degree or two of the picture for most of a journey: a
+  thing a still frame can be searched for. Close only behind you.
 * **Never in the sound.** He has no cue. Nothing announces him.
 * **The same man.** One outline, `sdAttendant` (`src/packages/glsl/attendant.ts`): a
   signed distance on the plane he stands in, in metres, his feet at the origin
@@ -66,22 +64,28 @@ is behind him.
 | 2 | in the road, 150 m down the long span | 28 m off | where the two red strips meet |
 | 3 | in the road of the brood hall, 10 m ahead, a slip of 0.13 s (`STAND`) | | the clutches' light |
 
-### The other ten: where he will stand
+### The other ten
 
-Not built yet. Each of these journeys has its own renderer and its own
-baselines, so each sighting is its own change: the outline is shared, the
-place is the journey's. The first sighting is a lap in, small; the close one
-is on the last lap.
+Once a lap at least, from the first lap on, and each time there is something
+wrong with it. No two journeys share the trick. The raymarched ones draw him in
+the shader (`attendantTorn`); the three rasterized ones stand him up as a quad
+against the scene's depth (`src/packages/gl/attendant.ts`), from an `attendant.ts` beside
+their scene that says where he is.
 
-| journey | far | close |
+| journey | where | what is wrong |
 | --- | --- | --- |
-| the liminal journey | across the pool hall, on the far side of the water, under the one lit doorway | at the bottom of the glass slide, on the second traversal, where the dark starts |
-| the stairwell | on a landing two flights down, at the balustrade, on the second descent | on the last tread before the fall, his back to the drop |
-| skybridges | behind the glass of a tower's lobby level, one lit floor among dark ones | on the far end of the bridge as it lets go, and he does not fall |
-| the foundry | on the gantry over the furnace floor, against the melt | in the hoist car's doorway on the third drop, as it passes a landing |
-| the scenic route | at a lay-by, beside a parked car that is the same as yours | in the rear-view mirror, in the back seat, for the frame the road leaves the cliff |
-| the hollow orchard | between two trunks, where no lantern is, darker than the dark | among the pods on cords, hanging the right way up |
-| the natatorium | on the diving platform, over the deep end, at the edge | under the water, standing on the pool floor, looking up as the walk wades over |
-| the switchback | on the boarding platform as the cart leaves it, and again when it comes back round | in the seat beside the camera's, for one bend |
-| the loop line | on the platform of the station the train does not stop at | in the next car, through the gangway door's window |
-| the stillwater service | on a pier out in the sea, too far to have got there | at the head of the flume, where the ride was got on to |
+| the liminal journey | on the water at the end of the pools | he takes up the same of the picture however near you come, so he is shrinking: knee high at eight metres, then gone |
+| the stairwell | THE TURBINE CANYON; THE SHEAR HORIZON | level with the stair, four metres past the rail, on nothing; then in the white mouth of the last tunnel, until he is come up to |
+| skybridges | on the deck behind the runner | only in the glances back, and nobody was passed; a metre nearer each glance, six times, then from the start |
+| the foundry | past the doorway at the end of the long run, the coolant tier and the gearworks | gone before it is reached, and past the next one |
+| the hollow orchard | THE SPORE CATHEDRAL, in the nave | another of him for every five metres walked, up to eight; then none |
+| the natatorium | THE DIVING WELL | the underside of the water has his reflection, and there is nobody on the floor |
+| the switchback | THE BOARDING PLATFORM, two lamps down | on the other platform with every lamp passed, and still two lamps down |
+| the loop line | PLATFORM SIX, behind the columns | a column goes across him and he is not there after it; there is somebody further down |
+| the scenic route | the rear-view mirror, on the county road and the coast road | standing on the boot of the moving car; then nobody; then in the back seat |
+| the stillwater service | on the breakwater's wall | he stands still and stays 27 m ahead; where the wall has sunk he does not |
+
+Still open, for a later lap each: the bottom of liminal's slide, the last tread
+of the stairwell, skybridges as the bridge lets go, the foundry's hoist on the
+third drop, the orchard's pods, the seat beside the camera's on the switchback, the
+next car of the loop line, the head of the stillwater flume.

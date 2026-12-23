@@ -295,3 +295,7 @@ mosaic course, a frieze and tide lines, lane ropes as exact cylinders, lane
 lines and grates on the floor, a doorway with an exit sign at the end of the
 hall 34 m ahead. the water reflects and refracts one hall solve each, with
 Schlick fresnel and per-channel absorption. ACES at the end.
+
+## The attendant
+
+THE DIVING WELL, only in the mirrored underside of the water, standing at (0.7, 12) on a floor with nobody on it (`attendantMirrored`, `shader.ts`). The rules are in `docs/the-attendant.md`.
