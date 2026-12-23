@@ -35,6 +35,7 @@ import { fittingsGlsl } from './glsl/fittings'
 import { waterSurfacesGlsl } from './glsl/waterSurfaces'
 import { propsGlsl } from './glsl/props'
 import { dressingGlsl } from './glsl/dressing'
+import { wellGlsl, wellLightGlsl } from './glsl/well'
 import { chunk } from '𐕣/glsl/chunk'
 import { builds } from '𐕣/glsl/program'
 import { cameraRay } from '𐕣/glsl/camera'
@@ -43,7 +44,8 @@ import { WJH_EVALS } from '𐕣/glsl/evals'
 import { PREMARCH } from '𐕣/glsl/premarch'
 
 
-// What the first bounce off the water does where its ray lands.
+// What the first bounce off the water does where its ray lands: what it hit, as
+// far as the medium it went through (`haze`, `loss` a metre) lets it be seen.
 const REFLECT_HIT = `
       vec3  q  = p + r * rt;
       // The reflected ray has travelled to the water and then on again, and the
@@ -52,7 +54,7 @@ const REFLECT_HIT = `
       gDist = keep + rt;
       vec3 sc = shadeFace(q, calcNormal(q, rt), r);
       gDist = keep;
-      return mix(HAZE, sc, exp(-rt * 0.035));`
+      return mix(haze, sc, exp(-rt * loss));`
 
 // Camera, march, water split and the inline post chain.
 const SCENE = chunk('natatorium/scene', `
@@ -94,15 +96,17 @@ const SCENE = chunk('natatorium/scene', `
     float pd = sectionProps(qs, B, C, uSecD[1]);
     vec3  qp = qs;
     vec4  Bp = B;
+    float wp = wy;
     if (pd >= 0.035 || gMat < 0.5) {
       vec3 q2  = toLocal(p, A2, B2.x);
       vec3 qs2 = vec3(q2.x, q2.y + C2.x * clamp(q2.z, 0.0, B2.w), q2.z);
       pd = sectionProps(qs2, B2, C2, uSecD[1]);
       qp = qs2;
       Bp = B2;
+      wp = waterYIn(B2) + qs2.y - q2.y;
     }
     if (pd < 0.035 && gMat > 0.5) {
-      propSurface(qp, gMat, dec, Bp, alb, rough);
+      propSurface(qp, gMat, dec, wp, Bp, alb, rough);
       nn = ns;
       crackGlow = 0.0;
     }
@@ -122,6 +126,14 @@ const SCENE = chunk('natatorium/scene', `
     }
 
     c += alb * 0.06;
+
+    // THE DIVING WELL's own lamps are under water with what they light. They are
+    // level, so they are asked in the room's frame and not the sheared one.
+    if (isWell(B, C)) {
+      c += wellLight(q, normalize(vec3(nn.xy, nn.z + C.x * nn.y)), alb, B);
+      vec2 lens = wellLens(q, B);
+      c = mix(c, vec3(0.80, 1.00, 0.95) * lens.y, lens.x);
+    }
 
     // Caustics stay in WORLD on purpose. The water is one flat plane through the
     // entire building and depth below it is the only quantity that has to be
@@ -191,15 +203,37 @@ const SCENE = chunk('natatorium/scene', `
   // The light build has no second march and no second shading: the reflection is
   // the haze, lifted toward the lamps and the ceiling as the ray turns up.
   #ifdef LITE
-  vec3 reflectShade(vec3 p, vec3 r) {
-    return HAZE * (0.55 + 1.5 * smoothstep(0.0, 0.6, r.y));
+  vec3 reflectShade(vec3 p, vec3 r, vec3 haze, float loss) {
+    return haze * (0.55 + 1.5 * smoothstep(0.0, 0.6, r.y));
   }
   #else
-  vec3 reflectShade(vec3 p, vec3 r) {
+  vec3 reflectShade(vec3 p, vec3 r, vec3 haze, float loss) {
     ${march({ map: 'mapScene', ro: 'p', rd: 'r', t: 'rt', t0: '0.06', steps: '20', eps: '0.004 * (1.0 + rt * 0.02)', hit: REFLECT_HIT, exit: false, step: 'd * 0.95', tMax: '45.0', indent: 4 })}
-    return HAZE;
+    return haze;
   }
   #endif
+
+  // The water seen from under it. Inside Snell's window (48.6 degrees off
+  // straight up) the ray is bent out into the room and finds what is there;
+  // outside it the surface is a perfect mirror, and what it holds is the floor.
+  // One march either way, along whichever way the ray went, and none at all
+  // once the water between has swallowed it.
+  vec3 surfaceBelow(vec3 ro, vec3 rd, float tW) {
+    if (tW > 26.0) return DEEP;
+    vec3  wp = ro + rd * tW;
+    vec3  wn = -waterNormal(wp.xz, iTime);
+    vec3  up = refract(rd, wn, 1.333);
+    vec3  rr = reflect(rd, wn);
+    // A steep ripple can throw the mirrored ray back up through the surface.
+    rr.y = min(rr.y, -0.02);
+    if (dot(up, up) < 0.5) {
+      // The mirror holds the lamps' light in the water as well as the floor.
+      float down = min(14.0, max(wp.y + 2.0, 0.1) / -rr.y);
+      return reflectShade(wp, rr, DEEP, 0.115) + wellWater(wp, rr, 0.0, down);
+    }
+    float fres = 0.02 + 0.98 * pow(clamp(1.0 - up.y, 0.0, 1.0), 5.0);
+    return mix(reflectShade(wp, up, HAZE, 0.035) * (1.0 + causticAt(wp) * 0.4), DEEP, fres);
+  }
 
   // Six taps along the primary ray, each projected up to the surface along the
   // light and evaluated with the SAME caustic function, weighted by forward
@@ -271,12 +305,16 @@ const SCENE = chunk('natatorium/scene', `
     // journeys in this repo have to undershoot to 0.55-0.72, this one does not.
     // The cone-widening epsilon terminates grazing rays earlier and can only
     // ever end the march sooner, never overshoot it.
-    bool  hit = false;
-    gDist = 0.0;
-    ${march({ map: 'mapScene', t0: '0.05', seed: {}, steps: 'MARCH_STEPS', lod: 'lodSteps(float(MARCH_STEPS))', p: 'p', eps: '0.0025 * (1.0 + t * 0.012)', hit: 'hit = true;', step: 'd * 0.95', tMax: '70.0', indent: 4 })}
-
+    //
+    // Under water the ray ends at the surface: what is past it is not straight
+    // on (surfaceBelow), so there is nothing out there for these steps to find.
     float above  = uLook.z;                 // 1 = head above water, 0 = under
     bool  camWet = above < 0.5;
+    float tW     = waterHit(ro, rd);
+    float tFar   = camWet && tW > 0.0 ? min(tW, 70.0) : 70.0;
+    bool  hit = false;
+    gDist = 0.0;
+    ${march({ map: 'mapScene', t0: '0.05', seed: {}, steps: 'MARCH_STEPS', lod: 'lodSteps(float(MARCH_STEPS))', p: 'p', eps: '0.0025 * (1.0 + t * 0.012)', hit: 'hit = true;', step: 'd * 0.95', tMax: 'tFar', indent: 4 })}
 
     // Humid haze above, and the real thing below: wavelength-dependent
     // absorption. Red dies first, which is most of why underwater reads as
@@ -286,7 +324,7 @@ const SCENE = chunk('natatorium/scene', `
     vec3 murk    = vec3(0.34, 0.15, 0.11);
 
     vec3  col = hazeCol;
-    float tEnd = min(t, 70.0);
+    float tEnd = min(t, tFar);
 
     if (hit) {
       vec3 p = ro + rd * t;
@@ -295,10 +333,12 @@ const SCENE = chunk('natatorium/scene', `
       col = shadeFace(p, n, rd) * calcAO(p, n);
     }
 
-    float tW = waterHit(ro, rd);
     bool  crosses = tW > 0.0 && (!hit || tW < t);
 
+    float wet0 = 0.0;   // the stretch of the ray that is in the water
+    float wet1 = tEnd;
     if (!camWet) {
+      wet0 = crosses ? tW : tEnd;
       // --- above the surface ---
       col = mix(hazeCol, col, exp(-tEnd * 0.030));
 
@@ -321,7 +361,7 @@ const SCENE = chunk('natatorium/scene', `
         under += shoal(rd, max(t - tW, 0.0), 0.55);
 
         vec3 rr   = reflect(rd, wn);
-        vec3 refl = reflectShade(wp, rr);
+        vec3 refl = reflectShade(wp, rr, HAZE, 0.035);
 
         // Schlick: near-mirror at the far end of the pool, glassy underfoot.
         float cosT = clamp(dot(wn, -rd), 0.0, 1.0);
@@ -350,30 +390,16 @@ const SCENE = chunk('natatorium/scene', `
     }
     else {
       // --- submerged ---
+      if (crosses) col = surfaceBelow(ro, rd, tW);
       col = mix(deepCol, col, exp(-tEnd * 0.115));
       col *= exp(-tEnd * murk * 0.26);
       col += deepCol * 0.35;                       // in-scattered ambient, not just darkness
       col += lightShafts(ro, rd, tEnd);
       col += motes(rd, tEnd);
       col += shoal(rd, tEnd, 1.0);
-
-      if (crosses) {
-        // Snell's window: looking up, everything outside the 48.6 degree cone is
-        // a perfect mirror of the floor, and inside it the whole world above is
-        // squeezed into a bright ellipse. Six instructions, and it is the shot.
-        float sinT = length(rd.xz);
-        float tir  = smoothstep(0.735, 0.762, sinT);
-        vec3  wp   = ro + rd * tW;
-        vec3  wn   = waterNormal(wp.xz, iTime);
-
-        vec3  win  = vec3(0.72, 0.86, 0.90) * (1.0 + causticAt(wp) * 0.8);
-        vec3  mirr = col * 0.55 + deepCol * 0.5;
-        vec3  surf = mix(win, mirr, tir);
-
-        col = mix(surf, col, 1.0 - exp(-tW * 0.30));
-      }
     }
 
+    col += wellWater(ro, rd, wet0, wet1);
     col += lampGlow(ro, rd, tEnd) * (camWet ? 0.55 : 1.0);
 
     // Above and below the surface both: the red is the one thing in here that
@@ -410,8 +436,10 @@ export const NATATORIUM_BUILDS = builds({
     PREMARCH,
     chunk('natatorium/foundation', foundationGlsl),
     chunk('natatorium/route', routeGlsl),
+    chunk('natatorium/well', wellGlsl),
     chunk('natatorium/fittings', fittingsGlsl),
     chunk('natatorium/waterSurfaces', waterSurfacesGlsl),
+    chunk('natatorium/well light', wellLightGlsl),
     chunk('natatorium/props', propsGlsl),
     chunk('natatorium/dressing', dressingGlsl),
     SCENE,

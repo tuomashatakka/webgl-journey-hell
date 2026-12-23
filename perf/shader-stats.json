@@ -196,18 +196,18 @@
     {
       "id": "src/journeys/natatorium/shader.ts#NATATORIUM_BUILDS[0]",
       "journey": "natatorium",
-      "bytes": 127322,
-      "lines": 2566,
-      "loops": 21,
+      "bytes": 140751,
+      "lines": 2836,
+      "loops": 26,
       "mapCallSites": 12,
       "raymarch": true
     },
     {
       "id": "src/journeys/natatorium/shader.ts#NATATORIUM_BUILDS[1]",
       "journey": "natatorium",
-      "bytes": 127336,
-      "lines": 2568,
-      "loops": 21,
+      "bytes": 140765,
+      "lines": 2838,
+      "loops": 26,
       "mapCallSites": 12,
       "raymarch": true
     },

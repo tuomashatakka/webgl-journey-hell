@@ -117,12 +117,13 @@ ${NATATORIUM_UNIFORMS.glsl}
   const float MAT_METAL = 2.0;   // ladders, conduit, rails, valve wheels
   const float MAT_PAINT = 3.0;   // planters, junction boxes, pump housings, the flume
   const float MAT_LEAF  = 4.0;   // everything green
-  const float MAT_CONC  = 5.0;   // columns, pillars, the dive platform
+  const float MAT_CONC  = 5.0;   // columns, pillars, the dive tower
   const float MAT_STONE = 6.0;   // the cistern's columns
   const float MAT_BRICK = 7.0;   // the cistern's vault
   const float MAT_VESSEL = 8.0;  // the plant room's sand filters
   const float MAT_LOCKER = 9.0;  // the locker row's steel lockers
   const float MAT_WOOD   = 10.0; // the locker row's bench slats
+  const float MAT_BOARD  = 11.0; // the diving well's springboards
 
   // THE LOCKER ROW (the one TYPE_LOCKER room): a bank of two-tier steel
   // lockers down each wall, LOCK_D deep with a sloped top, doors LOCK_P wide,
