@@ -16,7 +16,8 @@ the route, the simulation and the section table live in `kinematics.ts` and
 
 One pass, written as GLSL ES 1.00 and converted to 3.00 by `es300`, built from `glsl/` pieces in this order:
 `foundation` (uniforms, SDF helpers, decay, broken tile), `route` (section air,
-aisle, joins), `fittings` (lane ropes, ladders, planters, columns, the flume,
+aisle, joins), `well` (the diving well's tower, boards and lamps; its light is a
+second piece, after the water), `fittings` (lane ropes, ladders, planters, columns, the flume,
 conduit, lockers, the plant room), `waterSurfaces` (water, caustics, tile,
 lamps, motes, fish), `props` (the fittings' materials), `dressing` (everything below), then the camera, march, water
 split and the flicker in `shader.ts`. The shader hands the film linear light;
@@ -73,7 +74,7 @@ no derivatives in ES 1.00).
   (0.10/0.20/0.42, 0.14/0.32/0.52, 0.22/0.46/0.58), mean 0.16/0.32/0.50.
 * **basin floor**: aqua glaze (x 0.78/0.95/0.98) in the tiled halls, grey white
   elsewhere. lane lines in navy (0.05/0.08/0.22) down the middle of each 2.4 m
-  lane (the ropes run between them), 0.10 m half width, a T 1.5 m short of each
+  lane (the ropes run between them; THE DIVING WELL has neither), 0.10 m half width, a T 1.5 m short of each
   end. sump grates 0.22 m square against both walls every 9 m. silt banked into
   the cove, scaled by grime and decay.
 * **walls**: a dark cove course to 0.14 m, a frieze course at
@@ -178,6 +179,37 @@ filter hall under the pools, and the only warm light in the building.
   `lampWarm` (1.12, 0.86, 0.58), warm white gone amber; exactly one in every
   other room.
 
+## the diving well
+
+THE DIVING WELL (`isWell`: the one `TYPE_TILE` room over 8 m high, 20 m wide,
+the floor falling 2.5 m along its 26) is walked along the bottom, under water.
+Everything of its own is in `glsl/well.ts`. No lane ropes, no lanes, no planters.
+
+* **the level frame.** The other rooms' fittings stand in the sheared frame. The
+  tower, the boards and the lamps stand in the level one (`qs.y` less the
+  floor's fall): a tower does not lean with the floor. Heights below are over the
+  floor at the entry; the first lap's water stands at 1.67 there.
+* **the tower** astride the walk at z 16 (`WELL_TZ`): two concrete piers at
+  ±2.3 (0.48 x 1.4), a tie beam at 1.35 over the walker's head, the high platform
+  at 4.75 across both, a low one at 2.90 out to each side, rails on each and a
+  ladder up the back of each pier. Lap 3's water is over the low platforms.
+* **the springboards**: two, 2.6 apart about x = -5.0, on the side THE STAIR DOWN
+  does not come through; a deck on two legs, a roller, a 5.2 m plank
+  (`MAT_BOARD`: aluminium under a blue grit coat, worn through) and rails. A
+  third plank is on the bottom at (3.9, 8.9).
+* **the lamps**: a lens 0.27 in radius in both side walls every 5.2 m at 0.65, a
+  metre under the first water, and one on each pier's face. A fifth of the wall's
+  are dead on lap 1 and 0.11 more every lap; the piers' never go. They light what
+  is under water (`wellLight`, a wide beam square off the wall) and the water
+  itself (`wellBeams`, single scattering in closed form, no march). A lens is held
+  to 2.0 at whatever range it is seen from (`lensLight`): brighter than the film's
+  white and the S turns it pink.
+* **the air**: a perforated plate in the floor at (-5.0, 8.4) and (3.7, 11.6) and
+  a column of bubbles off each to the surface (`wellBubbles`: three sheets on the
+  plane where the ray passes the column's axis).
+* **the floor**: a navy border 1.5 m off the walls and the main drain's grating at
+  z = 20.5.
+
 ## the grand hall
 
 THE GRAND HALL (the one `TYPE_VAULT` room, 32 m wide and 13 m to the crown)
@@ -222,8 +254,22 @@ above the surface the water absorbs per channel, Beer-Lambert,
 even ankle deep it reads as water rather than glass. the ripple normal bends
 the floor's light (brighter under crests). at the contact line with anything
 (one `mapScene` per water pixel) the meniscus catches a thin line of light and
-a hand's width of shadow collects. the Schlick reflection, the scum film and
-the submerged path (fog, shafts, motes, fish, Snell's window) are as before.
+a hand's width of shadow collects. the Schlick reflection and the scum
+film are over all of it; under water there are the fog, the shafts, the motes and
+the fish.
+
+from below (`surfaceBelow`) the primary ray ends at the surface: `tFar`, the
+march's far plane, is where the ray meets it, so no step is spent on a room that
+is not straight on. there the ray is refracted by the ripple normal: inside
+Snell's window it goes out into the room and shows what is there, outside it the
+surface is a mirror and shows the floor and the lamps' beams. one 20-step march
+along whichever it was, none past 26 m. it saves more than it costs: THE DIVING
+WELL went from 40.6 to 31.3 scene evaluations per pixel at t = 60 with the tower
+in it. the light build has the haze in place of that march, as it has above.
+
+the flood is level and the fittings' frame is sheared, so on a ramp the waterline
+climbs that frame (`fall` in `sectionProps`, `wp` in `shadeFace`): the ropes, the
+weed and the lime crusts follow the water and not the floor.
 
 ## the grade
 
