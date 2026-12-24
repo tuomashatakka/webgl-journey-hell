@@ -490,9 +490,9 @@
     "bytes": 1353
   },
   "src/journeys/switchback/glsl/main.ts#mainGlsl": {
-    "raw": "f071d34831787fbc",
-    "norm": "212b8af4e8667ee5",
-    "bytes": 10701
+    "raw": "eb27701352ac13fc",
+    "norm": "d713577d0756879b",
+    "bytes": 11125
   },
   "src/journeys/switchback/look.ts#switchbackLift.fragment": {
     "raw": "d77578427ef8cfdb",
@@ -505,14 +505,14 @@
     "bytes": 3006
   },
   "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[0]": {
-    "raw": "e97df93ca0f8f41d",
-    "norm": "c472ef4de99a2a81",
-    "bytes": 166583
+    "raw": "fc69e88b9d86a5d6",
+    "norm": "c072abd62b7e3a1c",
+    "bytes": 180447
   },
   "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[1]": {
-    "raw": "6be55454340eaddb",
-    "norm": "dc095b28d96bd35a",
-    "bytes": 166597
+    "raw": "7736bc7613538510",
+    "norm": "e008725a3198d6e1",
+    "bytes": 180461
   },
   "src/journeys/veilbreak/glitch.ts#veilbreakEffects[0].fragment": {
     "raw": "14b2412544650f9c",
