@@ -41,7 +41,7 @@ export const marchGlsl = `    // The hall back up to the pools (sector 6), and t
         float cX = getCamX(p.z);
         float cY = fY + getCamOffset(p.z);
         // (in the glass flume, on the walked stair, down the cave's chute and over the hall's bridge the clearance tightens so the floor stands under the eye)
-        float dCamSafety = length(p.xy - vec2(cX, cY)) - (2.0 - 0.9 * labTight(currentZ) - 1.3 * max(descTight(currentZ), caveTight(currentZ)) - (sector < 666.0 ? 0.9 * hydTight(currentZ) : 0.0));
+        float dCamSafety = length(p.xy - vec2(cX, cY)) - (2.0 - 0.9 * labTight(currentZ) - 1.3 * max(sector < 666.0 ? descTight(currentZ) : 0.0, caveTight(currentZ)) - (sector < 666.0 ? 0.9 * hydTight(currentZ) : 0.0));
 
         vec2 res = vec2(1000.0, MAT_MATTE);
 
