@@ -97,9 +97,9 @@
     {
       "id": "src/journeys/liminal/glsl/shading.ts#shadingGlsl",
       "journey": "liminal",
-      "bytes": 32664,
-      "lines": 683,
-      "loops": 7,
+      "bytes": 21392,
+      "lines": 452,
+      "loops": 6,
       "mapCallSites": 10,
       "raymarch": false
     },
@@ -115,18 +115,18 @@
     {
       "id": "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[0]",
       "journey": "liminal",
-      "bytes": 130785,
-      "lines": 2769,
-      "loops": 18,
+      "bytes": 152104,
+      "lines": 3168,
+      "loops": 20,
       "mapCallSites": 11,
       "raymarch": true
     },
     {
       "id": "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[1]",
       "journey": "liminal",
-      "bytes": 130798,
-      "lines": 2770,
-      "loops": 18,
+      "bytes": 152117,
+      "lines": 3169,
+      "loops": 20,
       "mapCallSites": 11,
       "raymarch": true
     },

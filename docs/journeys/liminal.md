@@ -32,9 +32,11 @@ scene is
 built from `glsl/` pieces in this order: `core` (uniforms, the segment table,
 the camera's path), `palette` (biome colours, the abyss palette, helpers),
 `setpieces` (sector 666), `labyrinth` (sector 5: its solid, its lamps
-and its shading), `cave` (sector 3: its solid, its lamp and its shading),
-`hydraulics` (sector 4: its solid, its lamps and its shading), `march` (the map), `shading` (normals, AO, the tiled
-halls, the camera and `main`).
+and its shading), `descent` (sector 2: its solid, the flume and the water; its
+shading is the same file's second piece, after the halls it borrows from), `cave` (sector 3: its solid, its lamp and its shading),
+`hydraulics` (sector 4: its solid, its lamps and its shading), `march` (the map), `halls` (the tiled halls of sectors 1 and
+6, and the decals every room takes), `shading` (normals, AO, the camera and
+`main`).
 
 two builds: the full one (120 primary steps, 5 AO taps, two 40-step reflection
 marches) and `LITE` for phones and wherever the full one will not compile (50
@@ -53,17 +55,19 @@ warp is on) was tried and backed out: the labyrinth's field (sector 5, its own
 0.8) overshoots and the far rails break into gaps at 64 s, so the step stays
 `res.x`. the primary march takes the hit threshold; the map's 0.55 is unchanged.
 
-**the map builds a sector only where it is seen.** sectors cross-fade by
-smoothstep weights on the loop-local z (115..145, 200..220, 320..340,
-390..420); each sector's field is evaluated only inside the support of its
-weight, so a sample costs one sector, two across a join. sectors 1 and 2 share
-a block (gone by 145), 3 is built on 115..220, 4 on 200..340, 5 on 320..420,
-6 from 390.
+**the map builds a sector only where it is seen.** sectors 1, 2 and 3 are
+rooms that open into one another at an edge (z 66, z 124): a room's field is its
+empty space, so the opening is the larger of the two, each built only as far as
+it reaches (1 to 72, 2 on 54..136, 3 on 123..220). from there sectors
+cross-fade by smoothstep weights on the loop-local z (200..220, 320..340,
+390..420), each field evaluated only inside the support of its weight: 4 on
+200..340, 5 on 320..420, 6 from 390. so a sample costs one sector, two across a
+join.
 
 ## the joins
 
-nothing on the route is a cut. sectors 1 to 6 cross-fade in the map and the
-shading as above; what is left is said here, and `wjh scan` across every join
+nothing on the route is a cut. sectors 1 to 3 meet at edges that are built (the
+pool's lip, the broken wall), and 3 to 6 cross-fade in the map and the shading, as above; what is left is said here, and `wjh scan` across every join
 finds nothing over 2.1x the journey's own motion (the worst is the drop down
 the labyrinth, which is motion).
 
@@ -90,8 +94,8 @@ the labyrinth, which is motion).
 ## the tiled halls
 
 sector 1 (the poolrooms) and sector 6 (the hall back up to them) are one
-material. `hallWeight(z)` says how much of it a position has: 1 to loop-local
-z 50, gone by 66; on the first traversal only, in again over 395..415. every
+material. `hallWeight(z)` says how much of it a position has: 1 to the lip at
+loop-local z 66, and nothing past it; on the first traversal only, in again over 395..415. every
 hit is shaded the old way and the hall's way and mixed by that weight, so
 neither join has an edge. all of it is shading at the hit point: the map did
 not change.
@@ -128,6 +132,52 @@ not change.
 * **decay.** the blood and the glowing cracks the laps bring are laid on the
   tile as on any matte surface (`decayDecals`).
 
+## the descent
+
+sector 2 (loop-local z 60..130, `glsl/descent.ts`) is the glass slide down into
+the dark. the pools end at a lip (z 66) and past it is a tiled tank as tall as a
+building; the slide goes down through it to where the cave has broken in through
+the far wall (z 124). the route, the camera's path and the speeds are as
+`kinematics.ts` has them.
+
+* **the eye** sits in the flume. it comes down from the pool's 1.15 m over the
+  water to 0.95 m over the slide across z 64..74, with the water
+  (`descWaterline`). it used to be held over a waterline that was no longer
+  drawn, up to 4 m off the slide, and fell the 3 m left of it in one frame at z 130.
+  the camera's carve tightens from 2.0 to 0.7 m over 60..68 (`descTight`) and
+  hands over to the cave's (`caveTight`).
+* **the hall.** half width 18 m (squeezed with the laps, never under 11), the
+  pools' soffit running on level, black water at -31 (1.2 m higher each lap).
+  round columns 2.8 m across at x = +-12.5 (never under 8.2, so the flume's
+  swing is clear of them) every 14.5 m from z 73, flared into the soffit, a beam
+  between each pair 6.4 m over the slide.
+* **the flume.** two thirds of a glass pipe, 1.3 m in radius round a line 1 m
+  over the slide, 7 cm thick. a rolled steel rim, a flange every 3 m, a whole
+  hoop every 6 m that the rider goes through (from z 74: nearer the lip it would
+  be at the eye) and a mast under every other one.
+* **the glass** (`shadeGlass`): what is behind it is marched for, 40 steps with
+  the flume out of the map (`map(p, 3.0)`), greened by the length of glass a ray
+  goes through, Schlick from 0.04, beaded with spray, lit along the cut edge.
+  `LITE` takes the hall in closed form (`descEnv`) in place of the march.
+* **the water** (`shadeFlume`): a film down the glass that leans to the outside
+  of each bend (0.09 of the swing), torn into streaks that run at 9 m/s, white
+  up the sides and off the lip. it and the tank (`shadeTank`) mirror the hall in
+  closed form and march nothing.
+* **light** (`descLight`): the pools as a panel of light in the opening over the
+  lip; their ceiling panels, given out by z 104 (`descDim`); one bulkhead lamp to
+  a column, 2.4 m over the slide, 1.0/0.80/0.52, gain 60, `1 / (d^2 + 5)`, failing
+  and reddening with the laps, each with a halo (`descGlow`). the rider's lamp
+  comes up over z 96..128, so the cave is dark until it is near.
+* **tile** 0.3 m (`glazedTile`, shared with the halls), older the further down:
+  damp and lime in runs, tiles gone, slime over the tank, a blue course every 5 m
+  that says how far down it is. round the hole in the far wall it is off, tile by
+  tile, down to the rock.
+* **haze** 0.014, teal looking up, near black looking down. `descAir` brings it on
+  over 54..72 and gives it to the cave's over 126..136.
+* **the cost.** the hall is flat faces, so its field takes back most of the 0.55
+  the map steps by (x 1.5 in the first lap, less as the rot warps it). mean scene
+  evaluations a pixel at 8 s: 65.8 before, 40.1 after.
+
 ## the crystal cave
 
 sector 3 (loop-local z 130..210, `glsl/cave.ts`) is a limestone cave the
@@ -141,12 +191,11 @@ route, the camera and the speeds are as `kinematics.ts` has them.
   descent.
 * **the chute.** a water-worn flowstone floor 1 m under the eye (the
   camera's offset), dished as `0.06 x^2` across, filleted into the walls
-  (smin 1.2). the camera's carve tightens from 2.0 to 0.7 m over 126..134
-  (`caveTight`) and opens again over 208..216, so the floor stands under
+  (smin 1.2). the camera's carve is 0.7 m already as it comes out of the
+  flume (`descTight`, then `caveTight` from 126..134) and opens again over 208..216, so the floor stands under
   the eye instead of being cut into a trench. while it is tightened its
-  edge is filleted (a smooth max, k = 0.6 x `caveTight`), so the shallow
-  runnel it wears in the floor at 126..134 has no crease, and the
-  occlusion does not see it at all (`map(p, 2.0)`): an AO tap inside the
+  edge is filleted (a smooth max, k = 0.6 x `caveTight`), so what it
+  wears off the floor has no crease, and the occlusion does not see it at all (`map(p, 2.0)`): an AO tap inside the
   carve read its wall as rock and laid a hard-edged dark strip down the
   chute.
 * **the quartz.** hexagonal prisms with six-faced pyramid points 1.6 x
@@ -218,10 +267,9 @@ route, the camera and the speeds are as `kinematics.ts` has them.
     in runs, bent shallowly (0.04) into the normal, gone under a pixel.
   * a thin line of light along each of the six prism edges.
 * **the dark.** fog 0.02..0.025 with the lamp scattered down the view,
-  density 0.022. a ray that runs out of steps (a grazing look down the
-  chute) is shaded as the rock it is short of. `caveWeight` (in over
-  122..136, out over 204..216) mixes all of it with the old shading, so
-  neither join has an edge.
+  density 0.022, its air coming on over 122..136 (`caveAir`). a ray that runs out of steps (a grazing look down the
+  chute) is shaded as the rock it is short of. `caveWeight` starts at
+  the slide hall's wall (z 124) and goes out over 204..216 into the hydraulics.
 
 ## the iron hydraulics
 

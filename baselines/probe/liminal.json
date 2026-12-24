@@ -4,7 +4,7 @@
     "label": "SECTOR 1: POOLROOMS",
     "mean": 121.6,
     "dark": 0,
-    "blown": 0,
+    "blown": 0.0001,
     "uniforms": {
       "uPlayerZ": 0,
       "uIteration": 0
@@ -13,7 +13,7 @@
   {
     "t": 8,
     "label": "SECTOR 2: THE DESCENT",
-    "mean": 68.3,
+    "mean": 62.3,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -24,9 +24,9 @@
   {
     "t": 16,
     "label": "SECTOR 3: CRYSTAL CAVE",
-    "mean": 83.2,
+    "mean": 98,
     "dark": 0,
-    "blown": 0,
+    "blown": 0.0009,
     "uniforms": {
       "uPlayerZ": 131.2000000000006,
       "uIteration": 0
@@ -145,7 +145,7 @@
   {
     "t": 104,
     "label": "SECTOR 2: THE DESCENT",
-    "mean": 28.8,
+    "mean": 26.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {
