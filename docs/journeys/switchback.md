@@ -384,7 +384,8 @@ line runs into at the end of it is the only solid thing in view.
   hid that until the headland took it away. both early-outs now wait until a
   metre out.
 - on the fourth lap the fall follows the overlook and there is no headland:
-  the shaft's mouth stands in the weather as the seam.
+  the shaft's mouth stands in the weather as the seam, a stone tower lying on
+  its side (the fall, below).
 
 ## the fissures
 
@@ -401,6 +402,11 @@ alike drift apart the moment either is touched.
 - the `patch` term is what keeps it a set of cracks rather than a texture. opened
   too far, the seams reach everywhere at once and the wall stops reading as
   broken and starts reading as red.
+- the field is read at (`z * 0.42 + x * 0.31`, `(y - |x|) * 1.15`): up a wall and
+  on over the vault with no seam at the crown, and not mirrored about it. it was
+  read by side, and the two halves of the station's vault met in a straight line.
+- a beam is full against its wall and gone by the middle of the room, which is
+  where the wall it is read off changes.
 - **a crack needs a wall.** the void and the overlook have none, and beams in
   them hang light in mid-air across an open sky, so both are gated out by bore.
 - emission fades with range. a crack network is finer than a pixel by forty
@@ -425,15 +431,41 @@ abruptness is the event.
   everything downstream stays a pure function of `s`, so a seek still reproduces
   it exactly.
 - `mapTrack` gates the rails and sleepers on `railEndZ()`, read off the resident
-  slots. the shaft's own props are the buckled ribs that were holding it open and
-  the pieces of wall that are no longer in it — nothing smaller registers at the
-  speed this is seen at.
-- the scape twists: `fallWarp` is a rotation (an isometry, free to the sphere
-  trace) plus a lateral snake whose slope is held at 0.07 so `mapTrack`'s claim
-  to be 1-Lipschitz survives the 0.92 the march already steps at.
-- the palette is **liminal's abyss**: black, with a red core where a horizon
-  would be if the shaft had one, and nothing else in it at all. the only light in
-  the room comes through the cracks.
+  slots (`fallMouth`, the mouth's depth and the bore).
+- **the shaft** (`glsl/fall.ts`: `fallFrameGlsl` is the geometry, `fallGlsl` the
+  surface and the light) is a round bore, 17 m in radius, lined in cast segments,
+  `FALL_SEG` 20 to the turn and `FALL_CAST` 4 m tall, each with a pan 0.2 m deep
+  between its flanges. a segment that is gone leaves a hole 1.5 m deep with split
+  rock in it: 5 % of them anywhere, up to 45 % beside a split.
+- **the two splits** run the whole length of it, `FALL_DEEP` 3.4 m into the rock,
+  from a hand's width to nearly 3 m across, wandering on sines that are whole
+  turns in `PHASE_WRAP`. they are the room's light: seen in the bottom of the
+  split (emission), on every surface (`fallLight`, a line source each, falling
+  off as one over the distance, no shadow ray), and in the air (`fallBlades`, a
+  blade from each toward the axis). the bearing is measured from the first split,
+  so the seam of the angle is where there is no wall to show it.
+- **the rings** (`FALL_RING` 16 m) are the steel that held it open, each buckled
+  its own way with a length torn out. **the pieces** (`fallPieces`, one to
+  `FALL_DROP` 22 m) are segments of the wall falling with the cart: they come off
+  it as `uFall.x` rises, then hang alongside and turn while the shaft goes by.
+- **the smear** (`fallSmear(pitch)`): what repeats along the fall is taken away
+  between 12 and 27 of its pitches a second, before it would stand still or run
+  backwards at 60 frames a second. the castings' joints go first (they run
+  together into staves), then the holes, then the rings go back into the wall.
+  the staves, the splits and the pieces are what is left at any speed.
+- **the twist** is the simulation's 0.0055 rad/m for the depth ridden and for the
+  depth ahead, and the lateral snake is four times that angle, so the wall stands
+  still in the world and the cart goes past it. the snake's slope is under 0.05.
+- the palette is **liminal's abyss**: black, with a red core where both splits run
+  together, straight ahead on the shaft's axis (`fallAbyss`). it is also the colour
+  the fog goes to, so the march limit draws no edge.
+- **from outside**: there is no hill for it to be sunk in, so past the overlook it
+  is a tower lying in the weather, `FALL_SKIN` 4.4 m of the headland's stone round
+  the bore (`fallOutside`, `onHeadland`), and a ray that goes past it sees the
+  overlook's sky (`openReach`).
+- **what it costs**: 39, 37 and 36 scene evaluations a pixel at t = 146, 162 and
+  178, against 37, 36 and 35 for the two flat walls it replaced, and 99 at worst
+  against 120.
 - the wheels-on-rail bed goes with the track. leaving it running is the audible
   version of drawing sleepers in mid-air, and it is the one thing that would give
   the section away.
