@@ -9,7 +9,12 @@ export const surfacesGlsl = `  // ---- surfaces --------------------------------
   // outside the bore of the room it is in: the bore's own walls are tile.
 
   bool onHeadland(vec3 q, Room r) {
-    if (gMat > M_SHELL + 0.5 || r.bore > 50.0) return false;
+    if (gMat > M_SHELL + 0.5) return false;
+    // The shaft's masonry is the same stone in the same weather.
+    vec2 mouth = fallMouth();
+    // Its end face stands where the overlook's air stops, OVERLAP in.
+    if (q.z > mouth.x) return fallOutside(q, mouth) > (q.z < mouth.x + OVERLAP + 0.02 ? 0.1 - FALL_SKIN : -0.2);
+    if (r.bore > 50.0) return false;
     vec2 span = headlandSpan();
     return span.x < 1e4 && q.z > span.y
         && roomProfile(q, r.type, r.bore, r.ceilH, r.floorD) > 0.6;
@@ -65,14 +70,6 @@ export const surfacesGlsl = `  // ---- surfaces --------------------------------
     vec2 uvz = abs(n.y) > 0.6 ? vec2(q.x, zp) : (abs(n.x) > 0.6 ? vec2(zp, q.y) : vec2(q.x, q.y));
 
     vec3 c;
-
-    if (type > T_OVERLOOK + 0.5) {
-      // THE FALL. Rock with nothing left on it, and no light of its own — every
-      // photon in this room comes through a crack in it.
-      float grain = fbm(uvz * vec2(4.0, 1.6)) * 0.6 + fbm(uvz * 17.0) * 0.4;
-      c = mix(vec3(0.086, 0.070, 0.072), vec3(0.020, 0.014, 0.016), grain);
-      return c * (1.0 - grime * 0.4);
-    }
 
     if (type < T_CONCOURSE - 0.5) {
       c = vec3(0.030, 0.028, 0.040);   // the void's far bound, never actually reached
@@ -229,6 +226,8 @@ export const surfacesGlsl = `  // ---- surfaces --------------------------------
     if (mat < M_RAIL - 0.5) {
       // THE CARPET CONCOURSE has a shell of its own, glass and lamps included:
       // mallShell, in the concourse pass. Every other room is shellAlbedo.
+      if (r.type > T_FALL - 0.5) return fallShell(q, n, r, t, rough, emit);
+
       vec3 c;
       if (abs(r.type - T_CONCOURSE) < 0.5) c = mallShell(q, n, r, t, rough, emit);
       else if (r.type < T_DRIFT - 0.5)     c = stationShell(q, n, r, t, rough);
@@ -255,13 +254,12 @@ export const surfacesGlsl = `  // ---- surfaces --------------------------------
       }
 
       if (uFall.w > 0.03 && r.bore < 50.0) {
-        float side = q.x < 0.0 ? -1.0 : 1.0;
-        float cr = fissure(fissureUV(q, side), uFall.w) * uFall.w;
+        float cr = fissure(fissureUV(q), uFall.w) * uFall.w;
         // Faded with range. A crack network is finer than a pixel by forty
         // metres out, and left at full strength the far wall stipples — which
         // the volumetric beams then light up, so it reads as noise and not as
         // distance. The fog takes over from here.
-        emit += vec3(1.55, 0.09, 0.05) * cr * (0.6 + uFall.x * 3.0)
+        emit += vec3(1.55, 0.09, 0.05) * cr * 0.6
           * (1.0 - smoothstep(18.0, 64.0, t) * 0.6);
         c *= 1.0 - cr * 0.65;
       }
@@ -327,6 +325,8 @@ export const surfacesGlsl = `  // ---- surfaces --------------------------------
         rough = 0.78;
         return shellAlbedo(q, n, r.type, r.grime, t);
       }
+      if (r.type > T_FALL - 0.5) return fallMetal(q, n, t, rough);
+
       rough = 0.50;
       return mix(vec3(0.40, 0.41, 0.45), vec3(0.42, 0.24, 0.15), r.grime * 0.7);
     }

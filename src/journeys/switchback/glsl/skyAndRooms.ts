@@ -18,9 +18,12 @@ export const skyAndRoomsGlsl = `
    * How far down the line a ray that hit nothing can be said to have got: the
    * start of the first walled room ahead of the depth, if the depth is past it.
    * A walled room is one with a bore (an open section's is 400); the shaft
-   * counts as open, since its sky is the abyss and that is what is out there.
+   * counts as open, since its sky is the abyss and that is what is out there,
+   * unless the ray went past it on the outside.
    */
-  float openReach(float z) {
+  float openReach(float z, vec3 q) {
+    vec2 mouth = fallMouth();
+    if (z >= mouth.x) return fallOutside(q, mouth) > -0.2 ? mouth.x - 0.05 : z;
     if (z >= uSecA[1].x && uSecA[1].w < 100.0 && uSecA[1].z < T_OVERLOOK + 0.5)
       return uSecA[1].x - 0.05;
     if (z >= uSecA[2].x && uSecA[2].w < 100.0 && uSecA[2].z < T_OVERLOOK + 0.5)
@@ -72,7 +75,7 @@ export const skyAndRoomsGlsl = `
   float fogDensity(float type) {
     // Thick. Nothing in the shaft is worth resolving at range, and the fog is
     // what keeps the scenery from strobing once the speed has no ceiling on it.
-    if (type > T_OVERLOOK + 0.5)  return 0.034;
+    if (type > T_OVERLOOK + 0.5)  return 0.018;
     if (type < T_DRIFT - 0.5)     return 0.026;
     if (type < T_SCAFFOLD - 0.5)  return 0.038;
     if (type < T_CONCOURSE - 0.5) return 0.013;
@@ -210,12 +213,8 @@ export const skyAndRoomsGlsl = `
     float sunDot = dot(rd, uSun.xyz);
 
     if (type > T_OVERLOOK + 0.5) {
-      // The abyss, in liminal's key: black, with a red core where a horizon
-      // would be if the shaft had one, and nothing else in it at all.
-      float core = pow(max(0.0, 1.0 - abs(h)), 4.0);
-      vec3 c = mix(vec3(0.014, 0.004, 0.005), vec3(0.001, 0.000, 0.001),
-                   smoothstep(-0.4, 0.9, h));
-      return c + vec3(0.62, 0.035, 0.020) * core * (0.5 + uFall.x * 1.8);
+      // The abyss, in liminal's key.
+      return fallAbyss(rd);
     }
 
     if (type > T_DRIFT + 0.5 && type < T_CONCOURSE - 0.5) {

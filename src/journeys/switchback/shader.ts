@@ -82,6 +82,7 @@ import { concourseGlsl } from './glsl/concourse'
 import { stationGlsl } from './glsl/station'
 import { driftGlsl } from './glsl/drift'
 import { voidFrameGlsl, voidGlsl } from './glsl/void'
+import { fallFrameGlsl, fallGlsl } from './glsl/fall'
 import { surfacesGlsl } from './glsl/surfaces'
 import { lightingGlsl } from './glsl/lighting'
 import { ATTENDANT_TORN } from '𐕣/glsl/attendant'
@@ -105,8 +106,10 @@ export const SWITCHBACK_BUILDS = builds({
     PREMARCH,
     chunk('switchback/foundation', foundationGlsl),
     chunk('switchback/voidFrame', voidFrameGlsl),
+    chunk('switchback/fallFrame', fallFrameGlsl),
     chunk('switchback/rooms', roomsGlsl),
     chunk('switchback/scene', sceneGlsl),
+    chunk('switchback/fall', fallGlsl),
     chunk('switchback/skyAndRooms', skyAndRoomsGlsl),
     chunk('switchback/concourse', concourseGlsl),
     chunk('switchback/station', stationGlsl),

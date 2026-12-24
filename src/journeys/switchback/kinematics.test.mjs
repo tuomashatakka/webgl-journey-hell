@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { FALL_BLOCK, FALL_LAPS, FALL_START, LAP_LEN, PITCH_LAPS, SECTIONS, SWITCHBACK_TIMELINE, gradeAt, lapFAt, pitchAt } from './kinematics/route'
+import { FALL_BLOCK, FALL_LAPS, FALL_START, LAP_LEN, PHASE_WRAP, PITCH_LAPS, SECTIONS, SWITCHBACK_TIMELINE, gradeAt, lapFAt, pitchAt } from './kinematics/route'
 import { assertRouteSane } from './kinematics/check'
 import { createRun } from '𐕣/journey/run'
 import { labelText } from '𐕣/journey/label'
 import { createSwitchbackSimulation } from './kinematics'
+import { getSwitchbackState } from './kinematics/state'
+import { fallFrameGlsl } from './glsl/fall'
 
 
 const D = Math.PI / 180
@@ -147,6 +149,19 @@ describe('switchback fall', () => {
     for (let i = 0; i < 600; i++)
       run.step(1 / 60, 0)
     expect(run.marks(0).signalAge).toBeGreaterThan(a.signalAge)
+  })
+
+  // The shader folds depth into PHASE_WRAP and turns the shaft at a rate it
+  // spells itself: a pitch that does not divide the wrap jumps every 2560 m, and
+  // two rates that differ make the wall slide round the cart.
+  test('the shaft repeats on the phase and stands still in the world', () => {
+    const constant = name => Number(new RegExp(`${name}\\s*= ([\\d.]+);`).exec(fallFrameGlsl)[1])
+    expect(PHASE_WRAP % constant('FALL_CAST')).toBe(0)
+    expect(PHASE_WRAP % constant('FALL_RING')).toBe(0)
+
+    const twist = d => getSwitchbackState(FALL_START + d, 60, 0).twist
+    const rate  = Number((/uFall\.z \+ z \* ([\d.]+)/).exec(fallFrameGlsl)[1])
+    expect((twist(200) - twist(100)) / 100).toBeCloseTo(rate, 9)
   })
 
   test('the fissures open every lap and saturate in the shaft', () => {
