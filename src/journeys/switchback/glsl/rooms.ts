@@ -98,6 +98,7 @@ export const roomsGlsl = `  // ---- rooms --------------------------------------
   float roomProfile(vec3 q, float type, float bore, float ceilH, float floorD) {
     if (type < T_DRIFT - 0.5) return stationVault(q, bore, ceilH, floorD);
     if (type < T_DRIFT + 0.5) return driftBore(q, ceilH, floorD);
+    if (type > T_FALL - 0.5)  return length(q.xy) - bore;
 
     float archR = min(bore, ceilH * 0.75);
     float archY = ceilH - archR;
@@ -129,8 +130,9 @@ export const roomsGlsl = `  // ---- rooms --------------------------------------
     // a room's air where it is smallest, and there another is (or it is solid).
     if (slab > 1.0) return slab;
 
-    vec3 w = A.z > T_FALL - 0.5 ? fallWarp(q) : q;
-    float prof = roomProfile(w, A.z, A.w, B.x, B.y);
+    if (A.z > T_FALL - 0.5) return max(fallBore(fallWarp(q), A.w), slab);
+
+    float prof = roomProfile(q, A.z, A.w, B.x, B.y);
     if (abs(A.z - T_DRIFT) < 0.5) prof = driftHewn(q, prof, A, B);
     return max(prof, slab);
   }
@@ -150,7 +152,8 @@ export const roomsGlsl = `  // ---- rooms --------------------------------------
   float portalCollar(vec3 q, vec4 A, vec4 B) {
     if (A.w > 50.0) return 1e5;                    // an open section has no mouth
 
-    float end = abs(q.z - A.x) < abs(q.z - A.y) ? A.x : A.y;
+    // The shaft is one block, tiled, and has the one mouth.
+    float end = A.z > T_FALL - 0.5 ? railEndZ() : abs(q.z - A.x) < abs(q.z - A.y) ? A.x : A.y;
     float dz  = abs(q.z - end) - 0.34;
     if (dz > 1.0) return dz;                       // bound, handed back while it is clear
 
@@ -674,36 +677,6 @@ export const roomsGlsl = `  // ---- rooms --------------------------------------
     return min(min(leg, cap), min(diag, min(rail, stanchion)));
   }
 
-  /**
-   * THE FALL. Not a room — the inside of something that has come apart.
-   *
-   * Two things only, because at the speed this is seen at nothing smaller than
-   * a slab registers: the buckled ribs that were holding the shaft open, and the
-   * pieces of wall that are no longer in it.
-   */
-  float fallProps(vec3 q, float grime) {
-    vec3 w = fallWarp(q);
-    float zp = phaseAt(q.z);
-
-    float rad = length(w.xy);
-    float ang = atan(w.y, w.x);
-    float rib = max(abs(rad - 24.5) - 0.55, abs(latt(zp, 18.0)) - 0.5);
-    // Broken into arcs. ang * radius is arc length, which is the metric the
-    // lattice has to be measured in or the gaps pinch shut near the axis.
-    rib = max(rib, lattAbs(ang * 24.5, 21.0) - 7.0);
-
-    vec3 sl = w;
-    float cell = floor(zp / 33.0);
-    sl.z = latt(zp, 33.0);
-    float sa = hash21(vec2(cell, 3.0)) * 6.28318 + uFall.z * 3.0;
-    float cs = cos(sa), ss = sin(sa);
-    sl.xy = vec2(cs * sl.x - ss * sl.y, ss * sl.x + cs * sl.y);
-    sl.x -= 11.0 + hash21(vec2(cell, 9.0)) * 9.0;
-    float slab = sdRoundBox(sl, vec3(3.2, 0.34, 2.4), 0.12);
-
-    return min(rib, slab);
-  }
-
   float roomProps(vec3 q, vec4 A, vec4 B, vec4 C) {
     // The room's own z-slab is the outermost bound every prop shares. Handed back
     // as a distance only while it is comfortably clear of the hit epsilon, and
@@ -723,7 +696,7 @@ export const roomsGlsl = `  // ---- rooms --------------------------------------
     else if (t < T_CHAPEL - 0.5)    d = concourseProps(q, A);
     else if (t < T_OVERLOOK - 0.5)  d = chapelProps(q, A, B, C);
     else if (t < T_FALL - 0.5)      d = overlookProps(q);
-    else                            d = fallProps(q, B.w);
+    else                            d = fallProps(q, A.w);
 
     // No ballast in the shaft. There is no track for it to be under.
     if (t < T_FALL - 0.5)
@@ -734,13 +707,14 @@ export const roomsGlsl = `  // ---- rooms --------------------------------------
     d = max(max(d, -clearance(q)), slab);
 
     // The brake and the chain, between the rails, where nothing else goes.
-    float way = max(abs(q.x) - 0.25, abs(q.y + 0.08) - 0.12);
-    if (way < 0.3) {
-      if (t < T_DRIFT - 0.5)         way = platformWay(q, A);
-      else if (t < T_SCAFFOLD - 0.5) way = chainWay(q, A.x - OVERLAP, A.x + DRIFT_CHAIN);
-      else                           way = 1e5;
+    // Only the two rooms that have them pay for their bound: in the others it was
+    // a rod down the axis with nothing in it, and every ray ahead crawled past.
+    if (t < T_SCAFFOLD - 0.5) {
+      float way = max(abs(q.x) - 0.25, abs(q.y + 0.08) - 0.12);
+      if (way < 0.3)
+        way = t < T_DRIFT - 0.5 ? platformWay(q, A) : chainWay(q, A.x - OVERLAP, A.x + DRIFT_CHAIN);
+      d = min(d, max(way, slab));
     }
-    d = min(d, max(way, slab));
 
     // ...and the portal collar is outside the bore by construction, so it does
     // not go through the clearance test and cannot be eaten by it.

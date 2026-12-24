@@ -21,19 +21,6 @@ export const sceneGlsl = `  // ---- the scene ----------------------------------
     return best;
   }
 
-  /**
-   * The depth at which the rails stop, or a long way off if they do not.
-   *
-   * Read off the resident slots rather than through roomAt, which is declared
-   * further down and which this does not need: the question is not "what room is
-   * at this z" but "where does the last one end", and that is one number.
-   */
-  float railEndZ() {
-    for (int i = 0; i < 3; i++)
-      if (uSecA[i].z > T_FALL - 0.5) return uSecA[i].x;
-    return 1e5;
-  }
-
   // ---- the headland --------------------------------------------------------
   //
   // A walled room is carved out of an unbounded solid, which is right from the
@@ -112,12 +99,14 @@ export const sceneGlsl = `  // ---- the scene ----------------------------------
 
     vec2 span = headlandSpan();
     if (span.x < 1e4) d = max(d, headland(q, span));
+    vec2 mouth = fallMouth();
+    if (mouth.x < 1e4) d = max(d, fallOutside(q, mouth));
     d = take(props, d, M_PROP);
 
     // The permanent way stops where the shaft starts. Not faded out, not buried
     // under anything — the rails are simply not there, and the sleeper at the
     // portal is the last sleeper. That abruptness is the whole event.
-    if (q.z < railEndZ()) {
+    if (q.z < mouth.x) {
       d = take(railSolid(q), d, M_RAIL);
       d = take(tieSolid(q), d, M_TIE);
     }

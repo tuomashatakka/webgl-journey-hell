@@ -217,24 +217,11 @@ ${SWITCHBACK_UNIFORMS.glsl}
    * Low frequency on purpose: a crack is metres long. At the frequency this
    * started at the field was finer than the fog could resolve, so every beam
    * landed on top of every other one and the whole shaft turned into static.
-   */
-  vec2 fissureUV(vec3 q, float side) {
-    return vec2(phaseAt(q.z) * 0.42, q.y * 1.15 + side * 4.3);
-  }
-
-  /**
-   * The shaft's corkscrew.
    *
-   * The rotation is an isometry and costs the sphere trace nothing. The lateral
-   * snake after it is a shear, and its slope is held at 0.07 so mapTrack's claim
-   * to be 1-Lipschitz is still true to within the 0.92 the march already steps at.
+   * y - |x| runs up a wall and on over the vault without a seam at the crown,
+   * and x in the other coordinate keeps the two sides from being mirrors.
    */
-  vec3 fallWarp(vec3 q) {
-    float a = uFall.z + q.z * 0.0125;
-    float c = cos(a), sn = sin(a);
-    q.xy = vec2(c * q.x - sn * q.y, sn * q.x + c * q.y);
-    q.x += sin(q.z * 0.032 + uFall.z * 2.0) * 2.2 * uFall.x;
-    return q;
+  vec2 fissureUV(vec3 q) {
+    return vec2(phaseAt(q.z) * 0.42 + q.x * 0.31, (q.y - abs(q.x)) * 1.15);
   }
-
 `

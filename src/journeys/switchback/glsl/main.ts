@@ -82,7 +82,8 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     // Reading its sky and its air off that depth put the overlook's far rays in
     // the tunnel beyond the portal: the sky switched rooms along contours of
     // depth, terraces down the sunset and rings round the vanishing point.
-    if (!hit) zEnd = openReach(zEnd);
+    // So does one that ended on the outside of the shaft's masonry.
+    if (!hit || zEnd >= railEndZ()) zEnd = openReach(zEnd, toTrack(rd * tEnd));
 
     // The air near the cart, which is what the motes are floating in and what the
     // rush glow is picking up. Not the room at the far end of the ray.
@@ -98,6 +99,9 @@ export const mainGlsl = `  // ---- main ----------------------------------------
       vec3 p = rd * t;
       vec3 q = toTrack(p);                       // the one crossing, and it is exact
       vec3 n = calcNormal(q, t);
+      // A ray out of steps can stop where the field has no slope to take: it faces
+      // the lens, since normalize(0) is a NaN and the bloom makes a star of it.
+      if (!(dot(n, n) > 0.5)) n = -toTrackDir(rd, p.z);
 
       // Re-evaluate at the converged point so gMat describes the surface actually
       // hit rather than wherever the normal's last tap happened to land.
@@ -146,7 +150,7 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     float dens = 0.0;
     for (int k = 0; k < 3; k++) {
       Room fr = roomAt(zEnd * (0.2 + 0.35 * float(k)));
-      fogCol += mix(roomFog(fr.type, fr.grime), skyC, fr.sky);
+      fogCol += fr.type > T_FALL - 0.5 ? fallAbyss(toTrackDir(rd, 45.0)) : mix(roomFog(fr.type, fr.grime), skyC, fr.sky);
       dens += fogDensity(fr.type);
     }
     fogCol /= 3.0;
@@ -171,6 +175,7 @@ export const mainGlsl = `  // ---- main ----------------------------------------
     col += lampGlow(rd, tEnd);
     col += shafts(rd, tEnd) * (0.55 + uHeavy * 0.45);
     col += naveShafts(rd, tEnd);
+    col += fallBlades(rd, tEnd);
     col += motes(rd, tEnd, near.type, uAtm.y);
 
     // Grid Run's atmosphere accumulator, which is as close as a single pass gets

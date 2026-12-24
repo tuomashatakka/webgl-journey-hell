@@ -898,8 +898,8 @@
     {
       "id": "src/journeys/switchback/glsl/main.ts#mainGlsl",
       "journey": "switchback",
-      "bytes": 10725,
-      "lines": 225,
+      "bytes": 11149,
+      "lines": 230,
       "loops": 4,
       "mapCallSites": 3,
       "raymarch": false
@@ -925,18 +925,18 @@
     {
       "id": "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[0]",
       "journey": "switchback",
-      "bytes": 166677,
-      "lines": 3651,
-      "loops": 17,
+      "bytes": 180537,
+      "lines": 3937,
+      "loops": 19,
       "mapCallSites": 11,
       "raymarch": true
     },
     {
       "id": "src/journeys/switchback/shader.ts#SWITCHBACK_BUILDS[1]",
       "journey": "switchback",
-      "bytes": 166691,
-      "lines": 3653,
-      "loops": 17,
+      "bytes": 180551,
+      "lines": 3939,
+      "loops": 19,
       "mapCallSites": 11,
       "raymarch": true
     },

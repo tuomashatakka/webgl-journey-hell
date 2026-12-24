@@ -932,7 +932,7 @@
   {
     "t": 80,
     "label": "LAP 2 · THE BOARDING PLATFORM",
-    "mean": 36.8,
+    "mean": 36.7,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1304,7 +1304,7 @@
   {
     "t": 112,
     "label": "LAP 3 · THE BOARDING PLATFORM",
-    "mean": 36.3,
+    "mean": 36.4,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1397,7 +1397,7 @@
   {
     "t": 120,
     "label": "LAP 3 · THE CHALK DRIFT",
-    "mean": 25.1,
+    "mean": 25.6,
     "dark": 0,
     "blown": 0,
     "uniforms": {

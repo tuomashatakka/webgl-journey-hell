@@ -109,6 +109,9 @@ export const lightingGlsl = `  // ---- lights ----------------------------------
       }
     }
 
+    // The shaft has no lamps and no weather, only the two splits in it.
+    if (r.type > T_FALL - 0.5) col += fallLight(q, n, vdir, rough) * (0.35 + 0.65 * ao);
+
     // Ambient: the room's own fog bounced back, plus whatever the weather gets in.
     vec3 amb = roomFog(r.type, r.grime) * 3.0 + skyAmbient(r.type, uAtm.y) * r.sky * 0.65;
 
@@ -213,15 +216,17 @@ export const lightingGlsl = `  // ---- lights ----------------------------------
   float riftBeam(vec3 q, Room r) {
     // A crack needs a wall to be in. The void and the overlook have none, and
     // putting beams in them hangs the light in mid-air across an open sky.
-    if (uFall.w < 0.03 || r.bore > 50.0) return 0.0;
+    // The shaft's are blades, with a loop of their own (fallBlades).
+    if (uFall.w < 0.03 || r.bore > 50.0 || r.type > T_FALL - 0.5) return 0.0;
 
     float wall = r.bore;
     float side = q.x < 0.0 ? -1.0 : 1.0;
-    float f = fissure(fissureUV(q, side), uFall.w);
+    float f = fissure(fissureUV(vec3(side * wall, q.y, q.z)), uFall.w);
 
-    // The wedge: full against the wall, gone before the middle of the room.
-    float inward = smoothstep(wall * 1.05, wall * 0.12, abs(q.x));
-    return f * inward * uFall.w * (0.45 + uFall.x * 1.7);
+    // The wedge: full against the wall, gone before the middle of the room,
+    // which is also where the side it is read off changes.
+    float inward = smoothstep(wall * 0.12, wall * 1.05, abs(q.x));
+    return f * inward * uFall.w * 0.45;
   }
 
   /**
