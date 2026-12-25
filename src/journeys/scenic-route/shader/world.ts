@@ -273,6 +273,8 @@ out vec4 fragColor;
   // Downtown's plaza is paved: concrete slabs with joints, over the flat disc.
   const vec3 PLAZA = vec3(385.0, 665.0, 130.0);
   float pave = 1.0 - smoothstep(PLAZA.z - 12.0, PLAZA.z + 28.0, length(p.xz - PLAZA.xy));
+  // Not up the end of the incline's embankment, where the viaduct takes over.
+  pave *= 1.0 - smoothstep(0.12, 0.3, slope);
   if (pave > 0.001) {
     vec2 slabUv = p.xz / 6.0;
     vec2 jf = abs(fract(slabUv) - 0.5);

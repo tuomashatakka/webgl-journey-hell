@@ -14,13 +14,14 @@ import type { PropSet } from '../props'
 import { buildCity } from '../city'
 import { buildCutting, cutAt } from '../cutting'
 import { buildRail } from '../rail'
+import { buildViaduct, deckSpan, deckWeight } from '../viaduct'
 import { STANDARD_LAYOUT, VERTEX_FLOATS } from '𐕣/geometry/meshBuilder'
 
 import { createTrees } from './trees'
 import { PORTAL_LIFT } from './shared'
 import type { Drawable } from './shared'
 
-/** Everything the world is made of, built once: road, land, sea, maw, tube, props, city, rail. */
+/** Everything the world is made of, built once: road, land, sea, maw, tube, props, city, rail, viaduct. */
 export function buildWorld (gl: WebGL2RenderingContext, route: Route) {
   // --- the road --------------------------------------------------------------
   // Swept once over the four road sections with the *level* frame; the vertex
@@ -28,13 +29,17 @@ export function buildWorld (gl: WebGL2RenderingContext, route: Route) {
   // verge — walked left to right so the surface faces up.
   const w                = new Float32Array(SECTION_COUNT)
   const look: LookParams = { exposure: 0, sky: 1, fog: [ 0, 0, 0 ], fogDensity: 0, roadHalf: 3, surface: 0 }
+  const deck             = deckSpan(route)
   const profile          = (s: number): ProfilePoint[] => {
     lookParamsAt(route, s, w, look)
 
-    const hw = look.roadHalf
+    const hw    = look.roadHalf
+    // On the viaduct the verge is a hard strip that ends under the parapet.
+    const verge = 2.2 - 1.4 * deckWeight(deck, s)
+    const strip = Math.min(0.6, verge - 0.4)
     return [
-      [ -hw - 2.2, -0.22 ], [ -hw - 0.6, -0.07 ], [ -hw, 0 ], [ 0, 0.05 ],
-      [ hw, 0 ], [ hw + 0.6, -0.07 ], [ hw + 2.2, -0.22 ],
+      [ -hw - verge, -verge / 10 ], [ -hw - strip, -0.07 ], [ -hw, 0 ], [ 0, 0.05 ],
+      [ hw, 0 ], [ hw + strip, -0.07 ], [ hw + verge, -verge / 10 ],
     ]
   }
   const roadArrays = finishSweep(sweepProfile(route.curve, {
@@ -65,7 +70,7 @@ export function buildWorld (gl: WebGL2RenderingContext, route: Route) {
 
     const f = Math.min(1, Math.max(0, (s - (seam - 50)) / 44))
     return PORTAL_LIFT * (1 - f * f * (3 - 2 * f))
-  })
+  }, deck)
   // The land is carved away wherever it would pass through the throat or the
   // cave: the tube's spine lets every terrain vertex know how far inside it is.
   spine.tube = { idx: buildSpineIndex(route, [ 5, 6 ], 32), s0: route.spans[5].s0 }
@@ -121,9 +126,15 @@ export function buildWorld (gl: WebGL2RenderingContext, route: Route) {
   const railArrays     = buildRail(route)
   const railMesh: Mesh = createSweepMesh(gl, railArrays)
 
+  // --- downtown's viaduct ------------------------------------------------------
+  const deckMesh = createSweepMesh(gl, buildViaduct(route, s => {
+    lookParamsAt(route, s, w, look)
+    return look.roadHalf
+  }))
+
   // --- the incline's cutting and walls ----------------------------------------
   const cutArrays     = buildCutting(route)
   const cutMesh: Mesh = createSweepMesh(gl, cutArrays)
 
-  return { profile, roadMesh, cutMesh, chunks, far, farMesh, seaMesh, patchMesh, maw, mouthDir, headMesh, jaws, rings, lureMesh, strandMesh, falls, fallsMesh, tube, tubeFront, tubeBack, waterMesh, props, trees, city, towerMesh, railMesh }
+  return { profile, roadMesh, cutMesh, chunks, far, farMesh, seaMesh, patchMesh, maw, mouthDir, headMesh, jaws, rings, lureMesh, strandMesh, falls, fallsMesh, tube, tubeFront, tubeBack, waterMesh, props, trees, city, towerMesh, railMesh, deck, deckMesh }
 }

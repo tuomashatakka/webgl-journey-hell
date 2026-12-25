@@ -46,6 +46,7 @@ import { SEA_PATCH } from './geometry'
 import { FLESH_END, ROCK_START, jawAngleAt } from './maw'
 import { bendGainAt } from './city'
 import { wallStart } from './cutting'
+import { DECK_HALF } from './viaduct'
 
 
 const SHADOW_DEPTH = 900
@@ -104,7 +105,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
   if (!programs)
     return null
 
-  const { skyLutP, skyDomeP, roadP, roadDepthP, terrainP, meshDepthP, seaP, mawP, jawP, jawDepthP, strandP, fallsP, tubeP, waterP, cockpitP, propP, propDepthP, leafP, barkP, leafDepthP, barkDepthP, railP, cutP, cutDepthP, towerP, towerDepthP } = programs
+  const { skyLutP, skyDomeP, roadP, roadDepthP, terrainP, meshDepthP, seaP, mawP, jawP, jawDepthP, strandP, fallsP, tubeP, waterP, cockpitP, propP, propDepthP, leafP, barkP, leafDepthP, barkDepthP, railP, cutP, cutDepthP, deckP, towerP, towerDepthP } = programs
 
   const route     = getRoute()
   const materials = createMaterialArrays(gl, debug)
@@ -118,7 +119,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
   // Live frames counted for the rear view's cadence (scene/shared mirrorDue).
   let mirrorTick = 0
 
-  const { roadMesh, cutMesh, chunks, farMesh, seaMesh, patchMesh, maw, mouthDir, headMesh, jaws, rings, lureMesh, strandMesh, falls, fallsMesh, tube, tubeFront, tubeBack, waterMesh, props, trees, city, towerMesh, railMesh } = buildWorld(gl, route)
+  const { roadMesh, cutMesh, chunks, farMesh, seaMesh, patchMesh, maw, mouthDir, headMesh, jaws, rings, lureMesh, strandMesh, falls, fallsMesh, tube, tubeFront, tubeBack, waterMesh, props, trees, city, towerMesh, railMesh, deck, deckMesh } = buildWorld(gl, route)
 
   // Where the incline's rock gives way to its retaining walls.
   const wallFrom = wallStart(route)
@@ -260,15 +261,15 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
       // picture is.
       if (shadowOn) {
         const [ cxs, cys, czs ] = sunBox
-        eye[0]    = cxs + sun[0] * SHADOW_DEPTH * 0.5
-        eye[1]    = cys + sun[1] * SHADOW_DEPTH * 0.5
-        eye[2]    = czs + sun[2] * SHADOW_DEPTH * 0.5
-        target[0] = cxs
-        target[1] = cys
-        target[2] = czs
-        upv[0]    = 0
-        upv[1]    = 1
-        upv[2]    = 0
+        eye[0]                  = cxs + sun[0] * SHADOW_DEPTH * 0.5
+        eye[1]                  = cys + sun[1] * SHADOW_DEPTH * 0.5
+        eye[2]                  = czs + sun[2] * SHADOW_DEPTH * 0.5
+        target[0]               = cxs
+        target[1]               = cys
+        target[2]               = czs
+        upv[0]                  = 0
+        upv[1]                  = 1
+        upv[2]                  = 0
         lookAt(lightView, eye, target, upv)
         ortho(lightProj, SHADOW_HALF, 1, SHADOW_DEPTH)
         multiply(lightVP, lightProj, lightView)
@@ -321,10 +322,11 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
         bindBank(cutDepthP, bankGain)
         cutMesh.draw(gl)
 
-        // The rail casts too; same vertex shader as the road, uniforms retained.
+        // The rail and the viaduct cast too; same vertex shader as the road, uniforms retained.
         // The head too, unrolled: its profile is round, its eyes are not.
         roadDepthP.use()
         railMesh.draw(gl)
+        deckMesh.draw(gl)
         roadDepthP.uniform1f('uBankGain', 0)
         roadDepthP.uniform3f('uOffset', 0, headDrop, 0)
         headMesh.draw(gl)
@@ -362,8 +364,6 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
         towerP.use()
         towerP.uniformMatrix4fv('uViewProj', vp)
         towerP.uniform1f('uBendGain', bendGain)
-        towerP.uniform1f('uSunEl', Math.asin(Math.max(-1, Math.min(1, sun[1]))) * 180 / Math.PI)
-        towerP.uniform4f('uRide', ride[0], ride[1], ride[2], ride[3])
         bindLit(towerP, cp, sun, env, fogCol, time, shadowOn)
         towerMesh.drawInstanced(gl, city.count)
 
@@ -462,6 +462,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
         bindLit(roadP, cp, sun, env, fogCol, time, shadowOn)
         roadP.uniform4f('uRide', ride[0], ride[1], ride[2], ride[3])
         roadP.uniform1f('uRoadHalf', flt[3])
+        roadP.uniform2f('uDeck', deck.s0, deck.s1)
         roadMesh.draw(gl)
 
         railP.use()
@@ -470,6 +471,13 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
         bindBank(railP, bankGain)
         bindLit(railP, cp, sun, env, fogCol, time, shadowOn)
         railMesh.draw(gl)
+
+        deckP.use()
+        deckP.uniformMatrix4fv('uViewProj', vp)
+        deckP.uniform1f('uRoadHalf', DECK_HALF)
+        bindBank(deckP, bankGain)
+        bindLit(deckP, cp, sun, env, fogCol, time, shadowOn)
+        deckMesh.draw(gl)
 
         // The incline's rock cutting and retaining walls, two-sided like the road.
         cutP.use()
@@ -578,6 +586,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
       gl.deleteFramebuffer(shadowFbo)
       roadMesh.dispose(gl)
       railMesh.dispose(gl)
+      deckMesh.dispose(gl)
       cutMesh.dispose(gl)
       for (const c of chunks)
         c.mesh.dispose(gl)
@@ -607,7 +616,7 @@ export function createScenicRouteScene (gl: WebGL2RenderingContext, debug: Debug
       towerMesh.dispose(gl)
       for (const p of [
         skyLutP, skyDomeP, roadP, roadDepthP, terrainP, meshDepthP, seaP,
-        propP, propDepthP, leafP, barkP, leafDepthP, barkDepthP, railP, cutP, cutDepthP, towerP, towerDepthP,
+        propP, propDepthP, leafP, barkP, leafDepthP, barkDepthP, railP, cutP, cutDepthP, deckP, towerP, towerDepthP,
         mawP, jawP, jawDepthP, strandP, fallsP, tubeP, waterP, cockpitP,
       ])
         p.dispose()

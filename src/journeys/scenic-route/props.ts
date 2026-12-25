@@ -6,6 +6,7 @@ import { lookAt, SECTION_COUNT } from './course'
 import type { LookParams, Route } from './course'
 import { buildSpineIndex, spineHits, terrainHeight } from './geometry'
 import type { SpineIndex } from './geometry'
+import { PIER_HEAD, deckSpan } from './viaduct'
 import { ROCK_START, tubeRadius, tubeWidth } from './maw'
 import { farmWeight, fieldBorders } from './fields'
 import { hash } from './props/hash'
@@ -195,7 +196,6 @@ function turbineTower (): MeshBuilder {
 function pier (): MeshBuilder {
   const b = createMeshBuilder()
   taperY(b, 1.35, 1.05, 1, 12)
-  boxT(b, 0, 1, 0, 3, 0.02, 1.4)
   return b
 }
 
@@ -322,13 +322,13 @@ function hedgeStrip (idx: SpineIndex, all: SpineIndex, grove: Grove): MeshBuilde
       tx /= tl
       tz /= tl
 
-      const sx             = -tz
-      const sz             = tx
-      const ends           = Math.min(k, run.length - 1 - k)
-      const taper          = Math.max(0.15, Math.min(1, ends / 2))
-      const hgt            = (0.95 + 0.25 * Math.sin(x * 0.31 + z * 0.17) + 0.15 * Math.sin(x * 0.07 - z * 0.11)) * taper
-      const wid            = (0.95 + 0.2 * Math.sin(x * 0.23 - z * 0.29)) * Math.max(0.5, taper)
-      const seed           = hash(x * 0.83 - z * 0.57)
+      const sx    = -tz
+      const sz    = tx
+      const ends  = Math.min(k, run.length - 1 - k)
+      const taper = Math.max(0.15, Math.min(1, ends / 2))
+      const hgt   = (0.95 + 0.25 * Math.sin(x * 0.31 + z * 0.17) + 0.15 * Math.sin(x * 0.07 - z * 0.11)) * taper
+      const wid   = (0.95 + 0.2 * Math.sin(x * 0.23 - z * 0.29)) * Math.max(0.5, taper)
+      const seed  = hash(x * 0.83 - z * 0.57)
       grove.plant(KIND.HEDGE, x, y - 0.15, z, Math.max(0.35, hgt) * (0.95 + 0.2 * seed), seed)
 
       const ring: number[] = []
@@ -633,11 +633,13 @@ export function buildProps (route: Route, idx: SpineIndex): Props {
   // is not a pier.
   const piers = new Instances()
   {
-    const span = route.spans[2]
-    for (let s = span.s0 + 10; s < span.s1 - 6; s += 21) {
+    // The head stops inside the girder, whose underside is lower than it on
+    // the first lap's bank from one side of the column to the other.
+    const { s0, s1 } = deckSpan(route)
+    for (let s = s0 + 18; s < s1 - 6; s += 21) {
       const f      = levelFrame(route.curve, s, pl.frame)
       const ground = terrainHeight(idx, f.pos.x, f.pos.z)
-      const height = f.pos.y - 0.7 - ground
+      const height = f.pos.y - PIER_HEAD - ground
       if (height > 2.5 && !spineHits(roads, f.pos.x, f.pos.z, 6, ground - 2, f.pos.y - 2, s))
         piers.add(f.pos.x, ground - 0.4, f.pos.z, yawOf(f.forward.x, f.forward.z), 1, hash(s), 0, height + 0.4)
     }

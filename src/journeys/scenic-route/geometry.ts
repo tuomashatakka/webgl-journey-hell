@@ -46,6 +46,7 @@ import { VERTEX_FLOATS, createMeshBuilder } from '𐕣/geometry/meshBuilder'
 import type { MeshBuilder } from '𐕣/geometry/meshBuilder'
 import { fbm2, ridged2 } from '𐕣/math/noise'
 import type { Route } from './course'
+import type { Deck } from './viaduct'
 import type { CutAt } from './cutting'
 import { tubeRadius, tubeWidth } from './maw'
 import { smoothstep } from '𐕣/math/scalar'
@@ -64,6 +65,9 @@ const COAST: [ number, number ][] = [
 const SEA_LEVEL = 0
 const SEABED    = -28
 const PLAZA_Y   = 78
+
+/** Metres a bridge runs over the end of its embankment. */
+const ABUTMENT = 9
 
 export const PLAZA       = { x: 385, z: 665, r0: 130, r1: 210 }
 
@@ -178,17 +182,27 @@ function naturalHeight (x: number, z: number): number {
 
 /**
  * Samples of the spine every two metres on the ground sections, bucketed into
- * cells, so the corridor pull is an O(1) lookup at every terrain vertex.
+ * cells, so the corridor pull is an O(1) lookup at every terrain vertex. A
+ * `bridge` is left out of it: the road there is carried, and no land is pulled
+ * up to it.
  */
 export function buildSpineIndex (
   route: Route, sections: number[], cell = 32,
   lift?: (section: number, s: number) => number,
+  bridge?: Deck,
 ): SpineIndex {
   const grid = new Map<number, number[]>()
   const key  = (cx: number, cz: number) => cx * 73856093 ^ cz * 19349663
   for (const i of sections) {
     const sp = route.spans[i]
     for (let s = sp.s0; s < sp.s1; s += 2) {
+      if (bridge && s > bridge.s0 + ABUTMENT && s < bridge.s1)
+        continue
+
+      // Past its last sample the land would stand at that sample's height
+      // while the road goes on down: the end is sunk, under the girder.
+      const sunk = bridge && s < bridge.s1 ? 2.2 * smoothstep(bridge.s0 + 1, bridge.s0 + ABUTMENT - 1, s) : 0
+
       const p  = route.curve.pointAtDistance(s)
       const cx = Math.floor(p.x / cell)
       const cz = Math.floor(p.z / cell)
@@ -198,7 +212,7 @@ export function buildSpineIndex (
         arr = []
         grid.set(k, arr)
       }
-      arr.push(p.x, p.y + (lift ? lift(i, s) : 0), p.z, s)
+      arr.push(p.x, p.y + (lift ? lift(i, s) : 0) - sunk, p.z, s)
     }
   }
   return { cell, grid }

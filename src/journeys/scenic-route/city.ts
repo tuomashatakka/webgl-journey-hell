@@ -11,7 +11,8 @@
 // setback, roof, parapet top, plant top, mast top) and an inset (none, podium,
 // crown, parapet, plant, mast) instead of a position, and the vertex shader
 // resolves both in metres from the instance, so a 1.1 m parapet is 1.1 m on a
-// 14 m block and on the 128 m core alike. A part an instance does not have
+// 14 m block and on the 128 m core alike. A fraction of a level is a height
+// between two of them: the walls are cut into bands, or they could not bend. A part an instance does not have
 // collapses to nothing (zero height or zero width) or sinks under the roof.
 //
 // Placement is a jittered grid over the plaza disc with the road corridor
@@ -35,6 +36,10 @@ const INSET = { NONE: 0, PODIUM: 1, CROWN: 2, PARAPET: 3, PLANT: 4, MAST: 5 }
 
 /** What a face is made of: facade, parapet, plant-room louvres, mast steel. */
 const PART = { WALL: 0, PARAPET: 1, PLANT: 2, MAST: 3 }
+
+/** How many bands the walls are cut into below the setback and above it. */
+const SHAFT_BANDS = 8
+const CROWN_BANDS = 4
 
 /** The largest lap gain the bend is ever drawn with: `bendGainAt(3)`. */
 const BEND_GAIN_MAX = bendGainAt(3)
@@ -87,8 +92,8 @@ function towerMesh (): TowerMesh {
     idx.push(a, b, c, a, c, d)
   }
 
-  /** Four walls from level l0 up to l1 at an inset, facing out or (for a parapet's back) in. */
-  const walls = (l0: number, l1: number, inset: number, part: number, inward = false) => {
+  /** Four walls between two levels at an inset, facing out or (for a parapet's back) in. */
+  const band = (l0: number, l1: number, inset: number, part: number, inward: boolean) => {
     for (const [ x0, z0, x1, z1, nx, nz ] of sides) {
       const [ ax, az, bx, bz ] = inward ? [ x1, z1, x0, z0 ] : [ x0, z0, x1, z1 ]
       const sn                 = inward ? -1 : 1
@@ -99,6 +104,12 @@ function towerMesh (): TowerMesh {
         vert(ax, l1, az, nx * sn, 0, nz * sn, 0, inset, part),
       )
     }
+  }
+
+  /** Walls cut into bands of equal height, so they bend with the tower. */
+  const walls = (l0: number, l1: number, inset: number, part: number, bands = 1, inward = false) => {
+    for (let i = 0; i < bands; i++)
+      band(l0 + (l1 - l0) * i / bands, l0 + (l1 - l0) * (i + 1) / bands, inset, part, inward)
   }
 
   /** A flat ring at one level between an outer and an inner inset. */
@@ -124,11 +135,12 @@ function towerMesh (): TowerMesh {
 
   walls(LEVEL.GROUND, LEVEL.PODIUM, INSET.NONE, PART.WALL)
   ring(LEVEL.PODIUM, INSET.NONE, INSET.PODIUM, PART.WALL)
-  walls(LEVEL.PODIUM, LEVEL.SETBACK, INSET.PODIUM, PART.WALL)
+  walls(LEVEL.PODIUM, LEVEL.SETBACK, INSET.PODIUM, PART.WALL, SHAFT_BANDS)
   ring(LEVEL.SETBACK, INSET.PODIUM, INSET.CROWN, PART.WALL)
-  walls(LEVEL.SETBACK, LEVEL.PARAPET, INSET.CROWN, PART.WALL)
+  walls(LEVEL.SETBACK, LEVEL.ROOF, INSET.CROWN, PART.WALL, CROWN_BANDS)
+  walls(LEVEL.ROOF, LEVEL.PARAPET, INSET.CROWN, PART.PARAPET)
   ring(LEVEL.PARAPET, INSET.CROWN, INSET.PARAPET, PART.PARAPET)
-  walls(LEVEL.ROOF, LEVEL.PARAPET, INSET.PARAPET, PART.PARAPET, true)
+  walls(LEVEL.ROOF, LEVEL.PARAPET, INSET.PARAPET, PART.PARAPET, 1, true)
   cap(LEVEL.ROOF, INSET.PARAPET, PART.WALL)
   walls(LEVEL.ROOF, LEVEL.PLANT, INSET.PLANT, PART.PLANT)
   cap(LEVEL.PLANT, INSET.PLANT, PART.PLANT)

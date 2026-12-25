@@ -3,8 +3,10 @@ import { cockpitFrag, cockpitVert } from '../shader/cockpit'
 import { depthFrag, meshVert, propFrag, propVert, seaFrag, seaVert, sweepVert, terrainFrag } from '../shader/world'
 import { towerFrag, towerVert } from '../shader/towers'
 import { cutFrag, cutVert } from '../shader/cutting'
+import { deckFrag } from '../shader/viaduct'
 import { barkFrag, leafDepthFrag, leafFrag, treeVert } from '../shader/trees'
-import { fallsFrag, jawFrag, jawVert, mawFrag, railFrag, roadFrag, strandVert, tubeFrag, waterFrag } from '../shader/maw'
+import { fallsFrag, jawFrag, jawVert, mawFrag, railFrag, strandVert, tubeFrag, waterFrag } from '../shader/maw'
+import { roadFrag } from '../shader/road'
 import { postVert, skyDomeFrag, skyLutFrag, skyVert } from '../shader/sky'
 
 /**
@@ -37,6 +39,7 @@ export function createPrograms (gl: WebGL2RenderingContext) {
     railP:       [ sweepVert, railFrag, 'scenic rail' ],
     cutP:        [ cutVert, cutFrag, 'scenic cut' ],
     cutDepthP:   [ cutVert, depthFrag, 'scenic cutDepth' ],
+    deckP:       [ sweepVert, deckFrag, 'scenic deck' ],
     towerP:      [ towerVert, towerFrag, 'scenic tower' ],
     towerDepthP: [ towerVert, depthFrag, 'scenic towerDepth' ],
   })
