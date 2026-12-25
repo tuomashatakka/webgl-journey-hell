@@ -333,7 +333,7 @@ Nothing reads a clock or `Math.random`. Every animated quantity is a function of
 ```
 course.ts            sections, control points, bank knots, speed table, exposure/palette per section; buildRoute(), spanAt()
 kinematics.ts        JourneySimulation — integrator, lapF, gearbox, pose, float; uniforms(), label(), marks(); lossLaps.scenicRoute
-geometry.ts          terrain, spine index, sea (the road sweep is in src/packages/geometry/sweep.ts); props.ts + props/ the instanced props; maw.ts, cockpit.ts, city.ts, cutting.ts, rail.ts
+geometry.ts          terrain, spine index, sea (the road sweep is in src/packages/geometry/sweep.ts); props.ts + props/ the instanced props; maw.ts, cockpit.ts, city.ts, cutting.ts, rail.ts, viaduct.ts
 scene.ts             JourneyRenderer — programs, targets (sky LUT, shadow), the frame order above; `scene/camera.ts` the rider's view; `look.ts` the lens, the film's look and the dashboard
 shader/              GLSL ES 3.00, one module per pass group: chunks (noise, brdf, atmosphere, shadow, lighting), sky, world, maw, cockpit
 audio.ts             engine, tyres, wind, radio, the fall, the gullet, the cave — driven by the frame's uniforms
@@ -423,6 +423,7 @@ plan above. The plan is kept as written; this is the record.
 | `geometry.ts` | height field, coastline, spine index with per-section lift, corridor pull, near/far terrain with a per-vertex carve value for the tube, sea quad and fine sea patch |
 | `props.ts` | instanced units and world-space strips: fence rails post to post, telegraph poles and wires, hay bales, the house on its plinth, turbines with rotors about the hub, piers, stalactites |
 | `trees/` | what grows: `species.ts` the four unit trees, `leafAtlas.ts` the sprays' texture and its mips, `detail.ts` how much of a tree is drawn and which trees; drawn by `scene/trees.ts` with `shader/trees.ts`, planted by `props.ts` |
+| `viaduct.ts` | downtown's viaduct: girder, parapets, rail, lamps; where the road is on it (`deckSpan`) |
 | `city.ts` | downtown: unit-box towers with bend parameters per instance, `bendGainAt` |
 | `cutting.ts` | the incline's rock cutting and retaining walls: the face height table, the cross-section, `cutAt` for the land and the poles, `buildCutting` |
 | `rail.ts` | the coast road's guardrail: the W-beam swept on the sea side, posts and blockouts, the buried start, the wrap round the road's end torn open across it, `buildRail` |
@@ -855,6 +856,49 @@ would reach over a road.
 - **By lap** as before, on the same uniforms: a quarter of the sprays fall in
   autumn and the rest turn at their own pace; the third lap keeps about one in
   twelve, scorched, on charred limbs.
+
+## Revision 11 — downtown stands up
+
+The ramp was the road's ribbon and nothing else, forty metres up with a gravel
+verge, no thickness and no parapet; the head of every pier stood up through its
+asphalt; and for sixty metres of its last turn (76 to 78 s of lap 1) the car
+drove through the end of the incline's embankment, which stood up to 25 m over
+it as a paved cliff. The towers' windows were paint on flat sheets, cut off
+wherever a corner fell. What changed (`viaduct.ts`, `shader/viaduct.ts`,
+`shader/facade.ts`, `shader/towers.ts`, `city.ts`); nothing in the route, the
+speeds, the bank or the lap rules moved.
+
+- **The embankment ends where the walls do.** `buildSpineIndex` takes the
+  viaduct's span as a `bridge` and leaves the road on it out of the index, so no
+  land is pulled up to it. The land runs on 9 m under the girder (`ABUTMENT`) and
+  sinks 2.2 m over them: the road goes down from its crest there, and land held at the
+  last sample's height stood in the lane. The slope is not paved. Towers on that
+  side stand on the plaza now. `viaduct.test.mjs` holds the land under the road
+  for the length of the ramp.
+- **A viaduct** from 428 m up the incline to 20 m short of downtown's end: a box
+  girder 2 m deep with its deck cantilevered to a concrete parapet 0.93 m tall on
+  either side, one open cross-section swept every 1.5 m; a steel rail on posts
+  every 2.5 m; a street lamp 8 m tall every 28 m on the outside of the turn. The
+  parapets rise out of the deck over 9 m at each end. On it the road has no
+  gravel, only a gutter of grit, and an expansion joint every 42 m. The piers end
+  1.65 m under the road, inside the girder at the first lap's bank.
+- **Its concrete** is stained from the top edge and at the joints, spattered and
+  scuffed by the traffic on the inside, with reflectors every 8 m; it splits and
+  glows from the second lap like the road. The lamps come on with the windows
+  (`duskAt`), and light the road and the parapets in pools (`streetLight`).
+- **The walls bend.** They are cut into bands (8 below the setback, 4 above): a
+  level in `towerVert` may be a fraction. One quad a storey-stack could only lean.
+- **The facades have depth.** Whole bays are fitted to each face between solid
+  corners, and whole storeys between the street and the roof. An opening is a box
+  0.2 to 0.6 m deep: the view ray is carried on to its glass or its side, the sun
+  is carried back out for the shadow the wall throws into it. Four kinds: punched
+  windows (24 %), masonry piers with recessed spandrels (21 %), ribbon windows
+  (17 %) and a curtain wall between fins (38 %), over shopfronts. Behind the
+  glass is a room as wide as its bay, 3 to 7 m deep, lit by the window or, from
+  dusk, by its ceiling. The glass reflects a skyline as well as the sky.
+- All of it fades to the opening's average where a bay is under ten pixels, as
+  the window grid did. Four-octave 3D noise went from the tower shader to pay
+  for it: the frame costs what it did on software GL (12, 64 and 74 s).
 
 ## The attendant
 
