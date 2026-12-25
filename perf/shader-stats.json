@@ -320,15 +320,6 @@
       "raymarch": false
     },
     {
-      "id": "src/journeys/scenic-route/shader/maw.ts#roadFrag",
-      "journey": "scenic-route",
-      "bytes": 16962,
-      "lines": 443,
-      "loops": 5,
-      "mapCallSites": 0,
-      "raymarch": false
-    },
-    {
       "id": "src/journeys/scenic-route/shader/maw.ts#strandVert",
       "journey": "scenic-route",
       "bytes": 1470,
@@ -351,6 +342,15 @@
       "journey": "scenic-route",
       "bytes": 10873,
       "lines": 270,
+      "loops": 5,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/road.ts#roadFrag",
+      "journey": "scenic-route",
+      "bytes": 18233,
+      "lines": 465,
       "loops": 5,
       "mapCallSites": 0,
       "raymarch": false
@@ -394,8 +394,8 @@
     {
       "id": "src/journeys/scenic-route/shader/towers.ts#towerFrag",
       "journey": "scenic-route",
-      "bytes": 20067,
-      "lines": 507,
+      "bytes": 26324,
+      "lines": 636,
       "loops": 5,
       "mapCallSites": 0,
       "raymarch": false
@@ -403,8 +403,8 @@
     {
       "id": "src/journeys/scenic-route/shader/towers.ts#towerVert",
       "journey": "scenic-route",
-      "bytes": 2668,
-      "lines": 75,
+      "bytes": 2838,
+      "lines": 76,
       "loops": 0,
       "mapCallSites": 0,
       "raymarch": false
@@ -442,6 +442,15 @@
       "bytes": 2984,
       "lines": 81,
       "loops": 0,
+      "mapCallSites": 0,
+      "raymarch": false
+    },
+    {
+      "id": "src/journeys/scenic-route/shader/viaduct.ts#deckFrag",
+      "journey": "scenic-route",
+      "bytes": 17769,
+      "lines": 462,
+      "loops": 5,
       "mapCallSites": 0,
       "raymarch": false
     },
@@ -511,8 +520,8 @@
     {
       "id": "src/journeys/scenic-route/shader/world.ts#terrainFrag",
       "journey": "scenic-route",
-      "bytes": 24300,
-      "lines": 599,
+      "bytes": 24425,
+      "lines": 601,
       "loops": 5,
       "mapCallSites": 0,
       "raymarch": false

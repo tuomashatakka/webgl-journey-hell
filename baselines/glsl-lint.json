@@ -22,25 +22,18 @@
       "ridge(p * 3.2 + vec3(0.0, 0.0, iTime * 0.06))"
     ],
     "src/journeys/liminal/glsl/shading.ts#shadingGlsl": [
-      "1.0 - max(dot(nt, -rd), 0.0)",
-      "t",
-      "1.0 - max(dot(waterNormal, -rd), 0.0)",
-      "1.0 - max(dot(n, -rd), 0.0)"
+      "1.0 - max(dot(waterNormal, -rd), 0.0)"
     ],
     "src/journeys/liminal/preview.ts#liminalPreviewFrag": [
       "rings * spokes"
     ],
     "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[0]": [
       "1.0 - max(dot(nt, -rd), 0.0)",
-      "t",
-      "1.0 - max(dot(waterNormal, -rd), 0.0)",
-      "1.0 - max(dot(n, -rd), 0.0)"
+      "1.0 - max(dot(waterNormal, -rd), 0.0)"
     ],
     "src/journeys/liminal/shaders.ts#LIMINAL_BUILDS[1]": [
       "1.0 - max(dot(nt, -rd), 0.0)",
-      "t",
-      "1.0 - max(dot(waterNormal, -rd), 0.0)",
-      "1.0 - max(dot(n, -rd), 0.0)"
+      "1.0 - max(dot(waterNormal, -rd), 0.0)"
     ],
     "src/journeys/loop-line/preview.ts#loopLinePreviewFrag": [
       "0.5 + 0.5 * cos(fract(depth * 0.32) * 6.2831)",
@@ -61,9 +54,6 @@
     ],
     "src/journeys/natatorium/shader.ts#NATATORIUM_BUILDS[1]": [
       "1.0 - cosT"
-    ],
-    "src/journeys/scenic-route/shader/maw.ts#roadFrag": [
-      "(abs(r) - 1.55) * 2.2"
     ],
     "src/journeys/scenic-route/shader/maw.ts#tubeFrag": [
       "1.0 - abs(vnoise(cq) * 2.0 - 1.0)",

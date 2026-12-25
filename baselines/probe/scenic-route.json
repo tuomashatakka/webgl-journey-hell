@@ -194,7 +194,7 @@
   {
     "t": 16,
     "label": "LAP 1 · THE COUNTY ROAD",
-    "mean": 77.5,
+    "mean": 77.6,
     "dark": 0.286,
     "blown": 0,
     "uniforms": {
@@ -674,7 +674,7 @@
   {
     "t": 56,
     "label": "LAP 1 · THE INCLINE",
-    "mean": 65.4,
+    "mean": 65.5,
     "dark": 0.164,
     "blown": 0,
     "uniforms": {
@@ -770,8 +770,8 @@
   {
     "t": 64,
     "label": "LAP 1 · THE INCLINE",
-    "mean": 85.9,
-    "dark": 0.124,
+    "mean": 85,
+    "dark": 0.13,
     "blown": 0,
     "uniforms": {
       "uCamPos": [
@@ -866,8 +866,8 @@
   {
     "t": 72,
     "label": "LAP 1 · DOWNTOWN",
-    "mean": 60.6,
-    "dark": 0.252,
+    "mean": 50.7,
+    "dark": 0.26,
     "blown": 0,
     "uniforms": {
       "uCamPos": [
@@ -962,8 +962,8 @@
   {
     "t": 80,
     "label": "LAP 1 · DOWNTOWN",
-    "mean": 32.3,
-    "dark": 0.193,
+    "mean": 29.5,
+    "dark": 0.195,
     "blown": 0,
     "uniforms": {
       "uCamPos": [
@@ -1059,7 +1059,7 @@
     "t": 88,
     "label": "LAP 1 · THE COAST ROAD",
     "mean": 65.7,
-    "dark": 0.169,
+    "dark": 0.168,
     "blown": 0,
     "uniforms": {
       "uCamPos": [

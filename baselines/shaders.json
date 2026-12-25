@@ -169,11 +169,6 @@
     "norm": "c74be3b916dec691",
     "bytes": 11904
   },
-  "src/journeys/scenic-route/shader/maw.ts#roadFrag": {
-    "raw": "a25260cf2e7a6aa6",
-    "norm": "419c3292a12b1fc1",
-    "bytes": 16959
-  },
   "src/journeys/scenic-route/shader/maw.ts#strandVert": {
     "raw": "043f12f197516dc3",
     "norm": "b38872e27e2f56bf",
@@ -188,6 +183,11 @@
     "raw": "d570dfcb3f13edf9",
     "norm": "1a8e9d135049a86e",
     "bytes": 10873
+  },
+  "src/journeys/scenic-route/shader/road.ts#roadFrag": {
+    "raw": "e609d34c60fdd81e",
+    "norm": "7ab727025df0a6af",
+    "bytes": 18230
   },
   "src/journeys/scenic-route/shader/sky.ts#postVert": {
     "raw": "5881e21033263751",
@@ -210,14 +210,14 @@
     "bytes": 190
   },
   "src/journeys/scenic-route/shader/towers.ts#towerFrag": {
-    "raw": "6c520acf0b8913cb",
-    "norm": "f3ae8c09c94a1729",
-    "bytes": 20066
+    "raw": "ae816866c8538cb2",
+    "norm": "8ef51e29f05e5584",
+    "bytes": 26323
   },
   "src/journeys/scenic-route/shader/towers.ts#towerVert": {
-    "raw": "5761979dec5290b4",
-    "norm": "569d903c4335dad4",
-    "bytes": 2668
+    "raw": "6613adec8f838c43",
+    "norm": "11207c9e32ccfe65",
+    "bytes": 2838
   },
   "src/journeys/scenic-route/shader/trees.ts#barkFrag": {
     "raw": "2d04b7ba453a654d",
@@ -238,6 +238,11 @@
     "raw": "fa9af9e18800a64c",
     "norm": "620420abded38cdf",
     "bytes": 2984
+  },
+  "src/journeys/scenic-route/shader/viaduct.ts#deckFrag": {
+    "raw": "83d0d378e774022d",
+    "norm": "bfb1c663c4ef3a91",
+    "bytes": 17769
   },
   "src/journeys/scenic-route/shader/world.ts#depthFrag": {
     "raw": "9b60f42c7938092d",
@@ -275,9 +280,9 @@
     "bytes": 2101
   },
   "src/journeys/scenic-route/shader/world.ts#terrainFrag": {
-    "raw": "3421e70f3dc73cd4",
-    "norm": "b4878859cd88183d",
-    "bytes": 24294
+    "raw": "72c4bef923e4a761",
+    "norm": "e3c76616aed26115",
+    "bytes": 24419
   },
   "src/journeys/skybridges/ending.ts#skybridgesEnding.fragment": {
     "raw": "812e7ebdfec70866",
