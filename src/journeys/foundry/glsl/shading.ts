@@ -1,3 +1,6 @@
+import { bayLightGlsl } from './bays'
+
+
 export const shadingGlsl = /* glsl */`
   // ============================ SHADING ====================================
   //
@@ -46,6 +49,7 @@ export const shadingGlsl = /* glsl */`
     if (m < 0.5) {
       // Floors: tile in the loading bay and the coolant tier, walkway grating
       // over the machines everywhere else.
+      if (n.y > 0.7 && abs(sec - 2.0) < 0.5) return MAT_CONCRETE;   // the long run: a slab
       if (n.y > 0.7) return sec < 0.5 || abs(sec - 3.0) < 0.5 ? MAT_FLOOR : MAT_GRATE;
       if (n.y < -0.7) return MAT_CONCRETE;
       if (sec < 0.5) return MAT_BRICK;
@@ -58,6 +62,7 @@ export const shadingGlsl = /* glsl */`
     }
     if (m < 1.5) return MAT_HAZARD;
     if (m < 5.5) return MAT_STEEL;
+    if (m > 6.2 && m < 6.6) return MAT_STEEL;   // a shutter's leaf
     if (m < 6.5) return MAT_CORRUGATED;
     if (m < 9.5) return MAT_WOOD;
     if (m < 11.5) return MAT_STEEL;
@@ -76,7 +81,7 @@ export const shadingGlsl = /* glsl */`
     return b < 0.4 ? vec3(0.18, 0.34, 0.16) : b < 0.7 ? vec3(0.55, 0.12, 0.07) : vec3(0.12, 0.18, 0.40);
   }
 
-  // The three nearest corridor lamps dominate; approximating the strip as a few
+${bayLightGlsl}  // The three nearest corridor lamps dominate; approximating the strip as a few
   // point lights is far cheaper than iterating the hall and is visually
   // indistinguishable at this fog density.
   vec3 lampLight(vec3 p, Surface s, vec3 V, float W, float H, float sec) {
@@ -317,6 +322,7 @@ export const shadingGlsl = /* glsl */`
     } else if (n.y > 0.5) {
       // Quarry tile takes the dirt of every boot that ever crossed it.
       if (sec < 0.5 || abs(sec - 3.0) < 0.5) s.albedo *= 0.62;
+      if (abs(sec - 2.0) < 0.5) baySlab(s, p, zc, fw);
       float path = 1.0 - smoothstep(0.5, 1.4, abs(p.x));
       s.rough *= 1.0 - path * 0.35;
       s.albedo *= 1.0 + path * 0.12;
@@ -456,6 +462,17 @@ export const shadingGlsl = /* glsl */`
       s.metal *= chip;
       s.rough = mix(0.45, s.rough, chip);
     }
+    if (mat > 6.2 && mat < 6.6) {
+      // A roller shutter (gWear: the height up the leaf): galvanised slats, dark in
+      // the laps, and a hazard-painted bottom bar with a rubber under it.
+      float lap = lineCov(gWear + 0.09, 0.18, 0.03, fw);
+      float grime = vnoise(vec2(p.x * 2.3, gWear * 0.5)) * 0.5 + vnoise(vec2(p.x * 9.0, gWear * 0.8)) * 0.3;
+      float bar = step(gWear, 0.26) * step(0.05, gWear);
+      s.albedo = lin(vec3(0.46, 0.48, 0.49)) * (0.45 + 0.45 * s.ao) * (1.0 - 0.6 * lap) * (1.0 - 0.7 * grime);
+      s.albedo = mix(s.albedo, hazardPaint(vec2(p.x, gWear)) * (0.5 + 0.5 * s.ao), bar);
+      s.metal = 0.35 * (1.0 - bar);
+      s.rough = 0.5 + 0.3 * grime;
+    }
     if (mat > 12.5 && mat < 13.5) { s.albedo *= 0.12; s.metal = 0.0; s.rough = 0.55; }
     if (mat > 13.5 || mat > 4.5 && mat < 5.5 && abs(dzl) < SHAFT_R + 0.3 && p.y > 3.7)
       dressHoist(s, p, nGeo, dzl, mat, max(length(dpx), length(dpy)));
@@ -510,6 +527,8 @@ export const shadingGlsl = /* glsl */`
     // a crate on the floor, a ram in its wall box, the corner of the hall.
     vec3 direct = vec3(0.0);
     if (p.y < CEIL_MAX) direct += lampLight(p, s, V, W, H, sec);
+    bool longRun = abs(sec - 2.0) < 0.5;
+    if (longRun) direct += bayLight(p, s, V, zc, W, H);
     if (abs(dzl) < 7.0) {
       direct += domeLight(p, s, V, dzl);
       if (p.y > 1.0) direct += shaftLight(p, s, V, dzl);
@@ -542,6 +561,9 @@ export const shadingGlsl = /* glsl */`
         col += vec3(2.2, 0.10, 0.03) * (1.0 - smoothstep(0.05, 0.07, dr)) + vec3(0.35, 0.02, 0.005) * exp(-dr * 6.0);
       }
     }
+
+    if (longRun && gMat < 0.5 && abs(p.x) > W + BAY_DEEP * 0.5 && abs(nGeo.x) > 0.5)
+      col = baySash(col, p, rd, zc, W, H, max(length(dpx), length(dpy)));
 
     // The furnace hall's tap channels radiate: the wall and floor around them
     // glow dull red, hotter the closer, under whatever the lamps do.

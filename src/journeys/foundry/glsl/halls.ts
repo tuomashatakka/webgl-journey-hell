@@ -9,7 +9,9 @@ export const hallsGlsl = `  // ============================ GEOMETRY ===========
 
     // Ribs bite into the walls and ceiling only — a rib across the floor would
     // be a trip hazard you can feel through the gait.
-    float shell = min(W - abs(p.x), H - p.y);
+    float wall = W - abs(p.x);
+    if (abs(sec - 2.0) < 0.5) wall = bayWall(wall, p.y, zc, H);
+    float shell = min(wall, H - p.y);
     float rsp = secRibSpacing(sec);
     float rz = abs(mod(p.z + rsp * 0.5, rsp) - rsp * 0.5);
     shell -= smoothstep(0.30, 0.0, rz) * 0.26;
@@ -439,7 +441,8 @@ export const hallsGlsl = `  // ============================ GEOMETRY ===========
   // corridor down to — so walking the lap is a walk through seven identical
   // doorways, and the seam from the last hall to the first is one of them. Each
   // one is shut when you first see it and rolls its shutter up as you approach.
-  float mapPortal(vec3 p, float zc, float W, float H) {
+  // The leaf comes back apart, with the height up it (lift), for its own material.
+  float mapPortal(vec3 p, float zc, float W, float H, out float leaf, out float lift) {
     float nearest = floor(zc / SEC_LEN + 0.5) * SEC_LEN;
     float dz = zc - nearest;
     float dep = deployStation(nearest);
@@ -451,11 +454,12 @@ export const hallsGlsl = `  // ============================ GEOMETRY ===========
     // The roller shutter, corrugated, riding up into the lintel.
     float sy = p.y - dep * (H + 0.2);
     float corr = abs(mod(sy + 0.09, 0.18) - 0.09) - 0.055;
-    float leaf = sdBox(vec3(p.x, sy - H * 0.5, dz), vec3(W - 0.18, H * 0.5, 0.05 + corr * 0.2));
+    leaf = sdBox(vec3(p.x, sy - H * 0.5, dz), vec3(W - 0.18, H * 0.5, 0.05 + corr * 0.2));
+    lift = sy;
 
     // A shallow threshold plate you can see (and feel) yourself step over.
     float sill = sdBox(vec3(p.x, p.y - 0.03, dz), vec3(W, 0.03, 0.30));
-    return min(min(frame, sill), leaf);
+    return min(frame, sill);
   }
 
 `
