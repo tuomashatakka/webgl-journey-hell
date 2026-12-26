@@ -44,6 +44,20 @@ describe('the stepping stones', () => {
     expect(SPAN_HALF_W).toBe(Math.max(...Array.from(
       { length: SPAN_TILES }, (_, i) => Math.abs(tileX(i)))) + TILE_HALF)
   })
+
+  test('comes in off the span faster than the hall funnels down to the doorway', () => {
+    // The shader's profile (secProfile, secBlend): 7.8 m to the loading bay's
+    // 2.6 m over the last TRANS = 9 m, with the hoods standing 0.72 m out.
+    const point = { x: 0, z: 0, dx: 0, dz: 0 }
+    let closest = Infinity
+    for (let a = tileArc(SPAN_TILES - 1); a < LAP_ARC + 6; a += 0.05) {
+      const { x, z } = routeAt(a, point)
+      const t        = Math.min(1, Math.max(0, (z - CYCLE_LEN + 9) / 9))
+      const wall     = FURNACE_HALF_W + (2.6 - FURNACE_HALF_W) * t * t * (3 - 2 * t)
+      closest        = Math.min(closest, wall * (1 - MAX_DECAY * MAX_SQUEEZE) - Math.abs(x))
+    }
+    expect(closest).toBeGreaterThan(1)
+  })
 })
 
 

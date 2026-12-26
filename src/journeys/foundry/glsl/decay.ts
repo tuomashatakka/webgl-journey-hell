@@ -153,7 +153,7 @@ export const decayGlsl = `  // ========================== THE DECAY ============
   const float HB_COS1 = 0.94;
   const float HB_SPILL = 0.34;
   const float HB_R = 7.0;     // the beam's radius at the floor, and more
-  const float HB_HAZE = 0.7;  // the cone in the air, against the lamp's own glow
+  const float HB_HAZE = 0.3;  // the cone in the air, against the lamp's own glow
 
   /** The beam's strength toward a point whose direction from the lens has a downward cosine of c. */
   float highBayBeam(float c) { return smoothstep(HB_COS0, HB_COS1, c); }

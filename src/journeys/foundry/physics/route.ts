@@ -111,8 +111,12 @@ export const SPAN_HALF_W =
 /** Arc position at which tile 0's centre is reached. */
 const SPAN_A0 = SPAN_Z0 - WALK_START
 
-/** Metres over which the route eases back to the centreline after the span. */
-const RETURN_RUN = 22
+/**
+ * Metres over which the route eases back to the centreline after the span. The
+ * hall funnels down to the loading bay's doorway over its last nine metres, so
+ * the walker has to come in faster than the wall does (physics.test.mjs).
+ */
+const RETURN_RUN = 15
 
 /** Lateral offset the span leaves you at. */
 const SPAN_X_END = SPAN_IX[SPAN_TILES - 1] * TILE

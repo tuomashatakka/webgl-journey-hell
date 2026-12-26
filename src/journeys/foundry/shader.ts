@@ -64,6 +64,7 @@ import { chunk } from '𐕣/glsl/chunk'
 import { builds } from '𐕣/glsl/program'
 import { foundationGlsl } from './glsl/foundation'
 import { decayGlsl } from './glsl/decay'
+import { bayLightGlsl, bayOpeningsGlsl } from './glsl/bays'
 import { hallsGlsl } from './glsl/halls'
 import { shaftGlsl } from './glsl/shaft'
 import { oblivionGlsl } from './glsl/oblivion'
@@ -84,6 +85,7 @@ const COMMON = [
   SHADE_BRDF,
   SHADE_AMBIENT,
   chunk('foundry/decay', decayGlsl),
+  chunk('foundry/bay-openings', bayOpeningsGlsl),
   chunk('foundry/halls', hallsGlsl),
   chunk('foundry/shaft', shaftGlsl),
   chunk('foundry/props', propsGlsl),

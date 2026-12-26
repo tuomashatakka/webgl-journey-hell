@@ -247,6 +247,8 @@ export const cameraGlsl = /* glsl */`
       float sp = secLampSpacing(a0);
       vec3 glow = hallGlow(ro, rd, dist, a0, ro.z - sp) + hallGlow(ro, rd, dist, mod(a0 + 1.0, SEC_COUNT), start + SEC_LEN);
       col += glow * 0.005 * (1.0 + dec * 0.6);
+      // The long run's windows, from inside it and through the doorway before it.
+      if (a0 > 0.5 && a0 < 2.5) col += bayShafts(ro, rd, dist, start + (2.0 - a0) * SEC_LEN);
       // The shaft's lamps in the air, once the eye is up the shaft.
       float dz0 = cycd(zc0 - LIFT_Z);
       if (abs(dz0) < SHAFT_R && ro.y > 4.0) {

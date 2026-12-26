@@ -151,6 +151,7 @@ export const propsGlsl = /* glsl */`
     float dens = exp(-dot(r.yz, r.yz) / (w * w)) * exp(-s * 0.55) * step(-0.1, q.x);
     float puff = 0.6 + 0.4 * sin(iTime * (5.0 + h * 9.0) + h * 40.0);
     float churn = vnoise(vec2(s * 3.0 - iTime * 4.0, q.y * 5.0 + q.z * 3.0));
-    return dens * puff * (0.5 + churn);
+    // Each wall answers for its own half, so a jet is spent before the middle.
+    return dens * puff * (0.5 + churn) * (1.0 - smoothstep(0.5, 1.0, q.x / (W - 0.5)));
   }
 `

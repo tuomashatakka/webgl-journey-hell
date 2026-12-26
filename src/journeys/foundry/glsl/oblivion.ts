@@ -145,8 +145,10 @@ export const oblivionGlsl = `  // ============================= OBLIVION =======
       float props = mapProps(pw, zc, W, H, a, pm, pp) + tf * FEAT_ERODE;
       if (props < d) { d = props; gMat = pm; gWear = pp; }
 
-      float portal = mapPortal(pw, zc, W, H);
+      float leaf, lift;
+      float portal = mapPortal(pw, zc, W, H, leaf, lift);
       if (portal < d) { d = portal; gMat = 1.0; gWear = 0.45; }
+      if (leaf < d) { d = leaf; gMat = 6.4; gWear = lift; }
 
       // --- the folding span and the melt under it --------------------------
       if (abs(cycd(zc - SPAN_MID)) < SPAN_HALF + 4.0) {
