@@ -1,8 +1,8 @@
 {
   "src/journeys/foundry/glsl/camera.ts#cameraGlsl": {
-    "raw": "6125d268c56315a6",
-    "norm": "1a1f2a85910f7558",
-    "bytes": 14574
+    "raw": "2124d8ad602587f5",
+    "norm": "adc6db684829ecb0",
+    "bytes": 14751
   },
   "src/journeys/foundry/look.ts#foundryEffects[0].fragment": {
     "raw": "4b4c69491dacde6c",
@@ -20,14 +20,14 @@
     "bytes": 16406
   },
   "src/journeys/foundry/shader.ts#FOUNDRY_BUILDS[0]": {
-    "raw": "6b703af3c08aa35c",
-    "norm": "b9d6f21429fd8e4f",
-    "bytes": 125043
+    "raw": "62cc2f1ec62f9487",
+    "norm": "244d03969c75de4d",
+    "bytes": 134313
   },
   "src/journeys/foundry/shader.ts#FOUNDRY_BUILDS[1]": {
-    "raw": "6203277f365d3554",
-    "norm": "ce1e21eec0aadb6a",
-    "bytes": 125055
+    "raw": "43ca374ce5e8d2ef",
+    "norm": "62d31c07ad0e5efa",
+    "bytes": 134325
   },
   "src/journeys/hollow-orchard/preview.ts#hollowOrchardPreviewFrag": {
     "raw": "9f130a76b990c6af",

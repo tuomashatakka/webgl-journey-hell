@@ -129,7 +129,7 @@
   {
     "t": 8,
     "label": "SECTION 1: EMERGENCY SHOES",
-    "mean": 88.6,
+    "mean": 88.2,
     "dark": 0,
     "blown": 0.0014,
     "uniforms": {
@@ -383,7 +383,7 @@
   {
     "t": 24,
     "label": "SECTION 2: PISTON GALLERY",
-    "mean": 45.3,
+    "mean": 44.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -510,8 +510,8 @@
   {
     "t": 32,
     "label": "SECTION 2: PISTON GALLERY",
-    "mean": 42.9,
-    "dark": 0,
+    "mean": 59.3,
+    "dark": 0.001,
     "blown": 0,
     "uniforms": {
       "uWalk": [
@@ -637,9 +637,9 @@
   {
     "t": 40,
     "label": "SECTION 3: THE LONG RUN",
-    "mean": 53.8,
-    "dark": 0,
-    "blown": 0.0012,
+    "mean": 78.5,
+    "dark": 0.001,
+    "blown": 0.0011,
     "uniforms": {
       "uWalk": [
         87.65571428571032,
@@ -764,7 +764,7 @@
   {
     "t": 48,
     "label": "SECTION 3: THE LONG RUN",
-    "mean": 57.3,
+    "mean": 56,
     "dark": 0,
     "blown": 0.0005,
     "uniforms": {
@@ -891,7 +891,7 @@
   {
     "t": 56,
     "label": "SECTION 4: COOLANT TIER",
-    "mean": 59,
+    "mean": 58.7,
     "dark": 0.001,
     "blown": 0.0001,
     "uniforms": {
@@ -1018,7 +1018,7 @@
   {
     "t": 64,
     "label": "SECTION 5: GEARWORKS",
-    "mean": 34.6,
+    "mean": 34.5,
     "dark": 0.003,
     "blown": 0.0003,
     "uniforms": {
@@ -1145,7 +1145,7 @@
   {
     "t": 72,
     "label": "SECTION 5: GEARWORKS",
-    "mean": 31.1,
+    "mean": 31,
     "dark": 0.003,
     "blown": 0,
     "uniforms": {
@@ -1272,7 +1272,7 @@
   {
     "t": 80,
     "label": "SECTION 6: BRAKE RUN",
-    "mean": 31.5,
+    "mean": 31.4,
     "dark": 0.002,
     "blown": 0,
     "uniforms": {
@@ -1399,7 +1399,7 @@
   {
     "t": 88,
     "label": "SECTION 6: BRAKE RUN",
-    "mean": 34.2,
+    "mean": 34,
     "dark": 0.001,
     "blown": 0,
     "uniforms": {
@@ -1780,7 +1780,7 @@
   {
     "t": 112,
     "label": "SECTION 7: FURNACE FLOOR",
-    "mean": 71.9,
+    "mean": 52.7,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -1788,13 +1788,13 @@
         246.05571428576368,
         0,
         0,
-        0.03552045001204066
+        0.060628826604130666
       ],
       "uGait": [
         1.6193673069149594,
-        4.281748660577528,
-        -0.2614970409292733,
-        -0.11389997617206268
+        3.5356609407506254,
+        -0.5125808068501733,
+        -0.1892251059483327
       ],
       "uRide": [
         0,
@@ -1907,7 +1907,7 @@
   {
     "t": 120,
     "label": "SECTION 1: LOADING BAY",
-    "mean": 66.7,
+    "mean": 66.6,
     "dark": 0,
     "blown": 0.0039,
     "uniforms": {
