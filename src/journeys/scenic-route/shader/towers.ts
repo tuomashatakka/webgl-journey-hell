@@ -1,4 +1,5 @@
 import { brdfChunk, lightingChunk, noiseChunk, shadowChunk, skyLookupChunk } from './chunks'
+import { facadeChunk } from './facade'
 import { MATERIAL_GLSL, SAMPLE_TRIPLANAR } from '𐕣/delta/glsl'
 import { chunk } from '𐕣/glsl/chunk'
 import { program } from '𐕣/glsl/program'
@@ -32,18 +33,19 @@ out vec2 vFacade;
 flat out float vSeed;   // per instance: interpolated, its hash flickered per pixel
 flat out float vPart;
 flat out vec2  vMass;   // street-level height, roof height
+flat out float vLen;    // the length of the face
 out float vRoof;
-out float vH;
 out float vTip;         // 1 at the mast's top, 0 at its foot
+// Between two levels a fraction is a height between them: the walls are cut so
+// that they bend.
 float levelY (float l, float H) {
   float mast  = floor(iMass.w);
   float plant = fract(iMass.w) * 10.0;
   float top   = plant > 0.5 ? H + plant : H - 0.5;
-  if (l < 0.5) return 0.0;
-  if (l < 1.5) return iMass.x;
-  if (l < 2.5) return iMass.y;
-  if (l < 3.5) return H;
-  if (l < 4.5) return H + 1.1;
+  if (l < 1.0) return iMass.x * l;
+  if (l < 2.0) return mix(iMass.x, iMass.y, l - 1.0);
+  if (l < 3.0) return mix(iMass.y, H, l - 2.0);
+  if (l < 4.5) return H + 1.1 * (l - 3.0);
   if (l < 5.5) return top;
   return mast > 0.5 ? top + mast : top - 0.5;
 }
@@ -77,11 +79,11 @@ void main () {
   n = normalize(n);
   float faceW = abs(aNormal.x) > 0.5 ? iSize.z - 2.0 * iz : iSize.x - 2.0 * ix;
   vFacade = vec2(aUv.x * faceW, h);
+  vLen    = faceW;
   vRoof   = step(0.5, aNormal.y);
   vSeed   = iSize.w;
   vPart   = aShard.y;
   vMass   = vec2(iMass.x > 0.0 ? iMass.x : 5.0, H);
-  vH      = h / H;
   vTip    = step(5.5, aPos.y);
   vWorld  = w;
   vNormal = n;
@@ -92,8 +94,8 @@ void main () {
 })
 
 /**
- * Facades: two families by seed — concrete with punched windows, and curtain
- * glass with mullions. Windows light up as the sun goes down, cell by cell.
+ * Facades. The wall, its openings and the rooms are facade.ts; this is what
+ * they are made of, the roofs, the plant and the masts, and the light on them.
  */
 export const towerFrag = program({
   dialect:   '300',
@@ -106,11 +108,9 @@ in vec2 vFacade;
 flat in float vSeed;
 flat in float vPart;
 flat in vec2  vMass;
+flat in float vLen;
 in float vTip;
 in float vRoof;
-in float vH;
-uniform float uSunEl;      // sun elevation, degrees
-uniform vec4  uRide;
 out vec4 fragColor;
 `),
     brdfChunk,
@@ -118,130 +118,118 @@ out vec4 fragColor;
     skyLookupChunk,
     shadowChunk,
     lightingChunk,
+    facadeChunk,
     MATERIAL_GLSL,
     SAMPLE_TRIPLANAR,
     chunk('scenic/towerFrag:1', /* glsl */`void main () {
   vec3 p = vWorld;
   vec3 n = normalize(vNormal);
+  vec3 view = normalize(p - uCamPos);
   // The masonry is a Δ scan, sampled before any branch so its derivatives hold.
   float lay = hash12(vec2(vSeed, 4.0)) < 0.45 ? MAT_PANEL : hash12(vec2(vSeed, 5.0)) < 0.6 ? MAT_CONCRETE : MAT_BRICK;
-  Surface sw = sampleTriplanar(lay, p, n, 4.0);
-  float glassy = step(0.45, hash12(vec2(vSeed * 7.1, 3.0)));
-  vec2 cell = mix(vec2(3.4, 3.7), vec2(2.2, 3.9), glassy);
-  vec2 g  = vFacade / cell;
-  vec2 f  = fract(g);
-  vec2 id = floor(g);
-  // The window grid is filtered by its own footprint on screen: where a pixel
-  // covers several windows it shows their average, not whichever one it hit.
-  // Unfiltered, every tower past a few hundred metres was a field of
-  // speckle, and a lit window in it a white pixel.
-  vec2 fw  = fwidth(g);
-  float far = smoothstep(0.08, 0.3, max(fw.x, fw.y));
-  vec2 aa  = max(fw, vec2(1e-4)) * 1.2;
-  float win;
-  float cover;
-  vec3 wall;
+  Surface scan = sampleTriplanar(lay, p, n, 4.0);
+  vec2 px = fwidth(vFacade);
+  float far = smoothstep(0.1, 0.34, max(px.x, px.y) / 3.0);
+  float dusk = duskAt();
+
+  vec3 albedo;
   float rough;
   float metal = 0.0;
-  // vFacade.y is metres up the wall (vH is the fraction of the tower's height).
-  // Street level is the podium where there is one, five metres where not.
-  float street = 1.0 - smoothstep(vMass.x - 0.5, vMass.x, vFacade.y);
-  if (glassy > 0.5) {
-    // Curtain wall: glass everywhere on a mullion grid, each pane bowed a
-    // little its own way so the sky breaks up pane by pane.
-    vec2 m = smoothstep(vec2(0.05) - aa, vec2(0.05) + aa, f) * (1.0 - smoothstep(vec2(0.95) - aa, vec2(0.95) + aa, f));
-    win   = m.x * m.y;
-    cover = 0.81;
-    wall  = vec3(0.16, 0.17, 0.19);
-    rough = 0.35;
-    metal = 0.6;
-    vec2 tilt = (vec2(hash12(id + vSeed), hash12(id + vSeed + 5.0)) - 0.5) * 0.08 * (1.0 - far);
-    vec3 t1 = normalize(cross(n, vec3(0.0, 1.0, 0.0)) + 1e-4);
-    n = normalize(n + (t1 * tilt.x + vec3(0.0, tilt.y, 0.0)) * win);
-  } else {
-    // Masonry: punched windows, a spandrel band at every floor and a ledge
-    // that catches the light.
-    vec2 lo = vec2(0.14, 0.2);
-    vec2 hi = vec2(0.86, 0.8);
-    vec2 m = smoothstep(lo - aa, lo + aa, f) * (1.0 - smoothstep(hi - aa, hi + aa, f));
-    win   = m.x * m.y;
-    cover = 0.43;
-    // A city of real stone, not whitewash: limestone, brick, grey concrete
-    // or granite by seed, each a little off its neighbour, darkened in rain
-    // streaks under every sill and toward the foot.
-    float pick = hash12(vec2(vSeed, 9.0));
-    vec3 tint = pick < 0.3 ? vec3(0.36, 0.33, 0.28) : pick < 0.55 ? vec3(0.3, 0.15, 0.1) : pick < 0.85 ? vec3(0.26, 0.26, 0.25) : vec3(0.13, 0.13, 0.14);
-    tint *= 0.88 + 0.24 * hash12(vec2(vSeed, 10.0));
-    float streak = fbm3(vec3(vFacade.x * 0.9, vFacade.y * 0.06, vSeed)) * (1.0 - far);
-    tint *= (0.82 + 0.25 * streak) * mix(0.8, 1.0, smoothstep(0.0, 6.0, vFacade.y));
-    // The scan only up close: far off it aliases into the same speckle the
-    // unfiltered windows did, so it gives way to the tint's own weathering.
-    float scanW = 1.0 - smoothstep(10.0, 35.0, length(p - uCamPos));
-    wall = mix(tint * (0.85 + 0.3 * fbm3(p * 0.45)), sw.albedo * 0.62, 0.75 * scanW);
-    float ledge = (1.0 - smoothstep(0.0, 0.05 + aa.y, f.y)) * (1.0 - far);
-    wall *= 1.0 + 0.25 * ledge;
-    n = normalize(mix(n, sw.normal, 0.6 * (1.0 - win) * scanW));
-    rough = 0.82;
-  }
-  win = mix(win, cover, far);
-  // The top floor of some towers is plant behind louvres, not offices.
-  float plantFloor = step(0.5, hash12(vec2(vSeed, 21.0))) * step(vMass.y - 4.0, vFacade.y);
-  float louvre     = 0.5 + 0.5 * (1.0 - far) * sin(vFacade.y * 6.2831 / 0.3);
-  wall  = mix(wall, vec3(0.2, 0.21, 0.22) * (0.7 + 0.5 * louvre), plantFloor);
-  rough = mix(rough, 0.55, plantFloor);
-  // No windows above the roof (the parapet), and none in the plant floor.
-  win *= (1.0 - step(vMass.y, vFacade.y)) * (1.0 - plantFloor);
-  // Behind the glass: dark rooms, some with the blinds down.
-  // Gone while the windows are still a few pixels wide: a random blind per
-  // pane at that size is salt and pepper, not offices.
-  float blind = step(0.72, hash12(id * 1.3 + vSeed * 3.0)) * (1.0 - smoothstep(0.04, 0.12, max(fw.x, fw.y)));
-  vec3 glass = mix(vec3(0.025, 0.04, 0.055), vec3(0.12, 0.115, 0.1), blind);
-  glass = mix(glass, vec3(0.05, 0.06, 0.07), far);
-  // Street level: shopfronts, glass the whole way along.
-  win = mix(win, 0.9, street * (1.0 - glassy));
-  vec3 albedo = mix(wall, glass, win);
-  rough = mix(rough, mix(0.08, 0.5, blind), win);
-  if (vPart > 0.5 && vPart < 1.5) {
-    // Parapet: the wall's own material, a coping a shade lighter on top.
-    albedo = wall * (1.0 + 0.25 * vRoof);
-    rough  = 0.85;
-    win    = 0.0;
-  } else if (vRoof > 0.5) {
-    // Roofs and terraces: gravel ballast over the membrane.
-    albedo = vec3(0.16, 0.16, 0.15) * (0.8 + 0.4 * vnoise(p.xz * 0.8));
-    rough  = 0.9;
-    metal  = 0.0;
-    win    = 0.0;
-  }
+  float ao = 1.0;
+  float sun = 1.0;
+  float pane = 0.0;             // how much of this is glass
+  vec3 glow = vec3(0.0);
+
   if (vPart > 1.5) {
-    // Plant room in grey cladding with louvre bands; the mast in steel.
+    // Plant room in grey cladding with louvre bands; the mast in steel, a red
+    // obstruction lamp on its top, slow-blinking from dusk.
     float band = 0.5 + 0.5 * sin(vFacade.y * 6.2831 / 0.4);
     albedo = vPart < 2.5 ? vec3(0.32, 0.33, 0.34) * (0.75 + 0.35 * band * (1.0 - far)) : vec3(0.3, 0.3, 0.31);
     rough  = 0.5;
     metal  = 0.7;
-    win    = 1.0;
+    float lamp = step(2.5, vPart) * smoothstep(0.85, 1.0, vTip);
+    glow = vec3(1.0, 0.05, 0.02) * 8.0 * dusk * lamp * smoothstep(-0.2, 0.2, sin(uTime * 2.4 + vSeed));
+  } else if (vRoof > 0.5 && vPart < 0.5) {
+    // Roofs and terraces: gravel ballast over the membrane, walkway slabs, damp.
+    float damp = smoothstep(0.45, 0.7, vnoise(p.xz * 0.23 + vSeed));
+    albedo = vec3(0.17, 0.165, 0.15) * (0.75 + 0.5 * vnoise(p.xz * 0.8)) * (1.0 - 0.35 * damp);
+    rough  = 0.9 - 0.3 * damp;
+  } else {
+    Bay bay = bayFor(vSeed);
+    // A city of real stone, not whitewash: limestone, brick, grey concrete or
+    // granite by seed, each a little off its neighbour, darkened in rain
+    // streaks under every sill and toward the foot.
+    float pick = hash12(vec2(vSeed, 9.0));
+    vec3 tint = pick < 0.3 ? vec3(0.36, 0.33, 0.28) : pick < 0.55 ? vec3(0.3, 0.15, 0.1) : pick < 0.85 ? vec3(0.26, 0.26, 0.25) : vec3(0.13, 0.13, 0.14);
+    tint *= 0.88 + 0.24 * hash12(vec2(vSeed, 10.0));
+    float streak = fbm(vec2(vFacade.x * 0.9, vFacade.y * 0.06 + vSeed)) * (1.0 - far);
+    tint *= (0.82 + 0.25 * streak) * mix(0.75, 1.0, smoothstep(0.0, 6.0, vFacade.y));
+    // The scan only up close: far off it aliases, so it gives way to the tint.
+    float scanW = (1.0 - smoothstep(10.0, 45.0, length(p - uCamPos))) * (1.0 - bay.curtain);
+    vec3 wall = mix(tint, scan.albedo * 0.62, 0.7 * scanW);
+    // The curtain wall's fins and frames are anodised.
+    wall  = mix(wall, vec3(0.2, 0.205, 0.215), bay.curtain);
+    rough = mix(0.82, 0.42, bay.curtain);
+    metal = 0.6 * bay.curtain;
+
+    if (vPart > 0.5) {
+      // Parapet: the wall's own material, a coping a shade lighter on top.
+      albedo = wall * (1.0 + 0.25 * vRoof);
+    } else {
+      vec3 N = n;
+      vec3 T = normalize(vec3(N.z, 0.0, -N.x));
+      vec3 B = cross(N, T);
+      Opening o = openingAt(bay, vFacade, vLen, vMass.x, vMass.y, T, B, N, view);
+      bool shop = vFacade.y < vMass.x;
+      // The top floor of some towers is plant behind louvres, not offices.
+      float plant  = step(0.5, hash12(vec2(vSeed, 21.0))) * step(vMass.y - o.size.y, vFacade.y) * o.mask;
+      float louvre = 0.5 + 0.5 * (1.0 - far) * sin(vFacade.y * 6.2831 / 0.3);
+
+      // Some blinds are down, each to its own height; gone while a window is
+      // still a few pixels wide, or they are salt and pepper.
+      float drop  = hash12(o.id * 1.3 + vSeed * 3.0);
+      float blind = step(0.7, drop) * step(1.0 - (drop - 0.7) * 2.6, o.at.y) * (1.0 - smoothstep(0.04, 0.12, max(px.x, px.y) / 3.0)) * (shop ? 0.0 : 1.0);
+      float slat = 0.75 + 0.25 * sin(o.at.y * o.size.y * 6.2831 / 0.08) * (1.0 - smoothstep(0.01, 0.04, px.y));
+      pane = o.mask * o.glass * (1.0 - plant);
+      vec3 panelCol = mix(tint * 0.45, vec3(0.05, 0.07, 0.085) * (0.8 + 0.6 * hash12(vec2(vSeed, 12.0))), bay.curtain);
+      vec3 inside = mix(wall, vec3(0.07, 0.072, 0.075), o.frame * (1.0 - bay.curtain));
+      inside = mix(inside, panelCol, o.panel);
+      inside = mix(inside, mix(vec3(0.012, 0.016, 0.018), vec3(0.115, 0.105, 0.088) * slat, blind), o.glass);
+      inside = mix(inside, vec3(0.2, 0.21, 0.22) * (0.45 + 0.7 * louvre), plant);
+      albedo = mix(wall, inside, o.mask);
+      rough  = mix(rough, mix(mix(rough, 0.3, o.panel), 0.06, o.glass), o.mask * (1.0 - plant));
+      metal *= 1.0 - max(pane, o.mask * o.panel);
+      ao     = mix(1.0, o.ao, o.mask);
+      sun    = mix(1.0, o.sun, o.mask);
+
+      // Each pane sits a little its own way, so the sky breaks up pane by pane.
+      vec2 tilt = (vec2(hash12(o.id + vSeed), hash12(o.id + vSeed + 5.0)) - 0.5) * 0.035 * (1.0 - far) * pane;
+      n = normalize(mix(n, o.n, o.mask) + T * tilt.x + B * tilt.y);
+      n = normalize(mix(n, scan.normal, 0.6 * (1.0 - o.mask) * scanW));
+
+      // Lights come on with dusk, more of them every lap; by day, only the
+      // shops. Far off, the lit share of the windows as a glow, not dots.
+      float share = shop ? 0.85 : 0.4 * dusk;
+      float on = mix(step(1.0 - share, hash12(o.id + vSeed * 13.0)), share, far) * (shop ? 0.25 + 0.25 * dusk : 0.4);
+      if (pane > 0.01) {
+        vec3 day  = skyLookup(N) * uEnv.y;
+        vec3 mean = day * 0.03 + vec3(0.6, 0.45, 0.3) * 0.6 * on;
+        vec3 room = far < 0.99 ? mix(roomAt(o, T, B, N, view, vSeed, day, on), mean, far) : mean;
+        glow = room * pane * (1.0 - 0.85 * blind);
+      }
+    }
   }
-  float sh = shadowAt(p, n, uSunDir);
-  vec3 col = lightSurface(p, n, albedo, rough, metal * win, 1.0, sh);
 
-  // Lights come on with dusk, more of them every lap; by day, only the
-  // shopfronts. Far off, the lit share of the windows as a glow, not dots.
-  // Ascending edges: smoothstep with edge0 above edge1 is undefined in GLSL,
-  // and here it lit half the windows at noon, a white speckle on every tower.
-  float dusk  = 1.0 - smoothstep(2.0, 11.0, uSunEl);
-  float share = 0.55 * dusk;
-  float on    = mix(step(1.0 - share, hash12(id + vSeed * 13.0)), share, far);
-  vec3 warm   = mix(vec3(1.0, 0.72, 0.42), vec3(0.85, 0.9, 1.0), step(0.7, hash12(id * 1.7 + vSeed)) * (1.0 - far));
-  // Each lit room its own brightness, brighter at the ceiling than the sill;
-  // one flat value per window read as a wall of blown white tiles.
-  float room = mix((0.35 + 0.65 * hash12(id * 2.3 + vSeed)) * mix(0.55, 1.15, f.y), 0.6, far);
-  col += warm * 1.6 * room * on * win * (1.0 - street) * step(vPart, 0.5);
-  col += vec3(1.0, 0.8, 0.55) * street * (0.25 + 1.2 * dusk) * (1.0 - glassy) * win * (0.7 + 0.3 * hash12(id + 2.0)) * step(vPart, 0.5);
-  // A red obstruction lamp on the top of every mast, slow-blinking at dusk.
-  float lamp = step(2.5, vPart) * smoothstep(0.85, 1.0, vTip);
-  col += vec3(1.0, 0.05, 0.02) * 8.0 * dusk * lamp * smoothstep(-0.2, 0.2, sin(uTime * 2.4 + vSeed));
-
-  col = applyFog(col, p);
+  float sh = shadowAt(p, normalize(vNormal), uSunDir) * sun;
+  vec3 col = lightSurface(p, n, albedo, rough, metal, ao, sh);
+  if (pane > 0.01) {
+    // The city across the street stands in front of the sky the pane reflects.
+    vec3 r = reflect(view, n);
+    vec3 F = F_Schlick(max(dot(n, -view), 0.0), vec3(0.04));
+    vec3 across = skyLookup(normalize(vec3(-n.x, 0.25, -n.z))) * 0.16;
+    col += (across - skyLookup(r)) * F * (1.0 - rough) * ao * pane * skylineAt(p, r) * uEnv.y;
+  }
+  col = applyFog(max(col, 0.0) + glow, p);
   fragColor = vec4(col, 1.0);
 }
 `),

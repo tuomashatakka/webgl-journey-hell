@@ -26,10 +26,9 @@
 // marking them FLAT (4 plus the distance along the W for the wrap's beam, POST
 // or BLOCK for the boxes), and railFrag shades them from their own facets.
 
-import { SWEEP_FLOATS, finishSweep, levelFrame, sweepProfile } from '𐕣/geometry/sweep'
+import { sweepProfile } from '𐕣/geometry/sweep'
 import type { ProfilePoint, SweepArrays } from '𐕣/geometry/sweep'
-import { newFrame } from '𐕣/geometry/curve'
-import type { Frame } from '𐕣/geometry/curve'
+import { SweepWriter } from '𐕣/geometry/sweepWriter'
 import { smoothstep } from '𐕣/math/scalar'
 import type { Route } from './course'
 
@@ -76,8 +75,6 @@ const BACKRUN = 9
 /** Metres either side of the hole over which the torn beam is bent. */
 const TORN = 5
 
-const frame = newFrame()
-
 interface Pose {
   push: number;
   du:   number;
@@ -94,58 +91,24 @@ interface Station {
 }
 
 /**
- * Writes vertices in the sweep layout, all in one frame: the level frame at
- * `s` (whose bank rolls them), a metres ahead along it, r right, u up.
+ * The rail's posts and blockouts in the sweep layout. A member is a box
+ * standing on plan point (a, r) of the post line, its long side along (ta, tr),
+ * from x0 to x1 out from the line and y0 to y1 up, posed.
  */
-class Writer {
-  verts: number[] = []
-  idx:   number[] = []
-  f:     Frame = frame
-
-  constructor (private readonly route: Route) {}
-
-  at (s: number): this {
-    this.f = levelFrame(this.route.curve, s, frame)
-    return this
-  }
-
-  get count (): number {
-    return this.verts.length / SWEEP_FLOATS
-  }
-
-  vertex (s: number, a: number, r: number, u: number, part: number): void {
-    const f = this.f
-    this.verts.push(
-      f.pos.x + f.forward.x * a, f.pos.y + f.forward.y * a, f.pos.z + f.forward.z * a, s,
-      f.right.x, f.right.y, f.right.z, r,
-      f.up.x, f.up.y, f.up.z, u,
-      0, 1, part, 3,
-    )
-  }
-
-  /**
-   * A post or a blockout: a box standing on plan point (a, r) of the post
-   * line, its long side along (ta, tr), from x0 to x1 out from the line and
-   * y0 to y1 up, posed. Six faces, two-sided by the draw.
-   */
-  box (s: number, a: number, r: number, ta: number, tr: number, half: number, x0: number, x1: number, y0: number, y1: number, part: number, p: Pose): void {
-    const base = this.count
+class Writer extends SweepWriter {
+  member (s: number, a: number, r: number, ta: number, tr: number, half: number, x0: number, x1: number, y0: number, y1: number, part: number, p: Pose): void {
     // Out is right of the run: (−tr, ta) is (0, 1) on the coast, the sea.
-    for (let i = 0; i < 8; i++) {
-      const along    = i & 1 ? half : -half
-      const [ o, u ] = place(i & 2 ? x1 : x0, i & 4 ? y1 : y0, p)
-      this.vertex(s, a + ta * along - tr * o, r + tr * along + ta * o, u, part)
-    }
-    for (const [ q0, q1, q2, q3 ] of [
-      [ 0, 1, 3, 2 ], [ 4, 6, 7, 5 ], [ 0, 4, 5, 1 ], [ 2, 3, 7, 6 ], [ 0, 2, 6, 4 ], [ 1, 5, 7, 3 ],
-    ])
-      this.idx.push(base + q0, base + q1, base + q2, base + q0, base + q2, base + q3)
+    this.box(s, part, (i, j, k) => {
+      const along    = i ? half : -half
+      const [ o, u ] = place(j ? x1 : x0, k ? y1 : y0, p)
+      return [ a + ta * along - tr * o, r + tr * along + ta * o, u ]
+    })
   }
 
   /** The post and its blockout at plan point (a, r), running along (ta, tr). */
   post (s: number, a: number, r: number, ta: number, tr: number, p: Pose): void {
-    this.box(s, a, r, ta, tr, 0.04, -0.075, 0.075, GROUND - 1.1, 0.7, POST, p)
-    this.box(s, a, r, ta, tr, 0.08, -0.2, -0.075, 0.47, 0.68, BLOCK, p)
+    this.member(s, a, r, ta, tr, 0.04, -0.075, 0.075, GROUND - 1.1, 0.7, POST, p)
+    this.member(s, a, r, ta, tr, 0.08, -0.2, -0.075, 0.47, 0.68, BLOCK, p)
   }
 }
 
@@ -184,7 +147,7 @@ function flatBeam (w: Writer, s: number, run: Station[]): void {
         wp += Math.hypot(W[k][0] - W[k - 1][0], W[k][1] - W[k - 1][1])
 
       const [ o, u ] = place(-0.2 - W[k][0], W[k][1], st.pose)
-      w.vertex(s - st.t, st.a - st.tr * o, st.r + st.ta * o, u, FLAT + wp)
+      w.vertex(s - st.t, [ st.a - st.tr * o, st.r + st.ta * o, u ], FLAT + wp)
     }
   }
   for (let i = 0; i + 1 < run.length; i++)
@@ -273,7 +236,7 @@ export function buildRail (route: Route): SweepArrays {
     },
   })
 
-  const w = new Writer(route)
+  const w = new Writer(route.curve, 3)
   // A post every half panel, a blockout between it and the beam; every other
   // post carries a splice (railFrag counts panels from s = 0 too).
   for (let s = Math.ceil(s0 / (PANEL / 2)) * PANEL / 2; s < s1 - 0.4; s += PANEL / 2)
@@ -293,15 +256,5 @@ export function buildRail (route: Route): SweepArrays {
     }
   }
 
-  const sweepFloats = beam.vertexCount * SWEEP_FLOATS
-  const vertices    = new Float32Array(sweepFloats + w.verts.length)
-  vertices.set(beam.vertices.subarray(0, sweepFloats))
-  vertices.set(w.verts, sweepFloats)
-
-  const indices = new Uint32Array(beam.indexCount + w.idx.length)
-  indices.set(beam.indices.subarray(0, beam.indexCount))
-  for (let i = 0; i < w.idx.length; i++)
-    indices[beam.indexCount + i] = w.idx[i] + beam.vertexCount
-
-  return finishSweep({ vertices, indices, vertexCount: beam.vertexCount + w.count, indexCount: indices.length })
+  return w.onto(beam)
 }
