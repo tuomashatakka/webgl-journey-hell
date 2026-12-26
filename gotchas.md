@@ -55,6 +55,7 @@ Traps that have already cost time, in the order you are likely to hit them. The 
 
 ## Verifying
 
+* **The `pixels` label only counts on a run that starts after it.** CI's probe diff reads the labels out of the event that started it, so a label added to an open pull request does nothing for the run in progress, nor for a re-run of it: it takes the next push.
 * **`?t=` implies `debug=1`.** A seeked URL shows the debug panel unless you add `&debug=0`; the poster tool does.
 * **Wait 5 to 7 s after an edit before shooting** against the dev server (Turbopack lag): a shot taken sooner can render the previous build. When a frame looks unchanged, diff the PNGs numerically before suspecting the code. `--bare` rebuilds the bundle per page load and has no such lag.
 * **Probe diff is the regression gate for refactors.** `node tools/journey.mjs probe <slug> --bare --from=0 --to=120 --step=8 --json` is deterministic: capture a baseline, change code, capture again, `cmp` the files. Pure refactors must be byte-identical.
