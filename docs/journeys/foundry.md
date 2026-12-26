@@ -98,6 +98,15 @@ three properties earn it:
 speed along the route dips to ~0.71 through a corner, so you slow to turn. that
 is a consequence, not a decision.
 
+### off the far end
+
+the last tile leaves you 4.8 m off the centreline, and the hall funnels from
+7.8 m to the loading bay's 2.6 over its last nine metres. the route eases back
+over `RETURN_RUN` = 15 m (smootherstep), which keeps a metre between the eye and
+the wall all the way to the doorway, on the worst lap. it was 22 m, and the
+walker went into the brick and through the tap channel at the end of every lap:
+half a second of flat orange at 113 s. a test walks it against the funnel.
+
 ### two clocks
 
 a lap is `LAP_ARC` (266.4 m) of *walking* but `CYCLE_LEN` (252 m) of *ground*.
@@ -153,8 +162,8 @@ the textures repeat with the ring: brick in the loading bay and the furnace
 floor, shuttered concrete in the piston gallery, spalled concrete in the long
 run, subway tile in the coolant tier, corrugated sheet in the gearworks,
 riveted plate in the brake run; quarry tile underfoot in the loading bay and
-the coolant tier and slotted walkway grating over the machines everywhere
-else, concrete overhead; hazard
+the coolant tier, a concrete slab in the long run and slotted walkway grating over the
+machines everywhere else, concrete overhead; hazard
 paint on frames and power packs, timber crates, painted drums and pipes (the
 paint chipped back to the scan wherever its own AO says it gets knocked),
 rubber hoses. rust comes out of the wear field and the decay on top.
@@ -283,7 +292,9 @@ where a ram drives out or a gear rises; never against a bulkhead, never in the
 brake run (too narrow) or on the furnace floor (a hole). two flanged service
 pipes run under the ceiling on brackets, and about a third of the flanges leak:
 a jet of steam that slows, spreads and rises, gathered by the march like the
-leaks and lit by the hall.
+leaks and lit by the hall. each wall answers for its own half of the hall, so a
+jet fades out before the middle; it used to be cut off there, a straight edge
+in the air down the centre of the doorway.
 
 ## the piston gallery
 
@@ -365,11 +376,45 @@ void, not as a building.
   stands in the haze (`coneOf`, `glsl/camera.ts`): the ray's stretch through
   the cylinder of radius `HB_R` = 7 m under the lens, below it and short of the
   hit, integrated at eight midpoints over the inverse square, at `HB_HAZE` =
-  0.7 of the lamp's glow. the hall used to read as a dark tank with a white
+  0.3 of the lamp's glow (0.7 until the windows; it filled the hall with an even
+  blue and there was no dark left for a shaft to stand against). the hall used to read as a dark tank with a white
   dot in its roof; now each lamp stands on a cone of cold light, and the air
   says how far up the roof is. the light build has it too (it is in the glow,
   not the march). the long run's frames on the probe rose by 1 to 15 of 255
   (49 → 54 at 40 s); every other hall is byte-identical.
+
+- **the windows** (`glsl/bays.ts`): the hall was still thirteen seconds of blank
+  wall in blue haze. each of its first three bays (centres 9, 18 and 27 m in)
+  now has a steel sash window high in both walls, between the stanchions: two
+  lights 2.8 m wide either side of a pier, from 7.5 to 2.5 m under the ceiling,
+  in a reveal 0.30 m deep cut in the field (`bayWall`). they give onto the bays
+  next door. the one on the right has its floodlights on and nobody in it; the
+  one on the left is dark, and its black glass carries the lit windows'
+  reflection. the sash is drawn at the hit (`baySash`): 0.70 by 0.625 m panes,
+  a transom, dirt, a pane out here and there, and the floodlights sliding
+  behind the bars with the view.
+- **the shafts**: the floodlights' light is parallel, falling `BAY_FALL` = 1.06
+  and coming back toward the walker `BAY_SLANT` = 0.34 for each metre out of
+  the wall. so a shaft is a sheared box, and a ray's length in one is a closed
+  form: six clips a pixel, no march (`bayShafts`). the pools on the floor ask
+  the same opening (`bayLight`, `bayMask`), so each lies at the foot of its
+  shaft. at that fall the walk down the middle stays just out of the shafts
+  and sees them from the dark side; at 0.80 the eye was in them and the hall
+  washed out. they strike bay by bay, 14 m before the hall's own lamps would,
+  so the first is lit through the doorway from the piston gallery.
+- **the slab** (`baySlab`): a concrete floor in 4.5 by 3.75 m pours with sawn
+  joints, and a pair of bogie rails let into it down the left. it was grating.
+- **what it costs**: the reveals are a compare for a sample more than 0.6 m
+  from a wall; scene evaluations per pixel stay within the 5% gate, and the
+  light build has all of it.
+
+## the shutters
+
+the leaf of each bulkhead's roller shutter was the frame's hazard scan, stretched
+over the whole door: a wall of yellow blotches at the end of every hall. it is
+its own material now (6.4, its height up the leaf in `gWear`): galvanised slats
+0.18 m deep, dark in the laps, dirty, with the hazard paint on the bottom bar
+only.
 
 ## the gearworks
 
