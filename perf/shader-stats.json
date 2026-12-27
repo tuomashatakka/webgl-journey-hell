@@ -718,8 +718,8 @@
     {
       "id": "src/journeys/stairwell/glsl/skyAndMaterials.ts#skyAndMaterialsGlsl",
       "journey": "stairwell",
-      "bytes": 25327,
-      "lines": 532,
+      "bytes": 25657,
+      "lines": 536,
       "loops": 5,
       "mapCallSites": 2,
       "raymarch": false
@@ -745,8 +745,8 @@
     {
       "id": "src/journeys/stairwell/shaders.ts#STAIRWELL_BUILDS[0]",
       "journey": "stairwell",
-      "bytes": 118846,
-      "lines": 2581,
+      "bytes": 125149,
+      "lines": 2709,
       "loops": 11,
       "mapCallSites": 3,
       "raymarch": true
@@ -754,8 +754,8 @@
     {
       "id": "src/journeys/stairwell/shaders.ts#STAIRWELL_BUILDS[1]",
       "journey": "stairwell",
-      "bytes": 118845,
-      "lines": 2581,
+      "bytes": 125148,
+      "lines": 2709,
       "loops": 11,
       "mapCallSites": 3,
       "raymarch": true
