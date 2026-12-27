@@ -183,8 +183,10 @@ void materialOf (float m, float a, out float layer, out vec3 tint, out float rou
     layer = a > 0.5 && a < 1.5 ? MAT_GRATE : a > 4.5 ? MAT_STEEL : MAT_CONCRETE;
     tint = vec3(0.72);
   } else {                             // the barrier walls
-    layer = (a > 1.5 && a < 3.5) || a > 4.5 ? MAT_ROCK : MAT_PANEL;
-    tint = a > 4.5 ? vec3(0.3) : vec3(0.8);
+    bool rock = m < 8.5 && wallIsRock(a);
+    layer = rock ? MAT_ROCK : MAT_CONCRETE;
+    // The canyon's cliff is its own stone, and the quarry's the colour of its benches.
+    tint = !rock ? vec3(0.78) : a > 4.5 ? vec3(0.3) : a > 2.5 ? vec3(0.95, 0.74, 0.55) : vec3(0.85, 0.76, 0.68);
   }
 }
 
@@ -301,9 +303,8 @@ void main () {
     float m = hit.y;
 
     if (m > 3.5 && m < 4.5) {
-      // Emissive: tunnel strips warm, everything else the rift's cold light.
-      bool tunnel = abs(p.z - gLenA) < SEAM + 1.0 || abs(p.z) < SEAM + 1.0 ||
-                    abs(p.z - gLenA - gLenB) < SEAM + 1.0;
+      // Emissive: tunnel strips and the walls' lamps warm, everything else the rift's cold light.
+      bool tunnel = m > 4.1;
       // The weather bridge's beacons, high on the pylons, burn red.
       vec3 bq = p - zoneOffset(zone);
       bool beacon = act > 0.5 && act < 1.5 && bq.y - pathY(1.0, bq.z) > 12.0;
@@ -395,8 +396,9 @@ void main () {
       if (uPurgatory > 0.8) s.albedo = vec3(dot(s.albedo, vec3(0.3, 0.59, 0.11)));
 
       float ao = ambientOcclusion(p, n);
-      float sh = softShadow(p + n * 0.03, sun, 9.0);
       float sunI = info.z * (1.0 - uPurgatory * 0.85);
+      // A face turned from the sun, or an act without one, has no shadow to march.
+      float sh = sunI > 0.0 && dot(s.normal, sun) > 0.0 ? softShadow(p + n * 0.03, sun, 9.0) : 0.0;
 
       col = shadeBrdf(s, V, sun) * vec3(1.0, 0.93, 0.82) * sunI * sh;
       // Sky fill: a fifth of the sun on a clear day, as it is outdoors; what
@@ -439,6 +441,8 @@ void main () {
         float d = length(vec3(pathXJ(p.z), ry + 4.4, p.z) - p);
         col += shadeBrdf(s, V, L) * vec3(3.2, 2.6, 1.9) * inTunnel / (d * d * 0.35 + 1.0) * ao;
       }
+
+      if (m > 7.5) col += wallLight(s, V, p, zone < 0.5 ? 0.0 : zone < 1.5 ? gLenA : gLenA + gLenB, act, ao);
 
       // Cracks: cold rift blue on the first traversal, crossfading to
       // liminal's furnace core as the decay climbs. Mixed in, never added.
