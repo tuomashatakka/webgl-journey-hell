@@ -35,14 +35,14 @@
     "bytes": 3467
   },
   "src/journeys/hollow-orchard/shader.ts#HOLLOW_ORCHARD_BUILDS[0]": {
-    "raw": "9c43c1d75ba693c9",
-    "norm": "33cdb91bdd90b802",
-    "bytes": 101600
+    "raw": "be4143c4e647853a",
+    "norm": "462de5f6a8c703e3",
+    "bytes": 110365
   },
   "src/journeys/hollow-orchard/shader.ts#HOLLOW_ORCHARD_BUILDS[1]": {
-    "raw": "dc27537ecd69f031",
-    "norm": "b0f5bdd27ba900e4",
-    "bytes": 101611
+    "raw": "25aa44a0e64dcb52",
+    "norm": "410b58dd6607db19",
+    "bytes": 110376
   },
   "src/journeys/liminal/glsl/shading.ts#shadingGlsl": {
     "raw": "7dd48bcd4c8c8772",

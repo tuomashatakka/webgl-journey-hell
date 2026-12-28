@@ -25,6 +25,7 @@
 import { ATTENDANT_TORN } from '𐕣/glsl/attendant'
 import { HASH21 } from '𐕣/glsl/hash'
 import { foundationGlsl } from './glsl/foundation'
+import { rootsGlsl } from './glsl/roots'
 import { saplingsGlsl } from './glsl/saplings'
 import { stagesGlsl } from './glsl/stages'
 import { stagesDeepGlsl } from './glsl/stagesDeep'
@@ -88,6 +89,15 @@ const SCENE = chunk('hollow-orchard/scene', `
     // THE HARVEST is fruiting bodies on cords in a torn shaft of earth.
     float harvest = stageOn(9.0);
 
+#ifdef ROOTS
+    // Standing water on its floor, and the crumbs of everything that is not.
+    float pool = lamp * smoothstep(0.9, 1.0, wet) * step(1.5, mat);
+    if (lamp > 0.0) {
+      n = rootGrain(p, n, t * mix(1.0, 9.0, pool));
+      n = normalize(n + 0.03 * pool * vec3(vnoise3(p * 5.0 + iTime * 0.4) - 0.5, 0.0, vnoise3(p * 5.0 - iTime * 0.3) - 0.5));
+    }
+#endif
+
     vec3 base;
     if (mat < 0.5) {                                                    // flesh / fungus
       base = uTint * 0.55 + vec3(0.10, 0.06, 0.05);
@@ -136,6 +146,11 @@ const SCENE = chunk('hollow-orchard/scene', `
         coat       = mix(coat, vec3(0.13, 0.08, 0.08), smoothstep(1.1, 1.3, mat) * 0.8);
         base       = mix(base, coat, vault);
       }
+#ifdef ROOTS
+      // Stones in the earth (mat 1.3), and the cords the pods hang by.
+      if (lamp > 0.0)
+        base = mix(base, mat > 1.15 ? rootStone(p) : vec3(0.30, 0.21, 0.13), lamp);
+#endif
       // The cords and the fibres across the gashes: dun, stringy.
       if (harvest > 0.0)
         base = mix(base, vec3(0.46, 0.38, 0.28) * (0.7 + 0.5 * vnoise3(p * vec3(30.0, 3.0, 30.0))), harvest);
@@ -145,10 +160,12 @@ const SCENE = chunk('hollow-orchard/scene', `
       // Bone meal trodden into the loam of the grove.
       if (bone > 0.0)
         base = mix(base, vec3(0.62, 0.58, 0.48), smoothstep(0.80, 0.86, vnoise3(p * vec3(11.0, 3.0, 11.0))) * bone * 0.7);
+#ifdef ROOTS
       if (lamp > 0.0) {
-        vec3 bark = vec3(0.30, 0.19, 0.11) * (0.7 + 0.6 * vnoise3(p * vec3(9.0, 9.0, 1.2)));
-        base      = mix(base, bark, smoothstep(2.0, 2.4, mat) * lamp);
+        vec3 dug = mat < 2.2 ? rootEarth(p) : rootBark(p);
+        base     = mix(base, dug * (1.0 - 0.75 * pool), lamp);
       }
+#endif
       // The shaft is torn earth and tissue, its grain running down the shaft.
       if (harvest > 0.0)
         base = mix(base, vec3(0.25, 0.17, 0.11) * (0.65 + 0.6 * vnoise3(p * vec3(5.0, 5.0, 0.7))), harvest);
@@ -211,10 +228,16 @@ const SCENE = chunk('hollow-orchard/scene', `
     vec3  col = base * uKey * (0.08 + 0.55 * ndl) * ao * (1.0 - 0.45 * gut) * (1.0 - 0.5 * web);
 
     // THE ROOT LABYRINTH is a dug passage with no sky, so the key alone lights
-    // only the floor. Light it from the eye instead, falling off with distance,
-    // the way a passage lit by what you carry looks.
-    if (lamp > 0.0)
-      col += base * uKey * clamp(dot(n, -rd), 0.0, 1.0) * ao * lamp * 2.2 / (1.0 + 0.18 * t * t);
+    // only the floor. Light it from what you carry instead, falling off with
+    // distance: held out to one side and low, so that whatever stands off the
+    // wall is modelled by it. From the eye itself it flattened everything.
+#ifdef ROOTS
+    if (lamp > 0.0) {
+      vec3  held = vec3(0.55, -0.45, 0.1) - rd * t;
+      float far  = length(held);
+      col += base * uKey * clamp(dot(n, held / far), 0.0, 1.0) * ao * lamp * 4.2 / (1.0 + 0.22 * far * far);
+    }
+#endif
 
     // The lanterns of both stages in the crossfade, and the glow of a lantern's
     // own body.
@@ -225,6 +248,23 @@ const SCENE = chunk('hollow-orchard/scene', `
     col += base * ll * ao * 3.2;
     if (gut > 0.0)
       col += uLantern * lanternGloss(ps, n, rd, 5.0) * wet * ao * gut * 4.0;
+#ifdef ROOTS
+    // Wet earth and bark take the pods as glints, and the water holds them
+    // whole: their halo again, down the mirrored ray, as far as the vault.
+    if (lamp > 0.0) {
+      col += uLantern * lanternGloss(ps, n, rd, 4.0) * wet * ao * lamp * 0.5;
+      if (pool > 0.0) {
+        float graze = 1.0 - clamp(dot(n, -rd), 0.0, 1.0);
+        float fr    = 0.03 + 0.97 * graze * graze * graze * graze * graze;
+        vec3  up    = reflect(rd, n);
+        vec3  halo  = lanternHalo(p, up, 7.0, 4.0, 0.05);
+        // Squared, a pod stands in it as a shape and not as a tint. The vault
+        // over it is its earth, where the mirrored ray would meet it.
+        vec3  roof  = p + up * min(2.4 / max(up.y, 0.12), 7.0);
+        col += (halo * halo * 0.5 + rootEarth(roof) * uKey * 0.8) * fr * pool;
+      }
+    }
+#endif
     col += uLantern * max(glow - 1.0, 0.0) * 1.15;
     glow = min(glow, 1.0);
     // The packets passing down the hyphae, and the beads, lit from inside.
@@ -342,12 +382,15 @@ const SCENE = chunk('hollow-orchard/scene', `
     // between the stems, and a ray that grazes one past a stem's foot spends its
     // steps there and misses: a black notch cut out of the floor. Close enough,
     // it is the floor.
-    if (!hit && t < 120.0 && d < 0.25 && stageOn(1.0) + stageOn(2.0) + stageOn(6.0) > 0.0) hit = true;
+    if (!hit && t < 120.0 && d < 0.25 && stageOn(1.0) + stageOn(2.0) + stageOn(4.0) + stageOn(6.0) > 0.0) hit = true;
 
     vec3 col = uBg;
     if (hit) {
       vec3  p    = ro + rd * t;
       float mat  = gMat, wet = gWet, glow = gGlow;   // save before extra map() taps
+#ifdef ROOTS
+      gBarkHit = gBark;
+#endif
       vec3  n    = calcNormal(p, t);
       col        = shadeSurface(p, rd, n, t, mat, wet, glow);
     }
@@ -366,7 +409,7 @@ const SCENE = chunk('hollow-orchard/scene', `
     // The rows of THE NURSERY and TRANSITION go on for ever, and the march does
     // not: they are gone into the dark by the time it gives out between them.
     float web   = stageOn(10.0);
-    float den   = 0.016 + 0.030 * uWalk.w + 0.05 * xfade + 0.02 * uPulse.z + 0.018 * stageOn(5.0) + 0.034 * stageOn(8.0) + 0.034 * web + 0.016 * (stageOn(1.0) + stageOn(6.0));
+    float den   = 0.016 + 0.030 * uWalk.w + 0.05 * xfade + 0.02 * uPulse.z + 0.018 * stageOn(5.0) + 0.034 * stageOn(8.0) + 0.034 * web + 0.016 * (stageOn(1.0) + stageOn(6.0)) + 0.030 * stageOn(4.0);
     col = mix(uBg, col, exp(-t * den));
     float ends = hit ? t : 120.0;
     col = attendant(col, ro, rd, den, 1.0 / (focal * iResolution.y), ends);
@@ -383,7 +426,9 @@ const SCENE = chunk('hollow-orchard/scene', `
     col += vec3(0.030, 0.0, -0.022) * haze * uWalk.w;
 
     // The lanterns' glow in the spore-laden air, thicker where the spores are.
-    float T    = hit ? t : 120.0;
+    // Down THE ROOT LABYRINTH a ray out of steps is still in the passage: carried
+    // on to the far plane it gathered every pod behind the bend, a teal hole.
+    float T    = hit ? t : mix(120.0, t, stageOn(4.0));
     vec3  halo = lanternHalo(ro, rd, T, uStage.x, den);
     if (uStage.z >= 0.002)
       halo = mix(halo, lanternHalo(ro, rd, T, uStage.y, den), uStage.z);
@@ -413,6 +458,7 @@ const CHUNKS = [
   chunk('hollow-orchard/foundation', foundationGlsl),
   chunk('hollow-orchard/rift', riftGlsl),
   chunk('hollow-orchard/saplings', saplingsGlsl),
+  chunk('hollow-orchard/roots', rootsGlsl),
   chunk('hollow-orchard/stages', stagesGlsl),
   chunk('hollow-orchard/stages-deep', stagesDeepGlsl),
   chunk('hollow-orchard/lanterns', lanternsGlsl),
