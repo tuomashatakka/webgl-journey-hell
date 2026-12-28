@@ -1,54 +1,7 @@
 import { normalTetra, occlusion, softShadow } from '𐕣/glsl/march'
 
 
-export const actsGlsl = `// --- the walls between the acts -----------------------------------------------
-
-// A barrier at a seam: two hundred metres of wall, seventy high, with a portal
-// tunnel carrying the stair through it. Its style follows the act it closes —
-// the spillway ends in its own dam, the canyon in its rock.
-vec2 barrier (vec3 p, float zs, float closing) {
-  // Ribs and rock stand up to two units proud of the slab.
-  float bound = abs(p.z - zs) - SEAM - 2.5;
-  if (bound > 2.0) return vec2(bound, M_WALL);
-  float px = pathXJ(p.z);
-  float ry = railJ(p.z);
-  vec3 q = vec3(p.x - pathXJ(zs), p.y - railJ(zs), p.z - zs);
-
-  // Rock walls are cliffs: strata, ledges and a few octaves of ridge. Concrete
-  // walls are dams: buttress ribs standing proud of the face every nine
-  // metres, a setback every twelve, and a parapet along the crest.
-  float isRock = (closing > 1.5 && closing < 3.5) || closing > 4.5 ? 1.0 : 0.0;
-  float slab = sdBox(vec3(q.x, q.y - (WALL_TOP - 60.0), q.z), vec3(160.0, 60.0, SEAM));
-  if (isRock > 0.5) {
-    float strata = sin(q.y * 0.9 + sin(q.x * 0.07) * 2.0) * 0.9;
-    float ridge = sin(q.x * 0.31 + sin(q.y * 0.17) * 2.0) * 1.3 + sin(q.y * 0.53 + q.x * 0.11) * 0.7;
-    float ledge = smoothstep(0.7, 1.0, fract(q.y / 7.0)) * 1.4;
-    slab += (ridge + strata - ledge) * 0.45;
-  } else {
-    vec3 r = vec3(mod(q.x + 4.5, 9.0) - 4.5, q.y, q.z + SEAM);
-    float rib = sdBox(r - vec3(0.0, 10.0, -0.9), vec3(0.9, 40.0, 1.1));
-    float setback = (SEAM - 0.5) * step(18.0, q.y) - 0.0;
-    slab = max(slab, -(q.z + SEAM - min(setback, 0.8) * step(18.0, q.y)));
-    float parapet = sdBox(vec3(q.x, q.y - WALL_TOP - 0.7, q.z + SEAM - 0.4), vec3(160.0, 0.7, 0.25));
-    slab = min(slab, min(rib, parapet));
-  }
-
-  // The bore follows the stair.
-  float dx = p.x - px;
-  float bore = max(abs(dx) - 2.9, abs(p.y - ry - 1.5) - 3.0);
-  // A portal arch on each face, slightly larger than the bore, for a reveal.
-  float reveal = max(abs(dx) - 3.4, abs(p.y - ry - 1.7) - 3.3);
-  reveal = max(reveal, SEAM - 0.6 - abs(q.z));
-  float wall = max(slab, -min(bore, reveal));
-
-  // Light strips in the tunnel roof, the only light inside.
-  float strip = sdBox(vec3(dx, p.y - ry - 4.45, mod(q.z + 1.0, 2.0) - 1.0), vec3(0.18, 0.03, 0.6));
-  strip = max(strip, abs(q.z) - SEAM + 0.5);
-  if (strip < wall) return vec2(strip, M_EMISSIVE);
-  return vec2(wall, M_WALL);
-}
-
-// --- the six acts --------------------------------------------------------------
+export const actsGlsl = `// --- the six acts --------------------------------------------------------------
 
 // I · THE SPILLWAY THRESHOLD — mass concrete, water, a cold dawn.
 // The flight goes down a spine of mass concrete between two bodies of water.
@@ -491,11 +444,13 @@ vec2 mapScene (vec3 p) {
   vec3 o = zoneOffset(k);
   float len = k < 0.5 ? gLenA : k < 1.5 ? gLenB : gLenC;
   vec3 q = p - o;
-  vec2 e = environment(shearBand(q), zoneAct(k), gZ0 + o.z);
+  // Inside a wall there is none to build, only the distance back out to it.
+  float inWall = max(q.z - (len - SEAM), SEAM - q.z);
+  vec2 e = inWall > 1.0 ? vec2(inWall, M_WALL) : environment(shearBand(q), zoneAct(k), gZ0 + o.z);
   // Scenery stops at the walls' faces: inside a seam there is only the wall
   // and its bore. (A quarry's stockpile once sat on the path at an act's
   // origin, and filled the tunnel until it did.)
-  e.x = max(e.x, max(q.z - (len - SEAM), SEAM - q.z));
+  e.x = max(e.x, inWall);
   // The neighbouring stretches' scenery starts a wall's half-width past the
   // midlines, which keeps the split a bound on the distance to that as well.
   float nb = 1e4;

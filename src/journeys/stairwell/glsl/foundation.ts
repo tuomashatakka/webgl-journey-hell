@@ -38,6 +38,8 @@ out vec4 fragColor;
 #define M_TREAD 6.0
 #define M_WATER 7.0
 #define M_WALL 8.0
+#define M_LINING 9.0
+#define M_LAMP 4.25
 
 // Per-pixel constants derived from uniforms, set once in main().
 float gA;        // this act

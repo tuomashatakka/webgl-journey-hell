@@ -86,6 +86,38 @@ about where every seam is. the simulation also names each act's neighbours
 (`uPrevSection`, `uNextSection`, `uFarSection`), because the fourth shear
 horizon's far wall opens on the residue, not on the spillway.
 
+## the walls (`glsl/walls.ts`)
+
+a wall fills most of every forward view, so it is built like the rest of the act.
+it had been a slab with a sine wave through it for rock and a bare sheet for
+concrete. everything is laid out on the wall's own face (x across and y up from
+the rail at its midline, out from the face), and both faces are the same, so it is
+the same wall on either side of a switch. nothing stands more than `WALL_PROUD`
+(5) out of a face: past that the bound is the distance.
+
+- **the portal** (every wall): the bore is lined in concrete (`M_LINING`) and
+  comes out through a headwall 7 either side of the stair, 6.3 over the rail with
+  shoulders sloping at 0.75, under a coping, with a flood lamp 4.5 either side.
+- **a dam** (closing acts I, II and V, `damFace`): battered buttresses every 12
+  units, the portal midway between two; inspection galleries at 9, 20, 31 and 42
+  over the rail (`DECK_Y`, `DECK_H`), a slab on brackets with a handrail, a door
+  in every bay and a bulkhead lamp over it, about a third of them dead; a crest
+  beam at the top.
+- **a cliff** (closing acts III, IV, VI and the residue, `cliffFace`): beds of
+  uneven thickness, dipping and folded (`cliffBeds`), each cut by leaning joints
+  into blocks standing at their own depth and turned a little (`cliffBed`), on
+  buttresses with gullies between them and a batter toward the foot. it is cut
+  back round the portal, from 12.5 off the stair's line to 7. `cliffDetail`
+  colours the same beds and blocks the field stands proud. it is a height off the
+  face, stepped at 0.55 of its distance.
+- **the lamps** (`wallLamp`, `M_LAMP`): one function places them, for the field
+  that draws them and the light they cast (`wallLight`).
+- **what it costs**: inside a wall the act's scenery is not evaluated, only the
+  distance back out to it; and a face turned from the sun, or in an act with
+  none, marches no shadow. mean evaluations over the probe's instants go from
+  54.9 to 52.0; act VI falls by about a third. the canyon is dearer (52 to
+  71 at 40 s), because it now has a sun its shadow rays can reach.
+
 ## light and material
 
 - each act stands under a photographed sky from Δ, and its sun comes from where
@@ -136,7 +168,7 @@ its own average by the pixel's world footprint.
   top rail is worn signal yellow, its stringers dark oxide with bolts, its
   posts galvanised.
 - **rock**: strata in the colour as well as the shape, desert varnish down the
-  faces, thin dark bedding partings every 2.3 units; in the shear horizon,
+  faces, thin dark bedding partings every 2.3 units, open only a stretch at a time; in the shear horizon,
   sparse lit faults running with the bedding, brighter with `uRupture` and
   `uFinale`, and an up-light from the rift on every underside.
 - **machines**: the conveyor's and the turbines' plant takes the steel
@@ -253,6 +285,12 @@ lit ring round its hub, on a box.
   the canyon pays a compare for them; the blade is one section where three
   boxes were. every frame that does not see the canyon is byte-identical on
   the probe.
+
+- **the light**: act III's yaw is 0.18 (was -0.38, which put the sun behind the
+  far wall with everything the stair faces in shade). the sun stands 31 degrees
+  up, behind and 25 degrees to the left, so it comes down the canyon over the
+  back wall: the far cliff is sunlit from just over the portal up, the rotors
+  that stand clear of the back wall's shadow are lit, and the near floor is not.
 
 ## act IV, the conveyor escarpment
 

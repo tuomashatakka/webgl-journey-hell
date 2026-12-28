@@ -45,8 +45,8 @@ float streaks (vec2 uv, float density) {
 
 // Mass concrete: board-formed lifts with their joints and tie holes, run-off
 // streaks, efflorescence bleeding out under each lift line, and damp and algae
-// toward the water.
-void concreteDetail (inout Surface s, vec3 tp, vec3 n, float act, float fp, float wetY) {
+// toward the water. lime: how much of the efflorescence there is.
+void concreteDetail (inout Surface s, vec3 tp, vec3 n, float act, float fp, float wetY, float lime) {
   vec2 uv; vec3 tu, tv;
   faceFrame(n, tp, uv, tu, tv);
   float vertical = smoothstep(0.35, 0.75, 1.0 - abs(n.y));
@@ -60,7 +60,7 @@ void concreteDetail (inout Surface s, vec3 tp, vec3 n, float act, float fp, floa
   float board = vnoise(vec2(uv.x * 0.35, floor(uv.y / 0.15) * 3.1)) - 0.5;
   float run = streaks(uv, 0.42) * vertical;
   float within = fract(uv.y / liftH);
-  float bloom = smoothstep(0.55, 0.98, within) * smoothstep(0.55, 0.85, vnoise(vec2(uv.x * 1.6, uv.y * 0.7))) * vertical;
+  float bloom = within * within * smoothstep(0.55, 0.95, vnoise(vec2(uv.x * 2.9, floor(uv.y / liftH) * 5.7)) * 0.75 + vnoise(uv * vec2(9.0, 0.8)) * 0.35) * vertical * lime;
   // The cooling field's shells and walls are slip-formed, not shuttered: no
   // efflorescence at the lifts, but long rain stains down the whole height.
   if (shell) {
@@ -199,8 +199,11 @@ vec3 rockDetail (inout Surface s, vec3 tp, vec3 n, float act, float fp) {
   float vertical = smoothstep(0.3, 0.7, 1.0 - abs(n.y));
   float varnish = streaks(uv * 0.6, 0.45) * vertical;
   s.albedo = mix(s.albedo, s.albedo * vec3(0.42, 0.36, 0.32), varnish * 0.55);
-  // Bedding planes: thin dark partings every few metres.
-  float parting = groove(tp.y + vnoise(uv * 0.2) * 1.5, 2.3, 0.03, fp) * vertical;
+  // Bedding planes: thin dark partings every few metres, each open only for a
+  // stretch at a time, so they are cracks in a face and not lines round it.
+  float bedY = tp.y + vnoise(uv * vec2(0.06, 0.2)) * 0.7;
+  float open = smoothstep(0.45, 0.7, vnoise(vec2(uv.x * 0.22, floor(bedY / 2.3 + 0.5) * 7.3)));
+  float parting = groove(bedY, 2.3, 0.02, fp) * vertical * open;
   s.albedo *= 1.0 - parting * 0.45;
   s.ao *= 1.0 - parting * 0.4;
   if (act < 4.5) return vec3(0.0);
@@ -286,15 +289,30 @@ void machineDetail (inout Surface s, vec3 tp, vec3 n, float act, float fp) {
   steelDetail(s, tp, n, fp, vec3(0.0), 0.0, 0.85, 1.0);
 }
 
+// A cliff's own beds and blocks, in its tones: what the field stands proud is
+// what the colour changes with, and the joints and the undersides hold dirt.
+void cliffDetail (inout Surface s, vec3 tp, vec3 n) {
+  vec2 at;
+  vec2 q = tp.xy;
+  float f = fract(cliffBeds(q));
+  cliffFace(q, q.x, at);
+  s.albedo *= mix(vec3(0.62, 0.6, 0.6), vec3(1.2, 1.12, 1.0), at.x) * mix(0.84, 1.14, at.y);
+  float ledge = smoothstep(0.3, 0.75, n.y);
+  s.albedo = mix(s.albedo, s.albedo * vec3(0.8, 0.86, 0.66), ledge * 0.7);
+  float shade = smoothstep(0.7, 0.86, f) * (1.0 - smoothstep(0.93, 1.0, f));
+  s.albedo *= 1.0 - shade * 0.35;
+}
+
 vec3 surfaceDetail (inout Surface s, float m, float act, vec3 p, vec3 tp, vec3 n, float fp) {
-  bool rockWall = m > 7.5 && ((act > 1.5 && act < 3.5) || act > 4.5);
+  bool rockWall = m > 7.5 && m < 8.5 && wallIsRock(act);
+  if (rockWall) cliffDetail(s, tp, n);
   if (m > 4.5 && m < 5.5 || rockWall) return rockDetail(s, tp, n, act, fp);
   if (m < 1.5 || m > 7.5) {
     // Height over the water or the ground the concrete stands in.
     float wetY = act < 0.5 ? tp.y - spillWet(tp)
                : act > 3.5 && act < 4.5 ? tp.y - coolWaterAt(tp) : -100.0;
     if (m > 7.5) wetY = -100.0;
-    concreteDetail(s, tp, n, act, fp, wetY);
+    concreteDetail(s, tp, n, act, fp, wetY, m > 7.5 ? 0.0 : 1.0);
     return vec3(0.0);
   }
   if (m > 5.5 && m < 6.5) { treadDetail(s, p, n, act, fp); return vec3(0.0); }

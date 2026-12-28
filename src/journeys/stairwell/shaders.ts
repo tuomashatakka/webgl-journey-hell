@@ -14,7 +14,7 @@
 // half of every act was spent in soup.
 //
 // Now every act ends in a wall: a dam, a cliff face, a bulkhead — two hundred
-// metres across and seventy high — with the stair running through a portal in
+// metres across and fifty high — with the stair running through a portal in
 // it. The next act is *there*, beyond the wall, in its own coordinates shifted
 // to meet the stair, and you see it framed in the far mouth of the tunnel long
 // before you reach it. Everything that differs between two acts is decided by
@@ -57,6 +57,7 @@ import { shapeGlsl } from './glsl/shape'
 import { actsGlsl } from './glsl/acts'
 import { coolingGlsl } from './glsl/cooling'
 import { quarryGlsl } from './glsl/quarry'
+import { wallsGlsl } from './glsl/walls'
 import { detailGlsl } from './glsl/detail'
 import { skyAndMaterialsGlsl } from './glsl/skyAndMaterials'
 import { WJH_EVALS } from '𐕣/glsl/evals'
@@ -80,6 +81,7 @@ const STAIRWELL_BASE = {
     chunk('stairwell/shape', shapeGlsl),
     chunk('stairwell/cooling', coolingGlsl),
     chunk('stairwell/quarry', quarryGlsl),
+    chunk('stairwell/walls', wallsGlsl),
     chunk('stairwell/acts', actsGlsl),
     POST_LUMA, POST_ENCODE, ATTENDANT_TORN,
     chunk('stairwell/detail', detailGlsl),
