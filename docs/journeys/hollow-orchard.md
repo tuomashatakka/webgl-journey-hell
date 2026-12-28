@@ -34,7 +34,7 @@ speed is per stage and integrated, so z is a distance and not `time * SPEED`.
 | 1 · the nursery | 90 | 1.7 | 7.5 | rows of pale saplings under a low sagging ceiling, open caps on a third of them, the rest still buttons or bowed pins | cap clusters on the floor, foxfire green |
 | 2 · spore cathedral | 100 | 1.8 | 5.5 | stems as columns, caps as vaulting, the spores thickest | pods on long cords, green-gold |
 | 3 · marrow grove | 90 | 1.65 | 7 | knuckled bone-white trunks on dark loam, fallen bones: long bones stood on end, some snapped and showing marrow, rib cages in the loam | cap clusters, cold cyan |
-| 4 · the root labyrinth | 100 | 1.15 | 4 | a low passage dug on the walked line, braided shut: braids along the shoulders and crown, roots across the vault, rootlets from the ceiling; lit from the eye | pods hung from the arch, green |
+| 4 · the root labyrinth | 100 | 1.15 | 4 | a low passage dug on the walked line, braided shut: braids along the shoulders and crown, roots down the walls from the vault and over the floor, rootlets from the ceiling, seepage standing in the trodden line; lit by what you carry | pods hung from the arch, green |
 | 5 · fruiting body | 90 | 1.4 | 3.2 | a breathing tube of wet muscle, sphincter rings, polyps | nodules on the wall, pale cyan |
 | 6 · transition | 60 | 1.6 | 6 | the nursery dying, its saplings shrivelled, the floor opening into the shaft | cap clusters, guttering |
 | the bloom | 21.7 | 1.2 | 5 | one enormous cap overhead, falling into its gilled funnel and throat | pods under the cap, amber |
@@ -118,7 +118,8 @@ three ramps carry the arc, all continuous in distance walked, none table-driven.
   it composes with the stage pairs: each pair's program is of the light build
   too. evals per pixel at most 70 (it was 101), mean 31 to 53 against 35 to 64.
   the stages live in `glsl/stages.ts` (1 to 5) and `glsl/stagesDeep.ts` (6 to 12),
-  the saplings two of them share in `glsl/saplings.ts`.
+  the saplings two of them share in `glsl/saplings.ts`, the root labyrinth in
+  `glsl/roots.ts`.
 - the route bends by warping the domain (`pathX`), and an **aisle** (a capsule
   swept along the walked line) is carved out of everything, so the camera can
   never be inside geometry. the breach's warp is applied after the bend and
@@ -135,6 +136,36 @@ three ramps carry the arc, all continuous in distance walked, none table-driven.
   light's direction, every shaft comes out of a crack and goes into another one
   without tracing anything. shafts are 8 jittered samples (16 with heavy
   effects) and saturate rather than clip. at breach 0 none of it is evaluated.
+- **the root labyrinth** (`glsl/roots.ts`, compiled only where a pair has stage
+  4: `ROOTS`) is a round-shouldered arch (`rootArch`: half-width about 1.75,
+  height about 2.55, corner 1.25) on the walked line, and what has grown through
+  it. a root is authored on the surface it creeps over (metres along the wall's
+  section or across the floor, height off it, z), so it follows the wall half in
+  the earth, forks, and goes under the floor. `rootsAcross` is one root to a cell
+  of z, thick where it comes in, forking toward its other end: 1.9 apart and
+  0.115 in gauge down the walls, 1.7 and 0.075 over the floor. `rootsAlong` is
+  four that run with the passage; `rootBraid` is three strands that touch (axis
+  1.12 of a strand's radius out), along both shoulders and the crown. they are
+  grafted by a smin of 0.06. rootlets hang on a 0.34 by 0.38 lattice, a metre at
+  most, and draw back into the vault between 7 and 15 units. stones, split on two
+  faces, sit in walls and floor (not in the light build). the floor is trodden
+  hollow, 0.08 under the line and 0.18 over it at the walls, and seepage stands
+  level at `ROOT_WATER` (-0.075) in what dips below that.
+  **the aisle** is narrower here (0.6 of its radius) and stops 0.45 off the
+  floor (`aisleSD`): whole, it cut the vault's roots into stubs and dug a
+  smooth trench 0.6 deep down the passage, which was all the floor there was.
+  shading: beds of humus, loam and clay with grit and pale threads, soaked round
+  the water; bark furrowed down each root in its own frame (`gBark`: along,
+  round); crumbs as a tilt of the normal (`rootGrain`) inside 9 units. the
+  lamp is held 0.55 to the side and 0.45 below the eye, so what stands off a
+  wall is modelled. wet earth takes the pods as glints, and the water mirrors
+  them by their halo's closed form down the reflected ray, no march. a ray out
+  of steps gathers haze only as far as it got, not to the far plane (that was
+  a teal hole at the vanishing point), and the air is 0.030 thicker. pods hang
+  0.78 in from the wall, inside the braid. the earth is displaced only within a
+  metre of it and the roots are measured only within 0.85 of the wall, so the
+  step is 0.62 of the field where it was 0.48: scene evaluations per pixel fell
+  from 45 to 39.
 - **the fruiting body** is a gut, authored in the tube's own coordinates
   (angle, depth under the wall, z) round an axis on the walked line, so the
   aisle never bores a second pipe through its wall. `GUT_R` 3.1 relaxed;
@@ -306,7 +337,7 @@ three ramps carry the arc, all continuous in distance walked, none table-driven.
   scene evaluations per pixel fell from 53 to 42 against the lattice of
   spheres it replaces.
 - the key light is dimmed (`0.08 + 0.55 * ndl`) to leave the lanterns room to be
-  what lights a stage. the root labyrinth adds a falloff light from the eye.
+  what lights a stage. the root labyrinth adds a falloff light from the hand.
 
 ## verifying
 

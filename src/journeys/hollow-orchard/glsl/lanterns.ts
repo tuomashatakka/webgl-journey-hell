@@ -46,7 +46,11 @@ export const lanternsGlsl = `  // --- the lanterns -----------------------------
     if (id < 1.5) return vec4(x + sd * mix(1.9, 2.8, h3), -0.08, z, 0.0);
     if (id < 2.5) return vec4(x + sd * 2.3, mix(3.2, 4.4, h3), z, 1.0);
     if (id < 3.5) return vec4(x + sd * mix(1.9, 2.6, h3), -0.08, z, 0.0);
-    if (id < 4.5) return vec4(x + sd * 1.35, rootArch(z).y - 0.6, z, 1.0);
+    if (id < 4.5) {
+      // Inside the braid along the shoulder, wherever the wall has gone.
+      vec2 wh = rootArch(z);
+      return vec4(x + sd * max(wh.x - 0.78, 0.9), wh.y - 0.72, z, 1.0);
+    }
     if (id < 5.5) {
       // On the wall of the tube, anywhere but its floor, riding in with the
       // wall where a sphincter clenches.

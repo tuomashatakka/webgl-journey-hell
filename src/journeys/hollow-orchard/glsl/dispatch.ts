@@ -28,9 +28,20 @@ ${withLanterns('B')}
   // the camera walks.
   float aisleSD(vec3 p) {
     float r = uAisle.y + 0.20 * sin(p.z * 0.23) + 0.12 * sin(p.z * 0.61 + 1.1);
+    // THE ROOT LABYRINTH is dug on this line already. What clears the camera
+    // there is narrower and stops short of the floor: whole, it cut the roots
+    // of the vault into stubs and dug a smooth trench down the passage.
+#ifdef ROOTS
+    float dug = stageOn(4.0);
+    r *= 1.0 - 0.4 * dug;
+#endif
     vec2  q = vec2(p.x - trackX(p.z), p.y - uAisle.z);
     q.y     = max(0.0, abs(q.y) - uAisle.w);
+#ifdef ROOTS
+    return smax(length(q) - r, mix(-4.0, 0.45, dug) - p.y, 0.1);
+#else
     return length(q) - r;
+#endif
   }
 
   float mapScene(vec3 p) {
@@ -66,10 +77,13 @@ ${withLanterns('B')}
   // (sqrt(s^2 + 4) + s) / 2 for the steepest slope s the route has: farGain is
   // the reciprocal, from uPath, and is the step's share of d out there.
   // THE NURSERY keeps every slope of its field under 1.1 (its ceiling divided by
-  // its own), so inside the shell too the shear is nearly all there is.
+  // its own), so inside the shell too the shear is nearly all there is. THE ROOT
+  // LABYRINTH divides its roots by theirs and displaces only the earth.
   float stepShare(float farGain) {
 #if STAGE_HAS(1)
     return mix(0.48, 0.9 * farGain, stageOn(1.0));
+#elif defined(ROOTS)
+    return mix(0.48, 0.62, stageOn(4.0));
 #else
     return 0.48;
 #endif
