@@ -1025,7 +1025,8 @@ what is on the glass (`lens.ts`).
   pixel wide, and are not in the light build. Limestone or slate, lichen, moss
   at the foot. A face square to the route has half of a strip in front of it,
   and in the mourning is lit by half (`lineLight`'s `ends`): the stones all face
-  the walk, and were black without it. It costs about 1 % more scene evaluations.
+  the walk, and were black without it, as was the concourse's front behind them,
+  which is the first thing the journey shows. It costs about 1 % more scene evaluations.
 * **Nine materials** (`M_STONE` to `M_LARVA`): wet concrete, the black, slug,
   bone, a clutch lit from inside, a facade with windows, a coil, stalk or limb
   (a coil is ribbed and plated where it is old; an arm is one dark wet skin
