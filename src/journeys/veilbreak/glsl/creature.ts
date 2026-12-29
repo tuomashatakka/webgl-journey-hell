@@ -251,7 +251,7 @@ export const creatureGlsl = /* glsl */`
     return smin(sdTaper(b, S, E, 0.062, 0.046), sdTaper(b, E, W, 0.042, 0.062), 0.05);
   }
 
-  // One of the standing, in the mourning. It is a marker of stone until it
+  // One of the standing, in the mourning. It is a marker of stone (graves.ts) until it
   // wakes ('live'): then it leans, and then it is a person under a wet black
   // shroud that clings: a head on a neck, shoulders the widest of it, a waist,
   // two legs under the cloth to the ground and arms hanging from the shoulders,
@@ -271,7 +271,10 @@ export const creatureGlsl = /* glsl */`
     float t0   = 1.2 + 0.55 * fract(seed * 3.3);
     // Asleep it is the stone, and costs what a stone does.
     if (live <= 0.0) {
-      pickL(d, sdBox(q - vec3(0.0, 0.5 * t0, 0.0), vec3(0.27, 0.5 * t0, 0.16)) - 0.03, M_GOO, vec2(seed, 4.0), 0.0);
+      vec4  cut;
+      float slab = sdMarker(q, t0, seed, cut) * 0.95;
+      if (slab < d) gCut = cut;
+      pickL(d, slab, M_GOO, vec2(seed, 4.0), 0.0);
       return;
     }
     float flesh = fleshOf(live);
@@ -294,7 +297,9 @@ export const creatureGlsl = /* glsl */`
     vec2  off  = u * u * post * (sway * m + look.xy * 0.2 * look.z);
     vec3  s    = vec3(q.x - off.x, q.y, q.z - off.y);
 
-    float stone = sdBox(s - vec3(0.0, 0.5 * t0, 0.0), vec3(0.27, 0.5 * t0, 0.16)) - 0.03;
+    vec4  cut;
+    float stone = sdMarker(s, t0, seed, cut);
+    if (stone * 0.85 < d) gCut = cut;
     if (flesh <= 0.0) { pickL(d, stone * 0.85, M_GOO, vec2(seed, 4.0), live); return; }
 
     // Its own frame: the body turned a part of the way to the walk, and a

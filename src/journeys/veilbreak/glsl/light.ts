@@ -56,11 +56,13 @@ export const lightGlsl = /* glsl */`
     return smoothstep(dead, dead + 0.02, h) * (1.0 - 0.7 * stut) * (zw > Z5 ? mournOn() : 1.0);
   }
 
-  // What a line of light along the route at 'at' gives a point: the cosine over the distance.
-  float lineLight (vec2 p, vec2 n, vec2 at) {
+  // What a line of light along the route at 'at' gives a point: the cosine
+  // over the distance. A face square to the route (ends 1) has half the line
+  // in front of it, and gets half of what one turned to the line does.
+  float lineLight (vec2 p, vec2 n, vec2 at, float ends) {
     vec2  v = at - p;
     float d = length(v);
-    return max(dot(n, v) / max(d, 1e-3), 0.0) / (0.7 + d);
+    return (max(dot(n, v) / max(d, 1e-3), 0.0) + 0.5 * ends) / (0.7 + d);
   }
 
   // The same line seen in something wet: how near the reflected ray passes it,
@@ -84,12 +86,14 @@ export const lightGlsl = /* glsl */`
   vec3 stripAt (vec3 p, vec3 n, vec3 r, vec4 s, float zw, float tagSide, float spread, float t, float g) {
     if (s.w <= 0.0) return vec3(0.0);
     vec3 acc = vec3(0.0);
+    // The garden's stones all face the walk: theirs is the light along the line.
+    float ends = abs(n.z) * step(Z5, zw);
     for (int i = 0; i < 2; i++) {
       float sx = i == 0 ? 1.0 : -1.0;
       if (i == 1 && s.z < 0.5) break;
       vec2  at = vec2(s.x * sx, s.y);
       float on = stripOn(zw, sx * tagSide) * s.w;
-      acc.x += lineLight(p.xy, n.xy, at) * on;
+      acc.x += lineLight(p.xy, n.xy, at, ends) * on;
       acc.y += lineGlint(p.xy, r.xy, at, spread, t) * on;
       acc.z += (1.0 - smoothstep(g, g * 1.7, length(p.xy - at))) * on;
     }
@@ -203,8 +207,9 @@ export const lightGlsl = /* glsl */`
 
   // --- a surface -------------------------------------------------------------------------
 
-  // 'live' is how far the thing has woken (gLive at the hit).
-  vec3 shade (vec3 p, vec3 rd, vec3 n, float t, float mat, vec2 tag, float live) {
+  // 'live' is how far the thing has woken (gLive at the hit), and 'cut' where
+  // on a carved stone it is (gCut at the hit: graves.ts).
+  vec3 shade (vec3 p, vec3 rd, vec3 n, float t, float mat, vec2 tag, float live, vec4 cut) {
     float zw  = lapZ(p.z);
     float ch  = chapterAt(zw);
     float rot = uRot.x;
@@ -230,7 +235,7 @@ export const lightGlsl = /* glsl */`
     // How much of it is smooth as glass, whatever it is made of: a pane; and how much a still pool.
     float sheer  = 0.0;
     float mirror = 0.0;
-    // How much of a coil is still the stone rib it was built as: it has a laid stone's relief.
+    // How much of a coil or a marker is still the stone it was built as: it has a laid stone's relief.
     float stony  = 0.0;
 
     if (mat < 0.5) {
@@ -239,6 +244,7 @@ export const lightGlsl = /* glsl */`
       float run = 1.0 - 0.35 * up * smoothstep(0.45, 0.8, vnoise(vec2((p.x + p.z) * 1.1, p.y * 0.12)));
       base *= (1.0 - 0.22 * up * smoothstep(0.42, 0.5, abs(fract(p.y * 0.7) - 0.5))) * run;
       // What is laid is laid: a portal, a mouth, a pylon, the arcade.
+      if (tag.x > 0.05 && tag.x < 0.2) base = carved(pu, n, cut, tag.y, px, grime, fine) * run;
       if (tag.x > 0.2 && tag.x < 0.5) base = ashlar(pu, n, zw, ch, t, grime, fine) * run;
       if (tag.x > 0.5) {
         // Rock: the ground's own, on edge or adrift. Bedded, and cracked
@@ -283,10 +289,12 @@ export const lightGlsl = /* glsl */`
     else if (mat < 1.5) {
       // The black: and one of the standing that has not woken is the stone it stood as.
       float fl = fleshOf(live);
-      base  = mix(base * 1.15, vec3(0.007, 0.007, 0.01), fl);
+      bool  slab = tag.y > 3.5;
+      base  = mix(slab ? carved(p, n, cut, tag.x, px, grime, fine) : base * 1.15, vec3(0.007, 0.007, 0.01), fl);
+      if (slab) stony = 1.0 - fl;
       gloss = mix(0.3, 0.93, fl);
       // One of the standing (its tag's y is 4) is a silhouette: it has no shine.
-      if (tag.y > 3.5) gloss = mix(0.3, 0.1, fl);
+      if (slab) gloss = mix(0.3, 0.1, fl);
     }
     else if (mat < 2.5) {
       // A slug, and the one the size of a street (tag.y): the same skin, grown.
@@ -396,6 +404,9 @@ export const lightGlsl = /* glsl */`
       vec3  laid  = vec3(0.31, 0.29, 0.26) * (0.5 + 0.7 * grime) * (0.78 + 0.44 * hash11(floor(vf) * 1.37 + 5.0)) * (0.85 + 0.3 * fine);
       laid *= (1.0 + 0.14 * smoothstep(2.0 * vw, 4.0 * vw, vj) * (1.0 - smoothstep(4.0 * vw, 9.0 * vw, vj))) * (1.0 - 0.62 * (1.0 - smoothstep(vw, 2.0 * vw, vj)));
       steel = mix(laid, steel, tent);
+      // And one that stands in the garden is a stele, cut like the others.
+      bool  slab  = ch > 4.5;
+      if (slab) steel = carved(p, n, cut, steleOf(p.x, zw - Z5), px, grime, fine);
       vec3  coil  = mix(vec3(0.012, 0.01, 0.017) * (0.5 + 0.8 * rib), vec3(0.5, 0.48, 0.43) * (0.7 + 0.4 * grime), plate);
       vec3  hide  = vec3(0.012, 0.008, 0.02) * (0.85 + 0.3 * fine) * (1.0 + 2.5 * smoothstep(0.3, 0.9, face));
       // It goes dark and wet from wherever it began to: in patches, not all at once.
@@ -410,7 +421,7 @@ export const lightGlsl = /* glsl */`
       hide  = mix(hide, vec3(0.3, 0.23, 0.3) * (0.7 + 0.5 * fine), ring);
       hide *= 1.0 - 0.7 * cup * (1.0 - ring);
       base  = mix(steel, mix(coil, hide, tent), turn);
-      stony = (1.0 - tent) * (1.0 - turn);
+      stony = (slab ? 1.0 : 1.0 - tent) * (1.0 - turn);
       gloss = mix(0.34, mix(mix(0.9, 0.6, plate), 0.93 - 0.25 * ring, tent), turn);
       glow += vec3(0.1, 0.075, 0.11) * ring * (0.5 + 0.5 * face);
       glow += VIOLET * (1.0 - tent) * (1.0 - smoothstep(0.0, 0.14, rib)) * turn * fl * 0.3

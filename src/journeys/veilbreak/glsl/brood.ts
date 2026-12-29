@@ -406,12 +406,16 @@ export const broodGlsl = /* glsl */`
 
     float h    = hash21(vec2(wi, (col + 2.0) * sx));
     // The middle file is where the stelae stand, and a place in eight is empty.
-    bool  here = abs(col - 2.0) > 0.5 && fract(h * 19.3) > 0.125 && (abs(wi - gone.x) + abs(col - gone.y) + abs(sx - gone.z)) > 0.5
+    bool  plot = abs(col - 2.0) > 0.5 && fract(h * 19.3) > 0.125;
+    bool  here = plot && (abs(wi - gone.x) + abs(col - gone.y) + abs(sx - gone.z)) > 0.5
               && (abs(wi - wcell.x) + abs(col - wcell.y) + abs(sx - wcell.z)) > 0.5;
-    if (here) {
-      vec2 jit = (vec2(fract(h * 7.1), fract(h * 13.3)) - 0.5) * 0.5;
-      vec3 q   = vec3(lx * sx - jit.x, p.y, wz - jit.y);
-      addStanding(d, q, p.xz - q.xz, mix(6.0 + 12.0 * uRot.x, 1e4, turn), h, wakeOf(fract(h * 13.7)), vec3(p.x - q.x, 1.7, p.z - q.z));
+    if (plot) {
+      vec2  jit = (vec2(fract(h * 7.1), fract(h * 13.3)) - 0.5) * 0.5;
+      vec3  q   = vec3(lx * sx - jit.x, p.y, wz - jit.y);
+      // What it is set in stays, whatever has become of it.
+      float set = sdPlot(q, wz, h);
+      if (set < d) { d = set; gMat = M_STONE; gTag = vec2(CARVED, h); gCut = vec4(q.x, p.y, 0.0, -1.0); gLive = 1.0; }
+      if (here) addStanding(d, q, p.xz - q.xz, mix(6.0 + 12.0 * uRot.x, 1e4, turn), h, wakeOf(fract(h * 13.7)), vec3(p.x - q.x, 1.7, p.z - q.z));
     }
     return min(d, min(1.3 - abs(lx), 1.4 - abs(wz)) + 0.35);
   }
