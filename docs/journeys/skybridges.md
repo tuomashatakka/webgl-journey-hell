@@ -75,7 +75,8 @@ glass, Beer–Lambert through the edge).
 - **Reflection:** Fresnel (Schlick, n = 1.5) of the world-fixed sky, so the
   blast reflects in every pane once it exists.
 - **See-through:** with heavy effects the ray continues through the pane into the
-  scene behind it (stringers, decks below, towers); without, the background is the
+  scene behind it (stringers, decks below, towers: `facadeBehind`, with their
+  floors, mullions and rooms, but not their cracks); without, the background is the
   sky and the cloud sea, which is most of what is under a skybridge anyway.
 
 ### How the deck breaks
@@ -104,9 +105,13 @@ Glass supertalls: chamfered boxes with setbacks and crowns, in four glass tints.
 The curtain wall is a mullion grid (1.5 m), floor lines and spandrels every
 3.6 m, and *oil-canning* — every pane a fraction of a degree off true, so
 reflections break up pane by pane the way real curtain walls do. Behind the
-vision glass, **interior mapping**: a room per three panes, ceiling light
-panels, lit or dark, seen through the reflection at normal incidence and
-glowing at night.
+vision glass, **interior mapping** (`interior`): a room per three panes, lit or
+dark, seen through the reflection at normal incidence and glowing at night. A
+room has a ceiling of light panels, a door and a wall of files at the back, a
+row of desks 1.1 to 2 m in with a screen to each place (some left on), and in
+two rooms of five roller blinds; one in six is to let. Everything in it goes to
+its mean before it is finer than a pixel. The phone builds (`LITE`) keep the
+lights and the blinds and leave the furniture out.
 
 The towers crack along the journey. As the runner approaches, a crack front
 spreads across the facade facing the route from a point near bridge height;
@@ -436,6 +441,16 @@ Things to keep true:
   the probe's instants (17 %; the phone build's, 56 to 104 s, from 33.8 to 30.0),
   against a picture that no longer has specks of sky in the canyon's walls, or,
   on 48 steps, bites out of the towers and no far deck at all.
+- **A face is read off its box.** In a bend the normal the map gives leans until
+  it points nearer another axis, a chamfer is a tie, and a direction is turned by
+  the heading at the *render-space* z (`canonDir`, `w.z`), not the canonical one.
+  `boxFace` names the face, `rayImage` is the ray as canonical space has it, and
+  `ontoFace` carries the hit on to the glass: along a face the march stops
+  centimetres short and the rooms are metres off. Before, towers round a bend had
+  their windows smeared into stripes.
+- **The see-through march** takes 44 steps to 90 m (32 to 60 m left towers torn, or
+  cut off, behind the glass). A tower seen there costs no normal, which is four
+  evaluations: over the probe's instants the mean is 38.0 (it was 37.4) a pixel.
 - **A deck's edge is not a curtain.** Beside the deck `deckPanes` hands back the
   distance to the slab's edge, and the gaps in the deck a bound of at least
   0.25 m, which is more than a hit's distance at `MAX_DIST` (0.21 m). They were
