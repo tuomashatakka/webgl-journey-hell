@@ -234,8 +234,11 @@ export const atmosphereGlsl = /* glsl */`
       float m = body * step(d.y, top) * step(-0.006, d.y);
       vec3 g = mix(gHorizon * 0.55, gZenith * 0.9, 0.35 + 0.3 * h1);
       g += gSunCol * 0.03 * smoothstep(0.92, 1.0, dot(dH, sunH)) * (1.0 - gNight);
-      float floors = fract(d.y * 900.0);
-      g += vec3(1.0, 0.75, 0.45) * 0.25 * gNight * step(0.6, hash21(vec2(cell, floor(d.y * 900.0)))) * step(0.3, floors);
+      // Lit windows, six across a tower; where they are finer than a pixel, the mean of them.
+      vec2 wg = vec2(fu * 6.0, d.y * 420.0);
+      float pane = step(0.62, hash21(floor(wg) + vec2(cell * 7.0, fl))) * step(0.25, fract(wg.x)) * step(0.4, fract(wg.y));
+      pane = mix(pane, 0.17, smoothstep(0.3, 0.8, 420.0 / (iResolution.y * 1.25)));
+      g += mix(vec3(1.0, 0.72, 0.42), vec3(0.8, 0.88, 1.0), step(0.8, h1)) * 0.3 * gNight * pane;
       col = mix(col, mix(g, gHorizon, 0.55 - fl * 0.2), m);
     }
     return col;
