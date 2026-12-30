@@ -99,6 +99,8 @@ ${LOD}
   // The x of the tag of stone that is dressed and laid, block by block: a
   // portal, a pylon, an arcade (shade's ashlar). Rock is 1 there, concrete 0.
   const float MASON = 0.3;
+  // The same for a stone of the garden, dressed and cut (graves.ts); its y is the stone's own number.
+  const float CARVED = 0.1;
   // What the surface carries besides: x a per-thing random, y how far along or up it the point is.
   vec2  gTag;
 

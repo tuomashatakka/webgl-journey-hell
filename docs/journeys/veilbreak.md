@@ -73,7 +73,7 @@ simulation gives at 1x: the instant each heading changes.
 | blackwater quay | 168 m | 7.0 | 0:53 | 3:30 | 6:04 | the quay's lip, bollards, sheds, gantries on round legs; the sea to the left; its end heaped up against the brood hall's berm, with a hole at the top | the mooring posts, a line of them in the sea, which are stalks as tall as the sheds; the hoist cable under every gantry; the arch over the way; loops rolling far out, from the second lap |
 | the brood hall | 144 m | 5.6 | 1:16 | 3:54 | 6:28 | a bore of 7 m radius, ribbed, torn through at the crown; the way in is down a chute from the hole at the top of the quay's heap; a toothed bulkhead at the far end | a clutch in every bay it has taken; from the second lap, slugs coming the other way; and over the walls, the crown and the floor either side of the walk everything that crawls (knots of maggots, leggy roaches, leeches, centipedes, ticks), more and bigger every lap |
 | the long span | 192 m | 8.0 | 1:44 | 4:21 | 6:56 | the deck again, over nothing, between two pylons of octagonal shafts with pointed arches | the hangers, a cable a side to a cell from the deck's edge into the veil, which let go of the deck and hang; stalks up both sides from the second lap; a coil climbing each pylon |
-| the mourning | 168 m | 6.2 | 2:08 | 4:45 | 7:22 | a plaza, an avenue of stelae with shouldered tops and a pointed arch in the broad face, a pale spire ringed twice, and between them four files a side of markers a head shorter than the walk; its air is the darkest of the open chapters | four stelae in ten, which sway; the markers, which are the congregation: people under a wet black shroud, too tall, with heads, shoulders and arms to the knee, who breathe, sway, turn head and body apart and bend to the walk as it passes; they have no faces, no masks and no eyes, and are black, without shine: silhouettes; and one to every 11.2 m does not keep to its file (the wanderers, below) |
+| the mourning | 168 m | 6.2 | 2:08 | 4:45 | 7:22 | a plaza, an avenue of stelae on two steps, with shouldered tops and a lancet sunk in each broad face, a pale spire ringed twice, and between them four files a side of carved grave markers a head shorter than the walk, each on its plinth; its air is the darkest of the open chapters | four stelae in ten, which sway; the markers, which are the congregation: people under a wet black shroud, too tall, with heads, shoulders and arms to the knee, who breathe, sway, turn head and body apart and bend to the walk as it passes; they have no faces, no masks and no eyes, and are black, without shine: silhouettes; and one to every 11.2 m does not keep to its file (the wanderers, below) |
 
 The walk stops at 7:56 (476 s), and the heading then reads XII · NO HOUR ANSWERS
 TO ITS NAME. The static comes up at 8:04, the white city is there at 8:09 and
@@ -1010,13 +1010,30 @@ what is on the glass (`lens.ts`).
   0.2 m proud of each pier under the springing, and a keystone a metre wide
   a quarter metre proud of its crown (`sdGate`). The black's coat lies over
   laid stone as over any other.
+* **The garden's stones are carved** (`glsl/graves.ts`). A marker (`sdMarker`)
+  is, by its seed, a tablet with a round head (30 in a hundred), a pointed one
+  (25) or a round one between square shoulders (23), a ringed cross (12) or an
+  obelisk (10); 0.58 to 0.72 m wide, 1.2 to 1.75 m high and 0.15 to 0.22 m
+  thick, leaning by up to 5 degrees, and one in eight is broken across. It is set in a plinth, and nearly half have a
+  ledger over the grave (`sdPlot`): those stay when what stood in them has
+  woken and gone. A stele (`sdStele`) has a lancet sunk 0.09 m in each
+  broad face and a string course at the shoulder, both gone before a quarter of
+  its flesh is there, and stands on two steps (`sdSteps`), which stay. The map
+  publishes where on its face a sample is (`gCut`), so what `carved` cuts there
+  (a line inside the outline, rows of letters nobody reads) follows the outline
+  and moves with the stone; letters go to their row's mean before they are a
+  pixel wide, and are not in the light build. Limestone or slate, lichen, moss
+  at the foot. A face square to the route has half of a strip in front of it,
+  and in the mourning is lit by half (`lineLight`'s `ends`): the stones all face
+  the walk, and were black without it, as was the concourse's front behind them,
+  which is the first thing the journey shows. It costs about 1 % more scene evaluations.
 * **Nine materials** (`M_STONE` to `M_LARVA`): wet concrete, the black, slug,
   bone, a clutch lit from inside, a facade with windows, a coil, stalk or limb
   (a coil is ribbed and plated where it is old; an arm is one dark wet skin
   with suckers), an eye, which is a wet black ball with its iris on the camera
   and a slit for a pupil wherever the camera is, and what crawls the hall. The
   map hands `shade` how far the thing hit has woken (`gLive`): a coil that has
-  not is a rib of laid stone (a post or a cable painted steel), a marker concrete, a slug dull, and the skin comes
+  not is a rib of laid stone (a post or a cable painted steel), a marker or a stele carved stone, a slug dull, and the skin comes
   through in patches as it wakes. The black's coat is drawn over stone, facades
   and the spire's bone.
 * **How a surface gives light back** (`glsl/surface.ts`, for `shade`): every
@@ -1092,7 +1109,7 @@ fetches of the picture (24 steps, 4 halvings, 3 taps past everything) and one
 swell, any other pixel one fetch.
 
 What is asleep is asked as what it stands as: a limb asleep is a capsule
-(`sdLimb`), a marker a box (`addStanding`), the span's two cables one shape
+(`sdLimb`), a marker one carved stone (`sdMarker`, by `addStanding`), the span's two cables one shape
 until the first of them stirs, an arc that is not struck is not worked out (`arcsNow`), the
 shelf a box test until a sample is within 3 m of it (a block's while it is
 coming down, and the block beside it only within 4 m of the cut between them

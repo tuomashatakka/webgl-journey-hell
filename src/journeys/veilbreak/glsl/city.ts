@@ -311,27 +311,12 @@ export const cityGlsl = /* glsl */`
 
   // --- VI: THE MOURNING ------------------------------------------------------------
 
-  // A stele: a slab that tapers to a shoulder at 0.72 of its height H and is
-  // headed by a pointed arch in its broad face (q is across the row, up, and
-  // along it). fl is how far it has woken, 0 for one that has not: it thins
-  // by 0.5 across and 0.75 along, rising up it, and round by r. Slopes under
-  // 0.3, so the caller scales the distance (asleep 0.95, woken 0.8).
-  float sdStele (vec3 q, float H, float fl, float r) {
-    float u   = q.y / H;
-    float az  = abs(q.z);
-    float ws  = 1.084 * (1.0 - 0.54 * fl) - r;
-    float ris = 0.28 * H - r;
-    float c   = (ris * ris - ws * ws) / (2.0 * ws);
-    float hd  = q.y > 0.72 * H ? length(vec2(az + c, q.y - 0.72 * H)) - ws - c : -1.0;
-    float bd  = max(az - (1.3 - 0.3 * u) * (1.0 - 0.75 * fl * u) + r, hd);
-    return max(bd, abs(q.x) - (0.45 - 0.11 * u) * (1.0 - 0.5 * fl * u) + r) - r;
-  }
-
   // A plaza, an avenue of stelae two rows a side, and the spire: the one pale
   // thing in the city, ringed twice. Four stelae in ten are not stelae: such a
   // one sways as it wakes, across the route and more the higher, thins toward
   // its top and stands taller. It keeps a metre clear of the line between its
-  // row and the next, which is what stands in for the other row.
+  // row and the next, which is what stands in for the other row. The steps it
+  // stood on stay when it has gone soft.
   float sdMourning (vec3 p, float z) {
     float ci = floor(z / 12.0);
     float cz = z - (ci + 0.5) * 12.0;
@@ -339,22 +324,28 @@ export const cityGlsl = /* glsl */`
     float d  = sdGround(p);
     gMat = M_STONE;
     float row  = step(13.5, ax);
-    float hh   = hash21(vec2(ci, row + 2.0 * step(0.0, p.x)));
+    float hh   = steleOf(p.x, z);
     float live = step(fract(hh * 31.7), 0.4) * wakeOf(fract(hh * 17.3));
     float fl   = fleshOf(live);
     float hs   = (2.6 + 2.4 * hh) * (1.0 + 0.35 * fl);
     vec3  q    = vec3(abs(ax - 13.5) - 3.5, p.y - hs, cz);
+    vec4  cut;
     float st;
     if (live > 0.0) {
       float u    = sat(0.5 * p.y / hs);
       vec3  at   = vec3((p.x < 0.0 ? -1.0 : 1.0) * (10.0 + 7.0 * row), 1.7, p.z - cz);
       float sway = smoothstep(0.0, 0.6, live) * (0.5 + 1.1 * fract(hh * 5.3)) * (0.35 + sin(gT * (0.33 + 0.2 * fract(hh * 9.1)) + hh * 40.0) * unseen(at));
       q.x -= sway * u * u;
-      st = sdStele(vec3(q.x, p.y, q.z), 2.0 * hs, fl, 0.15 * fl * u) * 0.8;
-      st = min(st, abs(ax - 13.5) + 1.0);
-      if (st < d) { d = st; gMat = M_COIL; gTag = vec2(p.y * 5.0, -2.0); gLive = live; }
+      st = sdStele(vec3(q.x, p.y, q.z), 2.0 * hs, fl, 0.15 * fl * u, cut) * 0.8;
+      if (st < d) { d = st; gMat = M_COIL; gTag = vec2(p.y * 5.0, -2.0); gLive = live; gCut = cut; }
     }
-    else d = min(d, min(sdStele(vec3(q.x, p.y, q.z), 2.0 * hs, 0.0, 0.0) * 0.95, abs(ax - 13.5) + 1.0));
+    else {
+      st = sdStele(vec3(q.x, p.y, q.z), 2.0 * hs, 0.0, 0.0, cut) * 0.95;
+      if (st < d) { d = st; gTag = vec2(CARVED, hh); gCut = cut; }
+    }
+    st = sdSteps(vec3(abs(ax - 13.5) - 3.5, p.y, cz));
+    if (st < d) { d = st; gMat = M_STONE; gTag = vec2(CARVED, hh); gCut = vec4(cz, p.y, 0.0, -1.0); gLive = 1.0; }
+    d = min(d, abs(ax - 13.5) + 1.0);
     vec2  sp    = vec2(p.x - 34.0, z - 96.0);
     float sr    = length(sp);
     float spire = max(sr - max(2.8 - 0.018 * p.y, 0.5), p.y - 116.0);

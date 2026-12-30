@@ -16,6 +16,7 @@
 //   glsl/cliff       where the ground let go: the wall, the shelf and its fall, the gap, what comes up
 //   glsl/breach      the floor a bolt breaks: the hole, and the piece that went
 //   glsl/chute       the way down into the brood hall: the heap, the berm, the chute through it
+//   glsl/graves      the garden's stones: what they are cut to, and what is cut in them
 //   glsl/city        six chapters of architecture and the gates between them
 //   glsl/vermin      what crawls the brood hall, and its skin
 //   glsl/threads     what hangs and what has grown: drips, and the fungus that was webs
@@ -57,6 +58,7 @@ import { dispatchGlsl } from './glsl/dispatch'
 import { farGlsl } from './glsl/far'
 import { foundationGlsl } from './glsl/foundation'
 import { gooGlsl } from './glsl/goo'
+import { gravesGlsl } from './glsl/graves'
 import { grubsGlsl } from './glsl/grubs'
 import { lightGlsl } from './glsl/light'
 import { ripGlsl } from './glsl/rip'
@@ -179,10 +181,11 @@ const SCENE = chunk('veilbreak/scene', /* glsl */`
       float mat = gMat;
       vec2  tag = gTag;
       float liv = gLive;
+      vec4  cut = gCut;
       vec3  n   = calcNormal(p, t);
       // A ray out of steps can stop where the field is flat, and a flat field has no normal: it faces the eye.
       if (!(dot(n, n) > 0.5)) n = -rd;
-      col   = shade(p, rd, n, t, mat, tag, liv);
+      col   = shade(p, rd, n, t, mat, tag, liv, cut);
       // What reaches up into the veil goes into it, as what stands far off does (far.ts): no line where it ends.
       if (p.y > VEIL_Y - 30.0) col = mix(veilSeen(ro, rd), col, veilMelt(vec2(p.x + p.z, p.y)));
       col   = mix(airAt(rd), col, exp(-t * uAir.a));
@@ -235,6 +238,7 @@ const CHUNKS = [
   chunk('veilbreak/cliff', cliffGlsl),
   chunk('veilbreak/breach', breachGlsl),
   chunk('veilbreak/chute', chuteGlsl),
+  chunk('veilbreak/graves', gravesGlsl),
   chunk('veilbreak/city', cityGlsl),
   chunk('veilbreak/vermin', verminGlsl),
   chunk('veilbreak/threads', threadsGlsl),
