@@ -50,7 +50,7 @@ const INDEX_BUDGET = budget(52, '120.0', '0.85', 2, 8, '20.0')
 const SMALL        = [ ...INDEX_BUDGET, [ 'LITE' ]] as Define[]
 
 export const SKYBRIDGES_BUILDS = builds({ dialect: '300', stage: 'fragment', precision: 'highp', chunks: [ COMMON ]}, [
-  budget(88, '170.0', '0.85', 3, 32, '60.0'),
+  budget(88, '170.0', '0.85', 3, 44, '90.0'),
   [ ...budget(48, '130.0', '0.85', 2, 16, '40.0'), [ 'LITE' ]],
   SMALL,
   [ ...SMALL, [ 'PLAIN_GLASS' ]],

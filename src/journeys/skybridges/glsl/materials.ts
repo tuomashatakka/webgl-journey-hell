@@ -43,6 +43,12 @@ export const materialsGlsl = /* glsl */`
     return best;
   }
 
+  /** rd under unbend's derivative at w, not yet turned into canonical axes: how the ray's image moves there. */
+  vec3 alongRay(vec3 w, vec3 rd) {
+    vec2 r = w.xz - vec2(0.0, gZ);
+    return vec3(rd.xz - turnRate(w.z) * rd.z * vec2(r.y, -r.x), rd.y).xzy;
+  }
+
   /**
    * How much faster than the ray its image goes by in canonical space, at w
    * along rd: the length of rd under unbend's derivative. map is a distance
@@ -51,12 +57,10 @@ export const materialsGlsl = /* glsl */`
    * far side of a bend in steps so short that the rays ran out in mid-air.
    */
   float stretchAlong(vec3 w, vec3 rd) {
-    float k = turnRate(w.z);
-    vec2 r = w.xz - vec2(0.0, gZ);
     #ifdef WJH_PREMARCH
-    return 1.0 + length(r) * abs(k);   // the coarse pass speaks for a cone of rays: any direction's
+    return 1.0 + length(w.xz - vec2(0.0, gZ)) * abs(turnRate(w.z));   // the coarse pass speaks for a cone of rays: any direction's
     #else
-    return max(length(vec3(rd.xz - k * rd.z * vec2(r.y, -r.x), rd.y)), 1.0);
+    return max(length(alongRay(w, rd)), 1.0);
     #endif
   }
 
@@ -196,7 +200,7 @@ export const materialsGlsl = /* glsl */`
       + gBlastCol * 0.3 * pow(max(dot(R, gBlastDir), 0.0), 60.0);
   }
 
-  /** A canonical direction from a render-space one, at canonical z. */
+  /** A canonical direction from a render-space one, at render-space z: unbend turns by the heading there. */
   vec3 canonDir(vec3 d, float z) {
     vec2 r = turnXZ(d.xz, gCamH - turnHeading(z));
     return vec3(r.x, d.y, r.y);
@@ -386,6 +390,7 @@ ${facadesGlsl}
       exit:    false,
       indent:  4,
       hit:     `
+      if (abs(gMat - M_FACADE) < 0.5) return mix(facadeBehind(p, rd), fogCol(rd), 1.0 - exp(-(t + 0.5) * gHaze));
       // A phone's build lights what it sees through the glass as if it faced
       // the eye: one copy of the city fewer for its compiler to swallow.
       #ifdef LITE
@@ -394,8 +399,7 @@ ${facadesGlsl}
       vec3 nn = normalAt(p, t);
       #endif
       vec3 col;
-      if (abs(gMat - M_FACADE) < 0.5) col = skyBase(toWorld(reflect(rd, nn))) * 0.35 + vec3(0.03, 0.035, 0.04);
-      else if (abs(gMat - M_FROST) < 0.5) col = ambient(rd) * 0.7;
+      if (abs(gMat - M_FROST) < 0.5) col = ambient(rd) * 0.7;
       else if (gMat < 0.5) col = mix(sky(rd, p.y, 1.0), skyBase(toWorld(reflect(rd, nn))), 0.2);
       else col = vec3(0.3) * (ambient(nn) + direct(nn, 1.0));
       return mix(col, fogCol(rd), 1.0 - exp(-(t + 0.5) * gHaze));`,
