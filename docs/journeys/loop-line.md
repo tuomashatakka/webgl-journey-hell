@@ -29,7 +29,7 @@ floor, no coordinate drift, and a track that could cross itself.
 | 2 | THE RUNNING TUNNEL | a bored tube, cast-iron rings, cable runs | a bulkhead every 16 m | the rings crack and slip |
 | 3 | THE CONCOURSE | a vaulted hall, terrazzo walkways, mezzanine galleries, shuttered shops; **the points** | big pendant globes | the vault comes loose |
 | 4 | THE CUT | a ten-metre cutting under the day: battered brick retaining walls with counterforts, a drain and cable troughs along the cess, plate-girder overbridges, fences on the crest | the noon sky (Δ `DAY`) and its sun | the sky comes down |
-| 5 | THE ANNEX | a low flooded interchange, rows of columns, beams | flickering green tubes | the water rises a step per lap |
+| 5 | THE ANNEX | a low flooded interchange: a disused platform, tiled columns, a coffered ceiling, a set left standing in the water | flickering green tubes | the water rises a step per lap |
 | 6 | THE VIADUCT | a brick viaduct on arches over a city at dusk: shopfronts, storeys, roof plant and water tanks | sodium lamps on the parapets, a thousand windows | the city goes dark |
 | 7 | THE STACKS | a machine hall through a corrugated building, rows of 45 U cabinets under cable trays and roof beams | cold battens on drop rods, server LEDs, a beacon on every cabinet | the racks advance, and go dark |
 | 8 | THE DEPOT | a night yard: sidings, parked sets with lit windows, a shed | floodlight masts (Δ `NIGHT`) | the yard empties |
@@ -115,7 +115,7 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
   to the picture, mean 0.2 to 0.3 of 255 on the sampled frames), AO (on indirect
   light only), metalness.
 * Weather on the steel left outside: the running tunnel's cast-iron rings are
-  riveted plate, the cut's overbridge girders, the depot shed's frames and the
+  riveted plate, the cut's overbridge girders, the depot shed's frames, the annex's fire main and the
   turnback's plate deck are rusted plate, the city's roof tanks weathered planks.
 * 24 lamps per draw — the bay's nearest to the camera, lamps ahead counted
   nearer than lamps behind — then, for prop families, only those that can reach
@@ -178,6 +178,29 @@ camera passes through a mouth and the walls sweep past — motion, not a pop.
   the dressing; pale lime patches; a damp green foot. Past a few centimetres a
   pixel the streaks show their mean. The other bays are pixel-identical on the
   probe.
+* **THE ANNEX is a drowned interchange** (`ANNEX` in `geometry/profiles.ts`,
+  `dressAnnex` in `dressing.ts`). A platform 0.92 m up runs along the left wall
+  (r -7.2), its edge 1.95 m off the centre line, from a ramp 9 m inside each
+  mouth; the chord comes in from the right, so nothing there is above the slab.
+  Everything keeps to one 7.5 m grid: a cross beam (soffit 4.2) on a girder
+  over each of three column rows (r -3.5, 5.6, 15.2; those in the chord's way
+  are left out), the tubes halfway between in troughs on rods, one over the
+  platform in every bay of the grid and one over the track and over the far road
+  in turn, 56 lamps as before. Columns are tiled shafts with cut corners under
+  flared concrete heads. The platform has what a station has, out of use:
+  posters, roundels, benches, shuttered ways out, hanging signs (mode `WAY`).
+  On the far road (r 10.4), past the rejoin, stand four of the depot's cars, the
+  third still lit. The air is 0.013 per metre, where 0.02 hid the hall.
+  `annex.test.mjs` holds all of it clear of a car on either circuit.
+* **The flood marks what it stands against** (`shader/tide.ts`, mode `TIDE`).
+  Paint keeps to the floor and stains to the water: `uFlood` is the flood's
+  world height, so the marks are level while the bay dips. Tiled faces are green
+  to 2 m, a black course, cream above, with tiles gone in patches on the
+  photograph's own 0.25 by 1/6 m grid; over the water a slimed wet band, a brown
+  silt, and a line for each of three earlier heights. The concrete overhead has
+  damp round its leaks and lime where they dried.
+* **What the reflection leaves out**: a unit marked `fine` (straps, sign frames,
+  the third rail, fence posts) is not drawn in the flood's mirror pass.
 * **THE DEPOT's parked sets are cars** (`carriage`, `carriageFrame`, `bogie`
   in `geometry/units.ts`, the body in `geometry/rolling.ts`, the face in
   `shader/carriage.ts`). A body 17.2 m long with tumblehome sides and a curved
@@ -336,7 +359,7 @@ kinematics.ts  JourneySimulation: integrates the train, owns lapF, packs uniform
 geometry/     surfaces, the cross-sections, the sweep, baked AO, rock layers, unit props, rolling stock, the cliff
 dressing.ts    where every prop, lamp, building and headwall goes
 scene.ts       the renderer: build once, then medium, sky, lamps, draws, post
-shader/       GLSL ES 3.00 (geometry, the parked cars, the cliff's rock, the cut's weather, sky, bloom, composite) + the ES 1.00 preview
+shader/       GLSL ES 3.00 (geometry, the parked cars, the cabinets, the cliff's rock, the cut's weather, the annex's tide marks, sky, bloom, composite) + the ES 1.00 preview
 audio.ts       traction motor, rail joints, room tones, degrading announcements
 ```
 

@@ -6,6 +6,7 @@ import { REJOIN_BAY } from '../stations'
 import type { Circuits } from '../stations'
 import { SURF } from '../geometry/surfaces'
 import type { SurfaceKey } from '../geometry/surfaces'
+import { ANNEX } from '../geometry/profiles'
 import { INSTANCE_FLOATS, buildHeadwalls } from '../dressing'
 import type { Headwall } from '../dressing'
 import { MAX_HOLE } from '../shader/header'
@@ -104,7 +105,7 @@ export function buildFlood (gl: WebGL2RenderingContext, circuits: Circuits, bays
     const rings: number[] = []
     for (let s = annex.span.s0; s <= annex.span.s1 + 0.01; s += 3) {
       circuits.main.frameAtDistance(s, f)
-      for (const r of [ -10, 22 ])
+      for (const r of [ ANNEX.left, ANNEX.right ])
         rings.push(b.vertex(f.pos.x + f.right.x * r, waterBase, f.pos.z + f.right.z * r, 0, 1, 0, s, r))
     }
     for (let i = 0; i + 3 < rings.length; i += 2) {

@@ -2,7 +2,7 @@ import { createMeshBuilder, fracture } from '𐕣/geometry/meshBuilder'
 import type { MeshBuilder } from '𐕣/geometry/meshBuilder'
 import { mulberry32 } from '𐕣/math/rng'
 import { SurfaceKey } from './surfaces'
-import { CUT, HALL, cutFace } from './profiles'
+import { ANNEX, CUT, HALL, cutFace } from './profiles'
 import { CAR_HALF, carBody, cylX } from './rolling'
 
 /** Sleeper pitch, metres. */
@@ -38,6 +38,7 @@ export const UNITS: Record<string, UnitSpec> = {
     // The third rail, on its insulators: what a people-mover actually runs on.
     surface: 'steel',
     cell:    0,
+    fine:    true,
     build:   b => {
       b.box(1.36, 0.14, 0, 0.045, 0.04, 0.372)
       b.box(1.36, 0.05, 0, 0.05, 0.06, 0.06)
@@ -59,6 +60,7 @@ export const UNITS: Record<string, UnitSpec> = {
   benchLegs: {
     surface: 'darkGrey',
     cell:    0,
+    fine:    true,
     build:   b => {
       for (const z of [ -0.8, 0.8 ]) {
         b.box(0, 0.23, z, 0.22, 0.23, 0.03)
@@ -70,7 +72,7 @@ export const UNITS: Record<string, UnitSpec> = {
   roundelDisc: { surface: 'white', cell: 0, build: b => disc(b, 0, 0.62, 0, 28) },
   roundelBar:  { surface: 'blue', cell: 0, build: b => b.box(0, 0, 0.012, 1.15, 0.16, 0.012) },
   poster:      { surface: 'poster', cell: 0, build: b => b.box(0, 0, 0, 0.012, 0.75, 1.05) },
-  posterFrame: { surface: 'darkGrey', cell: 0, build: b => b.box(0, 0, 0, 0.008, 0.82, 1.12) },
+  posterFrame: { surface: 'darkGrey', cell: 0, fine: true, build: b => b.box(0, 0, 0, 0.008, 0.82, 1.12) },
 
   fluoroBody:   { surface: 'greyPaint', cell: 0.6, build: b => b.box(0, 0.05, 0, 0.12, 0.05, 1.3) },
   fluoroTube:   { surface: 'fluoro', cell: 0, build: b => b.box(0, -0.02, 0, 0.06, 0.025, 1.22) },
@@ -118,9 +120,9 @@ export const UNITS: Record<string, UnitSpec> = {
     },
   },
   // The pipe end of a weep hole, a little proud of the face, 2.2 m up.
-  weepPipe: { surface: 'black', cell: 0, build: b => b.box(cutFace(2.2) - 0.03, 2.2, 0, 0.07, 0.05, 0.05) },
+  weepPipe: { surface: 'black', cell: 0, fine: true, build: b => b.box(cutFace(2.2) - 0.03, 2.2, 0, 0.07, 0.05, 0.05) },
   // Concrete cable troughing along the cess, a lid every two metres.
-  trough:   { surface: 'concreteDim', cell: 0, build: b => b.box(0, CUT.cess + 0.12, 0, 0.22, 0.12, 0.97) },
+  trough:   { surface: 'concreteDim', cell: 0, fine: true, build: b => b.box(0, CUT.cess + 0.12, 0, 0.22, 0.12, 0.97) },
   // A location case: the grey cabinet the signalling lives in, on its plinth.
   locCase:  {
     surface: 'steel',
@@ -190,6 +192,7 @@ export const UNITS: Record<string, UnitSpec> = {
 
   fencePost: { surface: 'darkGrey',
     cell:    0,
+    fine:    true,
     build:   b => {
       b.box(0, 11.3, 0, 0.04, 0.95, 0.04)
       b.box(0, 12.15, 0.75, 0.025, 0.025, 0.78)
@@ -208,9 +211,14 @@ export const UNITS: Record<string, UnitSpec> = {
       b.box(0, 3.62, -0.15, 0.08, 0.08, 0.012)
     } },
 
-  annexColumn: { surface: 'concreteDim', cell: 1.4, build: b => b.box(0, 2.3, 0, 0.36, 2.7, 0.36) },
-  beam:        { surface: 'panelDark', cell: 2.5, build: b => b.box(0, 4.55, 0, 16, 0.35, 0.3) },
-  tubeLight:   { surface: 'greenTube', cell: 0, build: b => b.box(0, 4.1, 0, 0.05, 0.03, 0.75) },
+  // A tiled shaft with its corners cut, under a concrete head (annexHead).
+  annexColumn: { surface: 'tideTile', cell: 1.4, build: b => octagon(b, [[ -0.4, 0.36 ], [ 3.55, 0.36 ]], 0.1) },
+  beam:        {
+    surface: 'tideSoffit',
+    cell:    2.5,
+    build:   b => b.box(0, (ANNEX.beam + ANNEX.ceiling) / 2, 0, (ANNEX.right - ANNEX.left) / 2, (ANNEX.ceiling - ANNEX.beam) / 2, 0.24),
+  },
+  tubeLight: { surface: 'greenTube', cell: 0, build: b => b.box(0, 4.1, 0, 0.05, 0.03, 0.75) },
 
   pier: { surface: 'brick', cell: 3, build: b => b.box(0, -9.5, 0, 4.1, 6.7, 1.1) },
   arch: {
@@ -427,6 +435,61 @@ export const UNITS: Record<string, UnitSpec> = {
   // An obstruction lamp's arm out of the turnback's cliff. New units go last:
   // a unit's fracture seed is its place in this table.
   cliffArm: { surface: 'darkGrey', cell: 0, build: b => b.box(0, 2.45, 1.7, 0.05, 0.05, 1.8) },
+
+  // THE ANNEX. The head a column carries its beam on: a collar, a flare, a slab.
+  annexHead: {
+    surface: 'tideConcrete',
+    cell:    0,
+    build:   b => octagon(b, [[ 3.5, 0.41 ], [ 3.62, 0.41 ], [ 4.08, 0.78 ], [ 4.21, 0.78 ]], 0.12),
+  },
+  // The platform's end: a ramp down to the track, and what is under it.
+  annexRamp: {
+    surface: 'tideConcrete',
+    cell:    1.4,
+    build:   b => {
+      const w = (ANNEX.edge - ANNEX.left) / 2
+      const y = ANNEX.deck
+      b.quad([ -w, y, 0 ], [ -w, -0.4, 6.5 ], [ w, -0.4, 6.5 ], [ w, y, 0 ])
+      for (const x of [ -w, w ])
+        b.tri(x, y, 0, x, -0.4, x < 0 ? 0 : 6.5, x, -0.4, x < 0 ? 6.5 : 0)
+    },
+  },
+  // The trough a tube hangs in: a folded reflector on two rods.
+  tubeTrough: {
+    surface: 'greyPaint',
+    cell:    0,
+    fine:    true,
+    build:   b => {
+      b.box(0, 4.17, 0, 0.05, 0.035, 0.8)
+      b.box(0.1, 4.15, 0, 0.06, 0.008, 0.8)
+      b.box(-0.1, 4.15, 0, 0.06, 0.008, 0.8)
+      for (const z of [ -0.6, 0.6 ])
+        b.box(0, 4.37, z, 0.012, 0.18, 0.012)
+    },
+  },
+  // Straps the pipes hang by, one set under each beam; local x is left.
+  pipeStrap: {
+    surface: 'steel',
+    cell:    0,
+    fine:    true,
+    build:   b => {
+      b.box(-3.48, 3.97, 0, 0.24, 0.012, 0.03)
+      for (const x of [ -3.24, -3.72 ])
+        b.box(x, 4.08, 0, 0.01, 0.14, 0.03)
+    },
+  },
+  wayBoard: { surface: 'wayBoard', cell: 0, build: b => b.box(0, 3.62, 0, 1.05, 0.15, 0.05) },
+  wayFrame: {
+    surface: 'darkGrey',
+    cell:    0,
+    fine:    true,
+    build:   b => {
+      b.box(0, 3.785, 0, 1.08, 0.015, 0.07)
+      b.box(0, 3.455, 0, 1.08, 0.015, 0.07)
+      for (const x of [ -0.8, 0.8 ])
+        b.box(x, 4.34, 0, 0.015, 0.56, 0.015)
+    },
+  },
 }
 
 /**
@@ -437,7 +500,10 @@ export const UNITS: Record<string, UnitSpec> = {
 export interface UnitSpec {
   surface: SurfaceKey;
   cell:    number;
-  build:   (b: MeshBuilder) => void;
+
+  /** Too small to be made out in THE ANNEX's water: left out of its reflection. */
+  fine?: boolean;
+  build: (b: MeshBuilder) => void;
 }
 
 // --- unit props -----------------------------------------------------------------
@@ -482,6 +548,28 @@ function buttressSections (): [ number, number ][][] {
     [[ front, CUT.drain ], [ back, CUT.drain ], [ back, CUT.plinth ], [ front, CUT.plinth ]],
     [[ front, CUT.plinth ], [ back, CUT.plinth ], [ crown, 9.9 ], [ knee, 9.45 ]],
   ]
+}
+
+/**
+ * A square shaft with its corners cut back by `cut`, up local y through
+ * `levels` of (height, half width): a column, or the flare of its head.
+ */
+function octagon (b: MeshBuilder, levels: [ number, number ][], cut: number): void {
+  const ring = (h: number): [ number, number ][] => {
+    const w = h - cut
+    return [[ -w, h ], [ w, h ], [ h, w ], [ h, -w ], [ w, -h ], [ -w, -h ], [ -h, -w ], [ -h, w ]]
+  }
+  for (let l = 0; l + 1 < levels.length; l++) {
+    const [ y0, h0 ] = levels[l]
+    const [ y1, h1 ] = levels[l + 1]
+    const lower      = ring(h0)
+    const upper      = ring(h1)
+    for (let i = 0; i < 8; i++) {
+      const j = (i + 1) % 8
+      b.quad([ lower[i][0], y0, lower[i][1] ], [ lower[j][0], y0, lower[j][1] ],
+             [ upper[j][0], y1, upper[j][1] ], [ upper[i][0], y1, upper[i][1] ])
+    }
+  }
 }
 
 /** A convex polygon in local (x, y), wound anticlockwise, extruded from z0 to z1 and capped. */

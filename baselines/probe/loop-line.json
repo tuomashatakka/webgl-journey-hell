@@ -466,7 +466,7 @@
   {
     "t": 64,
     "label": "LAP 1 · THE CUT",
-    "mean": 74.1,
+    "mean": 74,
     "dark": 0,
     "blown": 0,
     "uniforms": {
@@ -524,9 +524,9 @@
   {
     "t": 72,
     "label": "LAP 1 · THE ANNEX",
-    "mean": 47.4,
+    "mean": 37.9,
     "dark": 0,
-    "blown": 0.0007,
+    "blown": 0.0004,
     "uniforms": {
       "uCamPos": [
         -305.66082763671875,
@@ -582,9 +582,9 @@
   {
     "t": 80,
     "label": "LAP 1 · THE ANNEX",
-    "mean": 74,
+    "mean": 78.8,
     "dark": 0,
-    "blown": 0.0022,
+    "blown": 0.0002,
     "uniforms": {
       "uCamPos": [
         -353.1455078125,

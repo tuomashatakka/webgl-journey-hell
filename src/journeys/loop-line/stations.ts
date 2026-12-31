@@ -181,7 +181,7 @@ export const BAYS: Bay[] = [
     u1:         0.535,
     speed:      14,
     fog:        [ 0.02, 0.034, 0.032 ],
-    fogDensity: 0.02,
+    fogDensity: 0.013,
     ambient:    [ 0.016, 0.026, 0.024 ],
     open:       0,
     sky:        null,

@@ -17,6 +17,8 @@ const enum Mode {
   SHED_GLASS = 10,
   CLAD = 11,
   CLIFF = 12,
+  TIDE = 13,
+  WAY = 14,
 }
 
 export interface Surface {
@@ -75,24 +77,32 @@ export const SURF = {
   wood:        tex(MAT.WOOD, [ 0.55, 0.48, 0.42 ], { pom: false }),
   rock:        tex(MAT.ROCK, [ 0.62, 0.6, 0.58 ]),
   plaster:     tex(MAT.PLASTER, [ 0.88, 0.86, 0.82 ]),
-  plasterDamp: tex(MAT.PLASTER, [ 0.55, 0.62, 0.58 ]),
   hazard:      tex(MAT.HAZARD, [ 1, 1, 1 ], { pom: false }),
   dirt:        tex(MAT.DIRT, [ 0.8, 0.78, 0.74 ]),
   coping:      tex(MAT.CONCRETE, [ 1.1, 1.08, 1.04 ], { pom: false }),
   // The cutting's retaining walls: engineering brick with its weather drawn on.
   brickCut:    { ...tex(MAT.BRICK, [ 0.66, 0.58, 0.55 ]), mode: Mode.STAINED },
 
-  void:      paint([ 0, 0, 0 ], 1),
-  yellow:    paint([ 0.8, 0.56, 0.04 ], 0.55),
-  white:     paint([ 0.86, 0.86, 0.84 ], 0.45),
-  black:     paint([ 0.018, 0.018, 0.02 ], 0.55),
-  darkGrey:  paint([ 0.06, 0.06, 0.065 ], 0.5),
-  green:     paint([ 0.04, 0.16, 0.08 ], 0.5),
-  red:       paint([ 0.62, 0.04, 0.03 ], 0.45),
-  blue:      paint([ 0.02, 0.06, 0.32 ], 0.45),
-  greyPaint: paint([ 0.3, 0.31, 0.32 ], 0.5, { metal: 0.3 }),
-  cream:     paint([ 0.72, 0.68, 0.58 ], 0.7),
-  girder:    paint([ 0.07, 0.11, 0.09 ], 0.6, { metal: 0.25 }),
+  // THE ANNEX: tile and concrete the flood has stood against, the concrete
+  // overhead that leaks into it, and its signs.
+  tideTile:     { ...tex(MAT.TILE), mode: Mode.TIDE },
+  tideConcrete: { ...tex(MAT.CONCRETE, [ 0.7, 0.7, 0.66 ]), mode: Mode.TIDE },
+  tideSoffit:   { ...tex(MAT.PANEL, [ 0.8, 0.82, 0.78 ]), mode: Mode.TIDE },
+  tideFloor:    tex(MAT.FLOOR, [ 0.42, 0.42, 0.38 ], { rough: 0.55 }),
+  wayBoard:     glow([ 1.5, 1.6, 1.5 ], Mode.WAY),
+
+  void:       paint([ 0, 0, 0 ], 1),
+  yellow:     paint([ 0.8, 0.56, 0.04 ], 0.55),
+  yellowWorn: tex(MAT.CONCRETE, [ 1.5, 1.05, 0.16 ], { pom: false }),
+  white:      paint([ 0.86, 0.86, 0.84 ], 0.45),
+  black:      paint([ 0.018, 0.018, 0.02 ], 0.55),
+  darkGrey:   paint([ 0.06, 0.06, 0.065 ], 0.5),
+  green:      paint([ 0.04, 0.16, 0.08 ], 0.5),
+  red:        paint([ 0.62, 0.04, 0.03 ], 0.45),
+  blue:       paint([ 0.02, 0.06, 0.32 ], 0.45),
+  greyPaint:  paint([ 0.3, 0.31, 0.32 ], 0.5, { metal: 0.3 }),
+  cream:      paint([ 0.72, 0.68, 0.58 ], 0.7),
+  girder:     paint([ 0.07, 0.11, 0.09 ], 0.6, { metal: 0.25 }),
 
   rail:   { ...tex(MAT.STEEL, [ 0.55, 0.5, 0.46 ], { pom: false }), mode: Mode.RAIL },
   poster: { ...paint([ 1, 1, 1 ], 0.35), mode: Mode.POSTER },

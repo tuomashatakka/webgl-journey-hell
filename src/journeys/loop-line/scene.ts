@@ -199,6 +199,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
     sunTint:   SUNLIGHT,
     scatCount: 0,
     scatter:   0,
+    flood:     0,
   }
 
   const { setBay, setSurface } = createBayUniforms()
@@ -251,6 +252,8 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
 
       const br = bays[i]
       for (const d of br.draws) {
+        if (d.fine)
+          continue
         setBay(surfProg!, br, realPos, look, frame.decay, frame.time, d.shell, d.lampMask ?? null)
         setSurface(surfProg!, d, false)
         d.mesh.drawInstanced(gl, d.count)
@@ -388,6 +391,7 @@ export function createLoopLineScene (gl: WebGL2RenderingContext, debug: DebugPar
       frame.expB      = skyAsset(skyB).exposure
       frame.scatCount = sc
       frame.scatter   = camMed[3] * 0.16
+      frame.flood     = flood
 
       // Which bays can be seen from this one and are in reach, nearest first.
       const insight = sight[spans[spanIndexAt(spans, s, L)].bay.id]
