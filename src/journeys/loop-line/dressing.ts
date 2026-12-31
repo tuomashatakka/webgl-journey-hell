@@ -22,7 +22,7 @@ import { BAYS, Theme } from './stations'
 import type { BaySpan, Circuits } from './stations'
 import { TIE_PITCH } from './geometry/units'
 import { CLIFF_ARM, CLIFF_LAMPS, cliffRelief } from './geometry/cliff'
-import { HALL, VIADUCT, portalFor } from './geometry/profiles'
+import { ANNEX, HALL, VIADUCT, portalFor } from './geometry/profiles'
 import type { SurfaceKey } from './geometry/surfaces'
 
 /** Floats per instance: (pos, sx), (fwd, sy), (up, sz), (s, bay, seed, tint). */
@@ -342,19 +342,7 @@ export function dressBay (c: Circuits, span: BaySpan, onAlt: boolean, seed: numb
     }
 
     case Theme.ANNEX: {
-      for (let s = s0 + 3.5; s < s1; s += 7.5) {
-        d.put('beam', s, 6, 0)
-        for (const r of [ -5.4, 5.6, 15.2 ]) {
-          const f = d.frame(s)
-          const p = { x: f.pos.x + f.right.x * r, y: f.pos.y, z: f.pos.z + f.right.z * r }
-          if (clearOfTracks(c, p, s, 2.6))
-            d.put('annexColumn', s, r, -0.38)
-        }
-        for (const r of [ 0.2, 11 ]) {
-          const lamp = d.lamp(s, r, 4, GREENISH, 3.2, 13)
-          d.put('tubeLight', s, r, 0, { seed: lamp.roll })
-        }
-      }
+      dressAnnex(d, c, span)
       break
     }
 
@@ -480,6 +468,77 @@ export function dressBay (c: Circuits, span: BaySpan, onAlt: boolean, seed: numb
 }
 
 /**
+ * THE ANNEX, on one 7.5 m grid: a beam across the hall and a column under it in
+ * every row, the lamps halfway between. The platform along the left wall has
+ * what a station has, all of it out of use, and on the far road past the
+ * rejoin a set stands where the water found it.
+ */
+function dressAnnex (d: Dresser, c: Circuits, span: BaySpan): void {
+  const { s0, s1 }                                    = span
+  const { left, right, deck, edge, ramp, rows, road } = ANNEX
+
+  const wall  = left + 0.02
+  const inner = (left + edge) / 2
+  let k       = 0
+  for (let s = s0 + 3.5; s < s1; s += 7.5, k++) {
+    d.put('beam', s, (left + right) / 2, 0)
+    d.put('pipeStrap', s, 0, 0)
+    for (const r of rows) {
+      const f = d.frame(s)
+      const p = { x: f.pos.x + f.right.x * r, y: f.pos.y, z: f.pos.z + f.right.z * r }
+      if (r > 0 && !clearOfTracks(c, p, s, 2.6))
+        continue
+
+      // Head and shaft break as one.
+      const seed = d.rand()
+      d.put('annexColumn', s, r, 0, { seed })
+      d.put('annexHead', s, r, 0, { seed })
+    }
+    // A tube over the platform in every bay of the grid; over the track and
+    // over the far road in turn.
+    for (const r of [ inner - 0.4, k % 2 ? road + 0.4 : 0.2 ]) {
+      const lamp = d.lamp(s + 3.75, r, 3.98, GREENISH, 3.6, 14)
+      d.put('tubeTrough', s + 3.75, r, 0)
+      d.put('tubeLight', s + 3.75, r, 0, { seed: lamp.roll })
+    }
+  }
+
+  d.put('annexRamp', s0 + ramp, inner, 0, { yaw: Math.PI })
+  d.put('annexRamp', s1 - ramp, inner, 0)
+
+  // The platform's wall: posters in twos, a roundel, a shuttered way out.
+  for (let s = s0 + ramp + 6; s < s1 - ramp - 8; s += 30) {
+    for (const ds of [ 0, 2.6, 15 ]) {
+      d.put('posterFrame', s + ds, wall, deck + 1.65)
+      d.put('poster', s + ds, wall + 0.02, deck + 1.65, { tint: Math.floor(d.rand() * 8) })
+    }
+    for (const unit of [ 'roundelRing', 'roundelDisc', 'roundelBar' ])
+      d.put(unit, s + 9, wall + 0.02, deck + 2, { yaw: -Math.PI / 2 })
+    d.put('benchSlats', s + 9, left + 0.7, deck, { yaw: Math.PI })
+    d.put('benchLegs', s + 9, left + 0.7, deck, { yaw: Math.PI })
+    if (s + 24 < s1 - ramp)
+      d.put('shutter', s + 21, wall, deck, { sy: 0.7 })
+
+    const seed = d.rand()
+    d.put('wayBoard', s + 5, edge - 1.15, 0, { seed })
+    d.put('wayFrame', s + 5, edge - 1.15, 0)
+  }
+
+  // The far road, once the chord is out of its way, and the set left on it.
+  const from = c.rejoinMainS + 6
+  for (let s = from; s < s1 - 4; s += TIE_PITCH * 1.4) {
+    d.put('sleeperWood', s, road, -0.04)
+    d.put('rail', s, road, -0.04, { seed: 0.5, sz: 1.4 })
+  }
+  for (let i = 0; i < 4; i++) {
+    const s = from + 16 + i * 18.4
+    d.put('carriage', s, road, -0.04, { seed: d.rand(), tint: i === 2 ? 0.9 : 0.1 })
+    d.put('bogie', s, road, -0.04)
+    d.put('carriageFrame', s, road, -0.04, { seed: 0.5 })
+  }
+}
+
+/**
  * The city under the viaduct: blocks on both sides out to a hundred-odd metres
  * at a common street level, a skyline beyond, and street lamps in rows. The
  * blocks are unit cubes scaled per instance; their windows are drawn in the
@@ -584,7 +643,7 @@ export function buildHeadwalls (c: Circuits): Headwall[] {
        [[[ -well, -0.6 ], [ well, -0.6 ], [ well, HALL.floor + 0.2 ], [ -well, HALL.floor + 0.2 ]]])
 
   wall(3, 4, [ -8.7, -0.38, 8.7, 11.7 ], 'brickCut')
-  wall(4, 5, [ -10, -0.38, 22, 4.9 ], 'plasterDamp')
+  wall(4, 5, [ ANNEX.left, -0.38, ANNEX.right, ANNEX.ceiling ], 'tideTile')
   wall(5, 6, [ -26, -18, 26, 13 ], 'cladding')
   return out
 }

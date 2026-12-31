@@ -42,6 +42,9 @@ export interface Draw {
   mapping: number;
   shell:   boolean;
 
+  /** Props only: not drawn in the flood's reflection (UnitSpec.fine). */
+  fine?: boolean;
+
   /** Props only: per lamp of the bay, 1 where that lamp can reach any of this draw's fragments (see reachMask). */
   lampMask?: Uint8Array;
 }
@@ -222,7 +225,7 @@ export function buildBays (gl: WebGL2RenderingContext, circuits: Circuits): BayR
       const builders = new Map<SurfaceKey, MeshBuilder>()
       const step     = bay.theme === Theme.DEPOT || bay.theme === Theme.CUT ? 3 : 2
       for (const profile of profilesFor(bay.theme))
-        sweepProfile(builders, curve, shellSpan[0],
+        sweepProfile(builders, curve, profile.from === undefined ? shellSpan[0] : span.s0 + profile.from,
                      profile.until === undefined ? shellSpan[1] : span.s1 - profile.until, step, profile)
       fractureAll(builders, bay.theme === Theme.TRESTLE ? 3 : 4.5, SEED + bay.id * 977)
 
@@ -283,6 +286,7 @@ export function buildBays (gl: WebGL2RenderingContext, circuits: Circuits): BayR
           count:    data.length / INSTANCE_FLOATS,
           mapping:  1,
           shell:    false,
+          fine:     UNITS[name].fine,
           lampMask: reachMask(dressing.lamps, data, unitRadius.get(name)!),
         })
       }

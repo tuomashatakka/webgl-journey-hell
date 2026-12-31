@@ -24,7 +24,10 @@ export type FrameType = {
   sun:       number[];
   sunTint:   number[];
   scatCount: number;
-  scatter:   number
+  scatter:   number;
+
+  /** The flood's level this lap, world y. */
+  flood: number;
 }
 
 /** Per-frame state shared by every program's frame uniforms. */
@@ -65,6 +68,7 @@ export function setFrame (prog: GlProgram, frame: FrameType, shared: FrameShared
   prog.uniform3f('uHeadPos', frame.headPos[0], frame.headPos[1], frame.headPos[2])
   prog.uniform3f('uHeadDir', frame.headDir[0], frame.headDir[1], frame.headDir[2])
   prog.uniform1f('uHeadOn', 1)
+  prog.uniform1f('uFlood', frame.flood)
   prog.uniform4f('uSky', frame.skyMix, frame.expA, frame.expB, SKY_YAW)
   prog.uniform4f('uSun', frame.sun[0], frame.sun[1], frame.sun[2], frame.sun[3])
   prog.uniform3f('uSunTint', frame.sunTint[0], frame.sunTint[1], frame.sunTint[2])

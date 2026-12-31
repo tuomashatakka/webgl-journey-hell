@@ -69,6 +69,32 @@ export const VIADUCT = {
   soffit: -2.8,
 } as const
 
+/**
+ * THE ANNEX's section, metres off the centre line and up from the track: a
+ * platform along the left wall, open floor for the chord to come in over on
+ * the right, and the beams that coffer the ceiling over both.
+ */
+export const ANNEX = {
+  left:    -7.2,
+  right:   22,
+  ceiling: 4.9,
+
+  /** The underside of the cross beams, and of the girders that run with the track. */
+  beam:   4.2,
+  girder: 4.4,
+
+  /** The platform: its deck, its edge, and how far from either end of the bay its ramp starts. */
+  deck: 0.92,
+  edge: -1.95,
+  ramp: 9,
+
+  /** The column rows. The chord crosses to the right of the track, so only those rows miss one. */
+  rows: [ -3.5, 5.6, 15.2 ],
+
+  /** The far road, where a set was left standing. */
+  road: 10.4,
+} as const
+
 // --- profiles ----------------------------------------------------------------
 
 /** One section point: right, up (metres), the surface of the edge leaving it, and options. */
@@ -83,6 +109,9 @@ export interface PP {
 export interface Profile {
   points: PP[];
   closed: boolean;
+
+  /** Start the sweep this many metres into the bay. */
+  from?: number;
 
   /** Stop the sweep this many metres before the bay's end. */
   until?: number;
@@ -128,6 +157,49 @@ function viaductSection (): PP[] {
   ]
   const right = left.map((p, i) => pp(-p.r, p.u, i > 0 ? left[i - 1].s : 'brick', p.ao)).reverse()
   return [ ...left, ...right ]
+}
+
+/**
+ * THE ANNEX: a low, wide hall, its floor a single slab the water can lie on;
+ * the platform on it, short of both ends (its ramps are props); a girder over
+ * each column row; and the pipes hung under the beams.
+ */
+function annexSection (): Profile[] {
+  const { left, right, ceiling, girder, deck, edge, ramp, rows } = ANNEX
+
+  const beams = rows.map((r): Profile => ({
+    closed: false,
+    points: [
+      pp(r + 0.24, ceiling, 'tideSoffit', 0.7),
+      pp(r + 0.24, girder, 'tideSoffit', 0.9),
+      pp(r - 0.24, girder, 'tideSoffit', 0.9),
+      pp(r - 0.24, ceiling, 'tideSoffit', 0.7),
+    ],
+  }))
+  const pipe  = (r: number, u: number, radius: number, s: SurfaceKey): Profile =>
+    ({ closed: true, from: ramp, until: ramp, points: arc(r, u, radius, radius, 0, -Math.PI * 2 + 0.8, 7, s) })
+
+  return [{
+    closed: true,
+    points: [
+      pp(left, -0.38, 'ballastWet', 0.65),
+      pp(2.6, -0.38, 'concreteWet', 0.7),
+      pp(right, -0.38, 'tideTile', 0.6),
+      pp(right, ceiling, 'tideSoffit', 0.7),
+      pp(left, ceiling, 'tideTile', 0.75),
+    ],
+  }, {
+    closed: false,
+    from:   ramp,
+    until:  ramp,
+    points: [
+      pp(left, deck, 'tideFloor', 0.7),
+      pp(edge - 0.62, deck, 'yellowWorn'),
+      pp(edge - 0.32, deck, 'coping'),
+      pp(edge, deck, 'tideConcrete'),
+      pp(edge, -0.38, 'tideConcrete', 0.4),
+    ],
+  }, ...beams, pipe(3.35, 4.07, 0.08, 'girderRust'), pipe(3.62, 4.1, 0.05, 'steel'), pipe(-6.95, 3.75, 0.05, 'black'), pipe(-6.95, 3.6, 0.05, 'black') ]
 }
 
 /** Where THE CUT's brick face stands at height `u`. */
@@ -251,16 +323,7 @@ export function profilesFor (theme: Theme): Profile[] {
       return [{ closed: false, points: [ ...left, ...right ]}]
     }
     case Theme.ANNEX:
-      // A low, wide hall, the floor a single slab the water can lie on.
-      return [{
-        closed: true,
-        points: [
-          pp(-10, -0.38, 'concreteWet', 0.65),
-          pp(22, -0.38, 'plasterDamp', 0.55),
-          pp(22, 4.9, 'panelDark', 0.7),
-          pp(-10, 4.9, 'plasterDamp', 0.7),
-        ],
-      }]
+      return annexSection()
     case Theme.VIADUCT:
       // The deck between two brick parapets, traced as an open section so the
       // parapets' outer faces look outward and their inner faces at the track.
