@@ -6,6 +6,7 @@
 // types ahead of it.
 
 import { chunk } from '𐕣/glsl/chunk'
+import { LINES } from './lines'
 import { getRoute } from './route'
 
 
@@ -32,16 +33,6 @@ const ROOFLIGHT = { every: 5, at: 2 } as const
 const n = (v: number) => v.toFixed(4)
 
 export const HALL = chunk('stillwater/hall', /* glsl */`
-/** How much of a pixel fw wide a line half-width half, d away, covers. */
-float lineIn (float d, float halfWidth, float fw) {
-  return clamp((min(d + fw * 0.5, halfWidth) - max(d - fw * 0.5, -halfWidth)) / max(fw, 1e-5), 0.0, 1.0);
-}
-
-/** Distance to the nearest multiple of period. */
-float nearest (float x, float period) {
-  return abs(fract(x / period + 0.5) - 0.5) * period;
-}
-
 /** The sheet's section over one pitch, 0 in the pan and 1 on the crown. */
 float ribAt (float x) {
   float d = abs(fract(x) - 0.5);
@@ -156,4 +147,4 @@ float weldmesh (vec2 uv) {
   b = mix(b, 0.088, mean.y);
   return 1.0 - (1.0 - a) * (1.0 - b);
 }
-`)
+`, [ LINES ])

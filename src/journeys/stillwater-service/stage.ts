@@ -12,7 +12,7 @@ import { MAT } from '𐕣/delta/manifest'
 
 
 /** Procedural kinds, mirrored as constants in the world shader. */
-export const KIND = { library: 0, lamp: 1, carpet: 2, glass: 3, ceiling: 4, paint: 5, rubber: 6, water: 7, spray: 8, mosaic: 9, cladding: 10, plates: 11, mesh: 12 } as const
+export const KIND = { library: 0, lamp: 1, carpet: 2, glass: 3, ceiling: 4, paint: 5, rubber: 6, water: 7, spray: 8, mosaic: 9, cladding: 10, plates: 11, mesh: 12, fabric: 13, gypsum: 14, troffer: 15, screen: 16 } as const
 
 const MATERIALS = {
   wallTile:   library('TILE', [ 0.92, 0.97, 0.95 ]),
@@ -33,10 +33,18 @@ const MATERIALS = {
   lamp:       { kind: KIND.lamp, tint: [ 0.88, 1, 0.86 ]},
   coldLamp:   { kind: KIND.lamp, tint: [ 0.8, 0.97, 0.9 ]},
   redLamp:    { kind: KIND.lamp, tint: [ 1, 0.16, 0.08 ]},
-  carpet:     { kind: KIND.carpet, tint: [ 0.42, 0.33, 0.2 ]},
+  carpet:     { kind: KIND.carpet, tint: [ 0.33, 0.33, 0.28 ]},
   glass:      { kind: KIND.glass, tint: [ 0.62, 0.72, 0.72 ]},
   ceiling:    { kind: KIND.ceiling, tint: [ 0.86, 0.84, 0.78 ]},
-  partition:  { kind: KIND.paint, tint: [ 0.36, 0.38, 0.4 ], rough: 0.9 },
+  partition:  { kind: KIND.fabric, tint: [ 0.38, 0.42, 0.43 ]},
+  spandrel:   { kind: KIND.paint, tint: [ 0.4, 0.42, 0.42 ], rough: 0.6 },
+  gypsum:     { kind: KIND.gypsum, tint: [ 0.66, 0.65, 0.58 ], rough: 0.7 },
+  troffer:    { kind: KIND.troffer, tint: [ 0.8, 0.97, 0.9 ]},
+  screen:     { kind: KIND.screen, tint: [ 0.25, 0.95, 0.6 ]},
+  darkGlass:  { kind: KIND.paint, tint: [ 0.025, 0.032, 0.03 ], rough: 0.12 },
+  laminate:   { kind: KIND.paint, tint: [ 0.56, 0.5, 0.4 ], rough: 0.4 },
+  putty:      { kind: KIND.paint, tint: [ 0.5, 0.48, 0.41 ], rough: 0.5 },
+  upholstery: { kind: KIND.fabric, tint: [ 0.1, 0.14, 0.18 ]},
   laneLine:   { kind: KIND.paint, tint: [ 0.03, 0.08, 0.16 ], rough: 0.35 },
   laneRed:    { kind: KIND.paint, tint: [ 0.62, 0.06, 0.05 ], rough: 0.5 },
   laneBlue:   { kind: KIND.paint, tint: [ 0.05, 0.2, 0.55 ], rough: 0.5 },
@@ -69,6 +77,13 @@ const MATERIALS = {
 const PIECE = 2
 
 const PIECES_MAX = 14
+
+/**
+ * Thinner than this, metres, a box keeps its edges sharp, 12 triangles for 44:
+ * its chamfer is under a pixel from anywhere but on top of it. Clutter is never
+ * met closer than a desk away, so more of it goes without.
+ */
+const BEVEL_MIN = { built: 0.01, clutter: 0.05 } as const
 
 interface Material {
   kind:   number;
@@ -116,10 +131,11 @@ export type Stage = ReturnType<typeof createStage>
  * and shade like a rounded edge. Sides longer than PIECE are cut into pieces,
  * the same cuts on every face that shares them, so it bends without opening.
  * 24 vertices and 44 triangles where nothing is cut. Up to 1.5 cm, never more
- * than 30 % of the thinnest side. `yaw` turns it about its own upright.
+ * than 30 % of the thinnest side, and none under `bevelMin`. `yaw` turns it about its own upright.
  */
-function bevelBox (g: MeshBuilder, c: V3, h: V3, yaw: number): void {
-  const r     = Math.min(0.015, 0.3 * Math.min(...h))
+function bevelBox (g: MeshBuilder, c: V3, h: V3, yaw: number, bevelMin: number): void {
+  const sharp = Math.min(...h) * 2 < bevelMin
+  const r     = sharp ? 0 : Math.min(0.015, 0.3 * Math.min(...h))
   const cuts  = h.map(half => Math.min(PIECES_MAX, Math.ceil(half * 2 / PIECE)))
   const cy    = Math.cos(yaw)
   const sy    = Math.sin(yaw)
@@ -157,12 +173,14 @@ function bevelBox (g: MeshBuilder, c: V3, h: V3, yaw: number): void {
         // The face itself, then the chamfer along its edges with the next axis round.
         for (let ku = 0; ku < cuts[u]; ku++)
           quad(at(a, place(ka, ku, kw)), at(a, place(ka, ku + 1, kw)), at(a, place(ka, ku + 1, kw + 1)), at(a, place(ka, ku, kw + 1)))
-        for (const ku of [ 0, cuts[u] ]) {
+        for (const ku of sharp ? [] : [ 0, cuts[u] ]) {
           const e = [ place(ka, ku, kw), place(ka, ku, kw + 1) ]
           quad(at(a, e[0]), at(a, e[1]), at(u, e[1]), at(u, e[0]))
         }
       }
   }
+  if (sharp)
+    return
   // A triangle at every corner, between its three faces.
   for (const x of [ 0, cuts[0] ])
     for (const y of [ 0, cuts[1] ])
@@ -202,7 +220,7 @@ export function createStage () {
 
   /** An axis-aligned box by centre and full size, its edges eased (see `bevelBox`), turned by `yaw` about its upright. */
   function box (style: Style | MaterialKey, center: V3, size: V3, yaw = 0): void {
-    bevelBox(geometry(style), center, [ size[0] / 2, size[1] / 2, size[2] / 2 ], yaw)
+    bevelBox(geometry(style), center, [ size[0] / 2, size[1] / 2, size[2] / 2 ], yaw, near ? BEVEL_MIN.clutter : BEVEL_MIN.built)
   }
 
   /** A box from its minimum corner to its maximum one. */

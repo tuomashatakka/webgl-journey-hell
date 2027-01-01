@@ -6,10 +6,13 @@ export const SEABED = -8.4
 
 export const RIGS: Rig[] = [
   { min: [ -15.2, 13.6, -4.2 ], max: [ 3.2, 21.2, 42 ], open: 0.55, lampY: 20, grid: [ -15, -4, 6, 6.5 ], color: [ 0.86, 0.96, 0.8 ], power: 28 },
-  { min: [ 20, 10.6, 32 ], max: [ 56, 13.75, 60 ], open: 0.2, lampY: 13.62, grid: [ 20, 32, 3, 3.5 ], color: [ 0.8, 0.97, 0.84 ], power: 3.2 },
+  { min: [ 20, 10.6, 32 ], max: [ 56, 13.75, 60 ], open: 0.2, lampY: 13.62, grid: [ 20, 32, 3, 3.6 ], color: [ 0.8, 0.97, 0.84 ], power: 3.2 },
   { min: [ 14, SEABED, -66 ], max: [ 46, -1.2, -49 ], open: 0.75, lampY: -1.8, grid: [ 14, -66, 8, 8.5 ], color: [ 0.35, 0.9, 0.85 ], power: 6 },
   { min: [ -18, 0.4, -64 ], max: [ 8, 7.2, -34 ], open: 0.32, lampY: 6.6, grid: [ -18, -64, 5.2, 6 ], color: [ 0.82, 0.96, 0.86 ], power: 15, dry: 0 },
 ]
+
+/** The annex's place in the table. */
+export const ANNEX = 1
 
 export const ROOM_COUNT = RIGS.length
 
