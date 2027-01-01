@@ -9,6 +9,7 @@ import { BELT } from './belt'
 import { BREAKWATER } from './breakwater'
 import { ROOM_COUNT } from './rigs'
 import { HALL } from './hall'
+import { CEILING_MIRROR, OFFICE } from './office'
 import { KIND } from './stage'
 import { chunk } from '𐕣/glsl/chunk'
 import { program } from '𐕣/glsl/program'
@@ -263,6 +264,8 @@ export const worldFrag = program({
     SAMPLE_MATERIAL,
     LIGHT,
     HALL,
+    OFFICE,
+    CEILING_MIRROR,
     chunk('stillwater/worldFrag', /* glsl */`${kinds}
 ${breakwater}
 uniform int uKind;
@@ -294,6 +297,10 @@ void main () {
     float alive = room < 0 ? 1.0 : lampAlive(room, lampCell(room, p));
     color = uTint * mix(0.03, 5.0, alive) * lapGrade();
   }
+  else if (uKind == K_TROFFER)
+    color = troffer(p, N, V, uTint) * lapGrade();
+  else if (uKind == K_SCREEN)
+    color = terminal(p, uv, uTint) * lapGrade();
   else if (uKind == K_GLASS) {
     float fresnel = 0.04 + 0.96 * pow(1.0 - abs(dot(N, V)), 5.0);
     vec3 R = reflect(-V, N * sign(dot(N, V)));
@@ -348,6 +355,8 @@ void main () {
       noise2(q * 2.3 - uTime * 0.28) - noise2(q * 2.3 + 5.0)) * 0.08;
     ripple += vec2(noise2(q * 6.0 - uTime * 0.6) - noise2(q * 6.0 + vec2(1.7, -uTime * 0.5)),
       noise2(q * 7.3 + uTime * 0.5) - noise2(q * 7.3 + 9.0)) * 0.03;
+    // Ripples closer together than a pixel are a duller mirror, not sparks.
+    ripple /= 1.0 + 9.0 * max(fwidth(q.x), fwidth(q.y));
     vec3 n = normalize(vec3(ripple.x, 1.0, ripple.y));
     float F = 0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
     Surface w;
@@ -358,6 +367,9 @@ void main () {
     w.metal = 0.0;
     w.height = 0.0;
     vec3 reflection = lit(w, p, V, 1.0);
+    // Indoors the lamps it mirrors are panels, not points.
+    if (roomAt(p) == ANNEX)
+      reflection = ceilingMirror(p, reflect(-V, n)) * lapGrade() * F;
     w.albedo = vec3(1.0);
     w.rough = 1.0;
     w.normal = vec3(0.0, 1.0, 0.0);
@@ -394,16 +406,14 @@ void main () {
       s.rough = uRough > 0.0 ? uRough : 0.8;
       s.albedo = uTint;
       float grain = noise2(uv * 40.0);
-      if (uKind == K_CARPET) {
-        s.albedo *= 0.62 + 0.5 * grain + 0.12 * noise2(uv * 3.0);
-        s.albedo *= 1.0 - 0.35 * step(0.5, uLap) * smoothstep(0.3, 0.8, noise2(uv * 0.4));
-        s.rough = 1.0;
-      }
-      else if (uKind == K_CEILING) {
-        float seams = grid(uv / vec2(0.6, 1.2), 0.012);
-        s.albedo *= (0.9 + 0.1 * noise2(uv * 22.0)) * (1.0 - 0.45 * seams);
-        s.albedo *= 1.0 - 0.4 * step(0.5, uLap) * smoothstep(0.55, 0.9, noise2(uv * 0.7));
-      }
+      if (uKind == K_CARPET)
+        s = carpet(s, p, V);
+      else if (uKind == K_CEILING)
+        s = layInCeiling(s, p);
+      else if (uKind == K_FABRIC)
+        s = woven(s, p, uv);
+      else if (uKind == K_GYPSUM)
+        s = gypsum(s, p, uv);
       else if (uKind == K_MOSAIC) {
         // Square white mosaic, 0.2 m, in dark grout, fading to its mean with
         // range. Where the sea reaches it is wet, slimed green-black at the
@@ -487,6 +497,7 @@ export const flumeFrag = program({
     SAMPLE_MATERIAL,
     LIGHT,
     BELT,
+    CEILING_MIRROR,
     chunk('stillwater/flumeFrag', /* glsl */`${sections}
 
 const float S_FLANGE = 4.0;
@@ -558,8 +569,12 @@ void main () {
     // trough's own wall round the bend, a steep one the lit walls and roof.
     int room = roomAt(p);
     if (room >= 0) {
-      vec3 round = light * mix(vec3(0.4), GELCOAT * 0.8, smoothstep(0.5, 0.1, dot(reflect(-V, n), N)));
+      vec3 R = reflect(-V, n);
+      float walled = smoothstep(0.5, 0.1, dot(R, N));
+      vec3 round = light * mix(vec3(0.4), GELCOAT * 0.8, walled);
       reflection += round * 0.75 * (1.0 - uRoomMin[room].w);
+      if (room == ANNEX)
+        reflection += ceilingMirror(p, R) * lapGrade() * F * (1.0 - walled);
     }
 
     // Air in it: a line of froth against each wall, and threads of bubbles

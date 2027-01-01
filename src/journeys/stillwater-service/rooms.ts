@@ -1,10 +1,11 @@
-// The places the flume runs through, the sorting hall (sorting.ts) aside.
+// The places the flume runs through, the annex (annex.ts) and the
+// sorting hall (sorting.ts) aside.
 //
 // Every room is built in world metres against the route it serves; an enclosed
 // one stands in its light rig's bounds (rigs.ts).
 
 import { hash1 } from '𐕣/math/scalar'
-import { bench, flumeDistance, lamps, piles } from './fittings'
+import { bench, lamps } from './fittings'
 import { RIGS, SEABED } from './rigs'
 import { getRoute } from './route'
 import type { Stage } from './stage'
@@ -89,83 +90,6 @@ export function buildPool (stage: Stage): void {
   // Under the deck, the hall's tiled podium (in TILED); the gutter under the
   // weir rests on its ledge, the east deck on its shoulder.
   span('mosaic', [ -1.7, deck - 2.4, 40.3 ], [ 3.2, deck - 0.35, 42 ])
-}
-
-/** Workstations in clusters of four wherever the flume is not. */
-function workstations ({ span }: Stage): void {
-  const [ , floor ]  = RIGS[1].min
-  const [ x1, , z1 ] = RIGS[1].max
-  const top          = floor + 0.35
-  for (let x = 22.5; x < x1 - 2; x += 3.4)
-    for (let z = 34; z < z1 - 2; z += 3.2) {
-      if (flumeDistance(x + 1.5, z + 1.4) < 3.2)
-        continue
-      span('partition', [ x, top, z + 1.37 ], [ x + 3, top + 1.45, z + 1.43 ])
-      span('partition', [ x + 1.47, top, z ], [ x + 1.53, top + 1.45, z + 2.8 ])
-      for (const [ dx, dz ] of [[ 0, 0 ], [ 1.55, 0 ], [ 0, 1.45 ], [ 1.55, 1.45 ]]) {
-        const cx = x + dx + 0.7
-        const cz = z + dz + 0.6
-        span('timber', [ cx - 0.65, top + 0.72, cz - 0.38 ], [ cx + 0.65, top + 0.75, cz + 0.38 ])
-        span('steel', [ cx - 0.6, top, cz - 0.3 ], [ cx - 0.56, top + 0.72, cz + 0.3 ])
-        span('steel', [ cx + 0.56, top, cz - 0.3 ], [ cx + 0.6, top + 0.72, cz + 0.3 ])
-        if (hash1(cx * 3.1 + cz) > 0.35)
-          span('navy', [ cx - 0.25, top + 0.75, cz - 0.05 ], [ cx + 0.25, top + 1.05, cz - 0.03 ])
-
-        const chair = hash1(cx + cz * 7.3) * 0.5
-        span('rubber', [ cx - 0.24 + chair * 0.3, top + 0.42, cz + 0.5 ], [ cx + 0.24 + chair * 0.3, top + 0.48, cz + 0.95 ])
-        span('rubber', [ cx - 0.22 + chair * 0.3, top + 0.48, cz + 0.92 ], [ cx + 0.22 + chair * 0.3, top + 0.95, cz + 0.97 ])
-        span('steel', [ cx - 0.02 + chair * 0.3, top, cz + 0.7 ], [ cx + 0.02 + chair * 0.3, top + 0.42, cz + 0.74 ])
-      }
-    }
-}
-
-export function buildAnnex (stage: Stage): void {
-  const { span, box }     = stage
-  const [ x0, floor, z0 ] = RIGS[1].min
-  const [ x1, , z1 ]      = RIGS[1].max
-  const top               = floor + 0.35
-  span('carpet', [ x0, floor, z0 ], [ x1, top, z1 ])
-  span('ceiling', [ x0, 13.65, z0 ], [ x1, 13.78, z1 ])
-  span('concrete', [ x0 - 0.3, 13.78, z0 - 0.3 ], [ x1 + 0.3, 14.3, z1 + 0.3 ])
-  span('concrete', [ x0 - 0.3, floor - 0.3, z0 - 0.3 ], [ x1 + 0.3, floor, z1 + 0.3 ])
-  span({ mat: 'floodWater', firstLap: 1, lastLap: 1 }, [ x0, top + 0.05, z0 ], [ x1, top + 0.06, z1 ])
-  span({ mat: 'floodWater', firstLap: 2 }, [ x0, top + 0.6, z0 ], [ x1, top + 0.61, z1 ])
-
-  // A curtain wall all round: mullions every 1.5 m, a spandrel below.
-  const wall = (ax: number, az: number, bx: number, bz: number) => {
-    const len = Math.hypot(bx - ax, bz - az)
-    const n   = Math.round(len / 1.5)
-    for (let i = 0; i <= n; i++) {
-      const x = ax + (bx - ax) * i / n
-      const z = az + (bz - az) * i / n
-      span('galvanised', [ x - 0.05, top, z - 0.05 ], [ x + 0.05, 13.65, z + 0.05 ])
-      if (i === n)
-        continue
-
-      const mx = ax + (bx - ax) * (i + 0.5) / n
-      const mz = az + (bz - az) * (i + 0.5) / n
-      const hx = ax === bx ? 0.03 : 0.75
-      const hz = az === bz ? 0.03 : 0.75
-      if (flumeDistance(mx, mz) < 1.4)
-        continue
-      span('partition', [ mx - hx, top, mz - hz ], [ mx + hx, top + 0.75, mz + hz ])
-      span('glass', [ mx - hx, top + 0.75, mz - hz ], [ mx + hx, 13.65, mz + hz ])
-    }
-  }
-  wall(x0, z0, x1, z0)
-  wall(x0, z1, x1, z1)
-  wall(x0, z0, x0, z1)
-  wall(x1, z0, x1, z1)
-
-  for (const x of [ 26, 38, 50 ])
-    for (const z of [ 36.5, 47, 57 ])
-      if (flumeDistance(x, z) > 1.6)
-        span('plaster', [ x - 0.35, top, z - 0.35 ], [ x + 0.35, 13.65, z + 0.35 ])
-
-  stage.clutter({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, range: 50 }, () => workstations(stage))
-  lamps(stage, RIGS[1], [ 1.18, 0.04, 0.58 ], 'coldLamp')
-  box('lamp', [ x0 + 0.4, 13.2, 40 ], [ 0.05, 0.18, 0.4 ])
-  piles(stage, x0 + 2, x1 - 2, z0 + 2, z1 - 2, floor - 0.3, 8)
 }
 
 export function buildSpiral (stage: Stage): void {

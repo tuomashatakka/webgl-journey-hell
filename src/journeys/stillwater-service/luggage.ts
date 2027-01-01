@@ -3,6 +3,7 @@
 // turned by a yaw.
 
 import { hash1 } from '𐕣/math/scalar'
+import { placed } from './fittings'
 import type { MaterialKey, Stage } from './stage'
 
 
@@ -15,11 +16,6 @@ const SEGMENTS = [ 0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f ]
 const STROKES = [[ 0, 1, 0 ], [ 0.5, 0.5, 1 ], [ 0.5, -0.5, 1 ], [ 0, -1, 0 ], [ -0.5, -0.5, 1 ], [ -0.5, 0.5, 1 ], [ 0, 0, 0 ]] as const
 
 type V3 = [number, number, number]
-
-/** A point offset in a thing's own frame, turned by its yaw. */
-function placed (o: V3, yaw: number, x: number, y: number, z: number): V3 {
-  return [ o[0] + x * Math.cos(yaw) + z * Math.sin(yaw), o[1] + y, o[2] + z * Math.cos(yaw) - x * Math.sin(yaw) ]
-}
 
 /** A suitcase stood on its long side, w x h x d: two shells, the band they close on, a handle, two catches. */
 function suitcase (stage: Stage, at: V3, w: number, h: number, d: number, yaw: number, hide: MaterialKey): void {

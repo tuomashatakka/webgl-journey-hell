@@ -9,6 +9,11 @@ import type { Stage, Style } from './stage'
 
 type V3 = [number, number, number]
 
+/** A point offset in a thing's own frame, turned by its yaw. */
+export function placed (o: V3, yaw: number, x: number, y: number, z: number): V3 {
+  return [ o[0] + x * Math.cos(yaw) + z * Math.sin(yaw), o[1] + y, o[2] + z * Math.cos(yaw) - x * Math.sin(yaw) ]
+}
+
 /** One fitting of `size` at every lamp of a rig, `rise` over the lamp's own height. */
 export function lamps (stage: Stage, rig: Rig, size: V3, mat: Style['mat'] = 'lamp', rise = 0): void {
   const [ x0, z0, dx, dz ] = rig.grid

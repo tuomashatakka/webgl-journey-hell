@@ -470,9 +470,9 @@
     "bytes": 2719
   },
   "src/journeys/stillwater-service/shaders.ts#flumeFrag": {
-    "raw": "839357c82950fead",
-    "norm": "b2fe52ffc0dc87fc",
-    "bytes": 28818
+    "raw": "1284da3d6f5c7d33",
+    "norm": "5dd7889eb2b12448",
+    "bytes": 29800
   },
   "src/journeys/stillwater-service/shaders.ts#flumeVert": {
     "raw": "16bcebf2821e0a7e",
@@ -485,9 +485,9 @@
     "bytes": 16778
   },
   "src/journeys/stillwater-service/shaders.ts#worldFrag": {
-    "raw": "aa6640383eb90d84",
-    "norm": "44c8b10fe4c10ce6",
-    "bytes": 30105
+    "raw": "abd3b86de8bfa983",
+    "norm": "733eb5606e5275ed",
+    "bytes": 37913
   },
   "src/journeys/stillwater-service/shaders.ts#worldVert": {
     "raw": "ffb2c6638bc975fe",

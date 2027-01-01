@@ -138,7 +138,8 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   fast the normal map turns across the pixel (geometric specular
   anti-aliasing); gelcoat, carpet,
   ceiling tile, glass and the sea's mosaic are procedural. Every box is
-  bevelled up to 1.5 cm (never past 30 % of its thinnest side), its faces'
+  bevelled up to 1.5 cm (never past 30 % of its thinnest side, and not at all under
+  1 cm thick, or 5 cm for clutter: `BEVEL_MIN`), its faces'
   normals interpolating across the chamfer so every edge catches the light.
   Standing water (the pool, the flood) is clear: the floor shows through,
   30 % taken and tinted, under the room or sky reflected through `lit`. The mosaic is 0.2 m square
@@ -214,6 +215,30 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   the sea); pool ladders hang off it into the water; and two open tiled
   rooms (three walls, a doorway, one side open to the sea) stand in the
   water either side of it.
+* **The annex** (`annex.ts`; its surfaces `office.ts`, its furniture
+  `workstation.ts`): 36 x 28 m, the carpet at 10.95, the ceiling at 13.65.
+  * **Carpet**: 0.5 m tiles laid quarter-turned, each leaning its pile its own
+    way, so neighbours differ by a tone that turns with the view; loops and
+    flecks only while a pixel is under 7 mm.
+  * **Ceiling**: 0.6 m mineral tiles on white bars, laid out from the lamp grid
+    (3 x 3.6 m) so a troffer (1.16 x 0.56) fills two tiles exactly. 1.5 % of the
+    tiles are down, 5 % more a lap; roof leaks dry in rings. A troffer is two
+    tubes behind a louvre, which cuts them off from low down.
+  * **Desks**: clusters of four on a 3.9 m grid round a cross of 1.4 m fabric
+    screens, wherever neither the flume (3 m) nor a column is: a pedestal desk,
+    a cathode-ray terminal facing its chair, a chair pushed back. About one
+    terminal in six is still on, fewer on lap 2, none on lap 3. A column has filing
+    cabinets on one side and a water cooler or the copier on the other.
+  * **Curtain wall**: 1.5 m bays, a transom at 2.02 over the carpet. Where the
+    flume comes in and goes out the mullions stop at the transom; nothing
+    built stands in the trough's way (`annex.test.mjs`).
+  * **Flood**: 3 cm over the carpet on lap 2 (the trough's floor is at 5, and the
+    flood stays under it), 0.61 m on lap 3. It and the film in the trough mirror
+    the ceiling (`ceilingMirror`): the reflected ray is taken up to the ceiling
+    plane and finds a troffer, alive or dead, a tile, or the glass past the walls.
+    Cloth and paint wick it up, with a silt line where it stopped.
+  * **Cost**: what is on the desks is batched by 9 m blocks and drawn from
+    within 15 m of a block's middle.
 * **Lost property** (`sorting.ts`; its surfaces `hall.ts`, what was left in it
   `luggage.ts`): a steel shed 26 x 30 m, 6.65 m to the roof.
   * **Shell**: seven portal frames of I-sections (0.32 m deep, haunched, on
@@ -289,7 +314,8 @@ transport still seeks and replays; the shared signal loss counts from the stop.
   motion, since there are no cuts.
 * The route's closure, grade and speed continuity are unit-tested
   (`route.test.mjs`); that the sea keeps out of the flume and the hall, and
-  that a long box is cut, in `hall.test.mjs`.
+  that a long box is cut, in `hall.test.mjs`; that the annex keeps out of the
+  flume and its lap 2 flood under it, in `annex.test.mjs`.
 
 ## The attendant
 
