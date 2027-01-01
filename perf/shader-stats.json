@@ -862,8 +862,8 @@
     {
       "id": "src/journeys/stillwater-service/shaders.ts#flumeFrag",
       "journey": "stillwater-service",
-      "bytes": 28822,
-      "lines": 701,
+      "bytes": 29804,
+      "lines": 729,
       "loops": 5,
       "mapCallSites": 0,
       "raymarch": false
@@ -889,8 +889,8 @@
     {
       "id": "src/journeys/stillwater-service/shaders.ts#worldFrag",
       "journey": "stillwater-service",
-      "bytes": 30109,
-      "lines": 768,
+      "bytes": 37917,
+      "lines": 947,
       "loops": 4,
       "mapCallSites": 0,
       "raymarch": false

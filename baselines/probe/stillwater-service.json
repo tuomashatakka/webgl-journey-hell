@@ -18,7 +18,7 @@
   {
     "t": 16,
     "label": "LAP 1 · THE LESSON POOL",
-    "mean": 142.9,
+    "mean": 143,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -26,7 +26,7 @@
   {
     "t": 24,
     "label": "LAP 1 · THE LESSON POOL",
-    "mean": 123,
+    "mean": 122.9,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -34,7 +34,7 @@
   {
     "t": 32,
     "label": "LAP 1 · THE ANNEX",
-    "mean": 132.8,
+    "mean": 115.5,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
@@ -42,7 +42,7 @@
   {
     "t": 40,
     "label": "LAP 1 · THE ANNEX",
-    "mean": 120,
+    "mean": 107.8,
     "dark": 0,
     "blown": 0,
     "uniforms": {}
